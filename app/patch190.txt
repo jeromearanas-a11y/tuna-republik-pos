@@ -1,0 +1,7 @@
+@@TRP-FIND@@
+  return `<div class="modhead">${title}${comLink}${sub}</div>`;
+@@TRP-REPLACE@@
+  // Website only: company files and the AI prompt library (separate page /files, own sign-in per person)
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${sub}</div>`;
+@@TRP-END@@
