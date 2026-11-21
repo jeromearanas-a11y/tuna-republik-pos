@@ -12,3 +12,4 @@
 2026-11-20  p187  dpl_5rxxDDqFAyrnMRoU3qsUqjq2ESgV  Monitoring sort + filter
 2026-11-20  p188  dpl_GJP7EkkwLDuDFnjdjZtZgM4tcEuF  Commissary sub-tab order, sky chips
 2026-11-21  prod-p189  dpl_BaZM32Ay4Bkf8coFDEE9aeEE4YU1  Stock-in one commissary at a time (baseline commit, all 205 files verified against live)
+2026-11-21  prod-p190  dpl_ASnABGqtBpKFnUButY9dKdDGFTLH  patch190 live: Files & Prompts page (/files)
