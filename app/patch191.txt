@@ -1,0 +1,155 @@
+@@TRP-FIND@@
+      <button class="btn" data-act="saveBackup" ${DOWNLOADS ? '' : 'disabled'}>Save backup (.json)</button></div>` : ''}
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+@@TRP-REPLACE@@
+      <button class="btn" data-act="saveBackup" ${DOWNLOADS ? '' : 'disabled'}>Save backup (.json)</button></div>` : ''}
+    <div class="card list"><b>View &amp; edit data</b><span class="tiny">${isHQ() ? 'Look through every record (orders, menu, stock, loans …) and fix a wrong value. Changes are kept on the record with your name.' : 'Look through your branch\'s orders. View only.'}</span>
+      <button class="btn" data-act="dvStart">View${isHQ() ? ' &amp; edit' : ''} data</button></div>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+@@TRP-REPLACE@@
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+// ===== Save data › View & edit data =====
+// Head Office browses every shared collection; other managers see their branch's orders, view-only. Head Office can change
+// plain values (text, number, yes/no) one record at a time, after a confirm step; each change is kept on the record (edits[]).
+// Never editable here: ids, dates the app sets, passwords/PINs/hashes (hidden), photos and long text, lists and nested
+// objects (shown read-only), and the whole Users collection (Settings › Users), so nobody's access can change from here.
+const DV_NAMES = { orders: 'Orders', online: 'Online orders', menu: 'Menu items', olmenu: 'Online menu', shifts: 'Cash drawer shifts', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', batches: 'Production batches', transfers: 'Branch transfers', skuprod: 'Unit production', skuxfer: 'Unit transfers', skuadj: 'Unit adjustments', tunain: 'Commissary stock in / out', brorder: 'Branch orders', tunapics: 'Product photos', loans: 'FB loans', clients: 'Loan clients', staffpics: 'Staff photos', payqr: 'Payment QR codes', imports: 'Imports log', users: 'Users' };
+const DV_SECRET = /^pw$|pass|hash|salt|pin|token|secret|otp/i;
+const DV_LOCKED = new Set(['id', 'createdAt', 'edits', 'updatedAt']);
+const DV_WHO = /^(by|madeBy|approvedBy|reviewedBy|updatedBy|editedBy|voidedBy)$|By(Role|Name)?$|^by(Role|Name)$|Role$/;   // who-did-it stamps stay as recorded
+const dvColls = () => (isHQ() ? COLLECTIONS.filter((c) => S[c]).sort((a, b) => (DV_NAMES[a] ?? a).localeCompare(DV_NAMES[b] ?? b)) : ['orders']);
+const dvCanEdit = (coll) => isHQ() && coll !== 'users';
+const dvRecs = (coll) => (coll === 'orders' && !isHQ() ? exportableOrders().map((o) => [o.id, o]) : Object.entries(S[coll] ?? {})).filter(([, d]) => d && typeof d === 'object');
+const dvTime = (d) => { const t = d.createdAt ?? d.at ?? d.openedAt ?? d.date ?? d.savedAt ?? d.updatedAt; return typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t) || 0 : 0; };
+const dvLabel = (coll, d) => (coll === 'orders' || coll === 'online') && d.no != null ? orderLabel(d) + (d.customerName ? ' · ' + d.customerName : '')
+  : [d.name, d.label, d.item, d.title, d.customerName, d.familyName ? d.familyName + ', ' + (d.firstName ?? '') : null, d.staffName, d.staff, d.sku ? skuName(d.sku) : null,
+    coll === 'shifts' && d.openedAt ? 'Shift opened ' + stampText(d.openedAt) : null, coll === 'brorder' && d.date ? 'Order for ' + d.date : null, d.ref, d.note, d.date].find((x) => typeof x === 'string' && x.trim()) ?? '–';
+const dvWhere = (d) => [d.branch ? branchName(d.branch) : null, d.commissary, d.status].filter((x) => typeof x === 'string' && x).join(' · ');
+const dvText = (d) => JSON.stringify(d, (k, v) => (DV_SECRET.test(k) ? undefined : typeof v === 'string' && v.length > 300 ? '' : v)).toLowerCase();
+function dvShown(coll) {
+  const words = String(U.dvQ ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return dvRecs(coll).filter(([id, d]) => !words.length || words.every((w) => (id.toLowerCase() + ' ' + dvText(d)).includes(w))).sort((a, b) => dvTime(b[1]) - dvTime(a[1]));
+}
+const DV_MAX = 200;
+function dvRowsHtml(coll) {
+  const rows = dvShown(coll);
+  if (!rows.length) return `<tr><td colspan="4" class="tiny">${dvRecs(coll).length ? 'No record matches the search.' : 'No records yet.'}</td></tr>`;
+  return rows.slice(0, DV_MAX).map(([id, d]) => { const t = dvTime(d); return `<tr><td>${esc(dvLabel(coll, d))}<div class="tiny">${esc(id)}</div></td><td class="tiny" style="white-space:nowrap">${t ? esc(stampText(t)) : '–'}</td><td class="tiny">${esc(dvWhere(d))}</td><td class="right"><button class="btn sm" data-act="dvOpen" data-v="${esc(id)}">${dvCanEdit(coll) ? 'View / edit' : 'View'}</button></td></tr>`; }).join('');
+}
+const dvCountText = (coll) => { const all = dvRecs(coll).length, n = dvShown(coll).length; return (n === all ? `${all} record${all === 1 ? '' : 's'}` : `Showing ${n} of ${all} records`) + (n > DV_MAX ? ` · first ${DV_MAX} shown, search to narrow` : ''); };
+function dvRefresh() { const m = U.modal; if (m?.kind !== 'data' || !m.coll) return; const b = $('dv-body'), c = $('dv-count'); if (b) b.innerHTML = dvRowsHtml(m.coll); if (c) c.textContent = dvCountText(m.coll); }
+// One field of a record: what kind of value it is and whether it can be changed here
+function dvField(coll, k, v) {
+  if (DV_SECRET.test(k)) return { k, kind: 'secret' };
+  if (v !== null && typeof v === 'object') return { k, kind: 'nested', v };
+  if (typeof v === 'string' && (v.length > 300 || /^data:/.test(v))) return { k, kind: 'long', v };
+  const kind = typeof v === 'boolean' ? 'bool' : typeof v === 'number' ? 'num' : 'text';
+  return { k, kind, v, edit: dvCanEdit(coll) && !DV_LOCKED.has(k) && !DV_WHO.test(k) && !k.startsWith('_') && !(kind === 'num' && /At$/.test(k)) };
+}
+const dvFields = (coll, d) => Object.keys(d).sort((a, b) => (a === 'id' ? -1 : b === 'id' ? 1 : a.localeCompare(b))).map((k) => dvField(coll, k, d[k]));
+function dvFieldHtml(f, i) {
+  const hint = /Cents$/.test(f.k) ? ' <span class="tiny">(centavos: 12345 = ₱123.45)</span>' : '';
+  const lab = `<label for="dvf-${i}" style="word-break:break-all">${esc(f.k)}${hint}</label>`;
+  if (f.kind === 'secret') return `<div class="field">${lab}<div class="tiny">Hidden</div></div>`;
+  if (f.kind === 'long') return `<div class="field">${lab}<div class="tiny">${/^data:image/.test(f.v) ? 'Photo' : 'Long text'}, ${Math.round(f.v.length / 1024)} KB · not editable here</div></div>`;
+  if (f.kind === 'nested') { const j = JSON.stringify(f.v, (k, v) => (DV_SECRET.test(k) ? '(hidden)' : typeof v === 'string' && v.length > 120 ? v.slice(0, 40) + '…' : v), 1);
+    return `<div class="field">${lab}<pre class="tiny" style="margin:0;max-height:140px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--wash);padding:6px 8px;border-radius:8px">${esc(j.length > 4000 ? j.slice(0, 4000) + '\n…' : j)}</pre></div>`; }
+  const shown = f.v == null ? '' : String(f.v);
+  if (!f.edit) return `<div class="field">${lab}<div style="word-break:break-word">${shown ? esc(shown) : '<span class="tiny">empty</span>'}${f.kind === 'num' && /At$/.test(f.k) && f.v > 1e11 ? ` <span class="tiny">(${esc(stampText(f.v))})</span>` : ''}</div></div>`;
+  const pick = f.kind === 'text' && f.k === 'branch' ? BRANCHES.map((b) => [b, branchName(b)]) : f.kind === 'text' && f.k === 'commissary' ? allClusters().map((c) => [c, c]) : null;   // real choices only
+  if (pick) { if (f.v && !pick.some(([x]) => x === f.v)) pick.unshift([f.v, f.v + ' (not in the list)']); return `<div class="field">${lab}<select id="dvf-${i}">${f.v ? '' : '<option value="" selected>– empty –</option>'}${pick.map(([x, l]) => `<option value="${esc(x)}" ${x === f.v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`; }
+  if (f.kind === 'bool') return `<div class="field">${lab}<select id="dvf-${i}"><option value="true" ${f.v ? 'selected' : ''}>Yes (true)</option><option value="false" ${f.v ? '' : 'selected'}>No (false)</option></select></div>`;
+  return `<div class="field">${lab}<input id="dvf-${i}" ${f.kind === 'num' ? 'inputmode="decimal"' : ''} maxlength="300" autocomplete="off" value="${esc(shown)}" ${f.v == null ? 'placeholder="empty"' : ''}></div>`;
+}
+function dvRecordHtml(m) {
+  const d = (m.coll === 'orders' && !isHQ() ? exportableOrders().find((o) => o.id === m.id) : S[m.coll]?.[m.id]);
+  if (!d) return `<div class="note">That record is no longer there (removed or changed on another device).</div><div class="row"><button class="btn grow" data-act="dvBack">Back to the list</button></div>`;
+  const can = dvCanEdit(m.coll), fields = dvFields(m.coll, d);
+  if (m.pending) return `<div class="card list"><b>Save ${m.pending.length} change${m.pending.length === 1 ? '' : 's'} to ${esc(dvLabel(m.coll, d))}?</b>
+      <div class="scroll"><table><thead><tr><th>Field</th><th>Now</th><th>New</th></tr></thead><tbody>${m.pending.map((c) => `<tr><td>${esc(c.f)}</td><td>${esc(c.from == null ? 'empty' : String(c.from))}</td><td><b>${esc(c.to == null ? 'empty' : String(c.to))}</b></td></tr>`).join('')}</tbody></table></div>
+      <span class="tiny">The record changes on every device right away. The change is kept on the record with your name and the time.</span></div>
+    <div class="row"><button class="btn grow" data-act="dvUnconfirm">Back</button><button class="btn primary grow" data-act="dvSave">Save changes</button></div>`;
+  const edits = Array.isArray(d.edits) ? d.edits.slice(-5).reverse() : [];
+  return `<div class="tiny">${esc(DV_NAMES[m.coll] ?? m.coll)} · <b>${esc(dvLabel(m.coll, d))}</b></div>
+    ${can ? '<div class="note">Change a value, then Review changes. Use the normal screens when you can; this is for fixing a wrong value. Lists, photos and passwords cannot be changed here.</div>' : m.coll === 'users' ? '<div class="note">View only. Change users in Settings › Users.</div>' : '<div class="note">View only.</div>'}
+    <div class="grid2" style="gap:4px 12px">${fields.map((f, i) => dvFieldHtml(f, i)).join('')}</div>
+    ${edits.length ? `<div class="card list"><b style="font-size:14px">Changed here before</b>${edits.map((e) => `<div class="tiny">${esc(stampText(e.at))} · ${esc(e.name || '–')}: ${esc((e.changes ?? []).map((c) => `${c.f} ${c.from ?? 'empty'} → ${c.to ?? 'empty'}`).join(', '))}</div>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn grow" data-act="dvBack">Back to the list</button>${can ? '<button class="btn primary grow" data-act="dvReview">Review changes</button>' : ''}</div>`;
+}
+function dvModal() {
+  const m = U.modal, colls = dvColls(), coll = colls.includes(m.coll) ? m.coll : colls[0];
+  const head = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;font-size:18px">View &amp; edit data</h2><button class="btn sm" data-act="dataOpen">Save data</button></div>`;
+  if (m.id) return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="View and edit data">${head}${dvRecordHtml({ ...m, coll })}</div></div>`;
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="View and edit data">${head}
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field" style="margin:0;flex:1 1 200px;min-width:0"><label for="dv-coll">Data</label>${colls.length > 1 ? `<select id="dv-coll" data-in="dvColl">${colls.map((c) => `<option value="${esc(c)}" ${c === coll ? 'selected' : ''}>${esc(DV_NAMES[c] ?? c)} (${dvRecs(c).length})</option>`).join('')}</select>` : `<div><b>${esc(DV_NAMES[coll])}</b> <span class="tiny">${allBranches() ? 'all branches' : esc(branchName(ctx.branch))}</span></div>`}</div>
+      <div class="field" style="margin:0;flex:1 1 200px;min-width:0"><label for="dv-q">Search</label><input id="dv-q" type="search" data-in="dvQ" autocomplete="off" placeholder="Name, number, branch, status…" value="${esc(U.dvQ ?? '')}"></div>
+    </div>
+    <div class="tiny" id="dv-count">${esc(dvCountText(coll))}</div>
+    <div class="scroll" style="max-height:52vh;overflow:auto"><table><thead><tr><th>Record</th><th>Date</th><th>Where / status</th><th></th></tr></thead><tbody id="dv-body">${dvRowsHtml(coll)}</tbody></table></div>
+    <div class="tiny">${dvCanEdit(coll) ? 'Head Office can change plain values in a record.' : 'View only.'} Newest first.</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+// Read the record window's inputs and list what would change (typed: numbers stay numbers, yes/no stays true/false)
+function dvReview() {
+  const m = U.modal; if (!dvCanEdit(m.coll)) return toast('Only Head Office can change data here.', true);
+  const d = S[m.coll]?.[m.id]; if (!d) return toast('That record is no longer there.', true);
+  const changes = [];
+  for (const [i, f] of dvFields(m.coll, d).entries()) {
+    if (!f.edit) continue; const el = $('dvf-' + i); if (!el) continue; const raw = el.value;
+    let to;
+    if (f.kind === 'bool') to = raw === 'true';
+    else if (f.kind === 'num') { const s = raw.trim().replace(/,/g, ''); if (s === '') return toast(f.k + ': enter a number.', true); to = Number(s); if (!Number.isFinite(to)) return toast(f.k + ': "' + raw + '" is not a number.', true); }
+    else to = f.v == null && raw === '' ? f.v : raw;
+    if (to !== f.v) changes.push({ f: f.k, from: f.v ?? null, to: to ?? null });
+  }
+  if (!changes.length) return toast('Nothing changed.');
+  U.modal = { ...m, pending: changes }; renderModal(true);
+}
+function dvSave() {
+  const m = U.modal; if (!dvCanEdit(m.coll) || !m.pending) return;
+  const d0 = S[m.coll]?.[m.id]; if (!d0) return toast('That record is no longer there.', true);
+  const st = meStamp(), d = clone(d0);
+  for (const c of m.pending) d[c.f] = c.to;
+  d.edits = [...(Array.isArray(d0.edits) ? d0.edits : []), { at: st.at, by: st.by, name: st.name, changes: m.pending }].slice(-20);
+  save(m.coll, m.id, d); toast(m.pending.length === 1 ? '1 change saved.' : m.pending.length + ' changes saved.');
+  U.modal = { kind: 'data', view: 'dv', coll: m.coll, id: m.id }; renderModal(true);
+}
+
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'data') html = dataModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'data') html = m.view === 'dv' ? dvModal() : dataModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dataOpen': if (!isMgr()) return toast('A manager role is needed to save data.', true); return openModal({ kind: 'data' });
+    case 'saveOrders': return saveFile(`orders-${isHQ() || allBranches() ? 'all' : ctx.branch}-${fileDay()}.csv`, ordersCsv());
+@@TRP-REPLACE@@
+    case 'dataOpen': if (!isMgr()) return toast('A manager role is needed to save data.', true); return openModal({ kind: 'data' });
+    case 'dvStart': if (!isMgr()) return toast('A manager role is needed to view data.', true); return openModal({ kind: 'data', view: 'dv', coll: dvColls().includes(U.dvColl) ? U.dvColl : 'orders' });
+    case 'dvOpen': if (U.modal?.kind === 'data') openModal({ kind: 'data', view: 'dv', coll: U.modal.coll ?? dvColls()[0], id: v }); return;
+    case 'dvBack': if (U.modal?.kind === 'data') openModal({ kind: 'data', view: 'dv', coll: U.modal.coll }); return;
+    case 'dvReview': if (U.modal?.kind === 'data' && U.modal.id) dvReview(); return;
+    case 'dvUnconfirm': if (U.modal?.pending) { const { pending, ...rest } = U.modal; openModal(rest); } return;
+    case 'dvSave': if (U.modal?.kind === 'data' && U.modal.pending) dvSave(); return;
+    case 'saveOrders': return saveFile(`orders-${isHQ() || allBranches() ? 'all' : ctx.branch}-${fileDay()}.csv`, ordersCsv());
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+  if (key === 'inCom') { tunaKeep(); U.inCom = val || null; render(true); return; }   // Stock-in commissary
+@@TRP-REPLACE@@
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+  if (key === 'dvQ') { U.dvQ = val; dvRefresh(); return; }   // View & edit data: search refreshes the rows only, so typing keeps its place
+  if (key === 'dvColl') { U.dvColl = val; U.dvQ = ''; if (U.modal?.kind === 'data') openModal({ kind: 'data', view: 'dv', coll: val }); return; }
+  if (key === 'inCom') { tunaKeep(); U.inCom = val || null; render(true); return; }   // Stock-in commissary
+@@TRP-END@@
