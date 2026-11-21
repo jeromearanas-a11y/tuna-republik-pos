@@ -14,3 +14,4 @@ Automatic daily backups log themselves: `select * from pos_backup.snapshot_list;
 | 2026-11-21 09:54 | Source: offline bundle `Backups/source-code/tuna-republik-pos-2026-11-21-p189.bundle`; restore test from GitHub clone and from bundle — both rebuild to WANT_189, 205/205 files equal to live | OK | Claude |
 | 2026-11-21 09:56 | Source: `scripts/checkpoint.sh` tested (tag `cp-20261121-0956`, pushed) | OK | Claude |
 | 2026-11-21 | Off-site DB backup repo `tuna-republik-pos-db-backups` created (private); workflow waiting for `workflow` scope + `SUPABASE_DB_URL` secret | PENDING owner | Claude |
+| 2026-11-21 21:07 | Source: recovery point for live patch190 (Files & Prompts, `dpl_ASnABGqt…`): rebuild matches live loader; tags `prod-p190` + `cp-20261121-2107` pushed; offline bundle `Backups/source-code/tuna-republik-pos-2026-11-21-p190.bundle` cloned and verified | OK | Claude |
