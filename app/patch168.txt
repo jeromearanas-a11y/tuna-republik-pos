@@ -1,0 +1,113 @@
+@@TRP-FIND@@
+}
+function kioskView() {
+@@TRP-REPLACE@@
+}
+function qrShop() {
+  const p = qrPricing(), n = olCount(Q.cart), tbl = qrTable(), dine = !!tbl, dlv = !dine && Q.type === 'LOCAL_DELIVERY', pay = Q.menu.pay ?? {};
+  const weighed = Q.cart.some((l) => l.askPrice), digi = weighed ? [] : PAYQR_METHODS.filter((k) => pay[k]);
+  const fld = (k, label, attrs = '') => `<div class="field"><label for="qr-${k}">${label}</label><input id="qr-${k}" data-in="qr:${k}" value="${esc(Q[k])}" ${attrs}></div>`;
+  const cashLabel = dine ? 'Pay at the counter' : dlv ? 'Cash on delivery' : 'Pay on pick-up';
+  const payOpts = [['CASH', cashLabel], ...digi.map((k) => [k, METHOD_LABEL[k]])];
+  const cats = []; for (const x of qrItems()) if (!cats.includes(x.category)) cats.push(x.category);
+  const panel = `<div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Your order</h2>${Q.cart.length ? '<button class="btn sm" data-act="qrClear">Clear</button>' : ''}</div>
+    <div class="lines">${Q.cart.map((l) => `<div class="line"><div><b>${esc(l.name)}</b><small>${l.askPrice ? 'About ' : ''}${peso(l.unitCents)} each</small></div><div class="right num"><b>${peso(l.unitCents * l.qty)}</b></div>
+      <div class="qty"><button data-act="qrQty" data-v="${esc(l.id)}" data-d="-1" aria-label="One less ${esc(l.name)}">−</button><b>${l.qty}</b><button data-act="qrQty" data-v="${esc(l.id)}" data-d="1" aria-label="One more ${esc(l.name)}">+</button></div></div>`).join('') || '<div class="empty" style="padding:18px 8px">Tap a dish to add it.</div>'}</div>
+    ${dine ? `<span class="pill" style="align-self:flex-start;font-size:14px">Dine-in · Table ${tbl}</span>` : `<div class="seg" style="grid-template-columns:1fr 1fr">${OL_TYPES.map(([k, v]) => `<button data-act="qrType" data-v="${k}" aria-pressed="${Q.type === k}">${v}</button>`).join('')}</div>`}
+    <div class="grid2" style="gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${fld('name', dine ? 'Your name (optional)' : 'Your name', 'autocomplete="name"')}${fld('phone', dine ? 'Mobile number (optional)' : 'Mobile number', 'inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX"')}</div>
+    ${dlv ? fld('addr', 'Delivery address (street, barangay, landmark)', 'autocomplete="street-address"') : ''}
+    ${dine ? '' : fld('when', dlv ? 'Deliver at (blank = as soon as possible)' : 'Pick up at (blank = as soon as possible)', 'type="time"')}
+    <div><div class="tiny" style="margin-bottom:4px">How will you pay?</div><div class="seg" style="grid-template-columns:repeat(${payOpts.length > 1 ? 2 : 1},1fr)">${payOpts.map(([k, v]) => `<button data-act="qrPay" data-v="${k}" aria-pressed="${Q.pay === k}" style="display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 6px">${payTile(k)}<span>${esc(v)}</span></button>`).join('')}</div>
+      ${weighed && PAYQR_METHODS.some((k) => pay[k]) ? '<div class="tiny" style="margin-top:4px">Dishes priced by weight (“About”) are paid at the counter, after weighing.</div>' : ''}</div>
+    ${Q.pay !== 'CASH' && pay[Q.pay] ? qrPayBox(Q.pay, pay[Q.pay], p) : ''}
+    ${fld('notes', 'Notes for the kitchen' + (dlv ? ' or rider' : '') + ' (optional)', `placeholder="${dlv ? 'e.g. green gate, call on arrival' : 'e.g. less spicy'}"`)}
+    ${p ? `<div class="totals num"><div class="r"><span>Subtotal (${n} item${n === 1 ? '' : 's'})</span><span>${peso(p.grossCents)}</span></div><div class="r"><span>VAT included (${Q.menu.vatBps / 100}%)</span><span>${peso(p.vatCents)}</span></div>${p.serviceChargeCents ? `<div class="r"><span>Service charge</span><span>${peso(p.serviceChargeCents)}</span></div>` : ''}<div class="r grand"><span>Total</span><span>${peso(p.totalCents)}</span></div></div>` : ''}
+    <button class="btn primary" data-act="qrPlace" ${p && !Q.busy ? '' : 'disabled'} style="min-height:52px;font-size:16px">${Q.busy ? 'Sending your order…' : p ? 'Place order · ' + peso(p.totalCents) : 'Place order'}</button>
+    <div class="tiny">The restaurant confirms your order before cooking starts.${weighed ? ' Dishes marked “About” are priced by weight; the staff confirm the final price.' : ''}</div>`;
+  return `<div class="sf-hero"><div><h1>${dine ? 'Order from your table' : 'Order online'}</h1><p>${dine ? `Table ${tbl} · ` : ''}Pick your dishes, then review and place your order.</p></div></div>
+    <div class="order">
+      <section>
+        <div class="chips">${['ALL', ...cats].map((c) => `<button class="chip" data-act="qrCat" data-v="${esc(c)}" aria-pressed="${Q.cat === c}">${c === 'ALL' ? 'All dishes' : esc(c)}</button>`).join('')}</div>
+        <div class="field" style="margin-top:4px"><input id="qr-q" type="search" data-in="qr:q" value="${esc(Q.q)}" placeholder="Search dishes" aria-label="Search dishes"></div>
+        <div class="sf-grid" id="qr-grid">${qrGrid()}</div>
+      </section>
+      <aside class="card cart ${Q.cartOpen ? 'open' : ''}" aria-label="Your order">${panel}</aside>
+    </div>
+    <button class="cart-fab" data-act="qrCartToggle"><span>${Q.cartOpen ? 'Back to menu' : `View order (${n})`}</span><b>${p ? peso(p.totalCents) : '₱0.00'}</b></button>`;
+}
+async function qrPlace() {
+  if (Q.busy) return;
+  const p = qrPricing(), tbl = qrTable(), dine = !!tbl, dlv = !dine && Q.type === 'LOCAL_DELIVERY';
+  if (!p) return toast('Add at least one dish.', true);
+  const name = Q.name.trim(), phone = Q.phone.trim(), digits = (phone.match(/\d/g) ?? []).length;
+  if (!dine && !name) { Q.cartOpen = true; render(true); return toast('Enter your name.', true); }
+  if ((!dine || phone) && digits < 7) { Q.cartOpen = true; render(true); return toast('Enter a mobile number we can call or text.', true); }
+  if (dlv && Q.addr.trim().length < 5) { Q.cartOpen = true; render(true); return toast('Enter the delivery address.', true); }
+  if (Q.pay !== 'CASH' && Q.payRef.replace(/[^A-Za-z0-9]/g, '').length < 4) { Q.cartOpen = true; render(true); return toast('Pay first, then type the reference number of your payment.', true); }
+  Q.busy = true; render(true);
+  try {
+    const r = await qrPub('pos4_pub_order', { p: { branch: qrBranch(), table: tbl, type: dine ? 'DINE_IN' : Q.type, name, phone, addr: dlv ? Q.addr.trim() : '', when: dine ? '' : Q.when, notes: Q.notes.trim(), pay: Q.pay, payRef: Q.pay === 'CASH' ? '' : Q.payRef.trim(), items: Q.cart.map((l) => ({ id: l.id, qty: l.qty })) } });
+    if (!r?.id || !r.token) throw new Error('Your order did not go through. Please try again.');
+    Q.track = { id: r.id, token: r.token, branch: qrBranch(), at: Date.now() };
+    dev.set('qrLast', JSON.stringify(Q.track));
+    Q.status = { ref: r.ref, status: 'PENDING', type: dine ? 'DINE_IN' : Q.type, table: tbl || null, when: dine ? '' : Q.when, customerName: name, payPref: Q.pay, payRef: Q.pay === 'CASH' ? '' : Q.payRef.trim().toUpperCase(), totalCents: r.totalCents, items: Q.cart.map((l) => ({ name: l.name, qty: l.qty })) };
+    Q.statusAt = Date.now(); Q.cart = []; Q.payRef = ''; Q.notes = ''; Q.cartOpen = false;
+    qrTimer = setTimeout(qrPoll, 15000);
+    globalThis.scrollTo?.(0, 0);
+  } catch (e) { toast(qrErr(e), true); }
+  finally { Q.busy = false; render(true); }
+}
+async function qrPoll() {
+  clearTimeout(qrTimer);
+  const t = Q.track; if (!t) return;
+  try {
+    const s = await qrPub('pos4_pub_status', { p_id: t.id, p_token: t.token });
+    if (Q.track !== t) return;
+    if (!s) { Q.track = null; Q.status = null; dev.set('qrLast', ''); scheduleRender(); return; }
+    Q.status = s; Q.statusAt = Date.now(); scheduleRender();
+    if (qrFinished(s) || Date.now() - t.at > 12 * 3600000) return;
+  } catch { /* offline: try again later */ }
+  qrTimer = setTimeout(qrPoll, 15000);
+}
+const qrFinished = (s) => s.status === 'REJECTED' || (!!s.order && (['VOIDED', 'REFUNDED'].includes(s.order.status) || (s.order.status === 'PAID' && ['SERVED', 'COMPLETED'].includes(s.order.kstatus))));
+// Where the customer's order stands, in their words: [pill class, text, step 0-4].
+function qrStatusText(s) {
+  const o = s.order, dine = s.type === 'DINE_IN', dlv = s.type === 'LOCAL_DELIVERY';
+  if (s.status === 'PENDING') return ['warn', 'Waiting for the restaurant to confirm', 0];
+  if (s.status === 'REJECTED') return ['bad', 'Declined' + (s.rejectReason ? ': ' + s.rejectReason : ''), 0];
+  if (!o) return ['', 'Confirmed', 1];
+  if (o.status === 'VOIDED' || o.status === 'REFUNDED') return ['bad', 'Cancelled', 0];
+  if (o.kstatus === 'NEW') return ['', 'Confirmed · in the kitchen queue', 1];
+  if (o.kstatus === 'PREPARING') return ['', 'Being prepared', 2];
+  if (o.kstatus === 'READY') return ['good', dine ? 'Ready · coming to your table' : dlv ? 'Ready · waiting for the rider' : 'Ready for pick-up', 3];
+  if (o.kstatus === 'SERVED' && dlv) return ['good', 'Out for delivery', 4];
+  return ['good', dine ? 'Served · enjoy your meal!' : dlv ? 'Delivered' : 'Picked up', 4];
+}
+function qrTrackView() {
+  const s = Q.status;
+  if (!s) return '<div class="card empty">Checking your order…</div>';
+  const [cls, text, step] = qrStatusText(s), paid = s.order?.status === 'PAID', no = s.status === 'REJECTED', dine = s.type === 'DINE_IN';
+  const first = String(s.customerName ?? '').split(' ')[0], hi = first && !/^Table$/i.test(first) ? ', ' + esc(first) : '';
+  const payLine = paid ? '<span class="pill good">Paid</span>' : s.payRef ? `<span class="pill warn">${esc(OL_PAY_LABEL[s.payPref] ?? s.payPref)} ref ${esc(s.payRef)} · the staff are checking it</span>` : no ? '' : `<span class="pill">Pay ${dine ? 'at the counter' : s.type === 'LOCAL_DELIVERY' ? 'on delivery' : 'on pick-up'}</span>`;
+  return `<div class="card sf-done"><div class="sf-check" aria-hidden="true" ${no ? 'style="background:var(--alert-soft);color:var(--alert)"' : ''}>${no ? '!' : '✓'}</div>
+    <h2 style="font-size:22px">${no ? 'Sorry, we could not take this order' : 'Thank you' + hi + '!'}</h2>
+    <div class="tiny">Your order reference</div><div class="sf-ref">${esc(s.ref)}</div>
+    ${olSteps(step)}<span class="pill ${cls}" style="font-size:14px">${esc(text)}</span>${payLine}
+    <div class="tiny">${(s.items ?? []).map((i) => `${esc(i.qty)} × ${esc(i.name)}`).join(' · ')}</div>
+    <b class="num" style="font-size:20px">${peso(Number(s.totalCents) || 0)}</b>
+    <div class="tiny">${dine ? 'Dine-in · Table ' + esc(s.table ?? '') : esc(TYPE_LABEL[s.type] ?? '') + (s.when ? ' at ' + esc(s.when) : ' · as soon as possible')}${no && s.payRef ? '. If you already paid, show this page at the counter for a refund' : ''}. This page updates by itself${Q.statusAt ? ' (checked ' + clock(Q.statusAt) + ')' : ''}.</div>
+    <div class="row" style="justify-content:center"><button class="btn" data-act="qrRefresh">Refresh</button><button class="btn primary" data-act="qrNew">Start a new order</button></div></div>`;
+}
+function qrView() {
+  const tbl = qrTable(), m = Q.menu;
+  const head = `<header class="kiosk-top"><div class="brand">${brandMark()}<div><b>${esc(m?.header || 'Tuna Republik')}</b><span class="tiny">${esc(m?.branchName || 'Online ordering')}${tbl ? ' · Table ' + tbl : ''}</span></div></div></header>`;
+  const body = Q.track ? qrTrackView() : Q.st === 'ready' ? qrShop() : Q.st === 'error' ? `<div class="card empty"><p style="margin:0 0 10px">${esc(Q.err)}</p><button class="btn primary" data-act="qrRetry">Try again</button></div>` : '<div class="card empty">Loading the menu…</div>';
+  return head + `<main>${body}</main>`;
+}
+function qrCopyText(text, ok) {
+  const nav = globalThis.navigator;
+  if (nav?.clipboard?.writeText) nav.clipboard.writeText(text).then(() => toast(ok), () => toast(text)); else toast(text);
+}
+
+function kioskView() {
+@@TRP-END@@

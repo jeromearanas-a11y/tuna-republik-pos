@@ -1,0 +1,44 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'Tuna Republik', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (mode === 'stock') return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} tuna products · stock per commissary</span>${hq ? '<button class="btn sm primary" data-act="tunaProdNew">+ Add product</button>' : ''}</div>
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Stock-in › Commissaries.</div></div>'}
+@@TRP-REPLACE@@
+  if (mode === 'stock') return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} tuna products · stock per commissary</span>${hq ? '<button class="btn sm primary" data-act="tunaProdNew">+ Add product</button>' : ''}</div>
+    ${tunaSummary(coms)}
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Stock-in › Commissaries.</div></div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Stock per commissary and recent stock in are in Commissary › Tuna Republik.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Stock per commissary, the summary of all commissaries and recent stock in are in Commissary › List of Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Tuna Republik: a stock table per commissary (Add / Edit products, stock counts) and the recent stock in (Edit / Void)
+@@TRP-REPLACE@@
+// Commissary › List of Commissary: summary of all commissaries, a stock table per commissary (Add / Edit products, stock counts) and the recent stock in (Edit / Void)
+// List of Commissary › Summary of all commissaries: totals per commissary, then each product across every commissary
+function tunaSummary(coms) {
+  if (!coms.length) return '';
+  const lv = tunaStockLv(), prods = tunaProducts(), cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+  const byCom = coms.map((c) => { const m = lv[c] ?? {}, s = { c, g: 0, in: 0, low: 0, out: 0 }; for (const p of prods) { const r = m[p.name] ?? { g: 0, q: 0 }, st = tunaStatus(r, p)[0]; s.g += r.g; if (st === 'In stock') s.in++; else if (st === 'Low stock') s.low++; else s.out++; } return s; });
+  const all = byCom.reduce((t, s) => ({ g: t.g + s.g }), { g: 0 });
+  const comRows = byCom.map((s) => `<tr><td><b>${esc(s.c)}</b></td><td class="r">${kg(s.g)}</td><td class="r">${s.in}</td><td class="r">${s.low}</td><td class="r">${s.out}</td></tr>`).join('');
+  const prodRows = prods.map((p) => { const rs = coms.map((c) => lv[c]?.[p.name] ?? { g: 0, q: 0 }), tot = rs.reduce((t, r) => ({ g: t.g + r.g, q: t.q + r.q }), { g: 0, q: 0 }), [st, cls] = tunaStatus(tot, p);
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Summary of all commissaries</h2><span class="tiny">${coms.length} commissar${coms.length === 1 ? 'y' : 'ies'} · ${kg(all.g)} in all</span></div>
+    <div class="scroll"><table><thead><tr><th>Commissary</th><th class="r">Total weight (kg)</th><th class="r">In stock</th><th class="r">Low stock</th><th class="r">Out of stock</th></tr></thead><tbody>${comRows}</tbody>
+      <tfoot><tr><td><b>All commissaries</b></td><td class="r"><b>${kg(all.g)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.in, 0)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.low, 0)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.out, 0)}</b></td></tr></tfoot></table></div>
+    <div class="tiny" style="margin:2px 0 4px">In stock / Low stock / Out of stock = number of products in that state at each commissary.</div>
+    <h3 style="font-size:15px;margin:8px 0 4px">Per product, all commissaries</h3>
+    <div class="scroll"><table><thead><tr><th>Product</th><th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody>${prodRows || `<tr><td colspan="${coms.length + 5}" class="tiny">No products yet.</td></tr>`}</tbody></table></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunarep: 'Tuna Republik', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunarep: 'List of Commissary', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@

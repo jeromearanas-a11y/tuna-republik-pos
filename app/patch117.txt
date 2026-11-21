@@ -1,0 +1,126 @@
+@@TRP-FIND@@
+  for (const d of Object.values(S.staffpics ?? {})) if (!d.removed && d.name && (d.status || 'ACTIVE') === 'ACTIVE') by.set(d.name.trim().toLowerCase(), { name: d.name.trim(), branch: d.branch && BRANCHES.includes(d.branch) ? d.branch : '', position: d.position || '' });
+@@TRP-REPLACE@@
+  for (const d of Object.values(S.staffpics ?? {})) if (!d.removed && staffNamed(d) && (d.status || 'ACTIVE') === 'ACTIVE') by.set(d.name.trim().toLowerCase(), { name: d.name.trim(), branch: d.branch && BRANCHES.includes(d.branch) ? d.branch : '', position: d.position || '' });
+@@TRP-END@@
+@@TRP-FIND@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${l.interestCents ? peso(l.interestCents) : '–'}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}${loanRemoveBtn(l)}</td></tr>`; };
+@@TRP-REPLACE@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${staffAv(l.staff)}<span><b>${esc(l.staff)}</b>${exTag(l)}</span></div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${l.interestCents ? peso(l.interestCents) : '–'}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}${loanRemoveBtn(l)}</td></tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny">${list.length ? `${list.length} loan${list.length === 1 ? '' : 's'} in ${brOrder.length} branch${brOrder.length === 1 ? '' : 'es'}. Branch totals count approved loans.` : 'No loans to show.'}</div></div>
+@@TRP-REPLACE@@
+      <div class="tiny">${list.length ? `${list.length} loan${list.length === 1 ? '' : 's'} in ${brOrder.length} branch${brOrder.length === 1 ? '' : 'es'}. Branch totals count approved loans.` : 'No loans to show.'}${(() => { const names = [...new Set(list.map((l) => l.staff.trim()))], withPic = names.filter((n) => staffPicOf(n)).length; return names.length ? ` · ${withPic} of ${names.length} staff have a photo` : ''; })()}${canStaffPics() && staffUnnamed().length ? ` <button class="btn sm" data-act="spMatch">Match photos (${staffUnnamed().length} without a name)</button>` : ''}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+const staffByName = (n) => { const k = squash(n ?? ''); return k ? Object.values(S.staffpics ?? {}).find((d) => !d.removed && squash(d.name) === k) ?? null : null; };
+@@TRP-REPLACE@@
+const staffWords = (n) => String(n ?? '').toLowerCase().split(/[^a-zñ]+/).filter((w) => w.length >= 2).sort().join(' ');
+const staffNamed = (d) => !!d && !/\d/.test(d.name ?? '') && staffWords(d.name).split(' ').filter(Boolean).length >= 2;   // a real name, not a file name
+function staffByName(n) {
+  const k = squash(n ?? ''); if (!k) return null;
+  const live = Object.values(S.staffpics ?? {}).filter((d) => !d.removed);
+  return live.find((d) => squash(d.name) === k) ?? (() => { const w = staffWords(n); return w.split(' ').length >= 2 ? live.find((d) => staffNamed(d) && staffWords(d.name) === w) ?? null : null; })();
+}
+const staffInitials = (n) => String(n ?? '').trim().split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const staffAv = (n, size = 32) => { const src = staffPicOf(n); return src ? `<img class="sp-av" style="width:${size}px;height:${size}px" src="${esc(src)}" alt="" loading="lazy">` : `<span class="sp-av" aria-hidden="true" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.38)}px;font-weight:700;color:var(--brand-text)">${esc(staffInitials(n))}</span>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function staffMaster() {
+@@TRP-REPLACE@@
+}
+// ---- Match photos: give unnamed photos the name of a loan staff member
+const staffUnnamed = () => Object.values(S.staffpics ?? {}).filter((d) => !d.removed && staffImg(d) && !staffNamed(d)).sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+function loanStaffNoPic() {   // loan staff (latest loan per name) who have no photo yet
+  const by = new Map();
+  for (const l of Object.values(S.loans ?? {}).filter((l) => l.staff && !l.voided && !l.archived).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))) by.set(squash(l.staff), { name: l.staff.trim(), branch: l.branch || '', position: l.position || '' });
+  return [...by.values()].filter((x) => !staffPicOf(x.name)).sort((a, b) => a.name.localeCompare(b.name));
+}
+let SPMATCH = { sel: {}, reading: false, done: 0 };
+function openStaffMatch() {
+  if (!canStaffPics()) return toast('Photos are matched by a manager, Head Office or the Administrator.', true);
+  if (!staffUnnamed().length) return toast('Every photo already has a name.');
+  SPMATCH = { sel: {}, reading: false, done: 0 }; openModal({ kind: 'staffMatch' });
+}
+function staffMatchModal() {
+  const photos = staffUnnamed(), staff = loanStaffNoPic(), taken = new Set(Object.values(SPMATCH.sel).filter(Boolean));
+  const picked = Object.values(SPMATCH.sel).filter(Boolean).length;
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Match photos to loan staff"><h2 style="font-size:18px">Match photos to loan staff</h2>
+    <p class="muted" style="margin:0">${photos.length} photo${photos.length === 1 ? ' has' : 's have'} no name yet (they were saved with their file names). Pick the staff member for each photo you recognise; ${staff.length} loan staff have no photo yet.</p>
+    <div class="row" style="gap:8px;align-items:center"><button class="btn sm" data-act="spMatchRead" ${SPMATCH.reading ? 'disabled' : ''}>${SPMATCH.reading ? `Reading… ${SPMATCH.done} of ${photos.length}` : 'Read text on the photos'}</button><span class="tiny">Finds names printed on the photos and picks the matching loan staff for you.</span></div>
+    <div class="sp-grid" style="max-height:56vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${photos.map((d) => { const cur = SPMATCH.sel[d.id] || ''; return `<div class="sp-card"><img src="${esc(staffImg(d))}" alt="Photo ${esc(d.fileName || d.name)}" loading="lazy">
+      <select data-chg="spMatchSel" data-v="${esc(d.id)}" aria-label="Staff for this photo"><option value="">Who is this?</option>${staff.filter((x) => x.name === cur || !taken.has(x.name)).map((x) => `<option value="${esc(x.name)}" ${cur === x.name ? 'selected' : ''}>${esc(x.name)}${x.branch ? ' · ' + esc(branchName(x.branch)) : ''}</option>`).join('')}</select>
+      <div class="tiny" style="overflow-wrap:anywhere;color:var(--muted)">${esc(d.fileName || d.name)}</div></div>`; }).join('')}</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button><button class="btn primary grow" data-act="spMatchSave" ${picked ? '' : 'disabled'}>Save ${picked} match${picked === 1 ? '' : 'es'}</button></div></div></div>`;
+}
+async function staffMatchRead() {
+  if (SPMATCH.reading) return;
+  const photos = staffUnnamed(), names = new Map(loanStaffNoPic().map((x) => [squash(x.name), x.name]));
+  SPMATCH.reading = true; SPMATCH.done = 0; renderModal(true);
+  let found = 0;
+  try {
+    for (const d of photos) {
+      if (U.modal?.kind !== 'staffMatch') break;
+      if (!SPMATCH.sel[d.id]) {
+        const blob = await (await fetch(staffImg(d))).blob(), r = readStaffText(await ocrText(new File([blob], 'p.jpg', { type: blob.type || 'image/jpeg' })));
+        const hit = r.name && (names.get(squash(r.name)) || [...names.values()].find((n) => staffWords(n) === staffWords(r.name)));
+        if (hit && !Object.values(SPMATCH.sel).includes(hit)) { SPMATCH.sel[d.id] = hit; found++; }
+      }
+      SPMATCH.done++; if (U.modal?.kind === 'staffMatch') renderModal(true);
+    }
+    toast(found ? found + ' photo' + (found === 1 ? '' : 's') + ' matched from the text on them. Check and Save.' : 'No names could be read on these photos. Pick the names by hand.', !found);
+  } catch (e) { toast('Could not read the photos (' + (e?.message ?? 'text reader unavailable') + '). Pick the names by hand.', true); }
+  SPMATCH.reading = false; if (U.modal?.kind === 'staffMatch') renderModal(true);
+}
+function staffMatchSave() {
+  if (!canStaffPics()) return;
+  const staff = new Map(loanStaffNoPic().map((x) => [x.name, x])), pairs = Object.entries(SPMATCH.sel).filter(([, n]) => n);
+  const seen = new Set(); for (const [, n] of pairs) { if (seen.has(n)) return toast(n + ' is picked for two photos.', true); seen.add(n); }
+  const st = meStamp(); let n = 0;
+  for (const [id, name] of pairs) {
+    const d = S.staffpics[id], x = staff.get(name); if (!d || !x) continue;
+    save('staffpics', id, { ...d, name, branch: d.branch || x.branch, position: d.position || x.position, status: d.status || 'ACTIVE', updatedAt: Date.now(), by: st.by, byName: st.name }); n++;
+  }
+  SPMATCH = { sel: {}, reading: false, done: 0 }; U.modal = null; renderModal(true); render(true);
+  toast(n + ' photo' + (n === 1 ? '' : 's') + ' matched. They now show in the loan listing.');
+}
+function staffMaster() {
+@@TRP-END@@
+@@TRP-FIND@@
+  return list.length ? `<div class="scroll"><table><thead><tr><th>Photo</th><th>Name</th><th>Position</th><th>Branch</th><th>Status</th><th>Added</th><th></th></tr></thead><tbody>${list.map((d) => `<tr><td>${staffImg(d) ? `<img class="sp-av" style="width:44px;height:44px;border-radius:8px" src="${esc(staffImg(d))}" alt="${esc(d.name)}" loading="lazy">` : '<span class="sp-av" style="display:inline-block;width:44px;height:44px;border-radius:8px"></span>'}</td><td><b>${esc(d.name)}</b></td><td>${esc(d.position || '–')}</td><td>${d.branch ? esc(branchName(d.branch)) : '–'}</td><td><span class="pill ${(d.status || 'ACTIVE') === 'ACTIVE' ? 'good' : ''}">${STAFF_ST[d.status || 'ACTIVE']}</span></td><td class="tiny">${d.createdAt ? dayKey(d.createdAt) : ''}</td><td class="right">${canStaffPics() ? `<button class="btn sm" data-act="spEdit" data-v="${esc(d.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+  return list.length ? `<div class="scroll"><table><thead><tr><th>Photo</th><th>Name</th><th>Position</th><th>Branch</th><th>Status</th><th>Added</th><th></th></tr></thead><tbody>${list.map((d) => `<tr><td>${staffImg(d) ? `<img class="sp-av" style="width:44px;height:44px;border-radius:8px" src="${esc(staffImg(d))}" alt="${esc(d.name)}" loading="lazy">` : '<span class="sp-av" style="display:inline-block;width:44px;height:44px;border-radius:8px"></span>'}</td><td><b>${esc(d.name)}</b>${staffNamed(d) ? '' : ' <span class="pill bad">Needs a name</span>'}</td><td>${esc(d.position || '–')}</td><td>${d.branch ? esc(branchName(d.branch)) : '–'}</td><td><span class="pill ${(d.status || 'ACTIVE') === 'ACTIVE' ? 'good' : ''}">${STAFF_ST[d.status || 'ACTIVE']}</span></td><td class="tiny">${d.createdAt ? dayKey(d.createdAt) : ''}</td><td class="right">${canStaffPics() ? `<button class="btn sm" data-act="spEdit" data-v="${esc(d.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="spCsv">Save CSV</button></div></div>
+@@TRP-REPLACE@@
+      <div class="row" style="gap:6px">${can && staffUnnamed().length ? `<button class="btn sm primary" data-act="spMatch">Match photos (${staffUnnamed().length})</button>` : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="spCsv">Save CSV</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'staffEdit') html = staffEditModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'staffEdit') html = staffEditModal();
+    else if (m.kind === 'staffMatch') html = staffMatchModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'spCsv': return exportStaffMaster();
+    case 'spRemove': return removeStaffPic(v);
+@@TRP-REPLACE@@
+    case 'spCsv': return exportStaffMaster();
+    case 'spMatch': return openStaffMatch();
+    case 'spMatchRead': return staffMatchRead();
+    case 'spMatchSave': return staffMatchSave();
+    case 'spRemove': return removeStaffPic(v);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'spPos' || t.dataset?.chg === 'spBr') { const b = SPBULK.find((x) => x.k === t.dataset.v); if (b) b[t.dataset.chg === 'spPos' ? 'position' : 'branch'] = t.value; return; }
+    if (t.dataset?.chg === 'spOcr') { dev.set('spOcr', t.checked ? '1' : '0'); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'spPos' || t.dataset?.chg === 'spBr') { const b = SPBULK.find((x) => x.k === t.dataset.v); if (b) b[t.dataset.chg === 'spPos' ? 'position' : 'branch'] = t.value; return; }
+    if (t.dataset?.chg === 'spMatchSel') { SPMATCH.sel[t.dataset.v] = t.value || ''; renderModal(true); return; }
+    if (t.dataset?.chg === 'spOcr') { dev.set('spOcr', t.checked ? '1' : '0'); return; }
+@@TRP-END@@

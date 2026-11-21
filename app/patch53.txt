@@ -1,0 +1,71 @@
+@@TRP-FIND@@
+  return `${clusterPicker()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-REPLACE@@
+  return `${commissaryCard()}${clusterPicker()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock sent to branches</h2><div class="scroll"><table><thead><tr><th>Branch</th><th>Cluster</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+@@TRP-REPLACE@@
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock sent to branches</h2><div class="scroll"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+const branchClusters = () => [...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort();
+@@TRP-REPLACE@@
+const commissaryList = () => (Array.isArray(S.config?.commissaries) ? S.config.commissaries : []).filter((x) => typeof x === 'string' && x.trim());
+// Clusters: the commissaries (in their order) first, then any other cluster a branch uses.
+const branchClusters = () => [...new Set([...commissaryList(), ...[...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort()])];
+@@TRP-END@@
+@@TRP-FIND@@
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : BRANCHES; };
+@@TRP-REPLACE@@
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : BRANCHES; };
+function commissaryCard() {
+  if (!allBranches()) return '';
+  const list = commissaryList(), can = isHQ();
+  const rows = list.map((c) => {
+    const br = BRANCHES.filter((b) => branchInfo(b).cluster === c);
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--grid)"><div><b>${esc(c)}</b><div class="tiny">${br.length ? br.map((b) => esc(branchName(b))).join(', ') : 'No branches yet'}</div></div>${can ? `<button class="btn sm" data-act="comRemove" data-v="${esc(c)}" ${br.length ? 'disabled title="Move its branches to another commissary first"' : ''}>Remove</button>` : ''}</div>`;
+  }).join('');
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:16px">Commissaries</h2><span class="tiny">${list.length}</span></div>
+    <p class="muted" style="margin:0 0 4px">Each commissary supplies its own branches. Put a branch under a commissary in Settings › Branch › Edit › Cluster.</p>
+    ${rows || '<div class="tiny">No commissaries yet.</div>'}
+    ${can ? `<div class="row" style="gap:8px;align-items:flex-end;margin-top:8px"><div class="field grow" style="margin:0"><label for="com-new">New commissary</label><input id="com-new" data-in="comNew" value="${esc(U.comNew ?? '')}" maxlength="40" autocomplete="off" placeholder="e.g. Davao"></div><button class="btn primary" data-act="comAdd">Add</button></div>` : ''}</div>`;
+}
+function addCommissary() {
+  if (!isHQ()) return toast('Only Head Office can add commissaries.', true);
+  const name = cleanText(U.comNew, 40);
+  if (!name) return toast('Enter the commissary name.', true);
+  if (branchClusters().some((c) => c.toLowerCase() === name.toLowerCase())) return toast(name + ' is already on the list.', true);
+  const c = clone(S.config); c.commissaries = [...commissaryList(), name];
+  saveConfig(c); U.comNew = ''; toast(name + ' commissary added.');
+}
+function removeCommissary(name) {
+  if (!isHQ()) return toast('Only Head Office can remove commissaries.', true);
+  if (BRANCHES.some((b) => branchInfo(b).cluster === name)) return toast('Move its branches to another commissary first.', true);
+  if (!confirm('Remove the ' + name + ' commissary?')) return;
+  const c = clone(S.config); c.commissaries = commissaryList().filter((x) => x !== name);
+  if (U.cCluster === name) U.cCluster = null;
+  saveConfig(c); toast(name + ' commissary removed.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const note = cur ? 'Showing ' + comBranches().map(branchName).join(', ') : cl.length ? 'Showing all branches' : 'No clusters yet. Give branches a cluster in Settings › Branch › Edit.';
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Cluster</label><select id="c-cluster" data-in="cCluster"><option value="">All clusters</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-REPLACE@@
+  const inc = comBranches();
+  const note = cur ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under ' + cur + ' yet. Put branches under it in Settings › Branch › Edit.') : cl.length ? 'Showing all branches' : 'No commissaries yet.';
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="cCluster"><option value="">All commissaries</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchAdd': addBranch(); break;
+@@TRP-REPLACE@@
+    case 'branchAdd': addBranch(); break;
+    case 'comAdd': addCommissary(); break;
+    case 'comRemove': removeCommissary(v); break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+  if (key === 'comNew') { U.comNew = val; return; }
+@@TRP-END@@

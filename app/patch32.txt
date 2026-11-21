@@ -1,0 +1,8 @@
+@@TRP-FIND@@
+  meal: [mod('m1', 'Garlic rice upgrade', 15), mod('m2', 'Extra rice', 35), mod('m3', 'Add egg', 20), mod('m4', 'Extra spicy', 0), mod('m5', 'No onions', 0)],
+  grill: [mod('m3', 'Add egg', 20), mod('m6', 'Extra sauce', 10), mod('m4', 'Extra spicy', 0)],
+@@TRP-REPLACE@@
+  // Add egg (m3), Extra spicy (m4) and Extra sauce (m6) were taken off 2026-11-17; past orders keep them as sold.
+  meal: [mod('m1', 'Garlic rice upgrade', 15), mod('m2', 'Extra rice', 35), mod('m5', 'No onions', 0)],
+  grill: [],
+@@TRP-END@@

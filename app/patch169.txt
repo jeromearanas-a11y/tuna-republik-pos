@@ -1,0 +1,154 @@
+@@TRP-FIND@@
+    <main>${storefront(true)}</main>`;
+}
+@@TRP-REPLACE@@
+    <main>${storefront(true)}</main>`;
+}
+
+// ---- staff: QR codes to print ----
+const QR_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+let qrLibP = null;
+function qrLib() {
+  if (typeof globalThis.qrcode === 'function') return Promise.resolve(globalThis.qrcode);
+  return (qrLibP ??= new Promise((res, rej) => {
+    const s = globalThis.document.createElement('script'); s.src = QR_CDN;
+    s.onload = () => (typeof globalThis.qrcode === 'function' ? res(globalThis.qrcode) : rej(new Error('QR maker missing')));
+    s.onerror = () => rej(new Error('Could not load the QR maker')); globalThis.document.head.appendChild(s);
+  }).catch((e) => { qrLibP = null; U.qrLibErr = true; throw e; }));
+}
+const qrSvgCache = new Map();
+function qrSvg(text) {
+  const lib = globalThis.qrcode;
+  if (typeof lib !== 'function') { if (!U.qrLibErr) qrLib().then(() => scheduleRender(), () => scheduleRender()); return '<div class="tiny" style="padding:48px 0">Making the QR code…</div>'; }
+  if (qrSvgCache.has(text)) return qrSvgCache.get(text);
+  const q = lib(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 4; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  const svg = `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" width="100%" role="img" aria-label="QR code" shape-rendering="crispEdges" style="display:block;height:auto"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  qrSvgCache.set(text, svg); return svg;
+}
+const qrStaffBranch = () => { const brs = allBranches() ? BRANCHES : [ctx.branch]; return brs.includes(U.qrBr) ? U.qrBr : brs.includes(ctx.branch) ? ctx.branch : brs[0]; };
+const qrTableCount = (b) => { const n = Number(S.config.qrTables?.[b]); return Number.isInteger(n) && n >= 0 && n <= 100 ? n : 12; };
+function viewQrCodes() {
+  const brs = allBranches() ? BRANCHES : [ctx.branch], b = qrStaffBranch(), n = qrTableCount(b), off = S.config.qrOff === true;
+  const pay = payqrFor(b), digi = PAYQR_METHODS.filter((k) => pay[k]?.on);
+  const card = (t) => { const u = qrUrl(b, t); return `<div class="card qr-card"><div class="qr-svg">${qrSvg(u)}</div><b>${t ? 'Table ' + t : 'Pick-up &amp; delivery'}</b><span class="tiny">${esc(branchName(b))}</span>
+    <div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn sm" data-act="qrPrint" data-v="${t || 'branch'}">Print</button><button class="btn sm" data-act="qrCopyLink" data-v="${esc(u)}">Copy link</button></div></div>`; };
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:18px">QR codes for ordering</h2><button class="btn primary sm" data-act="qrPrint" data-v="all">Print all QR codes</button></div>
+      <p class="muted" style="margin:0">Customers scan a QR code with their own phone to see the online menu and order. The branch QR code is for pick-up and delivery; a table QR code orders dine-in to that table. Every order waits in Incoming orders until someone accepts it.</p>
+      <label class="opt"><input type="checkbox" data-chg="qrOn" ${off ? '' : 'checked'}><span>Take orders by QR code ${off ? '<span class="pill warn">Off</span>' : '<span class="pill good">On</span>'}</span></label>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">${brs.length > 1 ? `<div class="field" style="margin:0;min-width:180px"><label for="qr-br">Branch</label><select id="qr-br" data-chg="qrBr">${brs.map((x) => `<option value="${esc(x)}" ${x === b ? 'selected' : ''}>${esc(branchName(x))}</option>`).join('')}</select></div>` : ''}
+        <div class="field" style="margin:0;max-width:170px"><label for="qr-n">Tables at this branch</label><input id="qr-n" type="number" min="0" max="100" inputmode="numeric" value="${n}" data-chg="qrTables"></div></div>
+      ${usesOlMenu() ? '' : '<div class="note">Add dishes to the online menu first (Settings › Menu › Online menu). Customers who scan see only the online menu.</div>'}
+      <div class="tiny">${digi.length ? 'Customers can pay now by ' + digi.map((k) => esc(METHOD_LABEL[k])).join(', ') + ', or pay at the counter.' : 'Customers pay at the counter, on pick-up or on delivery. Set up Digital payment so they can also pay right away by QR Ph, GCash, Maya or bank transfer.'}</div></div>
+    ${U.qrLibErr ? '<div class="card"><p style="margin:0 0 10px">Could not load the QR code maker. Check the internet connection.</p><button class="btn" data-act="qrLibRetry">Try again</button></div>' : `<div class="qr-grid">${card('')}${Array.from({ length: n }, (_, i) => card(String(i + 1))).join('')}</div>`}`;
+}
+function qrPrint(which) {
+  const doc = globalThis.document; if (!doc) return;
+  if (typeof globalThis.qrcode !== 'function') { U.qrLibErr = false; qrLib().then(() => qrPrint(which), () => toast('Could not load the QR code maker. Check the internet connection.', true)); return; }
+  const b = qrStaffBranch(), n = qrTableCount(b), digi = PAYQR_METHODS.filter((k) => payqrFor(b)[k]?.on);
+  const list = which === 'all' ? ['', ...Array.from({ length: n }, (_, i) => String(i + 1))] : [which === 'branch' ? '' : String(which)];
+  doc.getElementById('printone')?.remove();
+  const box = doc.createElement('div'); box.id = 'printone';
+  box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8mm">${list.map((t) => `<div style="border:1px dashed #888;border-radius:5mm;padding:6mm 5mm;text-align:center;break-inside:avoid;page-break-inside:avoid">
+    <div style="font-size:20px;font-weight:800">${esc(S.config.receiptHeader || 'Tuna Republik')}</div><div style="font-size:13px;margin:1mm 0 3mm">${t ? 'Scan to order from your table' : 'Scan to order · pick-up or delivery'}</div>
+    <div style="width:55mm;margin:0 auto">${qrSvg(qrUrl(b, t))}</div>
+    <div style="font-size:24px;font-weight:800;margin-top:2mm">${t ? 'Table ' + t : esc(branchName(b))}</div>${t ? `<div style="font-size:12px">${esc(branchName(b))}</div>` : ''}
+    <div style="font-size:11px;margin-top:2mm">Pay ${digi.length ? 'by ' + digi.map((k) => esc(METHOD_LABEL[k])).join(', ') + ' or ' : ''}at the counter</div></div>`).join('')}</div>`;
+  doc.body.appendChild(box);
+  const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('one');
+}
+
+// ---- staff: Digital payment accounts ----
+function viewPayQr() {
+  const scopes = allBranches() ? ['ALL', ...BRANCHES] : [ctx.branch];
+  const sc = scopes.includes(U.payScope) ? U.payScope : scopes[0], isAll = sc === 'ALL', doc = S.payqr?.[sc] ?? null;
+  if (U.payDraft?.scope !== sc) U.payDraft = { scope: sc, own: !!doc?.own, methods: clone(doc?.methods ?? {}), dirty: false };
+  const d = U.payDraft, useOwn = isAll || d.own, allSet = PAYQR_METHODS.filter((k) => S.payqr?.ALL?.methods?.[k]?.on).map((k) => METHOD_LABEL[k]);
+  const row = (k) => {
+    const m = d.methods[k] ?? {};
+    return `<div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <label class="opt"><input type="checkbox" data-chg="pqOn" data-v="${k}" ${m.on ? 'checked' : ''}><span style="display:flex;gap:8px;align-items:center">${payTile(k)}<b>${esc(METHOD_LABEL[k])}</b>${m.on ? '' : ' <span class="tiny">off</span>'}</span></label>
+      ${m.on ? `<div class="grid2" style="gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+        <div class="field"><label for="pq-${k}-name">Account name</label><input id="pq-${k}-name" data-in="pq:${k}:name" value="${esc(m.name ?? '')}" maxlength="80"></div>
+        ${k === 'BANK' ? `<div class="field"><label for="pq-${k}-bank">Bank</label><input id="pq-${k}-bank" data-in="pq:${k}:bank" value="${esc(m.bank ?? '')}" maxlength="60" placeholder="e.g. BPI, BDO"></div>` : ''}
+        <div class="field"><label for="pq-${k}-number">${k === 'BANK' ? 'Account number' : k === 'QRPH' ? 'Number (optional)' : 'Mobile number'}</label><input id="pq-${k}-number" data-in="pq:${k}:number" value="${esc(m.number ?? '')}" maxlength="60" inputmode="${k === 'BANK' ? 'text' : 'tel'}"></div></div>
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">${m.img ? `<img src="${esc(m.img)}" alt="${esc(METHOD_LABEL[k])} QR code" style="width:120px;height:120px;object-fit:contain;background:#fff;border:1px solid var(--ring);border-radius:8px">` : '<span class="tiny">No QR image yet. Customers can still send to the number.</span>'}
+          <label class="btn sm" style="cursor:pointer">${m.img ? 'Change QR image' : 'Upload QR image'}<input type="file" accept="image/*" data-chg="pqImg" data-v="${k}" style="display:none"></label>${m.img ? `<button class="btn sm danger" data-act="pqImgDel" data-v="${k}">Remove image</button>` : ''}</div>` : ''}</div>`;
+  };
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <h2 style="font-size:18px">Digital payment</h2>
+      <p class="muted" style="margin:0">Customers who order by QR code can pay right away: they scan your QR code or send money to your number with their banking or e-wallet app, then type the reference number. Before accepting, check the money arrived in your account, then tap <b>Payment received · Accept</b>: the payment is recorded in Cashier with its reference number. No fees; the money goes straight to your account.</p>
+      ${scopes.length > 1 ? `<div class="field" style="margin:0;max-width:260px"><label for="pq-scope">Accounts for</label><select id="pq-scope" data-chg="pqScope">${scopes.map((x) => `<option value="${esc(x)}" ${x === sc ? 'selected' : ''}>${x === 'ALL' ? 'All branches' : esc(branchName(x))}</option>`).join('')}</select></div>` : ''}
+      ${isAll ? '' : `<label class="opt"><input type="checkbox" data-chg="pqOwn" ${d.own ? 'checked' : ''}><span>${esc(branchName(sc))} uses its own accounts</span></label>${d.own ? '' : `<div class="tiny">This branch uses the accounts set for All branches${allSet.length ? ': ' + esc(allSet.join(', ')) : ' (none set yet)'}.</div>`}`}
+    </div>
+    ${useOwn ? `<div class="list">${PAYQR_METHODS.map(row).join('')}</div>` : ''}
+    <div class="row" style="margin-top:12px;gap:8px;align-items:center"><button class="btn primary" data-act="pqSave">Save digital payment</button>${d.dirty ? '<span class="pill warn">Unsaved changes</span>' : ''}</div>`;
+}
+function pqSave() {
+  const d = U.payDraft; if (!d) return;
+  if (!isMgr()) return toast('A manager role is needed.', true);
+  const sc = d.scope, isAll = sc === 'ALL';
+  if (isAll ? !allBranches() : !(allBranches() || sc === ctx.branch)) return toast('You can change only your own branch.', true);
+  const methods = {};
+  for (const k of PAYQR_METHODS) {
+    const m = d.methods[k]; if (!m) continue;
+    const x = { on: !!m.on, name: cleanText(m.name, 80), number: cleanText(m.number, 60), img: typeof m.img === 'string' && m.img.startsWith('data:image/') ? m.img : '' };
+    if (k === 'BANK') x.bank = cleanText(m.bank, 60);
+    if (x.on && !x.name) return toast(`Enter the account name for ${METHOD_LABEL[k]}.`, true);
+    if (x.on && !x.img && !x.number) return toast(`Add a QR image or a number for ${METHOD_LABEL[k]}.`, true);
+    if (x.on || x.name || x.number || x.img) methods[k] = x;
+  }
+  save('payqr', sc, { id: sc, own: isAll || !!d.own, methods, updatedAt: Date.now(), byRole: ctx.role });
+  d.dirty = false; toast('Digital payment saved for ' + (isAll ? 'all branches.' : branchName(sc) + '.'));
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  globalThis.document?.documentElement?.classList?.toggle('tablet', tabletMode());
+  if (kioskMode() && !U.signInFor && !applyOnly()) { $('app').innerHTML = kioskView(); renderModal(false); return; }   // customer self-order screen: no staff menus
+@@TRP-REPLACE@@
+  globalThis.document?.documentElement?.classList?.toggle('tablet', tabletMode());
+  if (qrMode()) { if (Q.st === 'idle') qrInit(); $('app').innerHTML = qrView(); renderModal(false); return; }   // website /order: a customer ordering from their own phone
+  if (kioskMode() && !U.signInFor && !applyOnly()) { $('app').innerHTML = kioskView(); renderModal(false); return; }   // customer self-order screen: no staff menus
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'olAccept': olAccept(v); break;
+    case 'olRejectAsk': return openModal({ kind: 'olReject', id: v });
+@@TRP-REPLACE@@
+    case 'olAccept': olAccept(v); break;
+    case 'olAcceptPaid': olAccept(v, true); break;
+    case 'qrQty': qrQty(v, Number(d)); break;
+    case 'qrClear': Q.cart = []; break;
+    case 'qrType': if (OL_TYPES.some(([k]) => k === v)) Q.type = v; break;
+    case 'qrPay': qrPaySel(v); break;
+    case 'qrCat': Q.cat = v; break;
+    case 'qrCartToggle': Q.cartOpen = !Q.cartOpen; globalThis.scrollTo?.(0, 0); break;
+    case 'qrPlace': qrPlace(); return;
+    case 'qrCopy': return qrCopyText(v, 'Number copied.');
+    case 'qrCopyLink': return qrCopyText(v, 'Link copied.');
+    case 'qrRetry': Q.st = 'idle'; break;
+    case 'qrNew': clearTimeout(qrTimer); Q.track = null; Q.status = null; dev.set('qrLast', ''); break;
+    case 'qrRefresh': qrPoll(); return;
+    case 'qrPrint': return qrPrint(v);
+    case 'qrLibRetry': U.qrLibErr = false; break;
+    case 'pqSave': pqSave(); break;
+    case 'pqImgDel': if (U.payDraft?.methods?.[v]) { U.payDraft.methods[v].img = ''; U.payDraft.dirty = true; } break;
+    case 'olRejectAsk': return openModal({ kind: 'olReject', id: v });
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'omPay': { const o = S.orders[v]; if (!o || o.branch !== ctx.branch) break; U.tab = 'cashier'; U.cashTab = 'open'; U.sel = v; U.pay = { rows: [], method: 'CASH', amt: '', ref: '' }; break; }
+@@TRP-REPLACE@@
+    case 'omPay': { const o = S.orders[v]; if (!o || o.branch !== ctx.branch) break; U.tab = 'cashier'; U.cashTab = 'open'; U.sel = v; U.pay = { rows: [], method: isDigital(o.payPref) && o.payRef ? o.payPref : 'CASH', amt: '', ref: isDigital(o.payPref) ? o.payRef ?? '' : '' }; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'q') { U.q = val; const g = $('products'); if (g) g.innerHTML = productGrid(visibleMenu(val)); return; }
+  if (key === 'ol:q') { U.ol.q = val; const g = $('sf-grid'); if (g) g.innerHTML = sfGrid(); return; }
+@@TRP-REPLACE@@
+  if (key === 'q') { U.q = val; const g = $('products'); if (g) g.innerHTML = productGrid(visibleMenu(val)); return; }
+  if (key === 'qr:q') { Q.q = val; const g = $('qr-grid'); if (g) g.innerHTML = qrGrid(); return; }
+  if (key.startsWith('qr:')) { const f = key.slice(3); if (['name', 'phone', 'addr', 'when', 'notes', 'payRef'].includes(f)) Q[f] = val; return; }
+  if (key.startsWith('pq:')) { const [, k, f] = key.split(':'); if (U.payDraft && PAYQR_METHODS.includes(k) && ['name', 'number', 'bank'].includes(f)) { (U.payDraft.methods[k] ??= {})[f] = val; U.payDraft.dirty = true; } return; }
+  if (key === 'ol:q') { U.ol.q = val; const g = $('sf-grid'); if (g) g.innerHTML = sfGrid(); return; }
+@@TRP-END@@

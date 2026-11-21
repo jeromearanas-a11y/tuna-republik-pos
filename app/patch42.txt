@@ -1,0 +1,21 @@
+@@TRP-FIND@@
+  .tabs .tab,.tablet .tabs .tab{width:auto;flex:none;white-space:nowrap}
+}
+@@TRP-REPLACE@@
+  .tabs .tab,.tablet .tabs .tab{width:auto;flex:none;white-space:nowrap}
+}
+/* Small dish boxes on Local Ordering and Online Ordering (2026-11-17): more dishes per row, photo still shown whole */
+.products,.tablet .products{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.prod,.tablet .prod{min-height:64px;padding:6px;gap:3px;border-radius:10px;border-left-width:4px}
+.prod b,.tablet .prod b{font-size:13px;line-height:1.2}
+.prod span{font-size:12px}
+.prod .ph{border-radius:6px}
+.prod .lvl{font-size:11px;padding:1px 7px}
+.sf-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.sf-item{border-radius:10px}
+.sf-ph{font-size:28px}
+.sf-body{padding:6px 8px 8px}
+.sf-body b{font-size:13px;line-height:1.2}
+.sf-body .btn.sm,.tablet .sf-body .btn.sm{min-height:30px;padding:0 10px;font-size:13px}
+.sf-body .qty button,.tablet .sf-body .qty button{width:28px;height:28px}
+@@TRP-END@@

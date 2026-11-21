@@ -1,0 +1,294 @@
+rebuildMenu();
+const photoUrl = (prodId) => (S.menu[prodId]?.imageId ? '/_blob/' + S.menu[prodId].imageId : null);
+const chains = new Map();
+let rafPending = false;
+const scheduleRender = () => { if (rafPending) return; rafPending = true; (globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 0)))(() => { rafPending = false; render(); }); };
+
+function toast(msg, err = false) {
+  const box = $('toast'); if (!box) return;
+  const el = document.createElement('div'); el.className = 'toastmsg' + (err ? ' err' : ''); el.textContent = msg; box.appendChild(el);
+  setTimeout(() => el.remove(), err ? 5000 : 2600);
+}
+
+// Save a whole document: update local state at once, then write to the shared store one write at a time per document.
+function save(coll, id, doc) {
+  S[coll][id] = doc; if (coll === 'menu') rebuildMenu(); scheduleRender();
+  const payload = clone(doc); // captured now: a snapshot from an earlier write can replace S[coll] before this queued write runs
+  if (!DB) return persistLocal();
+  const key = coll + '/' + id;
+  const prev = chains.get(key) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(() => DB.doc(key).set(payload)).catch((e) => {
+    toast(e?.code === 'invalid_argument' ? 'You have view-only access, so this change was not saved.' : 'Could not save: ' + (e?.message ?? e?.code ?? 'unknown error'), true);
+  });
+  chains.set(key, next);
+}
+function saveConfig(cfg) {
+  S.config = cfg; scheduleRender();
+  if (!DB) persistLocal();
+  if (DB) DB.doc('config/main').set(cfg).catch(() => toast('You have view-only access, so settings were not saved.', true));
+}
+
+// Standalone (installed app) mode: there is no shared database, so everything is kept in this device's own storage.
+// Why localStorage and not IndexedDB: one small synchronous JSON blob keeps every save atomic and the code simple; the
+// ~5 MB browser quota is plenty for a branch's orders, and a quota error is shown instead of silently dropping data.
+const LOCAL_KEY = 'tr.data.v1';
+let persistTimer = null;
+function persistLocal() {
+  if (persistTimer) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    try { const d = { config: S.config }; for (const c of COLLECTIONS) d[c] = S[c]; localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); }
+    catch { toast('This device is out of storage, so the last change was NOT saved. Save a backup now.', true); }
+  }, 150);
+}
+function loadLocal() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? 'null'); } catch { d = null; }
+  if (!d) return false;
+  for (const c of COLLECTIONS) if (d[c] && typeof d[c] === 'object') S[c] = d[c];
+  if (d.config) S.config = { ...clone(DEFAULT_CFG), ...d.config, discounts: { ...clone(DEFAULT_CFG).discounts, ...(d.config.discounts ?? {}) } };
+  rebuildMenu(); return true;
+}
+// Saving files outside the Claude viewer: a plain browser download.
+const browserDownloads = { save: ({ filename, data }) => new Promise((resolve, reject) => {
+  try {
+    const url = URL.createObjectURL(new Blob([data], { type: filename.endsWith('.json') ? 'application/json' : filename.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : filename.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); resolve();
+  } catch (e) { reject(e); }
+}) };
+async function connectStore() {
+  try { DB = (await window.claude?.use?.('db')) ?? null; } catch { DB = null; }
+  try { DOWNLOADS = (await window.claude?.use?.('downloads')) ?? null; } catch { DOWNLOADS = null; }
+  try { ASSETS = (await window.claude?.use?.('assets')) ?? null; } catch { ASSETS = null; }
+  if (!DOWNLOADS && globalThis.document?.createElement && globalThis.Blob && globalThis.URL?.createObjectURL) DOWNLOADS = browserDownloads;
+  if (!DB) { live = false; loadLocal(); scheduleRender(); return; }
+  live = true;
+  for (const c of COLLECTIONS) {
+    DB.collection(c).onSnapshot((snap) => {
+      const m = {}; snap.docs.forEach((d) => { m[d.id] = d.data(); }); S[c] = m; if (c === 'menu') rebuildMenu(); scheduleRender();
+    }, () => { live = false; scheduleRender(); });
+  }
+  DB.doc('config/main').onSnapshot((d) => { if (d.exists) S.config = { ...clone(DEFAULT_CFG), ...d.data(), discounts: { ...clone(DEFAULT_CFG).discounts, ...(d.data().discounts ?? {}) } }; scheduleRender(); }, () => {});
+  scheduleRender();
+}
+
+// ---------- session context ----------
+const ctx = {
+  // A signed-in staff member (from User maintenance) decides the role and branch; otherwise the demo selectors do.
+  get user() { const u = S.users[dev.get('uid', '')]; return u && u.active && ROLES[u.role] ? u : null; },
+  get role() { return this.user?.role ?? dev.get('role', 'CASHIER'); },
+  get branch() { return this.user?.branch ?? dev.get('branch', 'Main'); },
+  get can() { return ROLES[this.role] ?? ROLES.CASHIER; },
+};
+const isMgr = () => ctx.can.manage;
+const isHQ = () => !!ctx.can.hq;
+// Head Office and Accounting see every branch; a branch manager sees only their own branch.
+const allBranches = () => isHQ() || !!ctx.can.acct;
+const canExpense = () => isMgr() || !!ctx.can.acct;
+const allOrders = () => Object.values(S.orders);
+const branchOrders = () => allOrders().filter((o) => o.branch === ctx.branch);
+const openShift = (branch = ctx.branch) => Object.values(S.shifts).find((s) => s.branch === branch && !s.closedAt) ?? null;
+const orderLabel = (o) => '#' + String(o.no).padStart(3, '0');
+
+function nextOrderNo() {
+  const today = dayKey(Date.now());
+  return branchOrders().filter((o) => dayKey(o.createdAt) === today).reduce((m, o) => Math.max(m, o.no), 0) + 1;
+}
+function nextReceiptNo() {
+  return String(branchOrders().reduce((m, o) => Math.max(m, Number(o.receiptNo ?? 0)), 0) + 1).padStart(8, '0');
+}
+
+// ===== UI state =====
+const U = {
+  tab: null, cat: 'ALL', q: '', cart: [], type: 'DINE_IN', table: '1', cname: '', cphone: '', addr: '', guests: '1',
+  discSel: {}, cartOpen: false, sel: null, cashTab: 'open', pay: { rows: [], method: 'CASH', amt: '', ref: '' },
+  dashDay: null, dashBranch: 'ALL', fFrom: null, fTo: null, fBranch: 'ALL', modal: null, costTab: null, sBranch: null, cogsBasis: 'RECIPE', menuCat: 'ALL', recGrain: 'DAY', editId: null, orderView: 'new', omFilter: 'OPEN', omQ: '', omDay: null, arrange: false, topRange: 'DAY', topBy: 'QTY',
+};
+const TYPES = [['DINE_IN', 'Dine-in'], ['TAKE_OUT', 'Take-out'], ['DELIVERY', 'Delivery'], ['LOCAL_DELIVERY', 'Local delivery'], ['PICK_UP', 'Pick-up']];
+// Local delivery = our own rider brings the order to a nearby address. It needs the customer's name, a contact number and the delivery address. No fee is added: prices and VAT are unchanged.
+const needsContact = (t) => t === 'DELIVERY' || t === 'LOCAL_DELIVERY';
+const TYPE_LABEL = Object.fromEntries(TYPES);
+const METHODS = [['CASH', 'Cash'], ['CARD', 'Card'], ['GCASH', 'GCash'], ['MAYA', 'Maya'], ['QRPH', 'QR Ph / InstaPay'], ['BANK', 'Bank transfer'], ['GRAB', 'GrabPay'], ['SHOPEE', 'ShopeePay'], ['OTHER', 'Other']];
+// Coloured tile + simple glyph per payment method (generic symbols, not company logos). The name is always written beside it, so colour is never the only cue.
+const PAY_ICON = {
+  CASH: ['#15803d', '<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/>'],
+  CARD: ['#7c3aed', '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M6 15h4"/>'],
+  GCASH: ['#1d6fe0', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'],
+  MAYA: ['#0d9488', '<path d="M4 8h14a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 8l11-4v4"/><circle cx="16" cy="14" r="1"/>'],
+  QRPH: ['#c2410c', '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/>'],
+  BANK: ['#475569', '<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'],
+  GRAB: ['#4d7c0f', '<path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>'],
+  SHOPEE: ['#dc2626', '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/>'],
+  OTHER: ['#6b7280', '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>'],
+};
+const payTile = (k) => { const i = PAY_ICON[k] ?? PAY_ICON.OTHER; return `<span class="ico sm" style="background:${i[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${i[1]}</svg></span>`; };
+const payBtn = (k, v) => `<button data-act="method" data-v="${k}" aria-pressed="${U.pay.method === k}" style="display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 6px">${payTile(k)}<span>${v}</span></button>`;
+const REF_HINT = { CARD: 'Approval code from the card slip', GCASH: 'GCash reference no.', MAYA: 'Maya reference no.', QRPH: 'Reference no. from the banking app', BANK: 'Transfer reference no.', GRAB: 'GrabPay transaction ID', SHOPEE: 'ShopeePay transaction ID' };
+const METHOD_LABEL = Object.fromEntries(METHODS);
+
+// ===== cart pricing =====
+function cartPricing() {
+  if (!U.cart.length) return null;
+  const cfg = S.config;
+  const lines = U.cart.map((l) => ({ id: l.lineId, unitCents: l.unitCents, qty: l.qty, isVatable: l.isVatable }));
+  const discounts = [];
+  for (const [code, sel] of Object.entries(U.discSel)) {
+    if (!sel.on) continue;
+    const d = cfg.discounts[code];
+    discounts.push({ code, name: d.name, kind: d.kind, value: d.value, vatExempt: d.vatExempt, idHolderName: sel.name ?? '', idNumber: sel.id ?? '',
+      lineIds: d.vatExempt ? U.cart.filter((l) => l.scDisc !== false).map((l) => l.lineId) : undefined });
+  }
+  const pricing = priceCart({ lines, discounts, config: { vatBps: cfg.vatBps, serviceChargeBps: cfg.serviceChargeBps, vatRegistered: cfg.vatRegistered } });
+  return { pricing, discounts };
+}
+function addToCart(prod, qty, modIds, note) {
+  const mods = modsFor(prod).filter((m) => modIds.includes(m.id));
+  const unit = prod.priceCents + mods.reduce((s, m) => s + m.priceCents, 0);
+  const key = prod.id + '|' + mods.map((m) => m.id).sort().join(',') + '|' + note;
+  const ex = U.cart.find((l) => l.key === key);
+  if (ex) ex.qty += qty;
+  else U.cart.push({ lineId: U.cart.reduce((m, l) => Math.max(m, l.lineId), 0) + 1, key, productId: prod.id, name: prod.name, category: prod.category,
+    unitCents: unit, qty, isVatable: prod.isVatable, costCents: prod.costCents, mods, note, scDisc: true });
+}
+
+// ===== Order screen =====
+function viewOrder() {
+  const seg = `<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button data-act="omView" data-v="new" aria-pressed="${U.orderView !== 'manage'}">New order</button><button data-act="omView" data-v="manage" aria-pressed="${U.orderView === 'manage'}">Manage orders</button></div>`;
+  return seg + (U.orderView === 'manage' ? viewOrderMgmt() : viewOrderNew());
+}
+function viewOrderNew() {
+  const prods = visibleMenu(U.arrange && isMgr() ? '' : U.q);
+  const n = U.cart.reduce((s, l) => s + l.qty, 0);
+  let cp = null, err = '';
+  try { cp = cartPricing(); } catch (e) { err = e.message; }
+  return `<div class="order">
+    <section>
+      ${isMgr() ? `<div class="row" style="justify-content:space-between;margin-bottom:8px">${U.arrange ? '<span class="tiny"><b>Arranging the menu.</b> Use ◀ ▶ First. Everyone sees this order. Tiles do not add to the order now.</span><button class="btn sm primary" data-act="arrangeToggle">Done</button>' : '<span></span><button class="btn sm" data-act="arrangeToggle">Arrange menu</button>'}</div>` : ''}
+      ${U.arrange && isMgr() ? '' : `<div class="field"><input id="search" type="search" placeholder="Search the menu" value="${esc(U.q)}" data-in="q" aria-label="Search the menu"></div>`}
+      <div class="products" id="products">${productGrid(prods)}</div>
+    </section>
+    <aside class="card cart ${U.cartOpen ? 'open' : ''}" id="cart" aria-label="Current order">${cartPanel(cp, err)}</aside>
+  </div>
+  <button class="cart-fab" data-act="cartToggle"><span>${U.cartOpen ? 'Close order' : `View order (${n})`}</span><b>${cp ? peso(cp.pricing.totalCents) : '₱0.00'}</b></button>`;
+}
+// Order screen: every available item in one list; search narrows it.
+function visibleMenu(q) { return MENU.filter(sellable).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase())); }
+const levelsFor = (b) => branchSkuLevels(Object.values(S.skuxfer), allOrders(), b, Object.values(S.skuadj));
+const branchLevels = () => levelsFor(ctx.branch);
+// Units of a product in the order being built, and (when editing a sent order) the units that order already took out of stock.
+const cartQty = (id) => U.cart.filter((l) => l.productId === id).reduce((s, l) => s + l.qty, 0);
+const heldQty = (id) => (U.editId && S.orders[U.editId] && S.orders[U.editId].status !== 'VOIDED' ? S.orders[U.editId].items.filter((i) => i.productId === id).reduce((s, i) => s + i.qty, 0) : 0);
+// "On hand" is what the books say; "left" is what remains once the current cart is sent, so it moves as items are tapped.
+function levelBadge(lv, id) {
+  const inCart = id ? cartQty(id) : 0;
+  if (!lv) return '<em class="lvl NONE" title="No stock has been recorded for this item at this branch">On hand 0</em>';   // never supplied or counted at this branch
+  const avail = lv.level + (id ? heldQty(id) : 0), left = avail - inCart, st = stockState(left);
+  if (!inCart) return `<em class="lvl ${st}">${st === 'OUT' ? 'Out of stock · On hand 0' : (st === 'LOW' ? 'Low · ' : '') + 'On hand ' + avail}</em>`;
+  return `<em class="lvl ${st}" title="On hand ${avail}, ${inCart} in this order">${left < 0 ? 'Short by ' + (-left) : (st === 'LOW' ? 'Low · ' : '') + left + ' left'} · ${inCart} in order</em>`;
+}
+function addedToast(prod) {
+  const lv = branchLevels()[prod.id], inCart = cartQty(prod.id), over = !!lv && inCart > lv.level + heldQty(prod.id);
+  toast(over ? `${prod.name} added, but only ${Math.max(0, lv.level + heldQty(prod.id))} left in stock.` : prod.name + ' added', over);
+}
+function productGrid(prods) {
+  if (!prods.length) return '<div class="empty" style="grid-column:1/-1">No menu items match your search.</div>';
+  const lv = branchLevels();
+  if (U.arrange && isMgr()) {   // arrange mode: tiles do not add to the order; they move
+    return prods.map((x, i) => `<div class="prod arr"><b>${esc(x.name)}</b><span>${peso(x.priceCents)}</span><div class="row" style="gap:4px;margin-top:auto"><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" data-vis="1" aria-label="Move ${esc(x.name)} earlier" ${i === 0 ? 'disabled' : ''}>◀</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" data-vis="1" aria-label="Move ${esc(x.name)} later" ${i === prods.length - 1 ? 'disabled' : ''}>▶</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the first place" ${i === 0 ? 'disabled' : ''}>First</button></div></div>`).join('');
+  }
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${peso(x.priceCents)}</span>${levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+}
+function cartPanel(cp, err) {
+  const cfg = S.config, eo = U.editId ? S.orders[U.editId] : null;
+  const exemptOn = Object.entries(U.discSel).some(([c, s]) => s.on && cfg.discounts[c].vatExempt);
+  const lines = U.cart.map((l) => `<div class="line">
+      <div><b>${esc(l.name)}</b>${l.mods.map((m) => `<small>+ ${esc(m.name)}${m.priceCents ? ' (' + peso(m.priceCents) + ')' : ''}</small>`).join('')}${l.note ? `<small>“${esc(l.note)}”</small>` : ''}</div>
+      <div class="right num"><b>${peso(l.unitCents * l.qty)}</b></div>
+      <div class="qty"><button data-act="qty" data-v="${l.lineId}" data-d="-1" aria-label="Decrease">−</button><b>${l.qty}</b><button data-act="qty" data-v="${l.lineId}" data-d="1" aria-label="Increase">+</button>
+        ${modsFor(MENU.find((x) => x.id === l.productId) ?? {}).length ? `<button class="btn sm" data-act="editLine" data-v="${l.lineId}">Options</button>` : ''}<button class="btn sm" data-act="noteLine" data-v="${l.lineId}">Note</button></div>
+      <div class="right">${exemptOn && l.isVatable ? `<button class="btn sm" data-act="lineDisc" data-v="${l.lineId}" aria-pressed="${l.scDisc !== false}">${l.scDisc !== false ? '✓ discounted' : 'no discount'}</button>` : ''}
+        <button class="btn sm danger" data-act="rm" data-v="${l.lineId}" aria-label="Remove ${esc(l.name)}">Remove</button></div>
+    </div>`).join('');
+  const discBtns = Object.entries(cfg.discounts).map(([code, d]) => `<button class="btn sm" data-act="disc" data-v="${code}" aria-pressed="${!!U.discSel[code]?.on}" style="${U.discSel[code]?.on ? 'background:var(--brand-soft);border-color:var(--brand)' : ''}">${esc(d.name)} ${d.kind === 'PERCENT' ? d.value / 100 + '%' : peso(d.value)}</button>`).join('');
+  const idFields = Object.entries(U.discSel).filter(([c, s]) => s.on && cfg.discounts[c].requiresId).map(([c, s]) => `
+    <div class="grid2" style="gap:8px"><div class="field"><label>${esc(cfg.discounts[c].name)} ID holder name</label><input data-in="dname:${c}" value="${esc(s.name ?? '')}"></div>
+    <div class="field"><label>ID number</label><input data-in="did:${c}" value="${esc(s.id ?? '')}"></div></div>`).join('');
+  const t = cp?.pricing;
+  return `<div class="row" style="justify-content:space-between"><h2 style="font-size:18px">${eo ? 'Editing ' + orderLabel(eo) : 'Current order'}</h2><button class="btn sm" data-act="clear">${eo ? 'Discard' : 'Clear'}</button></div>
+    ${eo ? `<div class="note" style="background:var(--warn-soft)">You are changing an order already sent to the kitchen${eo.kstatus === 'PREPARING' ? ' (being prepared)' : ''}. The kitchen sees it marked as edited. Items you remove may already be cooking.</div>` : ''}
+    <div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))">${TYPES.map(([k, v]) => `<button data-act="type" data-v="${k}" aria-pressed="${U.type === k}">${v}</button>`).join('')}</div>
+    <div class="grid2" style="gap:8px">
+      ${U.type === 'DINE_IN' ? `<div class="field"><label>Table</label><select data-in="table">${Array.from({ length: 12 }, (_, i) => `<option ${U.table === String(i + 1) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div>` : ''}
+      <div class="field"><label>Guests</label><input type="number" min="1" max="50" data-in="guests" value="${esc(U.guests)}"></div>
+      <div class="field"><label>Customer name${U.type === 'DINE_IN' ? ' (optional)' : ''}</label><input data-in="cname" value="${esc(U.cname)}"></div>
+      <div class="field"><label>Contact${needsContact(U.type) ? '' : ' (optional)'}</label><input data-in="cphone" inputmode="tel" value="${esc(U.cphone)}"></div>
+      ${U.type === 'LOCAL_DELIVERY' ? `<div class="field" style="grid-column:1/-1"><label>Delivery address (street, barangay, landmark)</label><input data-in="addr" value="${esc(U.addr)}" autocomplete="street-address"></div>` : ''}
+    </div>
+    <div class="lines">${lines || '<div class="empty">Tap a menu item to add it.</div>'}</div>
+    <div><div class="tiny" style="margin-bottom:4px">Discounts</div><div class="row">${discBtns}</div>${idFields}</div>
+    ${err ? `<div class="note">${esc(err)}</div>` : ''}
+    ${t ? `<div class="totals num">
+      <div class="r"><span>Subtotal</span><span>${peso(t.grossCents)}</span></div>
+      ${t.discountCents ? `<div class="r"><span>Discount</span><span>−${peso(t.discountCents)}</span></div>` : ''}
+      <div class="r"><span>VAT included (${cfg.vatBps / 100}%)</span><span>${peso(t.vatCents)}</span></div>
+      ${t.serviceChargeCents ? `<div class="r"><span>Service charge (${cfg.serviceChargeBps / 100}%)</span><span>${peso(t.serviceChargeCents)}</span></div>` : ''}
+      <div class="r grand"><span>Total</span><span>${peso(t.totalCents)}</span></div></div>` : ''}
+    <div class="row"><button class="btn grow" data-act="send" ${t ? '' : 'disabled'}>${U.editId ? 'Update order' : 'Send to kitchen'}</button><button class="btn primary grow" data-act="sendPay" ${t ? '' : 'disabled'}>${U.editId ? 'Update &amp; pay' : 'Send &amp; pay'}</button></div>
+    ${U.editId ? '<button class="btn" data-act="editCancel">Cancel edit</button>' : ''}`;
+}
+
+function productModal(prod) {
+  const m = U.modal, mods = modsFor(prod);
+  const base = prod.priceCents + mods.filter((x) => m.mods.includes(x.id)).reduce((s, x) => s + x.priceCents, 0);
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${esc(prod.name)}">
+    ${photoUrl(prod.id) ? `<img class="pmodal-ph" src="${esc(photoUrl(prod.id))}" alt="${esc(prod.name)}">` : ''}
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2><b>${peso(prod.priceCents)}</b></div>
+    ${mods.length ? `<div class="opts">${mods.map((x) => `<label class="opt"><input type="checkbox" data-act="modToggle" data-v="${x.id}" ${m.mods.includes(x.id) ? 'checked' : ''}><span class="grow">${esc(x.name)}</span><span class="muted">${x.priceCents ? '+' + peso(x.priceCents) : 'free'}</span></label>`).join('')}</div>` : ''}
+    <div class="field"><label>Special instructions</label><input id="m-note" placeholder="e.g. no onions, sauce on the side" value="${esc(m.note ?? '')}"></div>
+    <div class="row" style="justify-content:space-between"><div class="qty"><button data-act="mqty" data-d="-1" aria-label="Decrease">−</button><b>${m.qty}</b><button data-act="mqty" data-d="1" aria-label="Increase">+</button></div>
+      <b class="num">${peso(base * m.qty)}</b></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="modAdd">${m.lineId ? 'Save changes' : 'Add to order'}</button></div></div></div>`;
+}
+function noteModal() {
+  const l = U.cart.find((x) => x.lineId === U.modal.lineId); if (!l) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Item note"><h2 style="font-size:18px">Note for ${esc(l.name)}</h2>
+    <div class="field"><input id="m-note" value="${esc(l.note)}" placeholder="Special instructions"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="noteSave">Save note</button></div></div></div>`;
+}
+
+// ===== order creation =====
+function validateOrder() {
+  if (!U.cart.length) return 'Add at least one item.';
+  for (const l of U.cart) {
+    const prod = MENU.find((x) => x.id === l.productId);
+    if (!prod || (!l.locked && !sellable(prod))) return `${l.name} is no longer available. Remove it from the order.`;
+    if (!l.locked && prod.priceCents + l.mods.reduce((s, m) => s + m.priceCents, 0) !== l.unitCents) return `The price of ${l.name} changed. Remove it and add it again.`;
+  }
+  if (U.type === 'DINE_IN' && !U.table) return 'Choose a table.';
+  if (U.type !== 'DINE_IN' && !U.cname.trim()) return 'Enter the customer name.';
+  if (needsContact(U.type) && !U.cphone.trim()) return 'Enter a contact number for delivery.';
+  if (U.type === 'LOCAL_DELIVERY' && U.addr.trim().length < 5) return 'Enter the delivery address.';
+  for (const [c, s] of Object.entries(U.discSel)) {
+    const d = S.config.discounts[c];
+    if (s.on && d.requiresId && (!(s.name ?? '').trim() || !(s.id ?? '').trim())) return `${d.name} needs the ID holder's name and ID number.`;
+  }
+  return null;
+}
+function createOrder() {
+  const bad = validateOrder(); if (bad) { toast(bad, true); return null; }
+  let cp; try { cp = cartPricing(); } catch (e) { toast(e.message, true); return null; }
+  const now = Date.now(), cm = costMap(), old = U.editId ? S.orders[U.editId] : null;
+  if (U.editId && !(old && canEditOrder(old))) { toast('This order can no longer be edited. It may be paid, voided or already prepared.', true); cancelEdit(); return null; }
+  const id = old ? old.id : 'o' + uid();
+  const o = {
+    id, no: old ? old.no : nextOrderNo(), branch: old ? old.branch : ctx.branch, type: U.type, table: U.type === 'DINE_IN' ? U.table : null,
+    customerName: U.cname.trim(), customerContact: U.cphone.trim(), deliveryAddress: U.type === 'LOCAL_DELIVERY' ? U.addr.trim() : '', guests: Math.max(1, Number(U.guests) || 1),
+    items: U.cart.map((l) => ({ lineId: l.lineId, productId: l.productId, name: l.name, category: l.category, unitCents: l.unitCents, qty: l.qty, isVatable: l.isVatable, costCents: cm[l.productId].costCents, recipe: (S.recipes[l.productId]?.lines ?? []).map((r) => ({ ingredientId: r.ingredientId, qtyMilli: r.qtyMilli })), mods: l.mods, note: l.note })),
+    discounts: cp.discounts.map((d) => ({ code: d.code, name: d.name, kind: d.kind, value: d.value, vatExempt: d.vatExempt, idHolderName: d.idHolderName, idNumber: d.idNumber,
+      amountCents: cp.pricing.discounts.find((a) => a.code === d.code)?.amountCents ?? 0, approvedByRole: ctx.role })),
+    pricing: cp.pricing, status: 'OPEN', kstatus: 'NEW', createdAt: now, kTimes: { NEW: now }, payments: [], createdByRole: ctx.role,
+  };
+  if (old) {   // an edit keeps the order's identity, number, time in the kitchen and status; it records what changed
+    Object.assign(o, { no: old.no, createdAt: old.createdAt, kTimes: old.kTimes, kstatus: old.kstatus, createdByRole: old.createdByRole, edits: [...(old.edits ?? []), { at: now, byRole: ctx.role, totalBefore: old.pricing.totalCents, totalAfter: cp.pricing.totalCents }], editedAt: now });
+  }
+  save('orders', id, o);
+  U.cart = []; U.discSel = {}; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; U.editId = null;

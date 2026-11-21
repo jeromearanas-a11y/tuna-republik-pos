@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+}
+function viewLoanRepay() {
+@@TRP-REPLACE@@
+}
+// Record a repayment: the open loans listed per client (each with Pay), filtered by the same search
+function repClientList(open, sel) {
+  const hits = open.filter((l) => repLoanMatch(l, U.repQ));
+  if (!hits.length) return '<div class="tiny">No loan matches the search.</div>';
+  const groups = new Map();
+  for (const l of hits) { const k = l.clientId || loanStaffKey(l.staff); groups.set(k, [...(groups.get(k) ?? []), l]); }
+  return [...groups.values()].map((ls) => {
+    const l0 = ls[0], bal = ls.reduce((t, l) => t + loanBalance(l), 0), brs = [...new Set(ls.map((l) => branchName(l.branch)))].join(', ');
+    return `<div style="border:1px solid var(--ring);border-radius:10px;padding:8px 10px;margin-bottom:8px">
+      <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;margin-bottom:6px">${loanAv(l0, 36)}<div style="min-width:0"><b>${esc(l0.nameLast ? staffFull(l0) : l0.staff)}</b><div class="tiny">${esc(brs)} · ${ls.length} open loan${ls.length === 1 ? '' : 's'} · balance ${peso(bal)}</div></div></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Date</th><th class="r">Balance</th><th class="r">Per payday</th><th>Purpose</th><th class="r">Loan</th><th class="r">Paid</th></tr></thead><tbody>
+      ${ls.map((l) => `<tr${l.id === sel ? ' style="background:var(--brand-soft)"' : ''}><td>${l.id === sel ? '<span class="pill good">Chosen</span>' : `<button class="btn sm primary" data-act="repPick" data-v="${l.id}" aria-label="Pay ${esc(l.staff)}'s loan of ${l.date}">Pay</button>`}</td><td style="white-space:nowrap">${l.date}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td><td class="tiny">${esc(loanPurposeText(l) || (l.existing ? 'Existing loan' : '–'))}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  }).join('');
+}
+function viewLoanRepay() {
+@@TRP-END@@
+@@TRP-FIND@@
+      ${(() => { const o = repLoanOptions(open, sel); return `<div class="field"><label for="rp-q">Search loan</label><input id="rp-q" type="search" data-in="repQ" value="${esc(U.repQ ?? '')}" placeholder="Family name, first name or branch" autocomplete="off"><div class="tiny" id="rp-count" style="margin-top:4px">${o.count}</div></div>
+      <div class="field"><label for="rp-loan">Loan</label><select id="rp-loan" data-chg="repLoan">${o.html}</select></div>`; })()}
+@@TRP-REPLACE@@
+      ${(() => { const o = repLoanOptions(open, sel); return `<div class="field"><label for="rp-q">Search loan</label><input id="rp-q" type="search" data-in="repQ" value="${esc(U.repQ ?? '')}" placeholder="Family name, first name or branch" autocomplete="off"><div class="tiny" id="rp-count" style="margin-top:4px">${o.count}</div></div>
+      <div class="field"><label>Open loans per client</label><div id="rp-list" style="max-height:420px;overflow:auto">${repClientList(open, sel)}</div></div>
+      <div class="field"><label for="rp-loan">Loan</label><select id="rp-loan" data-chg="repLoan">${o.html}</select></div>`; })()}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${sel ? (() => { const l = S.loans[sel], c = clientById(l.clientId); return `<div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap;margin:-2px 0 10px">${loanAv(l, 56)}<div><b>${esc(l.nameLast ? staffFull(l) : l.staff)}</b><div class="tiny">${esc([l.position || c?.position, branchName(l.branch), c?.phone].filter(Boolean).join(' · '))}</div><div class="tiny">Balance ${peso(loanBalance(l))}</div></div></div>`; })() : ''}
+@@TRP-REPLACE@@
+      ${sel ? (() => { const l = S.loans[sel], c = clientById(l.clientId); return `<div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap;margin:-2px 0 10px">${loanAv(l, 56)}<div><b>${esc(l.nameLast ? staffFull(l) : l.staff)}</b><div class="tiny">${esc([l.position || c?.position, branchName(l.branch), c?.phone].filter(Boolean).join(' · '))}</div><div class="tiny">Balance ${peso(loanBalance(l))}</div></div></div>${(() => { const bal = loanBalance(l), per = Math.min(l.perPaydayCents || 0, bal); return `<div class="row" style="gap:6px;align-items:center;margin:-4px 0 10px;flex-wrap:wrap"><span class="tiny">Pay:</span>${per && per < bal ? `<button class="btn sm" data-act="repAmt" data-v="${per}">Per payday ${peso(per)}</button>` : ''}<button class="btn sm" data-act="repAmt" data-v="${bal}">Full balance ${peso(bal)}</button></div>`; })()}`; })() : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), pos: g('l-pos'), branch: g('l-br') } }); }
+    case 'loanAddPhoto': {   // Waiting for review / approval: add the client's photo through the Client Profile
+@@TRP-REPLACE@@
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), pos: g('l-pos'), branch: g('l-br') } }); }
+    case 'repPick': { if (!S.loans[v]) break; U.repLoan = v; render(true); const a = $('rp-amt'); if (a) { a.scrollIntoView({ block: 'center' }); a.focus(); } return; }   // Repayment: Pay on a loan in the per-client list
+    case 'repAmt': { const a = $('rp-amt'), c = parseInt(v, 10); if (a && c > 0) { a.value = (c / 100).toFixed(2); a.focus(); } return; }   // Repayment: Per payday / Full balance
+    case 'loanAddPhoto': {   // Waiting for review / approval: add the client's photo through the Client Profile
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const o = repLoanOptions(repOpenLoans(loanCtx()), s.value); s.innerHTML = o.html; if (c) c.textContent = o.count; } return; }   // Record a repayment: filter the Loan list as you type
+@@TRP-REPLACE@@
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+@@TRP-END@@

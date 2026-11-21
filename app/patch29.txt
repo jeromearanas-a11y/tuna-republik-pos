@@ -1,0 +1,109 @@
+@@TRP-FIND@@
+const EDITABLE = ['name', 'category', 'priceCents', 'costCents', 'isVatable', 'soldOut', 'archived', 'sort'];
+@@TRP-REPLACE@@
+const EDITABLE = ['name', 'category', 'priceCents', 'costCents', 'isVatable', 'soldOut', 'archived', 'sort', 'askPrice'];
+// Items whose price changes with the catch (sold by weight): the cashier types the actual price on each order.
+// These start with Ask price on; unticking it in Settings › Menu › Edit saves askPrice:false and wins.
+const ASK_PRICE_NAMES = ['tuna belly', 'tuna panga', 'tuna buntot', 'tuna head paksiw'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const apply = (base, doc) => { const x = { ...base }; if (doc) for (const k of EDITABLE) if (doc[k] !== undefined) x[k] = doc[k]; return x; };
+@@TRP-REPLACE@@
+  const apply = (base, doc) => { const x = { ...base }; if (doc) for (const k of EDITABLE) if (doc[k] !== undefined) x[k] = doc[k]; if (x.askPrice === undefined) x.askPrice = ASK_PRICE_NAMES.includes(String(x.name ?? '').toLowerCase()); return x; };
+@@TRP-END@@
+@@TRP-FIND@@
+function addToCart(prod, qty, modIds, note) {
+@@TRP-REPLACE@@
+function addToCart(prod, qty, modIds, note, askedCents) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const unit = prod.priceCents + mods.reduce((s, m) => s + m.priceCents, 0);
+  const key = prod.id + '|' + mods.map((m) => m.id).sort().join(',') + '|' + note;
+@@TRP-REPLACE@@
+  const asked = prod.askPrice && Number.isFinite(askedCents) ? askedCents : null;   // the actual price typed for an Ask price item
+  const unit = (asked ?? prod.priceCents) + mods.reduce((s, m) => s + m.priceCents, 0);
+  const key = prod.id + (asked != null ? '@' + asked : '') + '|' + mods.map((m) => m.id).sort().join(',') + '|' + note;
+@@TRP-END@@
+@@TRP-FIND@@
+    unitCents: unit, qty, isVatable: prod.isVatable, costCents: prod.costCents, mods, note, scDisc: true });
+@@TRP-REPLACE@@
+    unitCents: unit, qty, isVatable: prod.isVatable, costCents: prod.costCents, mods, note, scDisc: true, ...(asked != null ? { askedCents: asked } : {}) });
+@@TRP-END@@
+@@TRP-FIND@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${peso(x.priceCents)}</span>${levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+@@TRP-REPLACE@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : peso(x.priceCents)}</span>${levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const base = prod.priceCents + mods.filter((x) => m.mods.includes(x.id)).reduce((s, x) => s + x.priceCents, 0);
+@@TRP-REPLACE@@
+  const typed = prod.askPrice ? toCents(m.priceStr ?? '') : NaN, unitPrice = prod.askPrice && Number.isFinite(typed) && typed > 0 ? typed : (m.price ?? prod.priceCents);
+  const base = unitPrice + mods.filter((x) => m.mods.includes(x.id)).reduce((s, x) => s + x.priceCents, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2><b>${peso(prod.priceCents)}</b></div>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : `<b>${peso(prod.priceCents)}</b>`}</div>
+    ${prod.askPrice ? `<div class="field"><label for="m-price">Actual price (₱) for this order</label><input id="m-price" inputmode="decimal" autocomplete="off" value="${esc(m.priceStr ?? pesoNum(m.price ?? prod.priceCents))}" onfocus="this.select()"><div class="tiny">Price for one piece, e.g. by weight. It is used for this order only.</div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  U.cart = o.items.map((i) => ({ lineId: i.lineId, key: i.productId + '|' + i.mods.map((m) => m.id).sort().join(',') + '|' + i.note, productId: i.productId, name: i.name, category: i.category,
+    unitCents: i.unitCents, qty: i.qty, isVatable: i.isVatable, costCents: i.costCents, mods: clone(i.mods), note: i.note, scDisc: true, locked: true }));
+@@TRP-REPLACE@@
+  U.cart = o.items.map((i) => { const ask = MENU.find((x) => x.id === i.productId)?.askPrice ? i.unitCents - i.mods.reduce((s, m) => s + m.priceCents, 0) : undefined;
+    return { lineId: i.lineId, key: i.productId + (ask !== undefined ? '@' + ask : '') + '|' + i.mods.map((m) => m.id).sort().join(',') + '|' + i.note, productId: i.productId, name: i.name, category: i.category,
+    unitCents: i.unitCents, qty: i.qty, isVatable: i.isVatable, costCents: i.costCents, mods: clone(i.mods), note: i.note, scDisc: true, locked: true, ...(ask !== undefined ? { askedCents: ask } : {}) }; });
+@@TRP-END@@
+@@TRP-FIND@@
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+@@TRP-REPLACE@@
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.askPrice ? ' <span class="pill">Ask price</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <label class="opt"><input type="checkbox" id="mi-avail" ${x.soldOut ? '' : 'checked'}><span>Available to order</span></label>
+@@TRP-REPLACE@@
+    <label class="opt"><input type="checkbox" id="mi-avail" ${x.soldOut ? '' : 'checked'}><span>Available to order</span></label>
+    <label class="opt"><input type="checkbox" id="mi-ask" ${x.askPrice ? 'checked' : ''}><span>Ask the actual price when ordering (sold by weight)</span></label>
+@@TRP-END@@
+@@TRP-FIND@@
+  const fields = { name, category: cat, priceCents: price, costCents: cost, isVatable: !!$('mi-vat')?.checked, soldOut: !$('mi-avail')?.checked };
+@@TRP-REPLACE@@
+  const fields = { name, category: cat, priceCents: price, costCents: cost, isVatable: !!$('mi-vat')?.checked, soldOut: !$('mi-avail')?.checked, askPrice: !!$('mi-ask')?.checked };
+@@TRP-END@@
+@@TRP-FIND@@
+      if (!prod || !sellable(prod)) { toast('That item is not available.', true); break; }
+@@TRP-REPLACE@@
+      if (!prod || !sellable(prod)) { toast('That item is not available.', true); break; }
+      if (prod.askPrice) return openModal({ kind: 'product', prodId: prod.id, qty: 1, mods: [], note: '' });   // ask the actual price first
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'mqty': U.modal.qty = Math.max(1, Math.min(50, U.modal.qty + Number(d))); U.modal.note = $('m-note')?.value ?? ''; return renderModal(true);
+@@TRP-REPLACE@@
+    case 'mqty': U.modal.qty = Math.max(1, Math.min(50, U.modal.qty + Number(d))); U.modal.note = $('m-note')?.value ?? ''; if ($('m-price')) U.modal.priceStr = $('m-price').value; return renderModal(true);
+@@TRP-END@@
+@@TRP-FIND@@
+      const prod = MENU.find((x) => x.id === U.modal.prodId), lid = U.modal.lineId;
+@@TRP-REPLACE@@
+      const prod = MENU.find((x) => x.id === U.modal.prodId), lid = U.modal.lineId;
+      let asked;
+      if (prod.askPrice) {
+        asked = toCents($('m-price')?.value ?? '');
+        if (!Number.isFinite(asked) || asked <= 0) return toast('Enter the actual price for ' + prod.name + '.', true);
+        if (asked > 10000000) return toast('That price looks too high. Check the amount.', true);
+      }
+@@TRP-END@@
+@@TRP-FIND@@
+      addToCart(prod, U.modal.qty, U.modal.mods, ($('m-note')?.value ?? '').trim()); U.modal = null; renderModal(true); if (!lid) addedToast(prod); break;
+@@TRP-REPLACE@@
+      addToCart(prod, U.modal.qty, U.modal.mods, ($('m-note')?.value ?? '').trim(), asked); U.modal = null; renderModal(true); if (!lid) addedToast(prod); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'editLine': { const l = U.cart.find((x) => x.lineId === Number(v)); if (!l) break; return openModal({ kind: 'product', prodId: l.productId, qty: l.qty, mods: l.mods.map((m) => m.id), note: l.note, lineId: l.lineId }); }
+@@TRP-REPLACE@@
+    case 'editLine': { const l = U.cart.find((x) => x.lineId === Number(v)); if (!l) break; return openModal({ kind: 'product', prodId: l.productId, qty: l.qty, mods: l.mods.map((m) => m.id), note: l.note, lineId: l.lineId, price: l.askedCents }); }
+@@TRP-END@@
+@@TRP-FIND@@
+      const id = t.dataset.v, m = U.modal.mods; U.modal.mods = t.checked ? [...m, id] : m.filter((x) => x !== id); U.modal.note = $('m-note')?.value ?? ''; renderModal(true);
+@@TRP-REPLACE@@
+      const id = t.dataset.v, m = U.modal.mods; U.modal.mods = t.checked ? [...m, id] : m.filter((x) => x !== id); U.modal.note = $('m-note')?.value ?? ''; if ($('m-price')) U.modal.priceStr = $('m-price').value; renderModal(true);
+@@TRP-END@@

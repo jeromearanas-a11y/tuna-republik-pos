@@ -1,0 +1,33 @@
+@@TRP-FIND@@
+  if (st === 'FOR_REVIEW' && loanMayStep('REVIEW') && l.madeBy !== me) return 'REVIEW';
+  if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && l.madeBy !== me && l.reviewedBy !== me) return 'APPROVE';
+@@TRP-REPLACE@@
+  const free = isAdmin();   // the Administrator may review / approve loans they entered or reviewed
+  if (st === 'FOR_REVIEW' && loanMayStep('REVIEW') && (free || l.madeBy !== me)) return 'REVIEW';
+  if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && (free || (l.madeBy !== me && l.reviewedBy !== me))) return 'APPROVE';
+@@TRP-END@@
+@@TRP-FIND@@
+    if (my === 'REVIEW') return `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>`;
+    if (my === 'APPROVE') return `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>`;
+@@TRP-REPLACE@@
+    if (my === 'REVIEW') return `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>${cancel}`;
+    if (my === 'APPROVE') return `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>${cancel}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:8px">Maker → Reviewer → Approver. Head Office / Administrator can review and approve too. Nobody reviews or approves a loan they made, and nobody approves a loan they reviewed.</div></div>
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:8px">Maker → Reviewer → Approver. Head Office / Administrator can review and approve too. Apart from the Administrator, nobody reviews or approves a loan they made, and nobody approves a loan they reviewed.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Documents</label>${liveFiles(l).length ? liveFiles(l).map((f) => `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="overflow-wrap:anywhere;min-width:0">${esc(f.name)} <span class="tiny">${fileSize(f.size)}</span></span>${fileOpenBtn(l, f)}</div>`).join('') : '<div class="tiny">No documents attached.</div>'}</div>
+    <div class="field"><label for="ls-note">Comment (needed to reject)</label><input id="ls-note" maxlength="160" autocomplete="off"></div>
+@@TRP-REPLACE@@
+    <div class="field"><label>Documents</label>${liveFiles(l).length ? liveFiles(l).map((f) => `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="overflow-wrap:anywhere;min-width:0">${esc(f.name)} <span class="tiny">${fileSize(f.size)}</span></span>${fileOpenBtn(l, f)}</div>`).join('') : '<div class="tiny">No documents attached.</div>'}</div>
+    ${isAdmin() && (l.madeBy === ctx.user?.id || (approve && l.reviewedBy === ctx.user?.id)) ? `<div class="note">You ${l.madeBy === ctx.user?.id ? 'entered' : 'reviewed'} this loan. As Administrator you can still ${approve ? 'approve' : 'review'} it; your name is recorded on this step.</div>` : ''}
+    <div class="field"><label for="ls-note">Comment (needed to reject)</label><input id="ls-note" maxlength="160" autocomplete="off"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (l.madeBy === me || (approve && l.reviewedBy === me)) return toast(approve ? 'You cannot approve a loan you made or reviewed.' : 'You cannot review a loan you made.', true);
+@@TRP-REPLACE@@
+  if (!isAdmin() && (l.madeBy === me || (approve && l.reviewedBy === me))) return toast(approve ? 'You cannot approve a loan you made or reviewed.' : 'You cannot review a loan you made.', true);
+@@TRP-END@@

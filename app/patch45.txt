@@ -1,0 +1,52 @@
+@@TRP-FIND@@
+    ROLES[k] = { label: r.label, tabs: ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), manage: false, custom: true };
+@@TRP-REPLACE@@
+    ROLES[k] = { label: r.label, tabs: [...ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), ...(r.manage ? ['users'] : [])], manage: !!r.manage, custom: true };
+@@TRP-END@@
+@@TRP-FIND@@
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN') : ['CASHIER', 'KITCHEN', ...customRoleKeys()]);
+@@TRP-REPLACE@@
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN') : ['CASHIER', 'KITCHEN', ...customRoleKeys().filter((k) => isMgr() || !ROLES[k].manage)]);
+@@TRP-END@@
+@@TRP-FIND@@
+    const r = ROLES[k], n = users.filter((u) => u.role === k).length;
+    return `<tr><td><b>${esc(r.label)}</b></td><td>${r.tabs.map((t) => esc(TAB_LABEL[t] ?? t)).join(', ')}</td><td class="r">${n}</td><td class="r">${can ? `<button class="btn sm" data-act="roleEdit" data-v="${k}">Edit</button> <button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button>` : ''}</td></tr>`;
+@@TRP-REPLACE@@
+    const r = ROLES[k], n = users.filter((u) => u.role === k).length, mine2 = can && (isMgr() || !r.manage);
+    return `<tr><td><b>${esc(r.label)}</b></td><td>${r.manage ? '<span class="pill">Manager rights</span> ' : ''}${r.tabs.filter((t) => t !== 'users').map((t) => esc(TAB_LABEL[t] ?? t)).join(', ')}</td><td class="r">${n}</td><td class="r">${mine2 ? `<button class="btn sm" data-act="roleEdit" data-v="${k}">Edit</button> <button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button>` : ''}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:4px 0 8px">Make your own roles, such as Waiter, Barista or Rider, and choose the screens each one opens. Your own roles never manage staff or store settings. Built in: ${esc(builtIn)}.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:4px 0 8px">Make your own roles, such as Waiter, Barista or Rider, and choose the screens each one opens. Only a role with <b>Manager rights</b> (set by a manager) approves discounts, voids, adds users or changes store settings. Built in: ${esc(builtIn)}.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">Everyone also gets Settings (Menu, Layout, Branch). With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. It cannot add users, void with manager rights or change store settings.</div>
+@@TRP-REPLACE@@
+    ${isMgr() ? `<label class="opt"><input type="checkbox" id="r-manage" ${r.manage ? 'checked' : ''}><span><b>Manager rights</b>: approve discounts, void and refund orders, add users and change store settings, like a Branch Manager</span></label>` : ''}
+    <div class="tiny">Everyone also gets Settings (Menu, Layout, Branch). With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. Without manager rights it cannot add users, void or change store settings.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (id && !ROLES[id]?.custom) return toast('Built-in roles cannot be changed here.', true);
+@@TRP-REPLACE@@
+  if (id && !ROLES[id]?.custom) return toast('Built-in roles cannot be changed here.', true);
+  if (id && ROLES[id]?.manage && !isMgr()) return toast('Only a manager can change a role with manager rights.', true);
+  const manage = isMgr() && !!$('r-manage')?.checked;
+  if (id && id === ctx.role && ROLES[id].manage && !manage) return toast('You cannot take manager rights from your own role. Ask another manager.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs } };
+@@TRP-REPLACE@@
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs: tabs.filter((t) => t !== 'users'), ...(manage ? { manage: true } : {}) } };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ROLES[key]?.custom) return;
+@@TRP-REPLACE@@
+  if (!ROLES[key]?.custom) return;
+  if (ROLES[key].manage && !isMgr()) return toast('Only a manager can delete a role with manager rights.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'roleEdit': if (!canManageUsers() || !ROLES[v]?.custom) return; return openModal({ kind: 'role', id: v });
+@@TRP-REPLACE@@
+    case 'roleEdit': if (!canManageUsers() || !ROLES[v]?.custom) return; if (ROLES[v].manage && !isMgr()) return toast('Only a manager can change a role with manager rights.', true); return openModal({ kind: 'role', id: v });
+@@TRP-END@@

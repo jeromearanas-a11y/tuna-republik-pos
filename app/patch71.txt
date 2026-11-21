@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+  MAKER: 'Makers enter new loan applications and salary deductions. Pick them from Settings › Users: they sign in with their own user name and password and see FB Loan next to their usual screens.',
+  APPROVER: 'Approvers approve reviewed loan applications in Pending for Approval (and void mistakes). Pick them from Settings › Users: they sign in with their own user name and password.',
+@@TRP-REPLACE@@
+  MAKER: 'Makers enter new loan applications and salary deductions. Pick them from Settings › Users: they sign in with their own user name and password and see FB Loan next to their usual screens.',
+  REVIEWER: 'Reviewers check new loan applications (and their documents) in Pending for Approval before they go to an Approver. Pick them from Settings › Users: they sign in with their own user name and password.',
+  APPROVER: 'Approvers approve reviewed loan applications in Pending for Approval (and void mistakes). Pick them from Settings › Users: they sign in with their own user name and password.',
+@@TRP-END@@
+@@TRP-FIND@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('APPROVER') + '<div class="tiny" style="margin-top:8px">Reviewers (and every FB Loan user) are also in Settings › Users › FB Loan users.</div>' : ''}`;
+@@TRP-REPLACE@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('REVIEWER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${ex ? csvBlock : ''}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-REPLACE@@
+      ${ex ? csvBlock : ''}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('REVIEWER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-END@@

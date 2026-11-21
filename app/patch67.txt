@@ -1,0 +1,171 @@
+@@TRP-FIND@@
+function loanMakersCard() {
+  const mk = fbUsers().filter((u) => u.loanRole === 'MAKER').sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  const rows = mk.map((u) => `<tr><td><b>${esc(u.name)}</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div></td><td>${esc(u.username ?? '')}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Makers</h3><button class="btn primary sm" data-act="fbMakerAdd">+ Add Maker</button></div>
+    <p class="muted" style="margin:4px 0 8px">A Maker signs in with their own username and password (Sign in with username…), sees only FB Loan, and enters new loans and salary deductions here. Reviewers and Approvers are added in Settings › Users › FB Loan users.</p>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No Makers yet. Add the first one.</div>'}</div>`;
+@@TRP-REPLACE@@
+const LOAN_TEAM_NOTE = {
+  MAKER: 'A Maker signs in with their own username and password (Sign in with username…), sees only FB Loan, and enters new loan applications and salary deductions here.',
+  APPROVER: 'An Approver signs in with their own username and password, sees only FB Loan, and approves reviewed loan applications in Pending for Approval (and voids mistakes).',
+};
+function loanTeamCard(role) {
+  const list = fbUsers().filter((u) => u.loanRole === role).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name)), label = LOAN_ROLES[role];
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div></td><td>${esc(u.username ?? '')}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="font-size:15px">${label}s</h3><button class="btn primary sm" data-act="fbRoleAdd" data-v="${role}">+ Add ${label}</button></div>
+    <p class="muted" style="margin:4px 0 8px">${LOAN_TEAM_NOTE[role]}</p>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty">No ${label}s yet. Add the first one.</div>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${canManageLoanUsers() ? loanMakersCard() : ''}`;
+@@TRP-REPLACE@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('APPROVER') + '<div class="tiny" style="margin-top:8px">Reviewers (and every FB Loan user) are also in Settings › Users › FB Loan users.</div>' : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanHead('New loan', x)}<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="font-size:15px">${ex ? 'Existing loan' : 'New loan'}</h3>
+        <div class="seg" style="grid-template-columns:1fr 1fr;min-width:240px"><button data-act="lKind" data-v="NEW" aria-pressed="${!ex}">New loan</button><button data-act="lKind" data-v="EXISTING" aria-pressed="${ex}">Existing loan</button></div></div>
+      ${ex ? '<div class="tiny" style="margin-bottom:8px">A loan given before FB Loan was used. Enter the original amount and what has already been paid; the balance carries on from there.</div>' : ''}
+      <datalist id="loan-staff">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><div class="grid2" style="gap:8px;margin-bottom:10px">
+@@TRP-REPLACE@@
+  const brSel = loanAll() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+  const docs = canStoreLoanFiles() ? `<div class="field"><label for="l-files">Documents (optional)</label><input type="file" id="l-files" multiple accept="${LOAN_FILE_ACCEPT}"></div>` : '';
+  const fields = ex ? `
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>${ex ? 'Original loan amount (₱)' : 'Loan amount (₱)'}</label><input id="l-amt" inputmode="decimal"></div>
+        <div class="field"><label>${ex ? 'Date the loan was given' : 'Date of loan'}</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+        ${ex ? '<div class="field"><label>Already paid (₱)</label><input id="l-paid" inputmode="decimal" placeholder="0"></div>' : ''}
+@@TRP-REPLACE@@
+        <div class="field"><label>Original loan amount (₱)</label><input id="l-amt" inputmode="decimal"></div>
+        <div class="field"><label>Date the loan was given</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+        <div class="field"><label>Already paid (₱)</label><input id="l-paid" inputmode="decimal" placeholder="0"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Branch</label>${loanAll() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+        <div class="field"><label>Note (optional)</label><input id="l-note" maxlength="120" placeholder="e.g. school fees, 6 paydays"></div>
+        ${canStoreLoanFiles() ? `<div class="field"><label for="l-files">Documents (optional)</label><input type="file" id="l-files" multiple accept="${LOAN_FILE_ACCEPT}"></div>` : ''}</div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Branch</label>${brSel}</div>
+        <div class="field"><label>Note (optional)</label><input id="l-note" maxlength="120"></div>${docs}`
+    : `
+        <div class="field"><label for="l-staff">Staff name</label><input id="l-staff" list="loan-staff" maxlength="60" autocomplete="off"></div>
+        <div class="field"><label for="l-pos">Position</label><input id="l-pos" maxlength="60" placeholder="e.g. Cook, Cashier, Server"></div>
+        <div class="field"><label>Branch</label>${brSel}</div>
+        <div class="field"><label for="l-hired">Date hired (optional)</label><input type="date" id="l-hired"></div>
+        <div class="field"><label for="l-amt">Loan amount applied for (₱)</label><input id="l-amt" inputmode="decimal" data-in="lCalc"></div>
+        <div class="field"><label for="l-purpose">Purpose of the loan</label><input id="l-purpose" list="loan-purpose" maxlength="120" placeholder="e.g. Medical, School fees"></div>
+        <div class="field"><label for="l-date">Date of application</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+        <div class="field"><label for="l-terms">Number of paydays to pay</label><input id="l-terms" inputmode="numeric" maxlength="2" data-in="lCalc" placeholder="e.g. 6"></div>
+        <div class="field"><label>Deduction per payday</label><div id="l-per-out" class="note" style="min-height:44px;display:flex;align-items:center;font-weight:700;font-size:16px">–</div></div>
+        <div class="field"><label for="l-first">First deduction (payday, optional)</label><input type="date" id="l-first"></div>
+        <div class="field"><label for="l-note">Note (optional)</label><input id="l-note" maxlength="120"></div>${docs}`;
+  return `${loanHead('New loan', x)}<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="font-size:15px">${ex ? 'Existing loan' : 'New loan application'}</h3>
+        <div class="seg" style="grid-template-columns:1fr 1fr;min-width:260px"><button data-act="lKind" data-v="NEW" aria-pressed="${!ex}">Loan application</button><button data-act="lKind" data-v="EXISTING" aria-pressed="${ex}">Existing loan</button></div></div>
+      <div class="tiny" style="margin-bottom:8px">${ex ? 'A loan given before FB Loan was used. Enter the original amount and what has already been paid; the balance carries on from there.' : 'The Maker fills this in for the staff member. A Reviewer checks it and an Approver approves it before any money is released.'}</div>
+      <datalist id="loan-staff">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+      <datalist id="loan-purpose">${['Medical', 'Education / school fees', 'Emergency', 'Housing / repairs', 'Personal', 'Others'].map((n) => `<option value="${n}">`).join('')}</datalist>
+      <div class="grid2" style="gap:8px;margin-bottom:10px">${fields}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${ex ? csvBlock : ''}</div>`;
+}
+@@TRP-REPLACE@@
+      ${ex ? csvBlock : ''}</div>`;
+}
+// deduction per payday shown as the Maker types the amount and the number of paydays
+function loanCalc() {
+  const o = $('l-per-out'); if (!o) return;
+  const a = toCents($('l-amt')?.value ?? ''), n = parseInt($('l-terms')?.value ?? '', 10);
+  o.textContent = Number.isFinite(a) && a > 0 && n >= 1 && n <= 60 ? peso(Math.ceil(a / n)) + ' × ' + n + ' paydays' : '–';
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-REPLACE@@
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.position || l.purpose ? `<div class="tiny">${esc([l.position, l.purpose].filter(Boolean).join(' · '))}</div>` : ''}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Date', 'Loan', 'Paid', 'Balance', 'Per payday', 'Status', 'Made by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.date, (l.amountCents / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', ((l.perPaydayCents || 0) / 100).toFixed(2), loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+@@TRP-REPLACE@@
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Position', 'Purpose', 'Paydays', 'Date', 'Loan', 'Paid', 'Balance', 'Per payday', 'Status', 'Made by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.position ?? '', l.purpose ?? '', l.terms ?? '', l.date, (l.amountCents / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', ((l.perPaydayCents || 0) / 100).toFixed(2), loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+@@TRP-END@@
+@@TRP-FIND@@
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = perRaw === '' ? 0 : toCents(perRaw), br = loanAll() ? $('l-br')?.value : ctx.branch;
+@@TRP-REPLACE@@
+  const terms = ex ? 0 : parseInt($('l-terms')?.value ?? '', 10), position = cleanText($('l-pos')?.value, 60), purpose = cleanText($('l-purpose')?.value, 120), hired = $('l-hired')?.value ?? '', first = $('l-first')?.value ?? '';
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = ex ? (perRaw === '' ? 0 : toCents(perRaw)) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil(amt / terms) : 0), br = loanAll() ? $('l-br')?.value : ctx.branch;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!staff) return toast('Enter the staff name.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+@@TRP-REPLACE@@
+  if (!staff) return toast('Enter the staff name.', true);
+  if (!ex && !position) return toast('Enter the position.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+@@TRP-REPLACE@@
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+  if (!ex && !purpose) return toast('Enter the purpose of the loan.', true);
+  if (!ex && !(Number.isInteger(terms) && terms >= 1 && terms <= 60)) return toast('Enter the number of paydays to pay (1 to 60).', true);
+  if (!ex && hired && !/^\d{4}-\d{2}-\d{2}$/.test(hired)) return toast('Check the date hired.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  const docs = $('l-files')?.files ? [...$('l-files').files] : [];
+@@TRP-REPLACE@@
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  if (!ex && first && first < date) return toast('The first deduction cannot be before the date of application.', true);
+  const docs = $('l-files')?.files ? [...$('l-files').files] : [];
+@@TRP-END@@
+@@TRP-FIND@@
+    ...(ex ? { existing: true, paidBeforeCents: paid } : {}), status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+  save('loans', l.id, l); toast((ex ? 'Existing loan of ' : 'Loan of ') + peso(amt) + ' for ' + staff + ' sent for review (Pending for Approval).');
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files']) if ($(id)) $(id).value = '';
+@@TRP-REPLACE@@
+    ...(ex ? { existing: true, paidBeforeCents: paid } : { app: true, position, purpose, terms, hiredDate: hired || null, firstDeductDate: first || null }), status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+  save('loans', l.id, l); toast((ex ? 'Existing loan of ' : 'Loan application of ') + peso(amt) + ' for ' + staff + ' sent for review (Pending for Approval).');
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-hired', 'l-terms', 'l-first']) if ($(id)) $(id).value = '';
+  loanCalc();
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${approve ? 'Approve loan' : 'Review loan'}"><h2 style="font-size:18px">${approve ? 'Approve' : 'Review'} ${l.existing ? 'existing ' : ''}loan · ${esc(l.staff)}</h2>
+    <div class="totals num">${row('Branch', esc(branchName(l.branch)))}${row('Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${row('Deduct per payday', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${approve ? 'Approve loan' : 'Review loan'}"><h2 style="font-size:18px">${approve ? 'Approve' : 'Review'} ${l.existing ? 'existing loan' : l.app ? 'loan application' : 'loan'} · ${esc(l.staff)}</h2>
+    <div class="totals num">${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${l.hiredDate ? row('Date hired', l.hiredDate) : ''}${l.purpose ? row('Purpose', esc(l.purpose)) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${row('Deduct per payday', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const id = U.modal?.id, rec = id ? S.users[id] : { name: '', username: '', loanRole: LOAN_ROLES[U.modal?.role] ? U.modal.role : 'MAKER' }, hasPw = !!rec?.pw, mkr = !id && U.modal?.role === 'MAKER';
+@@TRP-REPLACE@@
+  const id = U.modal?.id, rec = id ? S.users[id] : { name: '', username: '', loanRole: LOAN_ROLES[U.modal?.role] ? U.modal.role : 'MAKER' }, hasPw = !!rec?.pw, addAs = !id && LOAN_ROLES[U.modal?.role] ? U.modal.role : null;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit FB Loan user' : mkr ? 'Add Maker' : 'Add FB Loan user'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(rec.name) : mkr ? 'Add Maker' : 'Add FB Loan user'}</h2>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit FB Loan user' : addAs ? 'Add ' + LOAN_ROLES[addAs] : 'Add FB Loan user'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(rec.name) : addAs ? 'Add ' + LOAN_ROLES[addAs] : 'Add FB Loan user'}</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanAdd': addLoan(); break;
+@@TRP-REPLACE@@
+    case 'loanAdd': return addLoan();   // no redraw on a missing field, so what was typed stays (saving redraws by itself)
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'fbMakerAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null, role: 'MAKER' });
+@@TRP-REPLACE@@
+    case 'fbRoleAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null, role: LOAN_ROLES[v] ? v : 'MAKER' });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lListSt') { U.lListSt = val; render(true); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'lListSt') { U.lListSt = val; render(true); return; }
+  if (key === 'lCalc') { loanCalc(); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-END@@

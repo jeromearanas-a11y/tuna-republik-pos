@@ -1,0 +1,59 @@
+@@TRP-FIND@@
+const canManageLoanUsers = () => isHQ();   // Settings › Users › FB Loan users
+const fbUsers = () => Object.values(S.users).filter((u) => u.role === 'FBLOAN');
+@@TRP-REPLACE@@
+const canManageLoanUsers = () => isHQ();   // Settings › Users › FB Loan users
+const canMakeLoan = () => loanRole() === 'MAKER' || canManageLoanUsers();   // who fills in New Loan Applications
+const fbUsers = () => Object.values(S.users).filter((u) => u.role === 'FBLOAN');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!loanRole()) return toast('Only FB Loan users add documents.', true);
+@@TRP-REPLACE@@
+  if (!loanRole() && !canMakeLoan()) return toast('Only FB Loan users add documents.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!(lr === 'APPROVER' || (lr && f.by === me && loanStatus(l) !== 'APPROVED'))) return toast('Only the person who added it (before approval) or an Approver can remove a file.', true);
+@@TRP-REPLACE@@
+  if (!(lr === 'APPROVER' || ((lr || canMakeLoan()) && f.by === me && loanStatus(l) !== 'APPROVED'))) return toast('Only the person who added it (before approval) or an Approver can remove a file.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const files = liveFiles(l), me = ctx.user?.id, lr = loanRole(), canAdd = !!lr && !l.voided;
+  const canRm = (f) => lr === 'APPROVER' || (!!lr && f.by === me && loanStatus(l) !== 'APPROVED');
+@@TRP-REPLACE@@
+  const files = liveFiles(l), me = ctx.user?.id, lr = loanRole(), canAdd = (!!lr || canMakeLoan()) && !l.voided;
+  const canRm = (f) => lr === 'APPROVER' || ((!!lr || canMakeLoan()) && f.by === me && loanStatus(l) !== 'APPROVED');
+@@TRP-END@@
+@@TRP-FIND@@
+async function readLoanCsv(file) {
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker uploads loans.', true);
+  if (!file) return;
+@@TRP-REPLACE@@
+async function readLoanCsv(file) {
+  if (!canMakeLoan()) return toast('Only an FB Loan Maker or Head Office uploads loans.', true);
+  if (!file) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker uploads loans.', true);
+@@TRP-REPLACE@@
+  if (!canMakeLoan()) return toast('Only an FB Loan Maker or Head Office uploads loans.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (lr !== 'MAKER') {
+@@TRP-REPLACE@@
+  if (!canMakeLoan()) {
+@@TRP-END@@
+@@TRP-FIND@@
+    if (lr === 'MAKER' && l.madeBy === me) return `<button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>`;
+@@TRP-REPLACE@@
+    if (canMakeLoan() && l.madeBy === me) return `<button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker enters new loans.', true);
+@@TRP-REPLACE@@
+  if (!canMakeLoan()) return toast('Only an FB Loan Maker or Head Office enters new loan applications.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (loanRole() !== 'MAKER' || !me || l.madeBy !== me) return toast('Only the Maker who entered this loan can cancel it.', true);
+@@TRP-REPLACE@@
+  if (!canMakeLoan() || !me || l.madeBy !== me) return toast('Only the person who entered this loan can cancel it.', true);
+@@TRP-END@@

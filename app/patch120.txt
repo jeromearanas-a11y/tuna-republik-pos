@@ -1,0 +1,104 @@
+@@TRP-FIND@@
+// ---- Collections: repayments split into principal and interest
+const LOAN_COLL_BY = { PAY: 'Each payment', STAFF: 'Staff', BRANCH: 'Branch', DAY: 'Day', MONTH: 'Month' };
+@@TRP-REPLACE@@
+// ---- Collections: repayments split into principal and interest by the loan's weekly schedule
+// Weekly principal = principal ÷ weekly paydays; weekly interest = (principal × monthly rate of the purpose × months) ÷ weekly
+// paydays. Each payment is split in that same ratio (a full weekly payment = weekly principal + weekly interest).
+const LOAN_COLL_BY = { LOAN: 'Loan (weekly schedule)', PAY: 'Each payment', STAFF: 'Staff', BRANCH: 'Branch', DAY: 'Day', MONTH: 'Month' };
+function loanSched(l) {
+  const P = Math.max(0, l.amountCents - (l.paidBeforeCents || 0)), I = l.interestCents || 0;
+  const n = l.terms || (l.termMonths ? l.termMonths * 4 : l.perPaydayCents ? Math.ceil((P + I) / l.perPaydayCents) : 0);
+  return { P, I, n, wkP: n ? Math.round(P / n) : 0, wkI: n ? Math.round(I / n) : 0, rate: l.ratePct || 0, months: l.termMonths || 0 };
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const P = Math.max(0, l.amountCents - (l.paidBeforeCents || 0)), I = l.interestCents || 0, T = P + I;
+@@TRP-REPLACE@@
+  const { P, I } = loanSched(l), T = P + I;
+@@TRP-END@@
+@@TRP-FIND@@
+  const by = LOAN_COLL_BY[U.lColBy] ? U.lColBy : 'PAY';
+@@TRP-REPLACE@@
+  const by = LOAN_COLL_BY[U.lColBy] ? U.lColBy : 'LOAN';
+@@TRP-END@@
+@@TRP-FIND@@
+  return { from, to, by, rows, groups };
+@@TRP-REPLACE@@
+  // per loan: open loans and loans with collections in the dates, with their weekly schedule
+  const per = new Map(); for (const r of rows) { const o = per.get(r.l.id) ?? { n: 0, amt: 0, prin: 0, int: 0 }; o.n++; o.amt += r.amt; o.prin += r.prin; o.int += r.int; per.set(r.l.id, o); }
+  const loans = x.approved.filter((l) => per.has(l.id) || loanBalance(l) > 0).map((l) => ({ l, s: loanSched(l), c: per.get(l.id) ?? { n: 0, amt: 0, prin: 0, int: 0 } }))
+    .sort((a, b) => branchName(a.l.branch).localeCompare(branchName(b.l.branch)) || a.l.staff.localeCompare(b.l.staff));
+  return { from, to, by, rows, groups, loans };
+@@TRP-END@@
+@@TRP-FIND@@
+    const c = loanCollView(x), g = c.groups, tot = (k) => c.rows.reduce((t, r) => t + r[k], 0);
+    const dt = (id, chg, v) => `<input type="date" id="${id}" data-chg="${chg}" value="${v}">`;
+@@TRP-REPLACE@@
+    const c = loanCollView(x), g = c.groups, tot = (k) => c.rows.reduce((t, r) => t + r[k], 0);
+    const lsum = (f) => c.loans.reduce((t, o) => t + f(o), 0);
+    const dt = (id, chg, v) => `<input type="date" id="${id}" data-chg="${chg}" value="${v}">`;
+@@TRP-END@@
+@@TRP-FIND@@
+    const head = c.by === 'PAY' ? '<th>Date</th><th>Staff</th><th>Branch</th><th>How paid</th>' : `<th>${LOAN_COLL_BY[c.by]}</th><th class="r">Payments</th>`;
+    const money = (r) => `<td class="r"><b>${peso(r.amt)}</b></td><td class="r">${peso(r.prin)}</td><td class="r">${r.int ? peso(r.int) : '–'}</td>`;
+    const lines = c.by === 'PAY'
+      ? c.rows.map((r) => `<tr><td>${r.q.date}</td><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${staffAv(r.l.staff, 28)}<span>${esc(r.l.staff)}</span></div></td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc((REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''))}</td>${money(r)}</tr>`).join('')
+      : g.map((r) => `<tr><td>${c.by === 'STAFF' ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${staffAv(r.key, 28)}<span>${esc(r.label)}</span></div>` : esc(r.label)}</td><td class="r">${r.n}</td>${money(r)}</tr>`).join('');
+@@TRP-REPLACE@@
+    const who = (n) => `<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${staffAv(n, 28)}<span>${esc(n)}</span></div>`;
+    const pc = (v) => (v ? peso(v) : '–');
+    const coll = (r) => `<td class="r"><b>${peso(r.amt)}</b></td><td class="r">${peso(r.prin)}</td><td class="r">${pc(r.int)}</td>`;
+    const collHead = '<th class="r">Collected</th><th class="r">Principal collected</th><th class="r">Interest collected</th>';
+    let table = '';
+    if (c.by === 'LOAN') {
+      const lines = c.loans.map(({ l, s, c: k }) => `<tr><td>${who(l.staff)}</td><td>${esc(branchName(l.branch))}</td><td class="tiny">${esc(loanPurposeText(l) || (l.existing ? 'Existing loan' : '–'))}</td>
+        <td class="r"><b>${peso(l.amountCents)}</b>${l.paidBeforeCents ? `<div class="tiny">${peso(s.P)} after paid before</div>` : ''}</td><td class="r">${pc(s.I)}${s.I ? `<div class="tiny">${s.rate}% × ${s.months} mo</div>` : ''}</td><td class="r">${s.n || '–'}</td>
+        <td class="r">${pc(s.wkP)}</td><td class="r">${pc(s.wkI)}</td><td class="r"><b>${pc(s.wkP + s.wkI)}</b></td>${coll(k)}</tr>`).join('');
+      table = c.loans.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Purpose</th><th class="r">Principal amount</th><th class="r">Interest</th><th class="r">Weeks</th><th class="r">Weekly principal</th><th class="r">Weekly interest</th><th class="r">Weekly total</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+        <tfoot><tr><td colspan="3"><b>Total · ${c.loans.length} loan${c.loans.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(lsum((o) => o.l.amountCents))}</b></td><td class="r"><b>${peso(lsum((o) => o.s.I))}</b></td><td></td><td class="r"><b>${peso(lsum((o) => o.s.wkP))}</b></td><td class="r"><b>${peso(lsum((o) => o.s.wkI))}</b></td><td class="r"><b>${peso(lsum((o) => o.s.wkP + o.s.wkI))}</b></td><td class="r"><b>${peso(tot('amt'))}</b></td><td class="r"><b>${peso(tot('prin'))}</b></td><td class="r"><b>${peso(tot('int'))}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No open loans and no repayments in these dates.</div>';
+    } else if (c.by === 'PAY') {
+      const lines = c.rows.map((r) => { const s = loanSched(r.l); return `<tr><td>${r.q.date}</td><td>${who(r.l.staff)}</td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc((REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''))}</td><td class="r">${peso(r.l.amountCents)}<div class="tiny">weekly ${pc(s.wkP)} + ${pc(s.wkI)}</div></td>${coll(r)}</tr>`; }).join('');
+      table = c.rows.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Staff</th><th>Branch</th><th>How paid</th><th class="r">Principal amount</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+        <tfoot><tr><td colspan="5"><b>Total · ${c.rows.length} payment${c.rows.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(tot('amt'))}</b></td><td class="r"><b>${peso(tot('prin'))}</b></td><td class="r"><b>${peso(tot('int'))}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No repayments in these dates.</div>';
+    } else {
+      const lines = g.map((r) => `<tr><td>${c.by === 'STAFF' ? who(r.key) : esc(r.label)}</td><td class="r">${r.n}</td>${coll(r)}</tr>`).join('');
+      table = c.rows.length ? `<div class="scroll"><table><thead><tr><th>${LOAN_COLL_BY[c.by]}</th><th class="r">Payments</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+        <tfoot><tr><td><b>Total</b></td><td class="r"><b>${c.rows.length}</b></td><td class="r"><b>${peso(tot('amt'))}</b></td><td class="r"><b>${peso(tot('prin'))}</b></td><td class="r"><b>${peso(tot('int'))}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No repayments in these dates.</div>';
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiles" style="margin-bottom:12px">${loanKpi('Collected', peso(tot('amt')), c.from + ' to ' + c.to, 'kpi-blue')}${loanKpi('Principal', peso(tot('prin')), '', 'kpi-blue')}${loanKpi('Interest', peso(tot('int')), '', 'kpi-blue')}${loanKpi('Payments', String(c.rows.length), new Set(c.rows.map((r) => squash(r.l.staff))).size + ' staff', 'kpi-blue')}</div>
+      ${c.rows.length ? `<div class="scroll"><table><thead><tr>${head}<th class="r">Collected</th><th class="r">Principal</th><th class="r">Interest</th></tr></thead><tbody>${lines}</tbody>
+        <tfoot><tr><td colspan="${c.by === 'PAY' ? 4 : 1}"><b>Total</b></td>${c.by === 'PAY' ? '' : `<td class="r"><b>${c.rows.length}</b></td>`}<td class="r"><b>${peso(tot('amt'))}</b></td><td class="r"><b>${peso(tot('prin'))}</b></td><td class="r"><b>${peso(tot('int'))}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No repayments in these dates.</div>'}
+      <div class="tiny" style="margin-top:8px">Repayments on approved loans (cancelled ones left out). Each payment is split between principal and interest in the same proportion as the loan (e.g. ₱10,000 + ₱600 interest: 94.3% principal, 5.7% interest); anything paid beyond what is owed counts as principal. Paid before FB Loan is not a collection here.</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiles" style="margin-bottom:12px">${loanKpi('Principal amount', peso(lsum((o) => o.l.amountCents)), c.loans.length + ' loan' + (c.loans.length === 1 ? '' : 's'), 'kpi-blue')}${loanKpi('Weekly principal + interest', peso(lsum((o) => o.s.wkP + o.s.wkI)), peso(lsum((o) => o.s.wkP)) + ' + ' + peso(lsum((o) => o.s.wkI)), 'kpi-blue')}${loanKpi('Collected', peso(tot('amt')), c.from + ' to ' + c.to, 'kpi-blue')}${loanKpi('Principal collected', peso(tot('prin')), '', 'kpi-blue')}${loanKpi('Interest collected', peso(tot('int')), '', 'kpi-blue')}</div>
+      ${table}
+      <div class="tiny" style="margin-top:8px">Weekly principal = principal amount ÷ weekly paydays (term months × 4). Weekly interest = principal × the purpose's monthly rate (Medical 1%, Personal 2%) × months ÷ weekly paydays. Each repayment is split in that same ratio, so a full weekly payment is the weekly principal + the weekly interest; anything paid beyond what is owed counts as principal. Approved loans only; cancelled repayments and money paid before FB Loan are not collections here.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    const c = loanCollView(x);
+    rows = c.by === 'PAY'
+      ? [['Date', 'Staff', 'Branch', 'How paid', 'Note', 'Collected', 'Principal', 'Interest'], ...c.rows.map((r) => [r.q.date, r.l.staff, branchName(r.l.branch), REPAY_METHODS[r.q.method] ?? 'Payroll deduction', r.q.note ?? '', m2(r.amt), m2(r.prin), m2(r.int)])]
+      : [[LOAN_COLL_BY[c.by], 'Payments', 'Collected', 'Principal', 'Interest'], ...c.groups.map((g) => [g.label, g.n, m2(g.amt), m2(g.prin), m2(g.int)])];
+    rows.push(c.by === 'PAY' ? ['Total', '', '', '', '', m2(c.rows.reduce((t, r) => t + r.amt, 0)), m2(c.rows.reduce((t, r) => t + r.prin, 0)), m2(c.rows.reduce((t, r) => t + r.int, 0))] : ['Total', c.rows.length, m2(c.rows.reduce((t, r) => t + r.amt, 0)), m2(c.rows.reduce((t, r) => t + r.prin, 0)), m2(c.rows.reduce((t, r) => t + r.int, 0))]);
+@@TRP-REPLACE@@
+    const c = loanCollView(x), sum = (k) => c.rows.reduce((t, r) => t + r[k], 0);
+    if (c.by === 'LOAN') {
+      rows = [['Staff', 'Branch', 'Purpose', 'Principal amount', 'Interest', 'Rate % a month', 'Months', 'Weeks', 'Weekly principal', 'Weekly interest', 'Weekly total', 'Collected', 'Principal collected', 'Interest collected'],
+        ...c.loans.map(({ l, s, c: k }) => [l.staff, branchName(l.branch), loanPurposeText(l) || (l.existing ? 'Existing loan' : ''), m2(l.amountCents), m2(s.I), s.rate || '', s.months || '', s.n || '', m2(s.wkP), m2(s.wkI), m2(s.wkP + s.wkI), m2(k.amt), m2(k.prin), m2(k.int)]),
+        ['Total', '', '', m2(c.loans.reduce((t, o) => t + o.l.amountCents, 0)), m2(c.loans.reduce((t, o) => t + o.s.I, 0)), '', '', '', m2(c.loans.reduce((t, o) => t + o.s.wkP, 0)), m2(c.loans.reduce((t, o) => t + o.s.wkI, 0)), m2(c.loans.reduce((t, o) => t + o.s.wkP + o.s.wkI, 0)), m2(sum('amt')), m2(sum('prin')), m2(sum('int'))]];
+    } else if (c.by === 'PAY') {
+      rows = [['Date', 'Staff', 'Branch', 'How paid', 'Note', 'Principal amount', 'Weekly principal', 'Weekly interest', 'Collected', 'Principal collected', 'Interest collected'],
+        ...c.rows.map((r) => { const s = loanSched(r.l); return [r.q.date, r.l.staff, branchName(r.l.branch), REPAY_METHODS[r.q.method] ?? 'Payroll deduction', r.q.note ?? '', m2(r.l.amountCents), m2(s.wkP), m2(s.wkI), m2(r.amt), m2(r.prin), m2(r.int)]; }),
+        ['Total', '', '', '', '', '', '', '', m2(sum('amt')), m2(sum('prin')), m2(sum('int'))]];
+    } else {
+      rows = [[LOAN_COLL_BY[c.by], 'Payments', 'Collected', 'Principal collected', 'Interest collected'], ...c.groups.map((g) => [g.label, g.n, m2(g.amt), m2(g.prin), m2(g.int)]), ['Total', c.rows.length, m2(sum('amt')), m2(sum('prin')), m2(sum('int'))]];
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'lColBy') { U.lColBy = t.value || 'PAY'; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'lColBy') { U.lColBy = t.value || 'LOAN'; render(true); return; }
+@@TRP-END@@

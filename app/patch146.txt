@@ -1,0 +1,65 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'Tuna Republik', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+function tunaStockSection() {
+@@TRP-REPLACE@@
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (on hand + recent stock in)
+@@TRP-END@@
+@@TRP-FIND@@
+        <td class="right" style="white-space:nowrap">${hq && !e.voided ? `${e.source === 'SUPPLIER' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Tuna stock · Stock in</h2>
+@@TRP-REPLACE@@
+        <td class="right" style="white-space:nowrap">${hq && !e.voided ? `${e.source === 'SUPPLIER' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+  if (mode === 'stock') return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Tuna stock on hand${cur ? ' · ' + esc(cur) : ''}</h2>${table || '<div class="tiny">No commissaries yet.</div>'}</div>
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Recent stock in</h2>${hist}</div>`;
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Tuna stock · Stock in</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same weight).</p>
+    ${form}
+    <h3 style="font-size:15px;margin:10px 0 4px">Tuna stock on hand${cur ? ' · ' + esc(cur) : ''}</h3>${table || '<div class="tiny">No commissaries yet.</div>'}
+    <h3 style="font-size:15px;margin:10px 0 4px">Recent stock in</h3>${hist}</div>`;
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same weight). Stock on hand and recent stock in are in Commissary › Tuna Republik.</p>
+    ${form}</div>`;
+}
+// Commissary › Tuna Republik: tuna stock on hand per commissary and the recent stock in (Edit / Void there)
+function viewTunaRepublik() {
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'costing'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunarep', 'costing'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunarep: 'Tuna Republik', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf('finance') + 1, 0, 'cogs');   // COGS follows Finance
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+@@TRP-REPLACE@@
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf('finance') + 1, 0, 'cogs');   // COGS follows Finance
+  if (t.includes('commissary') && !t.includes('tunarep')) t.splice(t.indexOf('commissary') + 1, 0, 'tunarep');   // Tuna Republik (tuna stock on hand) follows Commissary
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@

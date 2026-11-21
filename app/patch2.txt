@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'reports', 'menu'], manage: false },
+@@TRP-REPLACE@@
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'menu'], manage: false },
+@@TRP-END@@

@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+let lastModalKey = null, pendingRender = false;
+@@TRP-REPLACE@@
+let lastModalKey = null, pendingRender = false, lastTyped = 0, typedT = 0;
+const TYPING_MS = 6000;   // live updates wait this long after the last key press in a field, never longer
+@@TRP-END@@
+@@TRP-FIND@@
+  // Don't rebuild the page under someone who is typing; catch up when the field loses focus.
+  if (!force && a && a.matches && a.matches('input[data-in],textarea[data-in]') && a.closest && a.closest('#app')) { pendingRender = true; return; }
+@@TRP-REPLACE@@
+  // Don't rebuild the page under someone who is typing. Catch up when the field loses focus or a few seconds after the
+  // last key press (a field can keep the focus long after typing, e.g. on tablets, and the screen must not go stale).
+  if (!force && a && a.matches && a.matches('input[data-in],textarea[data-in]') && a.closest && a.closest('#app')) {
+    const wait = TYPING_MS - (Date.now() - lastTyped);
+    if (wait > 0) { pendingRender = true; clearTimeout(typedT); typedT = setTimeout(() => { if (pendingRender) render(false); }, wait + 50); return; }
+    const k = a.dataset.in, s0 = a.selectionStart, s1 = a.selectionEnd;
+    render(true);
+    // keep the cursor in the same field on computers (on touch screens that would pop the keyboard back up)
+    const f = globalThis.document.querySelector('#app [data-in="' + k + '"]');
+    if (f && f !== globalThis.document.activeElement && !globalThis.matchMedia?.('(pointer: coarse)').matches) {
+      try { f.focus({ preventScroll: true }); if (s0 != null && f.setSelectionRange) f.setSelectionRange(s0, s1); } catch { /* field type without a cursor */ }
+    }
+    return;
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) onInput(k, e.target.value); });
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); });
+@@TRP-END@@
+@@TRP-FIND@@
+  connectStore();
+}
+@@TRP-REPLACE@@
+  connectStore();
+}
+// Website: true while someone is in the middle of something (a cart, a dialog, signing in), so a new version waits.
+globalThis.TRBusy = () => !!(U.modal || U.signInFor || U.cart.length || U.ol?.cart?.length);
+@@TRP-END@@

@@ -1,0 +1,87 @@
+@@TRP-FIND@@
+.loanboxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@@TRP-REPLACE@@
+.loanboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+@@TRP-END@@
+@@TRP-FIND@@
+  const on = (k) => (k === 'APPLY' ? U.tab === 'loans' : U.tab === 'loanpend' && U.lPend === k);
+@@TRP-REPLACE@@
+  const on = (k) => (k === 'DASH' ? U.tab === 'loandash' : k === 'APPLY' ? U.tab === 'loans' : U.tab === 'loanpend' && U.lPend === k);
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanboxes" aria-label="Loan steps">${box('APPLY', 'Apply', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'Review', sub('FOR_REVIEW'))}${box('FOR_APPROVAL', 'Approval', sub('FOR_APPROVAL'))}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Apply', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'Review', sub('FOR_REVIEW'))}${box('FOR_APPROVAL', 'Approval', sub('FOR_APPROVAL'))}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  // loans out (balance) per commissary and per branch
+@@TRP-REPLACE@@
+  const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  const nextPayday = open.reduce((t, l) => t + Math.min(l.perPaydayCents || 0, loanBalance(l)), 0);
+  const sec = (t) => `<h2 style="font-size:18px;margin:22px 0 10px">${t}</h2>`;
+  // loans out (balance) per commissary and per branch
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Loans out', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'))}${loanKpi('Total lent', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'))}${loanKpi('Total paid', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'))}${loanKpi('Deducted this month', peso(dedIn(month)), month)}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>
+@@TRP-REPLACE@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Loans out', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'))}${loanKpi('Total lent', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'))}${loanKpi('Total paid', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'))}${loanKpi('Deducted this month', peso(dedIn(month)), month)}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${acts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Step</th><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>By</th></tr></thead><tbody>${acts.map((a) => `<tr><td>${dayKey(a.at)}</td><td><span class="pill ${pill(a.step)}">${esc(LOAN_STEP[a.step] ?? a.step)}</span></td><td>${esc(a.l.staff)}${exTag(a.l)}</td><td>${esc(branchName(a.l.branch))}</td><td class="r">${peso(a.l.amountCents)}</td><td>${esc(a.name || '-')}${a.note ? `<div class="tiny">"${esc(a.note)}"</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No loan activity yet.</div>'}</div>`;
+}
+// 2. Outstanding Portfolio
+@@TRP-REPLACE@@
+      ${acts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Step</th><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>By</th></tr></thead><tbody>${acts.map((a) => `<tr><td>${dayKey(a.at)}</td><td><span class="pill ${pill(a.step)}">${esc(LOAN_STEP[a.step] ?? a.step)}</span></td><td>${esc(a.l.staff)}${exTag(a.l)}</td><td>${esc(branchName(a.l.branch))}</td><td class="r">${peso(a.l.amountCents)}</td><td>${esc(a.name || '-')}${a.note ? `<div class="tiny">"${esc(a.note)}"</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No loan activity yet.</div>'}</div>
+    ${sec('Open loans')}${viewLoanOut()}
+    ${sec('Loan listing summary')}${viewLoanSum()}`;
+}
+// Open loans (approved): a section of the FB Loan Dashboard, with Deduct / History / Files / Void
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanHead('Outstanding portfolio', x)}
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Original amount', peso(lent), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions')}${loanKpi('Deducted this month', peso(thisMonth))}${loanKpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+@@TRP-REPLACE@@
+  return `
+@@TRP-END@@
+@@TRP-FIND@@
+// 4. Loan Listing Summary: per branch with commissary (cluster) subtotals, then every loan
+@@TRP-REPLACE@@
+// Loan listing summary: a section of the FB Loan Dashboard, per branch with commissary (cluster) subtotals, then every loan
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanHead('Loan listing summary', x)}
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Outstanding balance', peso(total.bal), total.open + ' open loan' + (total.open === 1 ? '' : 's'))}${loanKpi('Total lent', peso(total.lent), total.n + ' approved loan' + (total.n === 1 ? '' : 's'))}${loanKpi('Total paid', peso(total.paid), 'deductions and paid before')}${loanKpi('Pending', String(total.pend), peso(total.pendAmt))}</div>
+@@TRP-REPLACE@@
+  return `
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanout', 'loanpend', 'loansum'] },   // FB Loan's own users are managed in Settings › Users
+@@TRP-REPLACE@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanpend'] },   // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+  const sub = m.mine.length > 1 ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-REPLACE@@
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+const LOAN_TABS = ['loandash', 'loans', 'loanout', 'loanpend', 'loansum'];
+@@TRP-REPLACE@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanout: viewLoanOut, loanpend: viewLoanPend, loansum: viewLoanSum, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+      const t = v === 'APPLY' ? 'loans' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-REPLACE@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-END@@
+@@TRP-FIND@@
+      U.tab = t; if (!MODULES.find((x) => x.key === U.navMod)?.tabs.includes(t)) U.navMod = moduleOf(t).key; U.modTab[U.navMod] = t; break;
+@@TRP-REPLACE@@
+      U.tab = t; if (!MODULES.find((x) => x.key === U.navMod)?.tabs.includes(t)) U.navMod = moduleOf(t).key; U.modTab[U.navMod] = 'loandash'; break;   // FB Loan opens on its Dashboard
+@@TRP-END@@

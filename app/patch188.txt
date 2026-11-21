@@ -1,0 +1,59 @@
+@@TRP-FIND@@
+  --m1:#7db7f2; --m2:#8fd6a4; --m3:#f6cd6a; --m4:#c4a9f0; --m5:#f5a3bd; --m6:#72d5d0; --s1:#eb6834; --s2:#2a78d6; --s3:#1baf7a; --s4:#eda100; --wash:rgba(235,104,52,.10);
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+@@TRP-REPLACE@@
+  --m1:#7db7f2; --m2:#8fd6a4; --m3:#f6cd6a; --m4:#c4a9f0; --m5:#f5a3bd; --m6:#72d5d0; --s1:#eb6834; --s2:#2a78d6; --s3:#1baf7a; --s4:#eda100; --wash:rgba(235,104,52,.10);
+  --sky:#e3f0fd; --sky-line:#a9cdf5; --sky-ink:#1d4f8a; --sky-on:#2a78d6; --peach:#fde6d2; --peach-line:#f5bf8f; --peach-ink:#8a4a12;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+@@TRP-END@@
+@@TRP-FIND@@
+  --m1:#5f9fe0; --m2:#6fbf88; --m3:#d9b24f; --m4:#a58ad8; --m5:#dc86a2; --m6:#58bdb8; --s1:#d95926; --s2:#3987e5; --s3:#199e70; --s4:#c98500; --wash:rgba(217,89,38,.14); color-scheme:dark}}
+@@TRP-REPLACE@@
+  --m1:#5f9fe0; --m2:#6fbf88; --m3:#d9b24f; --m4:#a58ad8; --m5:#dc86a2; --m6:#58bdb8; --s1:#d95926; --s2:#3987e5; --s3:#199e70; --s4:#c98500; --wash:rgba(217,89,38,.14); --sky:rgba(57,135,229,.18); --sky-line:rgba(57,135,229,.5); --sky-ink:#a8cdf7; --sky-on:#3987e5; --peach:rgba(240,138,69,.18); --peach-line:rgba(240,138,69,.5); --peach-ink:#f6b985; color-scheme:dark}}
+@@TRP-END@@
+@@TRP-FIND@@
+  --m1:#5f9fe0; --m2:#6fbf88; --m3:#d9b24f; --m4:#a58ad8; --m5:#dc86a2; --m6:#58bdb8; --s1:#d95926; --s2:#3987e5; --s3:#199e70; --s4:#c98500; --wash:rgba(217,89,38,.14); color-scheme:dark}
+@@TRP-REPLACE@@
+  --m1:#5f9fe0; --m2:#6fbf88; --m3:#d9b24f; --m4:#a58ad8; --m5:#dc86a2; --m6:#58bdb8; --s1:#d95926; --s2:#3987e5; --s3:#199e70; --s4:#c98500; --wash:rgba(217,89,38,.14); --sky:rgba(57,135,229,.18); --sky-line:rgba(57,135,229,.5); --sky-ink:#a8cdf7; --sky-on:#3987e5; --peach:rgba(240,138,69,.18); --peach-line:rgba(240,138,69,.5); --peach-ink:#f6b985; color-scheme:dark}
+@@TRP-END@@
+@@TRP-FIND@@
+.tab[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.badge{min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--alert);color:#fff;font-size:12px;display:inline-grid;place-items:center}
+@@TRP-REPLACE@@
+.tab[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.tab.peach{background:var(--peach);border-color:var(--peach-line);color:var(--peach-ink)}   /* Commissary module box: light orange */
+.tab.peach[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.badge{min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:var(--alert);color:#fff;font-size:12px;display:inline-grid;place-items:center}
+@@TRP-END@@
+@@TRP-FIND@@
+.chip[aria-pressed="true"]{background:var(--charcoal);color:#fff;border-color:var(--charcoal)}
+.lvl{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:flex-start;margin-top:auto;white-space:nowrap;background:var(--alert-soft);color:var(--alert)}
+@@TRP-REPLACE@@
+.chip[aria-pressed="true"]{background:var(--charcoal);color:#fff;border-color:var(--charcoal)}
+.subtabs .chip.sky{background:var(--sky);border-color:var(--sky-line);color:var(--sky-ink)}   /* Commissary: Monitoring, Stock-in, Productions */
+.subtabs .chip.sky[aria-pressed="true"]{background:var(--sky-on);border-color:var(--sky-on);color:#fff}
+.lvl{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:flex-start;margin-top:auto;white-space:nowrap;background:var(--alert-soft);color:var(--alert)}
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'common', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'] },   // Monitoring, Stock-in, Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const MOD_IMG = { dashboard: [MASCOT_IMG, 'Tuna Republik mascot'], order: [ORDER_IMG, 'Tuna Republik order taker'], online: [ONLINE_IMG, 'Tuna Republik online orders'], kitchen: [KITCHEN_IMG, 'Tuna Republik chef'], cashier: [CASHIER_IMG, 'Tuna Republik cashier'], commissary: [COMMISSARY_IMG, 'Tuna Republik commissary'], finance: [FINANCE_IMG, 'Tuna Republik finance adviser'], loans: [LOAN_IMG, 'Tuna Republik loan manager'], admin: [SETTINGS_IMG, 'Tuna Republik settings'] };
+function modHead(mods) {
+@@TRP-REPLACE@@
+const MOD_IMG = { dashboard: [MASCOT_IMG, 'Tuna Republik mascot'], order: [ORDER_IMG, 'Tuna Republik order taker'], online: [ONLINE_IMG, 'Tuna Republik online orders'], kitchen: [KITCHEN_IMG, 'Tuna Republik chef'], cashier: [CASHIER_IMG, 'Tuna Republik cashier'], commissary: [COMMISSARY_IMG, 'Tuna Republik commissary'], finance: [FINANCE_IMG, 'Tuna Republik finance adviser'], loans: [LOAN_IMG, 'Tuna Republik loan manager'], admin: [SETTINGS_IMG, 'Tuna Republik settings'] };
+const SKY_TABS = ['common', 'commissary', 'tunaprod'];   // Commissary › Monitoring, Stock-in, Productions: light blue boxes
+function modHead(mods) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-REPLACE@@
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip${SKY_TABS.includes(t) ? ' sky' : ''}" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(tabletMode() ? m.short : m.label)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-REPLACE@@
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab${m.key === 'commissary' ? ' peach' : ''}" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(tabletMode() ? m.short : m.label)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-END@@

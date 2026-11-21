@@ -1,0 +1,16 @@
+@@TRP-FIND@@
+.mrow{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--grid)}
+.mrow .thumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700}
+/* a photo fills its box edge to edge (cropped from the centre), whatever its shape */
+.mrow img.thumb{display:block;object-fit:cover;object-position:center;overflow:hidden}
+@@TRP-REPLACE@@
+.mrow{display:grid;grid-template-columns:66px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--grid)}
+.mrow .thumb{width:66px;height:96px;border-radius:8px;object-fit:contain;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700}
+/* the whole photo shows inside its box (portrait, like the menu cards), never cropped */
+.mrow img.thumb{display:block;object-fit:contain;object-position:center}
+@@TRP-END@@
+@@TRP-FIND@@
+@media (max-width:560px){.mrow{grid-template-columns:72px 1fr}.mrow .acts{grid-column:1/-1}}
+@@TRP-REPLACE@@
+@media (max-width:560px){.mrow{grid-template-columns:66px 1fr}.mrow .acts{grid-column:1/-1}}
+@@TRP-END@@

@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+  const hist = recent.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>To</th><th>From</th><th class="r">Weight</th><th>Ref. / by</th><th></th></tr></thead><tbody>
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${kg(e.grams)}${e.boxes ? `<div class="tiny" style="white-space:nowrap">${e.boxes} box${e.boxes === 1 ? '' : 'es'} × ${esc(String(e.kgPerBox))} kg</div>` : ''}${e.qty ? `<div class="tiny">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+  const hist = recent.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>To</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th><th></th></tr></thead><tbody>
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${kg(e.grams)}${e.qty ? `<div class="tiny">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Stock per commissary, the summary of all commissaries and recent stock in are in Commissary › List of Commissary.</p>
+    ${form}</div>`;
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+    ${form}</div>
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Recent stock in</h2>${hist}</div>`;
+@@TRP-END@@

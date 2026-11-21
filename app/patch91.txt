@@ -1,0 +1,52 @@
+@@TRP-FIND@@
+.shell main{margin-inline:0;max-width:none;min-width:0}
+.tabs .tab{width:100%;justify-content:flex-start}
+@@TRP-REPLACE@@
+.shell main{margin-inline:0;max-width:none;min-width:0}
+.shell.applyonly,.tablet .shell.applyonly{display:block;max-width:1100px;margin-inline:auto}
+.tabs .tab{width:100%;justify-content:flex-start}
+@@TRP-END@@
+@@TRP-FIND@@
+function loanStepBoxes(x) {
+  const of = (st) => x.every.filter((l) => loanStatus(l) === st);
+@@TRP-REPLACE@@
+function loanStepBoxes(x) {
+  if (applyOnly()) return '';   // the separate Apply screen has no Dashboard / Review / Approval boxes
+  const of = (st) => x.every.filter((l) => loanStatus(l) === st);
+@@TRP-END@@
+@@TRP-FIND@@
+const kioskMode = () => dev.get('kiosk', '') === '1';
+const olCount = (cart) => cart.reduce((s, l) => s + l.qty, 0);
+@@TRP-REPLACE@@
+const kioskMode = () => dev.get('kiosk', '') === '1';
+// Website /apply page (or #apply): only FB Loan › Apply, a separate screen for loan applications
+const applyOnly = () => !!globalThis.TRP_APPLY_ONLY || globalThis.location?.hash === '#apply' || /^\/apply\/?$/.test(globalThis.location?.pathname ?? '');
+function applyView() {
+  const pic = MOD_IMG.loans, ok = allowedTabs().includes('loans');
+  const body = ok ? viewLoans() : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+  return `<header class="top"><div class="top-row">
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · FB Loan Apply</b>${syncLabel()}</div></div>
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Full POS</a></div></div>
+    </header>
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${pic[0]}" alt="${pic[1]}"><h1>FB Loan Apply</h1></div></div>${body}</main></div>`;
+}
+const olCount = (cart) => cart.reduce((s, l) => s + l.qty, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kioskMode() && !U.signInFor) { $('app').innerHTML = kioskView(); renderModal(false); return; }   // customer self-order screen: no staff menus
+@@TRP-REPLACE@@
+  if (kioskMode() && !U.signInFor && !applyOnly()) { $('app').innerHTML = kioskView(); renderModal(false); return; }   // customer self-order screen: no staff menus
+@@TRP-END@@
+@@TRP-FIND@@
+  if ((lockedDown() && !ctx.user) || U.signInFor) { U.modal = null; $('app').innerHTML = signInView(); renderModal(true); return; }
+  const tabs = allowedTabs();
+@@TRP-REPLACE@@
+  if ((lockedDown() && !ctx.user) || U.signInFor) { U.modal = null; $('app').innerHTML = signInView(); renderModal(true); return; }
+  if (applyOnly()) {   // separate FB Loan Apply screen: no module menu, no other POS screens
+    $('app').innerHTML = applyView();
+    const h = globalThis.document?.querySelector?.('header.top'); if (h) globalThis.document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+    renderModal(false); return;
+  }
+  const tabs = allowedTabs();
+@@TRP-END@@

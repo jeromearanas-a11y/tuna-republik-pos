@@ -1,0 +1,28 @@
+@@TRP-FIND@@
+function viewLoanSum() {
+@@TRP-REPLACE@@
+function viewLoanSum(listOnly = false) {   // listOnly: just the Loan listing card (the /apply page)
+@@TRP-END@@
+@@TRP-FIND@@
+  const listRows = list.map((l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}<div class="tiny">${esc(loanCluster(l.branch))}</div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  return `
+@@TRP-REPLACE@@
+  const listRows = list.map((l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}<div class="tiny">${esc(loanCluster(l.branch))}</div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  const listing = `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Loan listing</h3>
+        <div class="row"><div class="field" style="margin:0"><label for="l-list-st">Show</label><select id="l-list-st" data-in="lListSt">${LOAN_LIST_ST.map(([k, v]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><button class="btn sm" data-act="loanListCsv" style="align-self:flex-end">Export CSV</button></div></div>
+      ${list.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Paid</th><th class="r">Balance</th><th>Status</th><th></th></tr></thead><tbody>${listRows}</tbody></table></div>` : '<div class="tiny">No loans to show.</div>'}</div>`;
+  if (listOnly) return listing;
+  return `
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Loan listing</h3>
+        <div class="row"><div class="field" style="margin:0"><label for="l-list-st">Show</label><select id="l-list-st" data-in="lListSt">${LOAN_LIST_ST.map(([k, v]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><button class="btn sm" data-act="loanListCsv" style="align-self:flex-end">Export CSV</button></div></div>
+      ${list.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Paid</th><th class="r">Balance</th><th>Status</th><th></th></tr></thead><tbody>${listRows}</tbody></table></div>` : '<div class="tiny">No loans to show.</div>'}</div>`;
+@@TRP-REPLACE@@
+    ${listing}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const body = ok ? viewLoans() : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+@@TRP-REPLACE@@
+  const body = ok ? viewLoans() + `<div style="margin-top:16px">${viewLoanSum(true)}</div>` : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+@@TRP-END@@

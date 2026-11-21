@@ -1,0 +1,109 @@
+@@TRP-FIND@@
+/* QR ordering: printable QR cards (staff) and the pay-now box (customer) */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+@@TRP-REPLACE@@
+/* QR ordering: printable QR cards (staff) and the pay-now box (customer) */
+.stkboxes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stkbox{border:1px solid var(--ring);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.stkbox.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+@media (max-width:560px){.stkboxes{grid-template-columns:1fr}}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = (Array.isArray(S.config?.tunaProducts) ? S.config.tunaProducts : TUNA_ITEMS.map((n) => ({ id: 'tp-' + clientNameKey(n).replace(/ /g, '-'), name: n, unit: 'kg', low: 0 })))
+@@TRP-REPLACE@@
+  const src = stkNT() ? S.config?.ntProducts : S.config?.tunaProducts;   // Non-Tuna has its own product list (empty until added)
+  const l = (Array.isArray(src) ? src : stkNT() ? [] : TUNA_ITEMS.map((n) => ({ id: 'tp-' + clientNameKey(n).replace(/ /g, '-'), name: n, unit: 'kg', low: 0 })))
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided);
+@@TRP-REPLACE@@
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided && lineOf(e) === stkLine());
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Tuna stock · ${esc(c)}</h2><span class="tiny">${kg(tot)} in all</span></div>
+@@TRP-REPLACE@@
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${stkNT() ? 'Non-tuna stock' : 'Tuna stock'} · ${esc(c)}</h2><span class="tiny">${kg(tot)} in all</span></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${src === 'SUPPLIER' ? `<div class="field"><label for="tn-sup">Supplier name</label><input id="tn-sup" maxlength="60" autocomplete="off" list="tn-sup-list" placeholder="${supplierList('TUNA').length ? 'Choose or type a tuna supplier' : ''}" value="${v('tn-sup')}">${supDatalist('tn-sup-list', 'TUNA')}</div>`
+@@TRP-REPLACE@@
+      ${src === 'SUPPLIER' ? `<div class="field"><label for="tn-sup">Supplier name</label><input id="tn-sup" maxlength="60" autocomplete="off" list="tn-sup-list" placeholder="${supplierList(stkNT() ? 'NONTUNA' : 'TUNA').length ? (stkNT() ? 'Choose or type a non-tuna supplier' : 'Choose or type a tuna supplier') : ''}" value="${v('tn-sup')}">${supDatalist('tn-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<div class="field" style="margin-bottom:4px"><label>Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs${lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+@@TRP-REPLACE@@
+      return `<div class="field" style="margin-bottom:4px"><label>${stkNT() ? 'Non-tuna items · No. of box · kg per box · Total (No. of box × kg per box) · items counted in pcs: No. of pcs' : 'Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs'}${lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && e.source !== 'PRODUCTION' && (!cur || e.commissary === cur || e.from === cur)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-REPLACE@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (!cur || e.commissary === cur || e.from === cur)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (mode === 'stock') return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} tuna products · stock per commissary</span>${hq ? '<button class="btn sm primary" data-act="tunaProdNew">+ Add product</button>' : ''}</div>
+@@TRP-REPLACE@@
+  if (mode === 'stock') return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} ${stkNT() ? 'non-tuna' : 'tuna'} products · stock per commissary</span>${hq ? '<button class="btn sm primary" data-act="tunaProdNew">+ Add product</button>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div>'}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Recent stock in</h2>${hist}</div>`;
+@@TRP-REPLACE@@
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div>'}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Recent stock in</h2>${hist}</div>`;
+  if (stkNT()) return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Non-tuna stock · Stock in</h2>
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Non-tuna stock is kept apart from tuna.</p>
+    ${tunaProducts().length ? form : '<div class="note">Add your non-tuna products first: + Add product below.</div>'}</div>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} non-tuna products · stock per commissary</span>${hq ? '<button class="btn sm primary" data-act="tunaProdNew">+ Add product</button>' : ''}</div>
+    ${tunaProducts().length ? tunaSummary(coms) + (show.length ? tunaComTables(show, hq) : '') : ''}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Recent stock in</h2>${hist}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit tuna product' : 'Add tuna product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : 'Add tuna product'}</h2>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit product' : 'Add product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : stkNT() ? 'Add non-tuna product' : 'Add tuna product'}</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (list.some((x) => !x.removed && x.id !== p?.id && (clientNameKey(x.name) === k || (x.aka ?? []).some((a) => clientNameKey(a) === k)))) return toast(name + ' is already a tuna product.', true);
+@@TRP-REPLACE@@
+  if (list.some((x) => !x.removed && x.id !== p?.id && (clientNameKey(x.name) === k || (x.aka ?? []).some((a) => clientNameKey(a) === k)))) return toast(name + (stkNT() ? ' is already a non-tuna product.' : ' is already a tuna product.'), true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const cfg = clone(S.config); cfg.tunaProducts = list; saveConfig(cfg);
+  if (adj) { const e = { id: 'tn' + uid(), item: name, commissary: c, source: 'ADJUST', grams: adj.dg, qty: adj.dq || null, note: adj.note, date: dayKey(st.at), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }; save('tunain', e.id, e); }
+@@TRP-REPLACE@@
+  const cfg = clone(S.config); cfg[stkNT() ? 'ntProducts' : 'tunaProducts'] = list; saveConfig(cfg);
+  if (adj) { const e = { id: 'tn' + uid(), item: name, commissary: c, ...stkTag(), source: 'ADJUST', grams: adj.dg, qty: adj.dq || null, note: adj.note, date: dayKey(st.at), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }; save('tunain', e.id, e); }
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : `${name} added to the tuna products.`);
+@@TRP-REPLACE@@
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : `${name} added to the ${stkNT() ? 'non-tuna' : 'tuna'} products.`);
+@@TRP-END@@
+@@TRP-FIND@@
+    const e = { id: 'tn' + uid(), item: l.item, commissary: to, source: src, ...extra, grams: l.grams, boxes: l.boxes, kgPerBox: l.kgPerBox, qty: l.qty, date, ref, ...(group ? { group } : {}), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-REPLACE@@
+    const e = { id: 'tn' + uid(), item: l.item, commissary: to, ...stkTag(), source: src, ...extra, grams: l.grams, boxes: l.boxes, kgPerBox: l.kgPerBox, qty: l.qty, date, ref, ...(group ? { group } : {}), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', 'TUNA')}</div>`
+@@TRP-REPLACE@@
+      ${sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && e.source === 'PRODUCTION' && e.group && !e.editedOut) (by[e.group] ??= []).push(e);   // editedOut = replaced by an Edit
+@@TRP-REPLACE@@
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && lineOf(e) === stkLine() && e.source === 'PRODUCTION' && e.group && !e.editedOut) (by[e.group] ??= []).push(e);   // editedOut = replaced by an Edit
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › Commissaries).</div>' : !made.length ? '<div class="note">Add a product counted in pcs first (Commissary › List of Commissary › + Add product).</div>' : `
+@@TRP-REPLACE@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Stock-in' : 'Commissary › List of Commissary'} › + Add product).</div>` : `
+@@TRP-END@@
+@@TRP-FIND@@
+    <h3 style="font-size:15px;margin:6px 0 4px">Tuna used <span class="tiny">(taken out of ${esc(com)})</span></h3>
+    <div class="tiny" style="margin:-2px 0 6px">Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga and Tuna Belly: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>
+@@TRP-REPLACE@@
+    <h3 style="font-size:15px;margin:6px 0 4px">${stkNT() ? 'Items used' : 'Tuna used'} <span class="tiny">(taken out of ${esc(com)})</span></h3>
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga and Tuna Belly: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-END@@

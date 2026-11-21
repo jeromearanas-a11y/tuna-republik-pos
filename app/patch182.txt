@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+// List of Commissary › Summary of all commissaries: totals per commissary, then each product across every commissary
+function tunaSummary(coms) {
+@@TRP-REPLACE@@
+// List of Commissary › Summary of all commissaries: totals per commissary, then each product across every commissary
+// Summary › Per product, all commissaries: rows after the filter (search, table, stock status); typing only refreshes the rows
+const PP_ST = ['In stock', 'Low stock', 'Out of stock'];
+function ppRows(coms) {
+  const lv = tunaStockLv(), nt = stkNT(), all = nt ? Object.keys(ntCatsObj()).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts(), cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+  const q = clientNameKey(U.ppQ ?? ''), cat = nt ? ntCatKey(U.ppCat) : null, stF = PP_ST.includes(U.ppSt) ? U.ppSt : null;
+  const rows = [];
+  for (const p of all) {
+    if (q && !clientNameKey(p.name).includes(q) && !(p.aka ?? []).some((a) => clientNameKey(a).includes(q))) continue;
+    if (cat && ntCat(p) !== cat) continue;
+    const rs = coms.map((c) => lv[c]?.[p.name] ?? { g: 0, q: 0 }), tot = rs.reduce((t, r) => ({ g: t.g + r.g, q: t.q + r.q }), { g: 0, q: 0 }), [st, cls] = tunaStatus(tot, p);
+    if (stF && st !== stF) continue;
+    rows.push(`<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`);
+  }
+  const span = coms.length + (nt ? 6 : 5), filtered = !!(q || cat || stF);
+  return { html: rows.join('') || `<tr><td colspan="${span}" class="tiny">${all.length ? 'No product matches the filter.' : 'No products yet.'}</td></tr>`, note: filtered ? `Showing ${rows.length} of ${all.length} product${all.length === 1 ? '' : 's'}` : `${all.length} product${all.length === 1 ? '' : 's'}` };
+}
+function tunaSummary(coms) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const prodRows = prods.map((p) => { const rs = coms.map((c) => lv[c]?.[p.name] ?? { g: 0, q: 0 }), tot = rs.reduce((t, r) => ({ g: t.g + r.g, q: t.q + r.q }), { g: 0, q: 0 }), [st, cls] = tunaStatus(tot, p);
+    return `<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-REPLACE@@
+  const pp = ppRows(coms), opt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Type</th>' : ''}<th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody>${prodRows || `<tr><td colspan="${coms.length + (nt ? 6 : 5)}" class="tiny">No products yet.</td></tr>`}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+    ${prods.length ? `<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px" role="search">
+      <div class="field" style="margin:0;flex:2 1 160px;min-width:0"><label for="pp-q">Search product</label><input id="pp-q" type="search" data-in="ppQ" autocomplete="off" placeholder="e.g. Loins" value="${esc(U.ppQ ?? '')}"></div>
+      ${nt ? `<div class="field" style="margin:0;flex:1 1 130px;min-width:0"><label for="pp-cat">Table</label><select id="pp-cat" data-in="ppCat">${opt('', 'All tables', !ntCatKey(U.ppCat))}${Object.entries(ntCatsObj()).map(([k, l]) => opt(k, l, ntCatKey(U.ppCat) === k)).join('')}</select></div>` : ''}
+      <div class="field" style="margin:0;flex:1 1 130px;min-width:0"><label for="pp-st">Stock status</label><select id="pp-st" data-in="ppSt">${opt('', 'All', !PP_ST.includes(U.ppSt))}${PP_ST.map((x) => opt(x, x, U.ppSt === x)).join('')}</select></div></div>
+    <div class="tiny" id="pp-count" aria-live="polite" style="margin-bottom:4px">${esc(pp.note)}</div>` : ''}
+    <div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Type</th>' : ''}<th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody id="pp-body">${pp.html}</tbody></table></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'sdDate') { U.sdDate = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'ppQ') { U.ppQ = val; const b = $('pp-body'), n = $('pp-count'); if (b) { const pp = ppRows(branchClusters()); b.innerHTML = pp.html; if (n) n.textContent = pp.note; } return; }   // keeps the cursor in the search box
+  if (key === 'ppCat') { U.ppCat = val || null; render(true); return; }
+  if (key === 'ppSt') { U.ppSt = val || null; render(true); return; }
+  if (key === 'sdDate') { U.sdDate = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : null; render(true); return; }
+@@TRP-END@@

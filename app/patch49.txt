@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+      <div class="note">A till-level check, not server security. Ask a manager to set your username and password in Setup › Users.</div></div></main>`;
+@@TRP-REPLACE@@
+      <div class="note">A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.</div></div></main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  // Setup for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users'] },
+@@TRP-REPLACE@@
+  // Settings: the full module for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+  { key: 'admin', label: 'Settings', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', admin: 'Setup' };
+@@TRP-REPLACE@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', admin: 'Settings' };
+@@TRP-END@@

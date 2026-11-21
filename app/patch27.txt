@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+        <div class="acts row">${canEditMenu() ? `<button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${canStorePhoto() && canPhoto ? `<label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && canPhoto && canStorePhoto() ? (U.photoAsk === x.id ? `<span class="tiny" style="align-self:center">Remove this photo?</span><button class="btn sm danger" data-act="photoRemove" data-v="${x.id}" aria-label="Yes, remove the photo of ${esc(x.name)}">Yes, remove</button><button class="btn sm" data-act="photoKeep">Keep</button>` : `<button class="btn sm danger" data-act="photoAsk" data-v="${x.id}" aria-label="Remove photo of ${esc(x.name)}">Remove photo</button>`) : ''}</div></div>`;
+@@TRP-REPLACE@@
+        <div class="acts row">${canEditMenu() ? `<button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${canStorePhoto() && canPhoto ? `<label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && canPhoto && canStorePhoto() ? (U.photoAsk === x.id ? `<span class="tiny" style="align-self:center">Remove this photo?</span><button class="btn sm danger" data-act="photoRemove" data-v="${x.id}" aria-label="Yes, remove the photo of ${esc(x.name)}">Yes, remove</button><button class="btn sm" data-act="photoKeep">Keep</button>` : `<button class="btn sm danger" data-act="photoAsk" data-v="${x.id}" aria-label="Remove photo of ${esc(x.name)}">Remove photo</button>`) : ''}${canEditMenu() ? (U.itemAsk === x.id ? `<span class="tiny" style="align-self:center">Take ${esc(x.name)} off the menu?</span><button class="btn sm danger" data-act="itemRemove" data-v="${x.id}" aria-label="Yes, remove ${esc(x.name)} from the menu">Yes, remove</button><button class="btn sm" data-act="itemKeep">Keep</button>` : `<button class="btn sm danger" data-act="itemAsk" data-v="${x.id}" aria-label="Remove ${esc(x.name)} from the menu">Remove item</button>`) : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const arch = MENU_ARCHIVED.length && isMgr() ? `<h3 style="font-size:14px;color:var(--ink2);margin:18px 0 2px">Archived</h3>` + MENU_ARCHIVED.map((x) => `<div class="mrow"><div class="thumb">${esc(x.name[0])}</div><div><b>${esc(x.name)}</b><div class="tiny">${peso(x.priceCents)} · off the menu, kept on past orders</div></div><div class="acts row">${isMgr() ? `<button class="btn sm" data-act="menuRestore" data-v="${x.id}">Restore</button>` : ''}</div></div>`).join('') : '';
+@@TRP-REPLACE@@
+  const arch = MENU_ARCHIVED.length && canEditMenu() ? `<h3 style="font-size:14px;color:var(--ink2);margin:18px 0 2px">Removed items</h3>` + MENU_ARCHIVED.map((x) => `<div class="mrow"><div class="thumb">${esc(x.name[0])}</div><div><b>${esc(x.name)}</b><div class="tiny">${peso(x.priceCents)} · off the menu, kept on past orders</div></div><div class="acts row">${canEditMenu() ? `<button class="btn sm" data-act="menuRestore" data-v="${x.id}" aria-label="Put ${esc(x.name)} back on the menu">Restore</button>` : ''}</div></div>`).join('') : '';
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload.' : (canEditMenu() ? 'Tap <b>Edit</b> to change an item’s name, price, category or availability, <b>Add photo</b> to give it a picture and <b>Remove photo</b> to take it off. Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds, archives and arranges items.' : 'The full menu with current prices. A manager edits items.')}</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload. Remove item takes an item off the menu; past orders keep it and Restore puts it back.' : (canEditMenu() ? 'Tap <b>Edit</b> to change an item’s name, price, category or availability, <b>Add photo</b> to give it a picture and <b>Remove photo</b> to take it off. <b>Remove item</b> takes an item off the menu; past orders keep it and <b>Restore</b> under Removed items puts it back. Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds and arranges items.' : 'The full menu with current prices. A manager edits items.')}</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row">${m.prodId && isMgr() ? '<button class="btn danger" data-act="menuArchive">Archive</button>' : ''}<button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="menuSave">Save</button></div></div></div>`;
+@@TRP-REPLACE@@
+    <div class="row">${m.prodId && canEditMenu() ? '<button class="btn danger" data-act="menuArchive">Remove item</button>' : ''}<button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="menuSave">Save</button></div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+function setArchived(id, on) {
+  if (!isMgr()) return toast('A manager role is needed to edit the menu.', true);
+@@TRP-REPLACE@@
+function setArchived(id, on) {
+  if (!canEditMenu()) return toast('Your role cannot change the menu.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(on ? x.name + ' archived. Past orders are unchanged.' : x.name + ' restored.');
+@@TRP-REPLACE@@
+  toast(on ? x.name + ' removed from the menu. Past orders keep it; Restore it under Removed items.' : x.name + ' is back on the menu.');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'photoAsk': U.photoAsk = v; break;             // first tap asks; the item keeps its photo until Yes, remove
+@@TRP-REPLACE@@
+    case 'photoAsk': U.photoAsk = v; U.itemAsk = null; break;             // first tap asks; the item keeps its photo until Yes, remove
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'menuRestore': setArchived(v, false); break;
+@@TRP-REPLACE@@
+    case 'menuRestore': setArchived(v, false); break;
+    case 'itemAsk': U.itemAsk = v; U.photoAsk = null; break;   // first tap asks; nothing changes until Yes, remove
+    case 'itemKeep': U.itemAsk = null; break;
+    case 'itemRemove': U.itemAsk = null; setArchived(v, true); break;
+@@TRP-END@@

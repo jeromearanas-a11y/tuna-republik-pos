@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+.loanboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:12px}
+.loanbox{text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:52px;justify-content:center;padding:8px 10px}
+.loanbox .lb-t{font-size:15px;font-weight:700}
+@@TRP-REPLACE@@
+.loanboxes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.loanbox{flex:0 1 136px;min-width:92px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:40px;justify-content:center;padding:5px 9px;gap:0}
+.loanbox .lb-t{font-size:14px;font-weight:700;line-height:1.2;padding-right:16px}
+.loanbox .tiny{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@@TRP-END@@
+@@TRP-FIND@@
+.loanbox .lb-n{position:absolute;top:6px;right:6px;min-width:22px;height:22px;border-radius:11px;font-size:12px;font-weight:700}
+@@TRP-REPLACE@@
+.loanbox .lb-n{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:9px;font-size:11px;font-weight:700}
+@@TRP-END@@

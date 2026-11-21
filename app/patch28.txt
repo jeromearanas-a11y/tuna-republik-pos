@@ -1,0 +1,11 @@
+@@TRP-FIND@@
+const canEditMenu = () => isMgr() || ctx.role === 'CASHIER';
+@@TRP-REPLACE@@
+// Own roles (Settings › Users › Roles) that were given the Menu screen edit it the way a Cashier does.
+const canEditMenu = () => isMgr() || ctx.role === 'CASHIER' || (!!ctx.can.custom && ctx.can.tabs.includes('menu'));
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">Everyone also gets Settings (Menu, Layout, Branch). This role cannot add users, void with manager rights or change store settings.</div>
+@@TRP-REPLACE@@
+    <div class="tiny">Everyone also gets Settings (Menu, Layout, Branch). With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. It cannot add users, void with manager rights or change store settings.</div>
+@@TRP-END@@

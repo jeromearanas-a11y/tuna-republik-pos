@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+const USER_LEVELS = ['Manager', 'Cashier', 'Kitchen Supervisor', 'Order Taker', 'Staff/Crew'];
+@@TRP-REPLACE@@
+const USER_LEVELS = ['Sr. Manager', 'Manager', 'Supervisor', 'Staff/Crew'];
+@@TRP-END@@

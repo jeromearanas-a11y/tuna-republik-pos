@@ -1,0 +1,56 @@
+@@TRP-FIND@@
+.sync{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--ink2)}
+@@TRP-REPLACE@@
+.sync{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--ink2)}
+.linkbtn{background:none;border:0;padding:2px 0;min-height:0;color:var(--brand-text);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+@@TRP-END@@
+@@TRP-FIND@@
+  scheduleRender();
+}
+
+@@TRP-REPLACE@@
+  scheduleRender();
+}
+
+// Website only: cloud4.js (loaded by the website) provides globalThis.TRCloud to share this device live with others.
+const cloud = () => globalThis.TRCloud ?? null;
+function syncLabel() {
+  const c = cloud();
+  if (live) return `<span class="sync"><span class="dot ${c?.offline ? '' : 'on'}"></span>${c?.offline ? 'Offline · changes will send when back online' : 'Live sync on'}</span>`;
+  return `<span class="sync"><span class="dot"></span>${c ? 'This device only · <button class="linkbtn" data-act="cloudShare">Share this device</button>' : 'This device only (not shared)'}</span>`;
+}
+const shareCtl = () => (!cloud() ? '' : live ? '<button class="btn sm" data-act="cloudStop">Stop sharing</button>' : '<button class="btn primary sm" data-act="cloudShare">Share this device</button>');
+
+@@TRP-END@@
+@@TRP-FIND@@
+const canStorePhoto = () => !!ASSETS || !live;
+@@TRP-REPLACE@@
+const canStorePhoto = () => !!ASSETS || !live || !!cloud();
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik</b><span class="sync"><span class="dot ${live ? 'on' : ''}"></span>${live ? 'Live sync on' : 'This device only (not shared)'}</span></div></div></div></header>`;
+@@TRP-REPLACE@@
+  const head = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik</b>${syncLabel()}</div></div></div></header>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>This device</b>${shareCtl()}</div><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${tab ? 'Tablet' : 'Desktop'}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>This device</b>${shareCtl()}</div><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${tab ? 'Tablet' : 'Desktop'}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="brand">${brandMark()}<div><b>Tuna Republik</b><span class="sync"><span class="dot ${live ? 'on' : ''}"></span>${live ? 'Live sync on' : 'This device only (not shared)'}</span></div></div>
+@@TRP-REPLACE@@
+      <div class="brand">${brandMark()}<div><b>Tuna Republik</b>${syncLabel()}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'trCancel': setTransfer(v, 'CANCELLED'); break;
+@@TRP-REPLACE@@
+    case 'trCancel': setTransfer(v, 'CANCELLED'); break;
+    case 'cloudShare': cloud()?.share(); break;
+    case 'cloudStop': cloud()?.stop(); break;
+@@TRP-END@@

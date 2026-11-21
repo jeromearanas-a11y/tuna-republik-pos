@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'loans', 'cogs'] },
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans'] },   // FB Loan in one tap (also a Finance sub-tab)
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs'] },
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans'] },   // FB Loan in one tap (not a Finance sub-tab)
+@@TRP-END@@
+@@TRP-FIND@@
+// The box the user is in: the one last tapped if it holds this screen (FB Loan is in two), else the screen's first module.
+@@TRP-REPLACE@@
+// The box the user is in: the one last tapped if it holds this screen, else the screen's first module.
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf(t.includes('loans') ? 'loans' : 'finance') + 1, 0, 'cogs');   // COGS after Finance and FB Loan
+@@TRP-REPLACE@@
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf('finance') + 1, 0, 'cogs');   // COGS follows Finance
+@@TRP-END@@

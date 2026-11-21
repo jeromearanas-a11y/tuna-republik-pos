@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset=utf-8><title>Tuna Republik</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#fff;color:#0b0b0b;display:grid;place-items:center;min-height:100vh}:root{color-scheme:light}</style></head><body><p id=msg>Loading Tuna Republik…</p><script>
+// The app ships as 12 text parts (app/p01.txt … p12.txt) that join, byte for byte, into the full single-page app.
+// Updates are exact find/replace patches applied on top, in order:
+//   app/patch.txt  2026-11-16  8 modules + Online Ordering
+//   app/patch2.txt 2026-11-16  Cashier role gets the Management Dashboard
+//   app/patch3.txt 2026-11-16  Online orders move inside Cashier; Cashier role gets the Commissary
+//   app/patch4.txt 2026-11-16  Mango orange (#F5A04A) and an all-white light look
+//   app/patch5.txt 2026-11-16  Cashier role gets Finance; the Admin module is renamed Setup
+//   app/patch6.txt 2026-11-16  Tuna Republik logo replaces the TR badge
+//   app/patch7.txt 2026-11-16  Tablet layout (default) and a Settings screen for everyone
+//   app/patch8.txt 2026-11-16  Launcher tiles on the Management Dashboard
+//   app/patch9.txt 2026-11-16  Icons left of the names (left menu and dashboard tiles)
+//   app/patch10.txt 2026-11-16 Dashboard launcher tiles removed
+//   app/patch11.txt 2026-11-16 Cashier can edit menu items (Settings › Menu › Edit)
+//   app/patch12.txt 2026-11-16 Settings › Settings sub-tab renamed Layout
+//   app/patch13.txt 2026-11-16 Cashier can add menu photos (kept on the device here); Online Ordering in the menu below Local Ordering
+//   app/patch14-18.txt 2026-11-16 (one update in 5 parts) FB Loan (salary loans), Settings › Branch, medium icons, no Take photo, no Send & pay, photos fill their box
+//   app/patch19.txt 2026-11-16 Cashier can add and edit branches (name, address, phone)
+//   app/patch20.txt 2026-11-16 Cashier adds Cashier and Kitchen users (Settings › Users)
+//   app/patch21.txt 2026-11-16 Branch clusters (Settings › Branch: Add branch and Edit)
+//   app/patch22.txt 2026-11-16 Cluster choices in the report branch filters
+//   app/patch23.txt 2026-11-16 Own roles (Settings › Users › Roles) and a Level on each user
+//   app/patch24.txt 2026-11-16 Settings › Menu photos shown whole in a portrait box
+//   app/patch25.txt 2026-11-17 Local Ordering photo buttons show the whole menu card
+//   app/patch26.txt 2026-11-17 Settings › Menu: Remove photo asks to confirm
+//   app/patch27.txt 2026-11-17 Settings › Menu: Remove item (and Restore) for managers and cashiers
+//   app/patch28.txt 2026-11-17 Own roles with the Menu screen can edit the menu
+//   app/patch29.txt 2026-11-17 Ask price items (Tuna Belly, Panga, Buntot, Head Paksiw): the actual price is typed per order
+//   app/patch30.txt 2026-11-17 Settings › Menu: Removed items list taken off
+//   app/patch31.txt 2026-11-17 Menu categories: Tuna, Pompano, Drinks, Rice
+//   app/patch32.txt 2026-11-17 Order options: no Add egg, Extra sauce, Extra spicy
+//   app/patch33.txt 2026-11-17 The 8 module boxes are one size (icon above a short name on narrow screens)
+//   app/patch34.txt 2026-11-17 Share this device: buttons in the top bar and Settings (website live sync)
+//   app/patch35.txt 2026-11-17 No food options (Garlic rice upgrade, Extra rice, No onions taken off)
+//   app/patch36.txt 2026-11-17 Online Ordering menu like Local Ordering (whole photos, Ask price items)
+//   app/patch37-38.txt 2026-11-17 (one update in 2 parts) Separate Online menu (Settings › Menu › Online menu); typed Ask price kept on online orders
+//   app/patch39.txt 2026-11-17 Module menu on the right side, icon with the name beside it
+//   app/patch40.txt 2026-11-17 Module menu back on the left side, icon with the name beside it
+//   app/patch41.txt 2026-11-17 Smaller module menu (small icons, compact boxes)
+//   app/patch42.txt 2026-11-17 Small dish boxes on Local Ordering and Online Ordering
+//   app/patch43.txt 2026-11-17 Live updates no longer wait while a field keeps the focus (6 s after the last key press at most)
+//   app/patch44.txt 2026-11-17 Bug fixes: Ask price orders send; Price button when editing an order; branch switch leaves edit mode
+//   app/patch45.txt 2026-11-17 Own roles can have Manager rights (Settings › Users › Roles)
+//   app/patch46.txt 2026-11-17 Users: Level is a dropdown (Manager, Cashier, Kitchen Supervisor, Order Taker, Staff/Crew)
+//   app/patch47.txt 2026-11-17 Login username and password for every user; sign in with username
+//   app/patch48.txt 2026-11-17 Users: Level options are Sr. Manager, Manager, Supervisor, Staff/Crew
+//   app/patch49.txt 2026-11-17 The Setup module is called Settings
+//   app/patch50.txt 2026-11-17 Settings › Users: Edit buttons under each name (no sideways scrolling)
+//   app/patch51.txt 2026-11-17 Own roles can have All branches (like Head Office)
+//   app/patch52.txt 2026-11-17 Commissary: Cluster filter (stock sent, transfers, stock counts)
+//   app/patch53.txt 2026-11-17 Commissaries list (Commissary screen), shown as clusters everywhere
+//   app/patch54.txt 2026-11-17 Commissaries: numbered, with Edit (rename moves its branches)
+//   app/patch55.txt 2026-11-17 Finance › COGS tab (per branch and per menu item)
+//   app/patch56.txt 2026-11-17 Settings › Branch › Edit: Commissary dropdown (also on Add branch)
+//   app/patch57.txt 2026-11-17 Finance sub-tabs: FB Loan right below Finance (then COGS)
+//   app/patch58.txt 2026-11-17 FB Loan gets its own box in the left menu, below Finance (still a Finance sub-tab too)
+//   app/patch59.txt 2026-11-17 Finance: FB Loan sub-tab removed (FB Loan stays as its own box)
+//   app/patch60.txt 2026-11-17 FB Loan switched off: no menu box, no Roles checkbox (loan records are kept)
+//   app/patch61.txt 2026-11-17 FB Loan back: own users (username + password, Add/Edit) as Maker, Reviewer, Approver; new loans need review and approval
+//   app/patch62.txt 2026-11-17 FB Loan: Existing loans (typed or CSV upload) and documents on loans (cloud4.js: private loan-files storage)
+//   app/patch63.txt 2026-11-17 Finance › COGS: Food cost per recipe (recipe cost, food cost %, profit per plate, ingredient lines)
+//   app/patch64.txt 2026-11-17 FB Loan › Users removed: FB Loan logins are managed in Settings › Users (Head Office)
+//   app/patch65.txt 2026-11-17 FB Loan sub-tabs: New Loan, Outstanding Portfolio, Pending for Approval, Loan Listing Summary (per branch & commissary)
+//   app/patch66.txt 2026-11-17 FB Loan › New Loan: Makers card with + Add Maker (Head Office)
+//   app/patch67.txt 2026-11-17 FB Loan › New Loan: full New Loan Application for the Maker; Approvers card with + Add Approver
+//   app/patch68.txt 2026-11-17 FB Loan: Reviewed by / Approved by (name and date) on portfolio, listing, history and CSV
+//   app/patch69.txt 2026-11-17 FB Loan: Makers and Approvers picked from Settings › Users by user name (FB Loan role on their own login)
+//   app/patch70.txt 2026-11-17 FB Loan › New Loan: Head Office / Administrator can fill in New Loan Applications too
+//   app/patch71.txt 2026-11-17 FB Loan › New Loan: Reviewers card with + Add Reviewer
+//   app/patch72.txt 2026-11-17 FB Loan › Pending for Approval: Review and Approval options (Head Office can review / approve; All / For Review / For Approval)
+//   app/patch73.txt 2026-11-17 FB Loan › Pending for Approval: the Administrator can Review / Approve loans they entered too
+//   app/patch74.txt 2026-11-17 FB Loan: Apply, Review and Approval boxes at the top of every FB Loan screen
+//   app/patch75.txt 2026-11-17 FB Loan: Dashboard sub-tab (first); Outstanding Portfolio without the Outstanding balance tile
+//   app/patch76.txt 2026-11-17 FB Loan: no sub-tabs; Dashboard / Apply / Review / Approval boxes; open loans and listing on the Dashboard
+//   app/patch77.txt 2026-11-17 FB Loan: red pending-count badge in the upper right of the Review and Approval boxes
+//   app/patch78.txt 2026-11-17 FB Loan: smaller boxes and number tiles
+//   app/patch79.txt 2026-11-17 FB Loan › Review / Approval: Reviewers / Approvers lists (+ Add, Edit, Remove) for Head Office
+//   app/patch80.txt 2026-11-17 Management Dashboard: Tuna Republik mascot photo left of the title
+//   app/patch81.txt 2026-11-17 FB Loan › Review / Approval: choose the Reviewer / Approver for each loan (Head Office)
+//   app/patch82.txt 2026-11-17 Local Ordering: Tuna Republik order-taker photo left of the title
+//   app/patch83.txt 2026-11-17 FB Loan › Dashboard: Loans out by commissary / by branch and Last 6 months removed
+//   app/patch84.txt 2026-11-18 Online Ordering: Tuna Republik headset photo left of the title
+//   app/patch85.txt 2026-11-17 Kitchen Display: Tuna Republik chef photo left of the title
+//   app/patch86.txt 2026-11-18 Cashier: Tuna Republik cashier photo left of the title
+//   app/patch87.txt 2026-11-18 Commissary: Tuna Republik commissary supervisor photo left of the title
+//   app/patch88.txt 2026-11-18 Finance: Tuna Republik finance adviser photo left of the title
+//   app/patch89.txt 2026-11-18 FB Loan: Tuna Republik loan manager photo left of the title
+//   app/patch90.txt 2026-11-18 Settings: Tuna Republik settings screen photo left of the title
+//   app/patch91.txt 2026-11-18 FB Loan Apply as its own screen at /apply (no other POS modules there)
+//   app/patch92.txt 2026-11-18 /apply page: Loan listing below the application
+//   app/patch93.txt 2026-11-18 FB Loan › Dashboard: Reset FB Loan data (Administrator; archives every loan, can be restored)
+//   app/patch94.txt 2026-11-18 FB Loan: Loan listing per branch (one card per branch with a branch total)
+//   app/patch95.txt 2026-11-18 FB Loan: Minimize / Show for Open loans, the Loan listing and each branch card
+//   app/patch96.txt 2026-11-18 FB Loan: Edit loan applications and existing loans until approved (back to review)
+//   app/patch97.txt 2026-11-18 FB Loan › Dashboard: Edit approved loans (back to review) and Remove one loan (Head Office; Removed loans card with Restore)
+//   app/patch98.txt 2026-11-18 FB Loan: Latest activity can be minimized; every FB Loan section starts minimized
+//   app/patch99.txt 2026-11-18 FB Loan: smaller Dashboard / Apply / Review / Approval boxes (one compact row)
+//   app/patch100.txt 2026-11-18 FB Loan boxes renamed: Application, For Review, For Approval
+//   app/patch101.txt 2026-11-18 FB Loan › Dashboard: Latest activity and below scroll in their own panel (top stays in place)
+//   app/patch102.txt 2026-11-18 Commissary: Commissaries and below scroll in their own panel; stock section markup fix
+//   app/patch103.txt 2026-11-18 FB Loan tiles renamed: Outstanding Balance, Total Loan, Collected
+//   app/patch104.txt 2026-11-18 FB Loan: Repayment box and Loan repayment screen (record, list, void); 5 boxes on one row
+//   app/patch105.txt 2026-11-18 /apply page: Application | Repayment switch (Makers record loan payments there)
+//   app/patch106.txt 2026-11-18 FB Loan Dashboard: light blue tiles (Outstanding Balance, Total Loan, Collected, Deducted this month, Next payday)
+//   app/patch107.txt 2026-11-18 FB Loan › Repayment: Edit and Cancel on each repayment (recorder, Approver, Head Office, Administrator)
+//   app/patch108.txt 2026-11-18 Loan listing per branch: Weekly Amortization column after Loan (branch total, CSV)
+//   app/patch109.txt 2026-11-18 FB Loan application: Purpose (Medical 1%/month, Personal 2%/month), Loan term in months; flat interest added to balance
+//   app/patch110.txt 2026-11-18 FB Loan › For Review / For Approval: Approve all button (loans this person may act on)
+//   app/patch111.txt 2026-11-18 FB Loan › New loan: search Staff name (fills position, branch, date hired); Position dropdown
+//   app/patch112.txt 2026-11-18 FB Loan › Reports box: Loan ledger per client, Disbursement per month (print, CSV)
+//   app/patch113.txt 2026-11-18 FB Loan › Application: Date hired removed
+//   app/patch114.txt 2026-11-18 FB Loan › Loan listing per branch: Principal and Interest in separate columns
+//   app/patch115.txt 2026-11-18 Settings › Staff Photos (upload a folder of photos); FB Loan listing summary: Principal and Interest columns
+//   app/patch116.txt 2026-11-18 Settings › Staff Masterlist: names read from the photos (text recognition), position / branch / status, Edit, CSV
+//   app/patch117.txt 2026-11-18 FB Loan listing: staff photos beside names; Match photos (unnamed photos to loan staff)
+//   app/patch118.txt 2026-11-18 Settings › Staff Masterlist tab removed (photos stay in the FB Loan listing)
+//   app/patch119.txt 2026-11-18 FB Loan › Reports › Collections: repayments split into principal and interest (by payment, staff, branch, day, month)
+//   app/patch120.txt 2026-11-18 FB Loan › Reports › Collections: Principal amount and weekly schedule (weekly principal and interest); by Loan
+//   app/patch121.txt 2026-11-18 /apply page: Reports switch (Loan ledger, Disbursement, Collections) for FB Loan users
+//   app/patch122.txt 2026-11-18 FB Loan › Reports › Collections: Loan term shown; principal collected = principal amount ÷ loan term per repayment
+// app/cloud4.js + app/supabase.js (2026-11-17): "Share this device" live sync through Supabase (table pos4_docs).
+//   cloud4.js update 2026-11-17: catches up fast after sleep (only changed records), reopens a closed live channel,
+//   checks every 30 s, and moves open screens to a new website version (by itself when idle, else an Update button).
+// Safety: every "find" must occur exactly once and the result must match that stage's SHA-256. The newest stage that
+// checks out is used; if none does, the unpatched app loads.
+const N = 12, parts = Array.from({ length: N }, (_, i) => 'app/p' + String(i + 1).padStart(2, '0') + '.txt');
+const STAGES = [
+  { patches: ['app/patch.txt', 'app/patch2.txt', 'app/patch3.txt', 'app/patch4.txt', 'app/patch5.txt', 'app/patch6.txt', 'app/patch7.txt', 'app/patch8.txt', 'app/patch9.txt', 'app/patch10.txt', 'app/patch11.txt', 'app/patch12.txt', 'app/patch13.txt', 'app/patch14.txt', 'app/patch15.txt', 'app/patch16.txt', 'app/patch17.txt', 'app/patch18.txt', 'app/patch19.txt', 'app/patch20.txt', 'app/patch21.txt', 'app/patch22.txt', 'app/patch23.txt', 'app/patch24.txt', 'app/patch25.txt', 'app/patch26.txt', 'app/patch27.txt', 'app/patch28.txt', 'app/patch29.txt', 'app/patch30.txt', 'app/patch31.txt', 'app/patch32.txt', 'app/patch33.txt', 'app/patch34.txt', 'app/patch35.txt', 'app/patch36.txt', 'app/patch37.txt', 'app/patch38.txt', 'app/patch39.txt', 'app/patch40.txt', 'app/patch41.txt', 'app/patch42.txt', 'app/patch43.txt', 'app/patch44.txt', 'app/patch45.txt', 'app/patch46.txt', 'app/patch47.txt', 'app/patch48.txt', 'app/patch49.txt', 'app/patch50.txt', 'app/patch51.txt', 'app/patch52.txt', 'app/patch53.txt', 'app/patch54.txt', 'app/patch55.txt', 'app/patch56.txt', 'app/patch57.txt', 'app/patch58.txt', 'app/patch59.txt', 'app/patch60.txt', 'app/patch61.txt', 'app/patch62.txt', 'app/patch63.txt', 'app/patch64.txt', 'app/patch65.txt', 'app/patch66.txt', 'app/patch67.txt', 'app/patch68.txt', 'app/patch69.txt', 'app/patch70.txt', 'app/patch71.txt', 'app/patch72.txt', 'app/patch73.txt', 'app/patch74.txt', 'app/patch75.txt', 'app/patch76.txt', 'app/patch77.txt', 'app/patch78.txt', 'app/patch79.txt', 'app/patch80.txt', 'app/patch81.txt', 'app/patch82.txt', 'app/patch83.txt', 'app/patch84.txt', 'app/patch85.txt', 'app/patch86.txt', 'app/patch87.txt', 'app/patch88.txt', 'app/patch89.txt', 'app/patch90.txt', 'app/patch91.txt', 'app/patch92.txt', 'app/patch93.txt', 'app/patch94.txt', 'app/patch95.txt', 'app/patch96.txt', 'app/patch97.txt', 'app/patch98.txt', 'app/patch99.txt', 'app/patch100.txt', 'app/patch101.txt', 'app/patch102.txt', 'app/patch103.txt', 'app/patch104.txt', 'app/patch105.txt', 'app/patch106.txt', 'app/patch107.txt', 'app/patch108.txt', 'app/patch109.txt', 'app/patch110.txt', 'app/patch111.txt', 'app/patch112.txt', 'app/patch113.txt', 'app/patch114.txt', 'app/patch115.txt', 'app/patch116.txt', 'app/patch117.txt', 'app/patch118.txt', 'app/patch119.txt', 'app/patch120.txt', 'app/patch121.txt', 'app/patch122.txt'], want: '7ea801e59e1914fcfa8b20463db9e57ea2cea5b550cd72ff73a8e744766ecd04' },
+  { patches: ['app/patch.txt', 'app/patch2.txt', 'app/patch3.txt', 'app/patch4.txt', 'app/patch5.txt', 'app/patch6.txt', 'app/patch7.txt', 'app/patch8.txt', 'app/patch9.txt', 'app/patch10.txt', 'app/patch11.txt', 'app/patch12.txt', 'app/patch13.txt', 'app/patch14.txt', 'app/patch15.txt', 'app/patch16.txt', 'app/patch17.txt', 'app/patch18.txt', 'app/patch19.txt', 'app/patch20.txt', 'app/patch21.txt', 'app/patch22.txt', 'app/patch23.txt', 'app/patch24.txt', 'app/patch25.txt', 'app/patch26.txt', 'app/patch27.txt', 'app/patch28.txt', 'app/patch29.txt', 'app/patch30.txt', 'app/patch31.txt', 'app/patch32.txt', 'app/patch33.txt', 'app/patch34.txt', 'app/patch35.txt', 'app/patch36.txt', 'app/patch37.txt', 'app/patch38.txt', 'app/patch39.txt', 'app/patch40.txt', 'app/patch41.txt', 'app/patch42.txt', 'app/patch43.txt', 'app/patch44.txt', 'app/patch45.txt', 'app/patch46.txt', 'app/patch47.txt', 'app/patch48.txt', 'app/patch49.txt', 'app/patch50.txt', 'app/patch51.txt', 'app/patch52.txt', 'app/patch53.txt', 'app/patch54.txt', 'app/patch55.txt', 'app/patch56.txt', 'app/patch57.txt', 'app/patch58.txt', 'app/patch59.txt', 'app/patch60.txt', 'app/patch61.txt', 'app/patch62.txt', 'app/patch63.txt', 'app/patch64.txt', 'app/patch65.txt', 'app/patch66.txt', 'app/patch67.txt', 'app/patch68.txt', 'app/patch69.txt', 'app/patch70.txt', 'app/patch71.txt', 'app/patch72.txt', 'app/patch73.txt', 'app/patch74.txt', 'app/patch75.txt', 'app/patch76.txt', 'app/patch77.txt', 'app/patch78.txt', 'app/patch79.txt', 'app/patch80.txt', 'app/patch81.txt', 'app/patch82.txt', 'app/patch83.txt', 'app/patch84.txt', 'app/patch85.txt', 'app/patch86.txt', 'app/patch87.txt', 'app/patch88.txt', 'app/patch89.txt', 'app/patch90.txt', 'app/patch91.txt', 'app/patch92.txt', 'app/patch93.txt', 'app/patch94.txt', 'app/patch95.txt', 'app/patch96.txt', 'app/patch97.txt', 'app/patch98.txt', 'app/patch99.txt', 'app/patch100.txt', 'app/patch101.txt', 'app/patch102.txt', 'app/patch103.txt', 'app/patch104.txt', 'app/patch105.txt', 'app/patch106.txt', 'app/patch107.txt', 'app/patch108.txt', 'app/patch109.txt', 'app/patch110.txt', 'app/patch111.txt', 'app/patch112.txt', 'app/patch113.txt', 'app/patch114.txt', 'app/patch115.txt', 'app/patch116.txt', 'app/patch117.txt', 'app/patch118.txt', 'app/patch119.txt', 'app/patch120.txt', 'app/patch121.txt'], want: '7a4611cb73941fcd65219d5b51c2b3066ad11e5a963a4ff9344c6f144c7318c4' },
+  { patches: ['app/patch.txt', 'app/patch2.txt', 'app/patch3.txt', 'app/patch4.txt', 'app/patch5.txt', 'app/patch6.txt', 'app/patch7.txt', 'app/patch8.txt', 'app/patch9.txt', 'app/patch10.txt', 'app/patch11.txt', 'app/patch12.txt', 'app/patch13.txt', 'app/patch14.txt', 'app/patch15.txt', 'app/patch16.txt', 'app/patch17.txt', 'app/patch18.txt', 'app/patch19.txt', 'app/patch20.txt', 'app/patch21.txt', 'app/patch22.txt', 'app/patch23.txt', 'app/patch24.txt', 'app/patch25.txt', 'app/patch26.txt', 'app/patch27.txt', 'app/patch28.txt', 'app/patch29.txt', 'app/patch30.txt', 'app/patch31.txt', 'app/patch32.txt', 'app/patch33.txt', 'app/patch34.txt', 'app/patch35.txt', 'app/patch36.txt', 'app/patch37.txt', 'app/patch38.txt', 'app/patch39.txt', 'app/patch40.txt', 'app/patch41.txt', 'app/patch42.txt', 'app/patch43.txt', 'app/patch44.txt', 'app/patch45.txt', 'app/patch46.txt', 'app/patch47.txt', 'app/patch48.txt', 'app/patch49.txt', 'app/patch50.txt', 'app/patch51.txt', 'app/patch52.txt', 'app/patch53.txt', 'app/patch54.txt', 'app/patch55.txt', 'app/patch56.txt', 'app/patch57.txt', 'app/patch58.txt', 'app/patch59.txt', 'app/patch60.txt', 'app/patch61.txt', 'app/patch62.txt', 'app/patch63.txt', 'app/patch64.txt', 'app/patch65.txt', 'app/patch66.txt', 'app/patch67.txt', 'app/patch68.txt', 'app/patch69.txt', 'app/patch70.txt', 'app/patch71.txt', 'app/patch72.txt', 'app/patch73.txt', 'app/patch74.txt', 'app/patch75.txt', 'app/patch76.txt', 'app/patch77.txt', 'app/patch78.txt', 'app/patch79.txt', 'app/patch80.txt', 'app/patch81.txt', 'app/patch82.txt', 'app/patch83.txt', 'app/patch84.txt', 'app/patch85.txt', 'app/patch86.txt', 'app/patch87.txt', 'app/patch88.txt', 'app/patch89.txt', 'app/patch90.txt', 'app/patch91.txt', 'app/patch92.txt', 'app/patch93.txt', 'app/patch94.txt', 'app/patch95.txt', 'app/patch96.txt', 'app/patch97.txt', 'app/patch98.txt', 'app/patch99.txt', 'app/patch100.txt', 'app/patch101.txt', 'app/patch102.txt', 'app/patch103.txt', 'app/patch104.txt', 'app/patch105.txt', 'app/patch106.txt', 'app/patch107.txt', 'app/patch108.txt', 'app/patch109.txt', 'app/patch110.txt', 'app/patch111.txt', 'app/patch112.txt', 'app/patch113.txt', 'app/patch114.txt', 'app/patch115.txt', 'app/patch116.txt', 'app/patch117.txt', 'app/patch118.txt', 'app/patch119.txt', 'app/patch120.txt'], want: 'c2194daf1a169b4de1be6371c4036d22b870c9ae40357ec340de2fa611ff6867' },
+  { patches: ['app/patch.txt', 'app/patch2.txt', 'app/patch3.txt', 'app/patch4.txt', 'app/patch5.txt', 'app/patch6.txt', 'app/patch7.txt', 'app/patch8.txt', 'app/patch9.txt', 'app/patch10.txt', 'app/patch11.txt', 'app/patch12.txt', 'app/patch13.txt', 'app/patch14.txt', 'app/patch15.txt', 'app/patch16.txt', 'app/patch17.txt', 'app/patch18.txt', 'app/patch19.txt', 'app/patch20.txt', 'app/patch21.txt', 'app/patch22.txt', 'app/patch23.txt', 'app/patch24.txt', 'app/patch25.txt', 'app/patch26.txt', 'app/patch27.txt', 'app/patch28.txt', 'app/patch29.txt', 'app/patch30.txt', 'app/patch31.txt', 'app/patch32.txt', 'app/patch33.txt', 'app/patch34.txt', 'app/patch35.txt', 'app/patch36.txt', 'app/patch37.txt', 'app/patch38.txt', 'app/patch39.txt', 'app/patch40.txt', 'app/patch41.txt', 'app/patch42.txt', 'app/patch43.txt', 'app/patch44.txt', 'app/patch45.txt', 'app/patch46.txt', 'app/patch47.txt', 'app/patch48.txt', 'app/patch49.txt', 'app/patch50.txt', 'app/patch51.txt', 'app/patch52.txt', 'app/patch53.txt', 'app/patch54.txt', 'app/patch55.txt', 'app/patch56.txt', 'app/patch57.txt', 'app/patch58.txt', 'app/patch59.txt', 'app/patch60.txt', 'app/patch61.txt', 'app/patch62.txt', 'app/patch63.txt', 'app/patch64.txt', 'app/patch65.txt', 'app/patch66.txt', 'app/patch67.txt', 'app/patch68.txt', 'app/patch69.txt', 'app/patch70.txt', 'app/patch71.txt', 'app/patch72.txt', 'app/patch73.txt', 'app/patch74.txt', 'app/patch75.txt', 'app/patch76.txt', 'app/patch77.txt', 'app/patch78.txt', 'app/patch79.txt', 'app/patch80.txt', 'app/patch81.txt', 'app/patch82.txt', 'app/patch83.txt', 'app/patch84.txt', 'app/patch85.txt', 'app/patch86.txt', 'app/patch87.txt', 'app/patch88.txt', 'app/patch89.txt', 'app/patch90.txt', 'app/patch91.txt', 'app/patch92.txt', 'app/patch93.txt', 'app/patch94.txt', 'app/patch95.txt', 'app/patch96.txt', 'app/patch97.txt', 'app/patch98.txt', 'app/patch99.txt', 'app/patch100.txt', 'app/patch101.txt', 'app/patch102.txt', 'app/patch103.txt', 'app/patch104.txt', 'app/patch105.txt', 'app/patch106.txt', 'app/patch107.txt', 'app/patch108.txt', 'app/patch109.txt', 'app/patch110.txt', 'app/patch111.txt', 'app/patch112.txt', 'app/patch113.txt', 'app/patch114.txt', 'app/patch115.txt', 'app/patch116.txt', 'app/patch117.txt', 'app/patch118.txt', 'app/patch119.txt'], want: '41397262aa5b1a12c7d803c5df3e7dd9848b9d984c05ae471f22bae91b8b3a5d' },
+];
+const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });
+function apply(html, text) {
+  const re = /@@TRP-FIND@@\n([\s\S]*?)@@TRP-REPLACE@@\n([\s\S]*?)@@TRP-END@@\n/g; let out = html, m, n = 0;
+  while ((m = re.exec(text))) {
+    const i = out.indexOf(m[1]);
+    if (i < 0 || out.indexOf(m[1], i + 1) >= 0) throw new Error('change ' + (n + 1) + ' does not fit');
+    out = out.slice(0, i) + m[2] + out.slice(i + m[1].length); n++;
+  }
+  return out;
+}
+const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const names = [...new Set(STAGES.flatMap((s) => s.patches))];
+Promise.all([...parts.map(get), ...names.map((p) => get(p).catch(() => null))])
+  .then(async (t) => {
+    const base = t.slice(0, N).join(''), texts = Object.fromEntries(names.map((p, i) => [p, t[N + i]]));
+    let html = base;
+    for (const s of STAGES) {
+      try {
+        if (s.patches.some((p) => texts[p] == null)) continue;
+        const out = s.patches.reduce((h, p) => apply(h, texts[p]), base);
+        if ((await sha256(out)) === s.want) { html = out; break; }
+        console.warn('Tuna Republik update stage did not check out:', s.patches.join(' + '));
+      } catch (e) { console.warn('Tuna Republik update stage skipped:', s.patches.join(' + '), e); }
+    }
+    // Website only: the Supabase library and cloud4.js ("Share this device", live sync) load before the app.
+    const tag = (src) => '<scr' + 'ipt src="' + src + '"></scr' + 'ipt>';
+    document.open(); document.write(tag('app/supabase.js') + tag('app/cloud4.js') + html); document.close();
+  })
+  .catch((e) => { document.getElementById('msg').textContent = 'Could not load the app: ' + e.message + '. Check the connection and reload.'; });
+</script></body></html>

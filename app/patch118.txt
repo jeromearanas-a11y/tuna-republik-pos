@@ -1,0 +1,9 @@
+@@TRP-FIND@@
+  { key: 'admin', label: 'Settings', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users', 'staffpics'] },
+@@TRP-REPLACE@@
+  { key: 'admin', label: 'Settings', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users'] },
+@@TRP-END@@
+@@TRP-FIND@@
+  if ((isMgr() || isHQ()) && !t.includes('staffpics')) t.push('staffpics');   // Settings › Staff Photos: managers, Head Office, Administrator
+@@TRP-REPLACE@@
+@@TRP-END@@

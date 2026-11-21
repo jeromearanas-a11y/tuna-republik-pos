@@ -1,0 +1,14 @@
+@@TRP-FIND@@
+  const pill = (st) => (st === 'APPROVED' ? 'good' : st === 'REJECTED' || st === 'CANCELLED' ? 'bad' : st === 'REVIEWED' ? '' : 'warn');
+  return `${loanHead('Dashboard', x)}
+@@TRP-REPLACE@@
+  const pill = (st) => (st === 'APPROVED' ? 'good' : st === 'REJECTED' || st === 'CANCELLED' ? 'bad' : st === 'REVIEWED' ? '' : 'warn');
+  // No. of clients: everyone in the List of Clients (this branch scope) plus anyone with a loan, counted once by name
+  const cliAll = new Set([...clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => clientNameKey(c.name)), ...x.every.map((l) => clientNameKey(l.staff))].filter(Boolean)), cliOpen = new Set(open.map((l) => clientNameKey(l.staff))).size;
+  return `${loanHead('Dashboard', x)}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Outstanding Balance', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'), 'kpi-blue')}${loanKpi('Total Loan', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'), 'kpi-blue')}${loanKpi('Collected', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'), 'kpi-blue')}${loanKpi('Deducted this month', peso(dedIn(month)), month, 'kpi-blue')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions', 'kpi-blue')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>
+@@TRP-REPLACE@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('No. of clients', String(cliAll.size), n(cliOpen, 'with an open loan', 'with open loans'), 'kpi-blue')}${loanKpi('Outstanding Balance', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'), 'kpi-blue')}${loanKpi('Total Loan', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'), 'kpi-blue')}${loanKpi('Collected', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'), 'kpi-blue')}${loanKpi('Deducted this month', peso(dedIn(month)), month, 'kpi-blue')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions', 'kpi-blue')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>
+@@TRP-END@@

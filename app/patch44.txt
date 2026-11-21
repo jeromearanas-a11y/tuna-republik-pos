@@ -1,0 +1,35 @@
+@@TRP-FIND@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : peso(x.priceCents)}</span>${levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+}
+@@TRP-REPLACE@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : peso(x.priceCents)}</span>${levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+}
+// Options (add-ons) or, for an Ask price item, Price: change the actual price, e.g. after weighing a kiosk or online order.
+function lineEditBtn(l) {
+  const p = MENU.find((x) => x.id === l.productId); if (!p) return '';
+  const hasMods = modsFor(p).length > 0;
+  if (!hasMods && !p.askPrice) return '';
+  return `<button class="btn sm" data-act="editLine" data-v="${l.lineId}">${hasMods ? 'Options' : 'Price'}</button>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+        ${modsFor(MENU.find((x) => x.id === l.productId) ?? {}).length ? `<button class="btn sm" data-act="editLine" data-v="${l.lineId}">Options</button>` : ''}<button class="btn sm" data-act="noteLine" data-v="${l.lineId}">Note</button></div>
+@@TRP-REPLACE@@
+        ${lineEditBtn(l)}<button class="btn sm" data-act="noteLine" data-v="${l.lineId}">Note</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!l.locked && prod.priceCents + l.mods.reduce((s, m) => s + m.priceCents, 0) !== l.unitCents) return `The price of ${l.name} changed. Remove it and add it again.`;
+@@TRP-REPLACE@@
+    const base = prod.askPrice && l.askedCents != null ? l.askedCents : prod.priceCents;   // Ask price items keep the price typed for this order
+    if (!l.locked && base + l.mods.reduce((s, m) => s + m.priceCents, 0) !== l.unitCents) return `The price of ${l.name} changed. Remove it and add it again.`;
+@@TRP-END@@
+@@TRP-FIND@@
+      if (dd.requiresApproval && !isMgr()) { toast(dd.name + ' discount needs a manager. Switch the role to Branch Manager to approve.', true); break; }
+@@TRP-REPLACE@@
+      if (dd.requiresApproval && !isMgr()) { toast(dd.name + (ctx.user ? ' discount needs a manager. Ask a manager to sign in on this device and apply it.' : ' discount needs a manager. Switch the role to Branch Manager to approve.'), true); break; }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'branch') { dev.set('branch', val); U.sel = null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+@@TRP-END@@

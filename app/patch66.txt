@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+}
+// 1. New Loan
+@@TRP-REPLACE@@
+}
+// New Loan for Head Office / Administrator: the Makers, with "+ Add Maker"
+function loanMakersCard() {
+  const mk = fbUsers().filter((u) => u.loanRole === 'MAKER').sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  const rows = mk.map((u) => `<tr><td><b>${esc(u.name)}</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div></td><td>${esc(u.username ?? '')}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Makers</h3><button class="btn primary sm" data-act="fbMakerAdd">+ Add Maker</button></div>
+    <p class="muted" style="margin:4px 0 8px">A Maker signs in with their own username and password (Sign in with username…), sees only FB Loan, and enters new loans and salary deductions here. Reviewers and Approvers are added in Settings › Users › FB Loan users.</p>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No Makers yet. Add the first one.</div>'}</div>`;
+}
+// 1. New Loan
+@@TRP-END@@
+@@TRP-FIND@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>`;
+@@TRP-REPLACE@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${canManageLoanUsers() ? loanMakersCard() : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const id = U.modal?.id, rec = id ? S.users[id] : { name: '', username: '', loanRole: 'MAKER' }, hasPw = !!rec?.pw;
+@@TRP-REPLACE@@
+  const id = U.modal?.id, rec = id ? S.users[id] : { name: '', username: '', loanRole: LOAN_ROLES[U.modal?.role] ? U.modal.role : 'MAKER' }, hasPw = !!rec?.pw, mkr = !id && U.modal?.role === 'MAKER';
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit FB Loan user' : 'Add FB Loan user'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(rec.name) : 'Add FB Loan user'}</h2>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit FB Loan user' : mkr ? 'Add Maker' : 'Add FB Loan user'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(rec.name) : mkr ? 'Add Maker' : 'Add FB Loan user'}</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+    case 'fbUserEdit': if (!canManageLoanUsers() || S.users[v]?.role !== 'FBLOAN') return toast('You cannot edit that user.', true); return openModal({ kind: 'fbUser', id: v });
+@@TRP-REPLACE@@
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+    case 'fbMakerAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null, role: 'MAKER' });
+    case 'fbUserEdit': if (!canManageLoanUsers() || S.users[v]?.role !== 'FBLOAN') return toast('You cannot edit that user.', true); return openModal({ kind: 'fbUser', id: v });
+@@TRP-END@@

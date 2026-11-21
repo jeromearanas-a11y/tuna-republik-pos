@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+@media (max-width:900px){.tablet .tabs .tab{min-height:56px;white-space:nowrap;padding:6px 12px}}
+@@TRP-REPLACE@@
+@media (max-width:900px){.tablet .tabs .tab{min-height:56px;white-space:nowrap;padding:6px 12px}}
+/* Module boxes: one size for all (2026-11-17). Wide: a column of equal 56px rows. Narrow: equal boxes across the strip. */
+.tab .tl-short{display:none}
+.tabs .tab{min-height:56px;padding:8px 10px;gap:10px}
+.tabs .tab .ico{width:34px;height:34px;border-radius:9px}
+@media (max-width:900px){
+  .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;overflow-x:auto}
+  .tabs .tab,.tablet .tabs .tab{width:auto;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:76px;padding:8px 2px;white-space:normal;text-align:center;font-size:12px;letter-spacing:-.1px;line-height:1.15;position:relative}
+  .tabs .tab .tl-full{display:none}
+  .tabs .tab .tl-short{display:block;max-width:100%;overflow:visible;text-overflow:clip}
+  .tabs .badge,.tablet .tabs .badge{position:absolute;top:4px;right:4px;margin:0}
+}
+@media (max-width:620px){.tabs{grid-auto-columns:84px}}
+@@TRP-END@@
+@@TRP-FIND@@
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l">${esc(tabletMode() ? m.short : m.label)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-REPLACE@@
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(tabletMode() ? m.short : m.label)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-END@@

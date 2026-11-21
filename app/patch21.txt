@@ -1,0 +1,67 @@
+@@TRP-FIND@@
+const branchInfo = (k) => S.config?.branchInfo?.[k] ?? {};
+@@TRP-REPLACE@@
+const branchInfo = (k) => S.config?.branchInfo?.[k] ?? {};
+// Clusters group branches (e.g. Metro Manila, Visayas). Free text; earlier names are offered as suggestions.
+const branchClusters = () => [...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort();
+const clusterList = () => `<datalist id="branch-clusters">${branchClusters().map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`;
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Phone (optional)</label><input data-in="brPhone" value="${esc(U.brPhone ?? info.phone ?? '')}" maxlength="30" inputmode="tel"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Phone (optional)</label><input data-in="brPhone" value="${esc(U.brPhone ?? info.phone ?? '')}" maxlength="30" inputmode="tel"></div>
+        <div class="field"><label>Cluster (optional)</label><input data-in="brCluster" value="${esc(U.brCluster ?? info.cluster ?? '')}" maxlength="40" list="branch-clusters" autocomplete="off" placeholder="e.g. Metro Manila"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${contact ? `<div class="tiny">${contact}</div>` : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+@@TRP-REPLACE@@
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${info.cluster ? ` <span class="pill">${esc(info.cluster)}</span>` : ''}${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${contact ? `<div class="tiny">${contact}</div>` : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end"><div class="field grow"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-REPLACE@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end"><div class="field grow"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow"><label>Cluster</label><input data-in="brNewCluster" value="${esc(U.brNewCluster ?? '')}" maxlength="40" list="branch-clusters" autocomplete="off" placeholder="e.g. Mindanao"></div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${rows}${add}</div></div>`;
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${rows}${add}${mgr ? clusterList() : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = cleanText(U.brNew, 40), bad = branchNameProblem(name);
+  if (bad) return toast(bad, true);
+@@TRP-REPLACE@@
+  const name = cleanText(U.brNew, 40), bad = branchNameProblem(name);
+  if (bad) return toast(bad, true);
+  const cluster = cleanText(U.brNewCluster, 40);
+@@TRP-END@@
+@@TRP-FIND@@
+  saveConfig(c); syncBranches(); U.brNew = ''; toast(name + ' branch added.');
+@@TRP-REPLACE@@
+  if (cluster) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { cluster } };
+  saveConfig(c); syncBranches(); U.brNew = ''; U.brNewCluster = ''; toast(name + ' branch added' + (cluster ? ' to ' + cluster : '') + '.');
+@@TRP-END@@
+@@TRP-FIND@@
+  const info = branchInfo(key), address = cleanText(U.brAddr ?? info.address, 120), phone = cleanText(U.brPhone ?? info.phone, 30);
+@@TRP-REPLACE@@
+  const info = branchInfo(key), address = cleanText(U.brAddr ?? info.address, 120), phone = cleanText(U.brPhone ?? info.phone, 30), cluster = cleanText(U.brCluster ?? info.cluster, 40);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (address || phone) c.branchInfo[key] = { address, phone }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-REPLACE@@
+  if (address || phone || cluster) c.branchInfo[key] = { address, phone, cluster }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = U.brCluster = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; break;
+@@TRP-REPLACE@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brPhone') { U.brPhone = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'brPhone') { U.brPhone = val; return; }
+  if (key === 'brCluster') { U.brCluster = val; return; }
+  if (key === 'brNewCluster') { U.brNewCluster = val; return; }
+@@TRP-END@@

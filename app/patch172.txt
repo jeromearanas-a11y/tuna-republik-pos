@@ -1,0 +1,85 @@
+@@TRP-FIND@@
+const olFresh = () => ({ view: 'queue', cat: 'ALL', q: '', cart: [], type: 'PICK_UP', name: '', phone: '', addr: '', when: '', notes: '', pay: 'CASH', source: 'PHONE', cartOpen: false, done: null });
+@@TRP-REPLACE@@
+const olFresh = () => ({ view: 'queue', cat: 'ALL', q: '', cart: [], type: 'PICK_UP', name: '', phone: '', addr: '', when: '', notes: '', pay: 'CASH', payRef: '', payOk: false, source: 'PHONE', cartOpen: false, done: null });
+@@TRP-END@@
+@@TRP-FIND@@
+    <div><div class="tiny" style="margin-bottom:4px">${kiosk ? 'How will you pay?' : 'Customer will pay by'} (on ${dlv ? 'delivery' : 'pick-up'})</div><div class="seg" style="grid-template-columns:repeat(3,1fr)">${OL_PAY.map(([k, v]) => `<button data-act="olPay" data-v="${k}" aria-pressed="${o.pay === k}">${v}</button>`).join('')}</div></div>
+@@TRP-REPLACE@@
+    ${kiosk ? `<div><div class="tiny" style="margin-bottom:4px">How will you pay? (on ${dlv ? 'delivery' : 'pick-up'})</div><div class="seg" style="grid-template-columns:repeat(3,1fr)">${OL_PAY.map(([k, v]) => `<button data-act="olPay" data-v="${k}" aria-pressed="${o.pay === k}">${v}</button>`).join('')}</div></div>` : olStaffPayBox(p)}
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn primary" data-act="olPlace" ${p ? '' : 'disabled'} style="min-height:52px;font-size:16px">${p ? 'Place order · ' + peso(p.totalCents) : 'Place order'}</button>
+    <div class="tiny">${dlv ? 'Delivered by our own rider; no delivery fee.' : 'Pay when you collect.'} ${kiosk ? 'The restaurant confirms your order before cooking starts.' : 'It waits in Incoming orders until someone accepts it.'}</div>`;
+@@TRP-REPLACE@@
+    <button class="btn primary" data-act="olPlace" ${p ? '' : 'disabled'} style="min-height:52px;font-size:16px">${p ? (kiosk ? 'Place order · ' : 'Paid · Place order · ') + peso(p.totalCents) : 'Place order'}</button>
+    <div class="tiny">${kiosk ? (dlv ? 'Delivered by our own rider; no delivery fee.' : 'Pay when you collect.') + ' The restaurant confirms your order before cooking starts.' : 'Paid first: the order goes straight to the kitchen and the payment is recorded in Online cashier with its reference no.' + (dlv ? ' Delivered by our own rider; no delivery fee.' : '')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">${TYPE_LABEL[w.type]}${w.when ? ' at ' + esc(w.when) : ' · as soon as possible'} · pay by ${esc(OL_PAY_LABEL[w.payPref] ?? 'cash')}</div>
+@@TRP-REPLACE@@
+    <div class="tiny">${TYPE_LABEL[w.type]}${w.when ? ' at ' + esc(w.when) : ' · as soon as possible'} · ${w.payConfirmed ? 'paid by ' + esc(OL_PAY_LABEL[w.payPref] ?? w.payPref) + ' · ref ' + esc(w.payRef ?? '') : 'pay by ' + esc(OL_PAY_LABEL[w.payPref] ?? 'cash')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const p = olPricing(o.cart); if (!p) return toast('Could not price this order.', true);
+  const id = 'w' + uid();
+@@TRP-REPLACE@@
+  const p = olPricing(o.cart); if (!p) return toast('Could not price this order.', true);
+  const staffPay = kiosk ? null : olStaffPay(), staffRef = kiosk ? '' : String(o.payRef ?? '').trim().toUpperCase();   // Take an order: digital payment first
+  if (!kiosk && staffRef.replace(/[^A-Z0-9]/g, '').length < 4) return toast("Ask the customer to pay first, then type the payment's reference number.", true);
+  if (!kiosk && !o.payOk) return toast('Check that the payment arrived in your account, then tick the box.', true);
+  const id = 'w' + uid();
+@@TRP-END@@
+@@TRP-FIND@@
+    type: o.type, customerName: name, customerContact: phone, deliveryAddress: dlv ? addr : '', when: o.when, notes: o.notes.trim(), payPref: o.pay,
+@@TRP-REPLACE@@
+    type: o.type, customerName: name, customerContact: phone, deliveryAddress: dlv ? addr : '', when: o.when, notes: o.notes.trim(), payPref: kiosk ? o.pay : staffPay, ...(kiosk ? {} : { payRef: staffRef, paidFirst: true }),
+@@TRP-END@@
+@@TRP-FIND@@
+  olMine.add(id);
+  U.ol = { ...olFresh(), view: o.view, done: id };
+@@TRP-REPLACE@@
+  olMine.add(id);
+  if (!kiosk) olAccept(id, true);   // paid and checked: straight to the kitchen (if it cannot, it waits in Incoming orders with its payment)
+  U.ol = { ...olFresh(), view: o.view, done: id };
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${MOD_IMG.online[0]}" alt="${MOD_IMG.online[1]}"><h1>Online Orders · ${esc(branchName(ctx.branch))}</h1></div></div>${chips}${body}</main></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${MOD_IMG.online[0]}" alt="${MOD_IMG.online[1]}"><h1>Online Orders · ${esc(branchName(ctx.branch))}</h1></div></div>${chips}${body}</main></div>`;
+}
+
+// ===== Take an order (staff): digital payment first =====
+// Phone / Messenger / website orders taken by staff are paid digitally BEFORE the order goes ahead: staff send the customer
+// the payment details, type the reference no. and confirm the money arrived; only then can the order be placed, and it
+// goes straight to the kitchen as paid (receipt OL-…). Cash is not offered here. (The customer kiosk and QR page are unchanged.)
+const olStaffPayOpts = () => { const m = payqrFor(ctx.branch), on = PAYQR_METHODS.filter((k) => m[k]?.on); return on.length ? on : ['GCASH', 'MAYA', 'QRPH', 'BANK']; };
+const olStaffPay = () => (olStaffPayOpts().includes(U.ol.pay) ? U.ol.pay : olStaffPayOpts()[0]);
+function olStaffPayBox(p) {
+  const k = olStaffPay(), acc = payqrFor(ctx.branch)[k], info = acc?.on ? acc : null, amt = p ? peso(p.totalCents) : '₱0.00';
+  const msg = `Tuna Republik order: please pay ${amt} by ${METHOD_LABEL[k]}${info?.number ? ' to ' + info.number : ''}${info?.name ? ' (' + info.name + ')' : ''}${info?.bank ? ', ' + info.bank : ''}, then send us the reference number. Your order goes to the kitchen once the payment arrives.`;
+  return `<div><div class="tiny" style="margin-bottom:4px">Customer pays first, by digital payment</div>
+      <div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(104px,1fr))">${olStaffPayOpts().map((m) => `<button data-act="olPay" data-v="${m}" aria-pressed="${k === m}" style="display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 6px">${payTile(m)}<span>${esc(METHOD_LABEL[m])}</span></button>`).join('')}</div></div>
+    <div class="qr-paybox"><b>1. Send the customer the payment details (${amt})</b>
+      ${info ? `${info.img ? `<img src="${esc(info.img)}" alt="${esc(METHOD_LABEL[k])} QR code" style="max-width:180px">` : ''}<div>${esc(METHOD_LABEL[k])}${info.bank ? ' · ' + esc(info.bank) : ''}${info.number ? ' · <b class="num">' + esc(info.number) + '</b>' : ''}${info.name ? ' · ' + esc(info.name) : ''}</div>` : `<div class="tiny">No ${esc(METHOD_LABEL[k])} account set up yet. Add it in Online Ordering › Digital payment, or send your details by hand.</div>`}
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="olCopyMsg" data-v="${esc(msg)}">Copy message for the customer</button>${info?.img ? `<a class="btn sm" href="${esc(info.img)}" download="tuna-republik-${k.toLowerCase()}-qr" style="text-decoration:none;display:inline-flex;align-items:center">Save QR image</a>` : ''}</div>
+      <b>2. When the customer has paid</b>
+      <div class="field"><label for="ol-payRef">Reference no. of the payment</label><input id="ol-payRef" data-in="ol:payRef" value="${esc(U.ol.payRef ?? '')}" autocomplete="off" autocapitalize="characters" placeholder="${esc(REF_HINT[k] ?? 'Reference no.')}"></div>
+      <label class="opt"><input type="checkbox" data-chg="olPayOk" ${U.ol.payOk ? 'checked' : ''}><span>I checked that ${amt} arrived in our ${esc(METHOD_LABEL[k])} account</span></label></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'olPay': U.ol.pay = v; break;
+@@TRP-REPLACE@@
+    case 'olPay': U.ol.pay = v; U.ol.payOk = false; break;
+    case 'olCopyMsg': return qrCopyText(v, 'Message copied. Paste it in Messenger or SMS.');
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'qrBr') { U.qrBr = t.value; render(true); return; }   // Online Ordering › QR codes: branch
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'olPayOk') { U.ol.payOk = t.checked; return; }   // Take an order: payment arrived
+    if (t.dataset?.chg === 'qrBr') { U.qrBr = t.value; render(true); return; }   // Online Ordering › QR codes: branch
+@@TRP-END@@

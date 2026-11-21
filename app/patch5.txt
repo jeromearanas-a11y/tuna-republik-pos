@@ -1,0 +1,14 @@
+@@TRP-FIND@@
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'menu'], manage: false },
+@@TRP-REPLACE@@
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu'], manage: false },
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance'] },
+  { key: 'admin', label: 'Admin', icon: 'admin', primary: 'users', tabs: ['menu', 'users', 'system'] },
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance'] },
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', tabs: ['menu', 'users', 'system'] },
+@@TRP-END@@

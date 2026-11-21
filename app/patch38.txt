@@ -1,0 +1,78 @@
+@@TRP-FIND@@
+function sfCats() { const seen = []; for (const x of MENU) if (sellable(x) && !seen.includes(x.category)) seen.push(x.category); return seen; }
+@@TRP-REPLACE@@
+function sfCats() { const seen = []; for (const x of olItems()) if (sellable(x) && !seen.includes(x.category)) seen.push(x.category); return seen; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = MENU.filter(sellable).filter((x) => (o.cat === 'ALL' || x.category === o.cat) && (!q || x.name.toLowerCase().includes(q)));
+@@TRP-REPLACE@@
+  const list = olItems().filter(sellable).filter((x) => (o.cat === 'ALL' || x.category === o.cat) && (!q || x.name.toLowerCase().includes(q)));
+@@TRP-END@@
+@@TRP-FIND@@
+    const ph = photoUrl(x.id), n = o.cart.find((l) => l.productId === x.id)?.qty ?? 0;
+@@TRP-REPLACE@@
+    const ph = olPhotoUrl(x.id), n = o.cart.find((l) => l.productId === x.id)?.qty ?? 0;
+@@TRP-END@@
+@@TRP-FIND@@
+  const prod = MENU.find((x) => x.id === id), l = U.ol.cart.find((x) => x.productId === id);
+@@TRP-REPLACE@@
+  const prod = olFind(id), l = U.ol.cart.find((x) => x.productId === id);
+@@TRP-END@@
+@@TRP-FIND@@
+  const prod = MENU.find((x) => x.id === U.modal.prodId); if (!prod) return '';
+@@TRP-REPLACE@@
+  const prod = olFind(U.modal.prodId); if (!prod) return '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const prod = MENU.find((x) => x.id === U.modal?.prodId); if (!prod) return;
+@@TRP-REPLACE@@
+  const prod = olFind(U.modal?.prodId); if (!prod) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const l of o.cart) {
+    const prod = MENU.find((x) => x.id === l.productId);
+@@TRP-REPLACE@@
+  for (const l of o.cart) {
+    const prod = olFind(l.productId);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (prod.priceCents !== l.unitCents) { l.unitCents = prod.priceCents; return toast(`The price of ${l.name} changed to ${peso(prod.priceCents)}. Check the total, then place the order again.`, true); }
+@@TRP-REPLACE@@
+    // a typed Ask price stays as typed
+    if (!(prod.askPrice && !kiosk) && prod.priceCents !== l.unitCents) { l.unitCents = prod.priceCents; return toast(`The price of ${l.name} changed to ${peso(prod.priceCents)}. Check the total, then place the order again.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+    items: w.items.map((l, i) => ({ lineId: i + 1, productId: l.productId, name: l.name, category: l.category, unitCents: l.unitCents, qty: l.qty, isVatable: l.isVatable !== false, costCents: cm[l.productId]?.costCents ?? 0,
+      recipe: (S.recipes[l.productId]?.lines ?? []).map((r) => ({ ingredientId: r.ingredientId, qtyMilli: r.qtyMilli })), mods: [], note: '' })),
+@@TRP-REPLACE@@
+    items: w.items.map((l, i) => { const pid = S.olmenu?.[l.productId]?.localId ?? l.productId; return { lineId: i + 1, productId: pid, name: l.name, category: l.category, unitCents: l.unitCents, qty: l.qty, isVatable: l.isVatable !== false, costCents: cm[pid]?.costCents ?? 0,
+      recipe: (S.recipes[pid]?.lines ?? []).map((r) => ({ ingredientId: r.ingredientId, qtyMilli: r.qtyMilli })), mods: [], note: '' }; }),
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'olAsk') html = olAskModal();
+    else if (m.kind === 'olmItem') html = olmModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'olAskAdd': return olAskAdd();
+@@TRP-REPLACE@@
+    case 'olAskAdd': return olAskAdd();
+    case 'menuView': U.menuView = v; U.olmAsk = null; break;
+    case 'olmAdd': if (!canEditMenu()) return toast('Your role cannot change the menu.', true); return openModal({ kind: 'olmItem', id: null });
+    case 'olmEdit': if (!canEditMenu() || !S.olmenu[v]) return; return openModal({ kind: 'olmItem', id: v });
+    case 'olmSave': return olmSave();
+    case 'olmCopy': olmCopy(); break;
+    case 'olmMove': if (canEditMenu()) olmMove(v, d); break;
+    case 'olmPhotoAsk': U.olmAsk = { kind: 'photo', id: v }; break;
+    case 'olmItemAsk': U.olmAsk = { kind: 'item', id: v }; break;
+    case 'olmKeep': U.olmAsk = null; break;
+    case 'olmPhotoRemove': U.olmAsk = null; if (canEditMenu() && S.olmenu[v]) { save('olmenu', v, { ...S.olmenu[v], imageId: null, imageData: null, updatedAt: Date.now() }); toast('Photo removed from the online item.'); } break;
+    case 'olmItemRemove': U.olmAsk = null; if (canEditMenu() && S.olmenu[v]) { save('olmenu', v, { ...S.olmenu[v], archived: true, updatedAt: Date.now(), byRole: ctx.role }); toast(S.olmenu[v].name + ' removed from the online menu.'); } break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'photo') { const f = t.files?.[0]; if (f) uploadPhoto(t.dataset.v, f); t.value = ''; return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'photo') { const f = t.files?.[0]; if (f) uploadPhoto(t.dataset.v, f); t.value = ''; return; }
+    if (t.dataset?.chg === 'olphoto') { const f = t.files?.[0]; if (f) uploadOlPhoto(t.dataset.v, f); t.value = ''; return; }
+@@TRP-END@@

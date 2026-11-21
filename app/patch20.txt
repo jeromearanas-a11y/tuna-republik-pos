@@ -1,0 +1,44 @@
+@@TRP-FIND@@
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'loans', 'menu'], manage: false },
+@@TRP-REPLACE@@
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'loans', 'menu', 'users'], manage: false },
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="color:var(--ink2)">${fixed ? `Set by ${esc(ctx.user.name)}'s staff record. Change it in Setup › Users &amp; access.` : 'Orders, stock and reports on this device follow this branch. Saved on this device only.'}</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="color:var(--ink2)">${fixed ? `Set by ${esc(ctx.user.name)}'s staff record. Change it in Settings › Users.` : 'Orders, stock and reports on this device follow this branch. Saved on this device only.'}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const canManageUsers = () => isMgr();
+// Head Office manages everyone; a branch manager manages cashiers and kitchen staff of their own branch only.
+@@TRP-REPLACE@@
+const canManageUsers = () => isMgr() || ctx.role === 'CASHIER';   // a cashier adds Cashier and Kitchen staff (see assignableRoles)
+// Head Office manages everyone; a branch manager (or a cashier) manages cashiers and kitchen staff of their own branch only.
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canManageUsers()) return toast('A manager role is needed to manage users.', true);
+@@TRP-REPLACE@@
+  if (!canManageUsers()) return toast('Your role cannot manage users.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  // Setup for managers; anyone without Users (cashier, cook, accounting) sees the same box as Settings (Menu + Settings).
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'users', 'system', 'settings', 'branch'] },
+@@TRP-REPLACE@@
+  // Setup for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'FB Loan' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'FB Loan' };
+@@TRP-END@@
+@@TRP-FIND@@
+    const full = mine.includes(m.primary ?? m.tabs[0]);
+@@TRP-REPLACE@@
+    const full = mine.includes(m.primary ?? m.tabs[0]) && (m.key !== 'admin' || isMgr());
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'userAdd': if (!canManageUsers()) return toast('A manager role is needed to manage users.', true); return openModal({ kind: 'user', id: null });
+@@TRP-REPLACE@@
+    case 'userAdd': if (!canManageUsers()) return toast('Your role cannot manage users.', true); return openModal({ kind: 'user', id: null });
+@@TRP-END@@

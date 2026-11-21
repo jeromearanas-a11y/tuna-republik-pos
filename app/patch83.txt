@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+  // loans out (balance) per commissary and per branch
+  const { byBr, clusters, order } = loanSummaryRows(x.every, x.br);
+  const byCl = order.map((c) => [c, clusters[c].reduce((t, b) => t + byBr[b].bal, 0)]).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]);
+  const byB = Object.keys(byBr).map((b) => [branchName(b), byBr[b].bal]).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  // last 6 months: loans given (new loans approved, by loan date) and salary deductions
+  const months = []; { const d = new Date(now.slice(0, 7) + '-01T00:00:00'); for (let k = 5; k >= 0; k--) { const m = new Date(d.getFullYear(), d.getMonth() - k, 1); months.push(m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0')); } }
+  const mRows = months.map((m) => { const g = x.approved.filter((l) => !l.existing && l.date.startsWith(m)); return [m, g.length, tot(g, (l) => l.amountCents), dedIn(m)]; });
+  const mMax = Math.max(1, ...mRows.map((r) => Math.max(r[2], r[3])));
+  const mBar = (v, c) => `<div class="hbar"><i style="width:${v / mMax * 70}%;background:${c}"></i><b>${peso(v)}</b></div>`;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:12px">
+      <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Loans out by commissary</h3>${hbarsHTML(byCl, peso)}</div>
+      <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Loans out by branch${byB.length === 10 ? ' (top 10)' : ''}</h3>${hbarsHTML(byB, peso)}</div>
+    </div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Last 6 months</h3>
+      <div class="scroll"><table><thead><tr><th>Month</th><th class="r">New loans</th><th>Given</th><th>Deducted</th></tr></thead><tbody>${mRows.map((r) => `<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td style="min-width:140px">${mBar(r[2], 'var(--m1)')}</td><td style="min-width:140px">${mBar(r[3], 'var(--m2)')}</td></tr>`).join('')}</tbody></table></div>
+      <div class="tiny" style="margin-top:6px">Given: approved new loans by loan date (existing loans not counted). Deducted: salary deductions recorded in FB Loan.</div></div>
+@@TRP-REPLACE@@
+@@TRP-END@@

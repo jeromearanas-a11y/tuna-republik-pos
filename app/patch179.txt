@@ -1,0 +1,109 @@
+@@TRP-FIND@@
+function viewSuppliers() { return supplierCard() || '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-REPLACE@@
+// ===== Commissary › Suppliers › Supplier deliveries: per day / week / month / year, Tuna and Non-Tuna apart =====
+// A delivery = one stock in from a supplier (all its lines), plus each raw tuna batch (Tuna). Voided ones are left out.
+const SD_PER = { DAY: 'Day', WEEK: 'Week', MONTH: 'Month', YEAR: 'Year' };
+const SD_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const sdD = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const sdK = (dt) => dt.toISOString().slice(0, 10);
+const sdAdd = (k, n) => { const d = sdD(k); d.setUTCDate(d.getUTCDate() + n); return sdK(d); };
+const sdPer = () => (SD_PER[U.sdPer] ? U.sdPer : 'MONTH');
+const sdAnchor = () => (/^\d{4}-\d{2}-\d{2}$/.test(U.sdDate ?? '') ? U.sdDate : dayKey(Date.now()));
+function sdRange(per, a) {
+  if (per === 'DAY') return { from: a, to: a };
+  if (per === 'WEEK') { const from = sdAdd(a, -((sdD(a).getUTCDay() + 6) % 7)); return { from, to: sdAdd(from, 6) }; }
+  const y = +a.slice(0, 4), m = +a.slice(5, 7);
+  if (per === 'MONTH') return { from: a.slice(0, 8) + '01', to: sdK(new Date(Date.UTC(y, m, 0))) };
+  return { from: y + '-01-01', to: y + '-12-31' };
+}
+function sdShift(per, a, n) {
+  if (per === 'DAY') return sdAdd(a, n);
+  if (per === 'WEEK') return sdAdd(a, 7 * n);
+  const y = +a.slice(0, 4), m = +a.slice(5, 7);
+  return per === 'MONTH' ? sdK(new Date(Date.UTC(y, m - 1 + n, 1))) : (y + n) + '-01-01';
+}
+const sdShort = (k) => `${SD_MON[+k.slice(5, 7) - 1]} ${+k.slice(8, 10)}`;
+function sdLabel(per, r) {
+  if (per === 'DAY') return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][sdD(r.from).getUTCDay()] + ' ' + sdShort(r.from) + ', ' + r.from.slice(0, 4);
+  if (per === 'WEEK') return sdShort(r.from) + ' – ' + sdShort(r.to) + ', ' + r.to.slice(0, 4);
+  if (per === 'MONTH') return SD_MON[+r.from.slice(5, 7) - 1] + ' ' + r.from.slice(0, 4);
+  return r.from.slice(0, 4);
+}
+// unit of an item in that line's product list (stock records keep the name they were saved with)
+function sdUnit(line, item) {
+  const l = line === 'NT' ? (Array.isArray(S.config?.ntProducts) ? S.config.ntProducts : []) : (Array.isArray(S.config?.tunaProducts) ? S.config.tunaProducts : []), k = clientNameKey(item);
+  const p = l.find((x) => x && (clientNameKey(x.name) === k || (x.aka ?? []).some((a) => clientNameKey(a) === k)));
+  return tunaIsPcs(item) ? 'pc' : p?.unit ?? 'kg';
+}
+// one row per delivered line: { key (delivery), date, at, sup, item, g, q, unit, com, ref }
+function sdLines(line, from, to) {
+  const out = [];
+  for (const e of Object.values(S.tunain ?? {})) {
+    if (!e || e.voided || e.source !== 'SUPPLIER' || lineOf(e) !== line || !e.date || e.date < from || e.date > to || !comOK(e.commissary)) continue;
+    out.push({ key: e.group ?? e.id, date: e.date, at: e.createdAt || 0, sup: (e.supplier || '').trim() || 'Supplier not recorded', item: e.item, g: e.grams > 0 ? e.grams : 0, q: +e.qty || 0, unit: sdUnit(line, e.item), com: e.commissary || '', ref: e.ref || '' });
+  }
+  if (line === 'TUNA' && !comAllowed()) for (const b of Object.values(S.batches ?? {})) {   // raw tuna batches (no commissary on them)
+    if (!b || b.voided || b.removed || !b.createdAt) continue; const d = dayKey(b.createdAt); if (d < from || d > to) continue;
+    out.push({ key: 'B:' + b.id, date: d, at: b.createdAt, sup: (b.supplier || '').trim() || 'Supplier not recorded', item: 'Raw tuna batch ' + (b.label || ''), g: b.rawGrams > 0 ? b.rawGrams : 0, q: 0, unit: 'kg', com: '', ref: b.lot ? 'Lot ' + b.lot : '' });
+  }
+  return out;
+}
+const sdItemsText = (m) => Object.entries(m).sort((a, b) => b[1].g - a[1].g || b[1].q - a[1].q).map(([it, v]) => `${esc(it)} <b>${v.unit === 'kg' || !v.q ? kg(v.g) : esc(tunaQtyText(v.q, v.unit)) + (v.g ? ' · ' + kg(v.g) : '')}</b>`).join('<br>');
+function supplierDash() {
+  const line = U.sdLine === 'NT' ? 'NT' : 'TUNA', per = sdPer(), a = sdAnchor(), r = sdRange(per, a), rows = sdLines(line, r.from, r.to);
+  const known = Object.fromEntries(supplierList(line === 'NT' ? 'NONTUNA' : 'TUNA').map((s) => [clientNameKey(s.name), s.name]));
+  const by = {};
+  for (const l of rows) { const k = clientNameKey(l.sup), s = (by[k] ??= { name: known[k] ?? l.sup, del: new Set(), g: 0, items: {}, last: '' });
+    s.del.add(l.key); s.g += l.g; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+  const sups = Object.values(by).sort((x, y) => y.del.size - x.del.size || y.g - x.g || x.name.localeCompare(y.name));
+  const nDel = new Set(rows.map((l) => l.key)).size, totG = rows.reduce((t, l) => t + l.g, 0), idle = Object.keys(known).filter((k) => !by[k]).length;
+  const tile = (l, v, sub) => `<div class="card tile" style="padding:8px 10px;min-width:0"><span class="muted" style="font-size:12px">${l}</span><span class="v" style="font-size:18px;white-space:nowrap">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const opt = (act, v, l, on) => `<button data-act="${act}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
+  // breakdown: Week = by day, Month = by week, Year = by month; Day = each delivery
+  let brk = '';
+  if (per === 'DAY') {
+    const del = {}; for (const l of rows) { const d = (del[l.key] ??= { at: l.at, sup: known[clientNameKey(l.sup)] ?? l.sup, com: l.com, ref: l.ref, g: 0, items: {} }); d.g += l.g; const it = (d.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; }
+    const list = Object.values(del).sort((x, y) => x.at - y.at);
+    brk = list.length ? `<div class="scroll"><table class="stk"><thead><tr><th>Time</th><th>Supplier</th><th>Items</th><th class="r">Weight</th><th>To / ref.</th></tr></thead><tbody>${list.map((d) => `<tr><td>${d.at ? esc(new Date(d.at).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })) : '–'}</td><td><b>${esc(d.sup)}</b></td><td style="min-width:190px">${sdItemsText(d.items)}</td><td class="r">${d.g ? kg(d.g) : '–'}</td><td class="tiny">${esc([d.com, d.ref].filter(Boolean).join(' · ') || '–')}</td></tr>`).join('')}</tbody></table></div>` : '';
+  } else {
+    const bk = [];
+    if (per === 'WEEK') for (let i = 0; i < 7; i++) { const k = sdAdd(r.from, i); bk.push({ l: sdLabel('DAY', { from: k }).replace(/, \d{4}$/, ''), from: k, to: k }); }
+    else if (per === 'MONTH') { let s = r.from; while (s <= r.to) { const wEnd = sdAdd(s, 6 - ((sdD(s).getUTCDay() + 6) % 7)), e = wEnd > r.to ? r.to : wEnd; bk.push({ l: sdShort(s) + (e !== s ? '–' + +e.slice(8, 10) : ''), from: s, to: e }); s = sdAdd(e, 1); } }
+    else for (let m = 0; m < 12; m++) { const f = r.from.slice(0, 4) + '-' + String(m + 1).padStart(2, '0') + '-01'; bk.push({ l: SD_MON[m], ...sdRange('MONTH', f) }); }
+    for (const b of bk) { const ls = rows.filter((l) => l.date >= b.from && l.date <= b.to); b.n = new Set(ls.map((l) => l.key)).size; b.g = ls.reduce((t, l) => t + l.g, 0); b.s = new Set(ls.map((l) => clientNameKey(l.sup))).size; }
+    const max = Math.max(1, ...bk.map((b) => b.n));
+    brk = `<div class="scroll"><table class="stk"><thead><tr><th>${per === 'WEEK' ? 'Day' : per === 'MONTH' ? 'Week' : 'Month'}</th><th class="r">Deliveries</th><th style="min-width:90px"></th><th class="r">Suppliers</th><th class="r">Weight</th></tr></thead><tbody>${bk.map((b) => `<tr${b.n ? '' : ' style="opacity:.55"'}><td style="white-space:nowrap">${esc(b.l)}</td><td class="r"><b>${b.n}</b></td><td><div style="background:var(--grid);border-radius:4px;height:10px"><div style="width:${Math.round((b.n / max) * 100)}%;height:100%;background:var(--brand);border-radius:4px"></div></div></td><td class="r">${b.s}</td><td class="r">${b.g ? kg(b.g) : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const supRows = sups.map((s) => `<tr><td style="min-width:110px"><b>${esc(s.name)}</b></td><td class="r" style="white-space:nowrap"><b>${s.del.size}</b></td><td class="r">${s.g ? kg(s.g) : '–'}</td><td style="min-width:190px">${sdItemsText(s.items)}</td><td style="white-space:nowrap">${esc(s.last)}</td></tr>`).join('');
+  const title = line === 'NT' ? 'Non-Tuna' : 'Tuna';
+  return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Supplier deliveries</h2><span class="tiny">${esc(title)} · ${esc(SD_PER[per].toLowerCase())}</span></div>
+    <div class="seg" style="grid-template-columns:1fr 1fr" role="group" aria-label="Tuna or Non-Tuna">${opt('sdLine', 'TUNA', 'Tuna', line === 'TUNA')}${opt('sdLine', 'NT', 'Non-Tuna', line === 'NT')}</div>
+    <div class="seg" role="group" aria-label="Period">${Object.entries(SD_PER).map(([k, l]) => opt('sdPer', k, l, per === k)).join('')}</div>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="sdStep" data-v="-1" aria-label="Previous ${esc(SD_PER[per].toLowerCase())}">‹</button><input type="date" data-in="sdDate" value="${esc(a)}" aria-label="Date in the period" style="max-width:170px"><button class="btn sm" data-act="sdStep" data-v="1" aria-label="Next ${esc(SD_PER[per].toLowerCase())}">›</button><b>${esc(sdLabel(per, r))}</b></div>
+    <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${tile('Deliveries', nDel)}${tile('Suppliers', sups.length, idle ? idle + ' listed supplier' + (idle === 1 ? '' : 's') + ' with none' : '')}${tile('Total weight', kg(totG), line === 'NT' ? 'kg items only' : '')}</div>
+    ${rows.length ? `${per === 'DAY' ? '<h3 style="font-size:15px;margin:4px 0 0">Deliveries this day</h3>' : `<h3 style="font-size:15px;margin:4px 0 0">${per === 'WEEK' ? 'Per day' : per === 'MONTH' ? 'Per week' : 'Per month'}</h3>`}${brk}
+    <h3 style="font-size:15px;margin:4px 0 0">Per supplier</h3>
+    <div class="scroll"><table class="stk"><thead><tr><th>Supplier</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Items received</th><th>Last delivery</th></tr></thead><tbody>${supRows}</tbody></table></div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+    <div class="tiny">From Commissary › Stock-in (From: Supplier)${line === 'TUNA' && !comAllowed() ? ' and raw tuna batches' : ''}. Voided entries are left out.</div></div>`;
+}
+function viewSuppliers() { return allBranches() ? supplierDash() + supplierCard() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'cashCh': U.cashCh = v === 'ONLINE' ? 'ONLINE' : 'LOCAL'; U.sel = null; break;
+    case 'olPage': U.olPage = v; U.ol.cartOpen = false; break;
+@@TRP-REPLACE@@
+    case 'cashCh': U.cashCh = v === 'ONLINE' ? 'ONLINE' : 'LOCAL'; U.sel = null; break;
+    case 'sdLine': U.sdLine = v === 'NT' ? 'NT' : 'TUNA'; break;   // Suppliers › Supplier deliveries
+    case 'sdPer': U.sdPer = SD_PER[v] ? v : 'MONTH'; break;
+    case 'sdStep': U.sdDate = sdShift(sdPer(), sdAnchor(), v === '-1' ? -1 : 1); break;
+    case 'olPage': U.olPage = v; U.ol.cartOpen = false; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'dashDay') { U.dashDay = val || null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'sdDate') { U.sdDate = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : null; render(true); return; }
+  if (key === 'dashDay') { U.dashDay = val || null; render(true); return; }
+@@TRP-END@@

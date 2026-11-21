@@ -1,0 +1,107 @@
+@@TRP-FIND@@
+        <td class="right" style="white-space:nowrap">${hq && !e.voided ? `${e.source === 'SUPPLIER' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+@@TRP-REPLACE@@
+        <td class="right" style="white-space:nowrap">${hq && !e.voided ? `${e.source !== 'ADJUST' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+@@TRP-END@@
+@@TRP-FIND@@
+// Edit a supplier stock in (Recent stock in › Edit): supplier, date and reference; weight and item stay as recorded
+@@TRP-REPLACE@@
+// Edit a stock in (Recent stock in › Edit), from a supplier or from another commissary: item, To (commissary), From,
+// No. of box × kilos per box (the total weight follows), quantity for products not counted by kg, date and reference.
+// Typed values are kept in U.modal.d while the window redraws (item or To changed).
+const TE_FIELDS = ['te-item', 'te-to', 'te-sup', 'te-from', 'te-box', 'te-kpb', 'te-qty', 'te-date', 'te-ref'];
+function tunaEditKeep() { if (U.modal?.kind === 'tunaEdit') U.modal.d = Object.fromEntries(TE_FIELDS.map((id) => [id, $(id)?.value]).filter(([, v]) => v != null)); }
+@@TRP-END@@
+@@TRP-FIND@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || e.source !== 'SUPPLIER') return '';
+@@TRP-REPLACE@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || e.source === 'ADJUST') return '';
+  const d = U.modal.d ?? {}, val = (id, x) => (d[id] ?? x ?? ''), opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const items = tunaItems(), cur = tunaCanon(e.item), item = val('te-item', items.includes(cur) ? cur : e.item), itemList = items.includes(item) ? items : [item, ...items];
+  const coms = branchClusters(), to = val('te-to', e.commissary), toList = coms.includes(to) ? coms : [to, ...coms], u = tunaUnitOf(item);
+  const fromList = coms.filter((c) => c !== to), from = val('te-from', e.from), sup = e.source === 'SUPPLIER';
+  const boxes = val('te-box', e.boxes != null ? String(e.boxes) : ''), kpb = val('te-kpb', e.kgPerBox != null ? String(e.kgPerBox) : ''), g = tnBoxGrams(boxes, kpb);
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">${kg(e.grams)} to ${esc(e.commissary)}. To change the item or weight, void this stock in and record it again.</p>
+    <div class="field"><label for="te-sup">Supplier</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(e.supplier ?? '')}">${supDatalist('te-sup-list', 'TUNA')}</div>
+    <div class="field"><label for="te-date">Date received</label><input type="date" id="te-date" value="${esc(e.date ?? '')}"></div>
+    <div class="field"><label for="te-ref">DR / invoice / reference no. (optional)</label><input id="te-ref" maxlength="60" value="${esc(e.ref ?? '')}"></div>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Recorded: ${e.boxes ? `${esc(String(e.boxes))} box${e.boxes === 1 ? '' : 'es'} × ${kg(Math.round(e.kgPerBox * 1000))} = ` : ''}${kg(e.grams)} to ${esc(e.commissary)} from ${esc(sup ? e.supplier || 'supplier' : e.from || 'commissary')}.</p>
+    <div class="field"><label for="te-item">Item</label><select id="te-item" data-chg="teRedraw">${itemList.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + ')'), it === item)).join('')}</select></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-to">To (commissary)</label><select id="te-to" data-chg="teRedraw">${toList.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      ${sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', 'TUNA')}</div>`
+        : `<div class="field"><label for="te-from">From (commissary)</label><select id="te-from">${fromList.length ? fromList.map((c) => opt(c, c, c === from)).join('') : opt('', 'No other commissary', true)}</select></div>`}</div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-box">No. of box</label><input id="te-box" inputmode="numeric" data-in="teBox" value="${esc(boxes)}"></div>
+      <div class="field"><label for="te-kpb">Kilos per box</label><input id="te-kpb" inputmode="decimal" data-in="teBox" value="${esc(kpb)}"></div></div>
+    <div class="row" style="justify-content:space-between;gap:8px"><span class="tiny">Total weight (No. of box × kilos per box)</span><b id="te-total">${g ? kg(g) : e.boxes ? '–' : kg(e.grams) + ' (as recorded)'}</b></div>
+    ${u !== 'kg' ? `<div class="field"><label for="te-qty">How many ${esc(TUNA_UNITS[u])}s</label><input id="te-qty" inputmode="decimal" value="${esc(val('te-qty', e.qty != null ? String(e.qty) : ''))}"></div>` : ''}
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-date">Date received</label><input type="date" id="te-date" value="${esc(val('te-date', e.date))}"></div>
+      <div class="field"><label for="te-ref">DR / invoice / reference no. (optional)</label><input id="te-ref" maxlength="60" value="${esc(val('te-ref', e.ref))}"></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function saveTunaEdit() {
+@@TRP-REPLACE@@
+}
+function tunaEditTotal() { const t = $('te-total'), e = S.tunain?.[U.modal?.id]; if (!t || !e) return; const g = tnBoxGrams($('te-box')?.value, $('te-kpb')?.value); t.textContent = g ? kg(g) : e.boxes || ($('te-box')?.value || $('te-kpb')?.value || '').trim() ? '–' : kg(e.grams) + ' (as recorded)'; }
+function saveTunaEdit() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const e = clone(S.tunain?.[U.modal?.id]); if (!e || e.voided || e.source !== 'SUPPLIER') { U.modal = null; return renderModal(true); }
+  const sup = cleanText($('te-sup')?.value, 60), date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60);
+  if (!sup) return toast('Enter the supplier name.', true);
+@@TRP-REPLACE@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || e0.source === 'ADJUST') { U.modal = null; return renderModal(true); }
+  const e = clone(e0), sup = e.source === 'SUPPLIER', coms = branchClusters();
+  const item = $('te-item')?.value ?? '', to = $('te-to')?.value ?? '', date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60);
+  if (!item || (!tunaItems().includes(item) && item !== e.item)) return toast('Choose the item.', true);
+  if (!coms.includes(to) && to !== e.commissary) return toast('Choose the commissary receiving the stock.', true);
+  let from = null, supplier = null;
+  if (sup) { supplier = cleanText($('te-sup')?.value, 60); if (!supplier) return toast('Enter the supplier name.', true); }
+  else { from = $('te-from')?.value ?? ''; if (!coms.includes(from) || from === to) return toast('Choose the commissary the stock comes from.', true); }
+  const bRaw = ($('te-box')?.value ?? '').trim(), kRaw = ($('te-kpb')?.value ?? '').trim();
+  let boxes = e.boxes ?? null, kgPerBox = e.kgPerBox ?? null, grams = e.grams;
+  if (bRaw || kRaw || e.boxes) {
+    const b = Number(bRaw), gpb = gramsFromKg(kRaw);
+    if (!bRaw || !Number.isInteger(b) || b < 1 || b > 100000) return toast('Enter the No. of box (a whole number).', true);
+    if (!kRaw || !(gpb > 0) || gpb > 10000000) return toast('Enter the kilos per box.', true);
+    if (b * gpb > 100000000) return toast('The total weight is too large.', true);
+    boxes = b; kgPerBox = gpb / 1000; grams = b * gpb;
+  }
+  let qty = null;
+  if (tunaUnitOf(item) !== 'kg') { const r = ($('te-qty')?.value ?? '').trim(); qty = Number(r); if (!r || !(qty > 0) || qty > 1000000) return toast(`Enter how many ${TUNA_UNITS[tunaUnitOf(item)]}s.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (sup === e.supplier && date === e.date && ref === (e.ref ?? '')) { U.modal = null; renderModal(true); return toast('No change.'); }
+@@TRP-REPLACE@@
+  const next = { item, commissary: to, ...(sup ? { supplier } : { from }), boxes, kgPerBox, grams, qty, date, ref };
+  if (Object.entries(next).every(([k, v]) => (e[k] ?? null) === (v ?? null) || (k === 'ref' && (e.ref ?? '') === v))) { U.modal = null; renderModal(true); return toast('No change.'); }
+  // the change may not leave any commissary with less than zero of the old or the new item
+  const after = tunaStockLv(tunaEntries().map((x) => (x.id === e.id ? { ...x, ...next } : x)));
+  const its = [...new Set([tunaCanon(e.item), tunaCanon(item)])], cs = [...new Set([e.commissary, to, e.from, from].filter(Boolean))];
+  for (const c of cs) for (const it of its) { const r = after[c]?.[it]; if (r && (r.g < 0 || r.q < -1e-9)) return toast(`This change would leave ${c} with less than zero ${it}. Part of it was already moved or counted.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  Object.assign(e, { supplier: sup, date, ref, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+@@TRP-REPLACE@@
+  Object.assign(e, next, { editedAt: st.at, editedBy: st.by, editedByName: st.name });
+  if (boxes == null) { delete e.boxes; delete e.kgPerBox; }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'tnBox') { tnTotalsRefresh(); return; }   // Stock-in line: Total = No. of box x kg per box, updated as you type
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+@@TRP-REPLACE@@
+  if (key === 'tnBox') { tnTotalsRefresh(); return; }   // Stock-in line: Total = No. of box x kg per box, updated as you type
+  if (key === 'teBox') { tunaEditTotal(); return; }   // Edit stock in: Total = No. of box x kilos per box
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'teRedraw') { tunaEditKeep(); renderModal(true); return; }   // Edit stock in: item or To changed (qty box / From list follow)
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+@@TRP-END@@

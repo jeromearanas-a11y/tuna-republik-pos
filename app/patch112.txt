@@ -1,0 +1,147 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const on = (k) => (k === 'DASH' ? U.tab === 'loandash' : k === 'APPLY' ? U.tab === 'loans' : k === 'REPAY' ? U.tab === 'loanrepay' : U.tab === 'loanpend' && U.lPend === k);
+@@TRP-REPLACE@@
+  const on = (k) => (k === 'DASH' ? U.tab === 'loandash' : k === 'APPLY' ? U.tab === 'loans' : k === 'REPAY' ? U.tab === 'loanrepay' : k === 'REPORTS' ? U.tab === 'loanrep' : U.tab === 'loanpend' && U.lPend === k);
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}${box('REPAY', 'Repayment', openN + ' open loan' + (openN === 1 ? '' : 's'))}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}${box('REPAY', 'Repayment', openN + ' open loan' + (openN === 1 ? '' : 's'))}${box('REPORTS', 'Reports', 'Ledger, disbursements')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewLoanRepay() {
+@@TRP-REPLACE@@
+}
+// ===== FB Loan reports: Loan ledger per client, Disbursement per month =====
+const loanRelDay = (l) => (l.existing || !l.approvedAt ? l.date : dayKey(l.approvedAt));   // the day the money went out
+const loanStaffKey = (n) => String(n ?? '').trim().toLowerCase();
+function loanLedger(list) {   // list: one client's loans -> { rows (running balance), pending, totals }
+  const ev = [];
+  for (const l of list) {
+    if (loanStatus(l) !== 'APPROVED') continue;
+    const d = loanRelDay(l), ref = (l.existing ? 'Existing · ' : '') + l.date;
+    ev.push({ d, o: 0, l, ref, part: l.existing ? 'Existing loan (given before FB Loan)' : 'Loan released' + (loanPurposeText(l) ? ' · ' + loanPurposeText(l) : ''), dr: l.amountCents, cr: 0 });
+    if (l.interestCents) ev.push({ d, o: 1, l, ref, part: 'Interest · ' + (l.ratePct ?? '') + '% a month × ' + (l.termMonths ?? '') + ' month' + (l.termMonths === 1 ? '' : 's'), dr: l.interestCents, cr: 0 });
+    if (l.paidBeforeCents) ev.push({ d, o: 2, l, ref, part: 'Paid before FB Loan', dr: 0, cr: l.paidBeforeCents });
+    for (const q of l.payments ?? []) if (!q.voided) ev.push({ d: q.date, o: 3, at: q.at ?? 0, l, ref, part: (REPAY_METHODS[q.method] ?? 'Payroll deduction') + (q.note ? ' · ' + q.note : ''), dr: 0, cr: q.amountCents });
+  }
+  ev.sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o || (a.at ?? 0) - (b.at ?? 0));
+  let bal = 0; for (const e of ev) { bal += e.dr - e.cr; e.bal = bal; }
+  const dr = ev.reduce((t, e) => t + e.dr, 0), cr = ev.reduce((t, e) => t + e.cr, 0);
+  return { rows: ev, pending: list.filter((l) => loanStatus(l) !== 'APPROVED'), dr, cr, bal, principal: ev.filter((e) => e.o === 0).reduce((t, e) => t + e.dr, 0), interest: ev.filter((e) => e.o === 1).reduce((t, e) => t + e.dr, 0) };
+}
+function loanDisb(x, year) {   // approved loans by month released, for one year
+  const months = Array.from({ length: 12 }, (_, i) => ({ k: year + '-' + String(i + 1).padStart(2, '0'), loans: [] }));
+  for (const l of x.approved) { const k = loanRelDay(l).slice(0, 7), m = months.find((r) => r.k === k); if (m) m.loans.push(l); }
+  for (const m of months) {
+    const sum = (f) => m.loans.filter(f).reduce((t, l) => t + l.amountCents, 0);
+    m.med = sum((l) => l.purposeType === 'MEDICAL'); m.per = sum((l) => l.purposeType === 'PERSONAL'); m.oth = sum((l) => !LOAN_PURPOSES[l.purposeType]);
+    m.amt = m.med + m.per + m.oth; m.int = m.loans.reduce((t, l) => t + (l.interestCents || 0), 0);
+    m.name = new Date(Number(year), Number(m.k.slice(5)) - 1, 1).toLocaleString('en', { month: 'long' });
+  }
+  return months;
+}
+function viewLoanReports() {
+  const x = loanCtx(), rp = U.lRep === 'DISB' ? 'DISB' : 'LEDGER';
+  const chip = (v, label) => `<button class="chip" data-act="lRep" data-v="${v}" aria-pressed="${rp === v}">${label}</button>`;
+  let body = '';
+  if (rp === 'LEDGER') {
+    const by = new Map(); for (const l of x.every) { const k = loanStaffKey(l.staff); if (!k) continue; const o = by.get(k) ?? { name: l.staff.trim(), loans: [] }; o.loans.push(l); by.set(k, o); }
+    const people = [...by.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)), sel = by.has(U.lRepStaff) ? U.lRepStaff : '';
+    const pick = `<div class="field" style="max-width:520px"><label for="lr-staff">Client (staff)</label><select id="lr-staff" data-chg="lRepStaff"><option value="">Choose a staff member…</option>${people.map(([k, o]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(o.name)} · ${o.loans.length} loan${o.loans.length === 1 ? '' : 's'}</option>`).join('')}</select></div>`;
+    if (!sel) body = `<div class="card">${pick}<div class="tiny">${people.length ? 'Choose a staff member to see their loan ledger.' : 'No loans yet.'}</div></div>`;
+    else {
+      const o = by.get(sel), g = loanLedger(o.loans), last = o.loans.slice().sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0];
+      const rows = g.rows.map((e) => `<tr><td>${e.d}</td><td class="tiny">${esc(e.ref)}</td><td>${esc(e.part)}</td><td class="r">${e.dr ? peso(e.dr) : ''}</td><td class="r">${e.cr ? peso(e.cr) : ''}</td><td class="r"><b>${peso(e.bal)}</b></td></tr>`).join('');
+      body = `<div class="card" style="margin-bottom:12px">${pick}
+        <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin:4px 0 10px"><div><h3 style="font-size:16px">Loan ledger · ${esc(o.name)}</h3><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))}${x.br ? '' : ''} · as of ${dayKey(Date.now())}</div></div>
+          <div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="loanRepCsv" data-v="LEDGER">Save CSV</button></div></div>
+        <div class="tiles" style="margin-bottom:12px">${loanKpi('Total loan', peso(g.principal), '', 'kpi-blue')}${loanKpi('Interest', peso(g.interest), '', 'kpi-blue')}${loanKpi('Total paid', peso(g.cr), '', 'kpi-blue')}${loanKpi('Balance', peso(g.bal), '', 'kpi-blue')}</div>
+        ${g.rows.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Loan</th><th>Particulars</th><th class="r">Loan / interest</th><th class="r">Payment</th><th class="r">Balance</th></tr></thead><tbody>${rows}</tbody>
+          <tfoot><tr><td colspan="3"><b>Total</b></td><td class="r"><b>${peso(g.dr)}</b></td><td class="r"><b>${peso(g.cr)}</b></td><td class="r"><b>${peso(g.bal)}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No approved loans yet, so nothing has been released.</div>'}
+        ${g.pending.length ? `<div class="tiny" style="margin-top:10px"><b>Not in the ledger (not approved):</b> ${g.pending.map((l) => esc(l.date + ' · ' + peso(l.amountCents) + ' · ' + (LOAN_STATUS[loanStatus(l)] ?? loanStatus(l)))).join('; ')}</div>` : ''}</div>`;
+    }
+  } else {
+    const yrs = [...new Set([String(new Date().getFullYear()), ...x.approved.map((l) => loanRelDay(l).slice(0, 4))])].filter((y) => /^\d{4}$/.test(y)).sort().reverse();
+    const yr = yrs.includes(U.lDisbYear) ? U.lDisbYear : yrs[0], ms = loanDisb(x, yr), tot = (f) => ms.reduce((t, m) => t + f(m), 0);
+    const mrow = (m) => `<tr><td>${m.loans.length ? `<button class="btn sm" data-act="lDisbMonth" data-v="${m.k}" aria-expanded="${U.lDisbOpen === m.k}">${U.lDisbOpen === m.k ? '▾' : '▸'} ${m.name}</button>` : `<span class="muted">${m.name}</span>`}</td><td class="r">${m.loans.length || ''}</td><td class="r">${m.med ? peso(m.med) : ''}</td><td class="r">${m.per ? peso(m.per) : ''}</td><td class="r">${m.oth ? peso(m.oth) : ''}</td><td class="r"><b>${m.amt ? peso(m.amt) : '–'}</b></td><td class="r">${m.int ? peso(m.int) : ''}</td><td class="r">${m.amt ? peso(m.amt + m.int) : ''}</td></tr>`
+      + (U.lDisbOpen === m.k ? `<tr><td colspan="8"><table><thead><tr><th>Released</th><th>Staff</th><th>Branch</th><th>Purpose</th><th class="r">Loan</th><th class="r">Interest</th><th>Approved by</th></tr></thead><tbody>${m.loans.slice().sort((a, b) => loanRelDay(a).localeCompare(loanRelDay(b))).map((l) => `<tr><td>${loanRelDay(l)}</td><td>${esc(l.staff)}${l.existing ? ' <span class="pill">Existing</span>' : ''}</td><td>${esc(branchName(l.branch))}</td><td>${esc(loanPurposeText(l) || '–')}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${l.interestCents ? peso(l.interestCents) : ''}</td><td>${loanWho(l.approvedBy, l.approvedByName)}</td></tr>`).join('')}</tbody></table></td></tr>` : '');
+    body = `<div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px"><div class="field" style="margin:0"><label for="lr-year">Year</label><select id="lr-year" data-chg="lDisbYear">${yrs.map((y) => `<option value="${y}" ${y === yr ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+        <div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="loanRepCsv" data-v="DISB">Save CSV</button></div></div>
+      <div class="tiles" style="margin-bottom:12px">${loanKpi('Loans released', String(tot((m) => m.loans.length)), yr, 'kpi-blue')}${loanKpi('Amount released', peso(tot((m) => m.amt)), '', 'kpi-blue')}${loanKpi('Interest', peso(tot((m) => m.int)), '', 'kpi-blue')}${loanKpi('Total to collect', peso(tot((m) => m.amt + m.int)), '', 'kpi-blue')}</div>
+      <div class="scroll"><table><thead><tr><th>Month</th><th class="r">Loans</th><th class="r">Medical</th><th class="r">Personal</th><th class="r">Other</th><th class="r">Released</th><th class="r">Interest</th><th class="r">Total to collect</th></tr></thead><tbody>${ms.map(mrow).join('')}</tbody>
+        <tfoot><tr><td><b>Total ${yr}</b></td><td class="r"><b>${tot((m) => m.loans.length)}</b></td><td class="r"><b>${peso(tot((m) => m.med))}</b></td><td class="r"><b>${peso(tot((m) => m.per))}</b></td><td class="r"><b>${peso(tot((m) => m.oth))}</b></td><td class="r"><b>${peso(tot((m) => m.amt))}</b></td><td class="r"><b>${peso(tot((m) => m.int))}</b></td><td class="r"><b>${peso(tot((m) => m.amt + m.int))}</b></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin-top:8px">Approved loans by the month they were released (approval date). Existing loans count in the month they were given, under Other. Loans still waiting or rejected are not included.</div></div>`;
+  }
+  return `${loanHead('Reports', x)}<div class="subtabs" aria-label="FB Loan reports" style="margin-bottom:12px">${chip('LEDGER', 'Loan ledger per client')}${chip('DISB', 'Disbursement per month')}</div>${body}`;
+}
+function exportLoanReport(kind) {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const x = loanCtx(), m2 = (c) => (c / 100).toFixed(2); let rows, name;
+  if (kind === 'DISB') {
+    const yrs = [...new Set([String(new Date().getFullYear()), ...x.approved.map((l) => loanRelDay(l).slice(0, 4))])].sort().reverse(), yr = yrs.includes(U.lDisbYear) ? U.lDisbYear : yrs[0];
+    const ms = loanDisb(x, yr);
+    rows = [['Month', 'Loans', 'Medical', 'Personal', 'Other', 'Released', 'Interest', 'Total to collect'], ...ms.map((m) => [m.name + ' ' + yr, m.loans.length, m2(m.med), m2(m.per), m2(m.oth), m2(m.amt), m2(m.int), m2(m.amt + m.int)]),
+      [], ['Released', 'Staff', 'Branch', 'Existing', 'Purpose', 'Loan', 'Interest', 'Approved by'], ...ms.flatMap((m) => m.loans).map((l) => [loanRelDay(l), l.staff, branchName(l.branch), l.existing ? 'Yes' : '', loanPurposeText(l), m2(l.amountCents), m2(l.interestCents || 0), S.users[l.approvedBy]?.name ?? l.approvedByName ?? ''])];
+    name = 'fb-loan-disbursement-' + yr;
+  } else {
+    const list = x.every.filter((l) => loanStaffKey(l.staff) === U.lRepStaff); if (!list.length) return toast('Choose a staff member first.', true);
+    const g = loanLedger(list);
+    rows = [['Loan ledger', list[0].staff.trim(), 'as of ' + dayKey(Date.now())], ['Date', 'Loan', 'Particulars', 'Loan / interest', 'Payment', 'Balance'], ...g.rows.map((e) => [e.d, e.ref, e.part, e.dr ? m2(e.dr) : '', e.cr ? m2(e.cr) : '', m2(e.bal)]), ['', '', 'Total', m2(g.dr), m2(g.cr), m2(g.bal)]];
+    name = 'fb-loan-ledger-' + list[0].staff.trim().replace(/[^A-Za-z0-9]+/g, '-').toLowerCase();
+  }
+  DOWNLOADS.save({ filename: name + '-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+function viewLoanRepay() {
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanpend', 'loanrepay'] },   // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-REPLACE@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'] },   // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend', 'loanrepay'];
+@@TRP-REPLACE@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : v === 'REPAY' ? 'loanrepay' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-REPLACE@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : v === 'REPAY' ? 'loanrepay' : v === 'REPORTS' ? 'loanrep' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lStaffPick': return loanStaffPick(Number(v));
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+@@TRP-REPLACE@@
+    case 'lStaffPick': return loanStaffPick(Number(v));
+    case 'lRep': U.lRep = v === 'DISB' ? 'DISB' : 'LEDGER'; break;
+    case 'lDisbMonth': U.lDisbOpen = U.lDisbOpen === v ? null : v; break;
+    case 'loanRepCsv': return exportLoanReport(v);
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'repLoan') { U.repLoan = t.value || null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+    if (t.dataset?.chg === 'repLoan') { U.repLoan = t.value || null; render(true); return; }
+@@TRP-END@@

@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'prView') { prKeep(); U.prView = t.value; render(true); return; }   // Productions: view one commissary or all
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'qrBr') { U.qrBr = t.value; render(true); return; }   // Online Ordering › QR codes: branch
+    if (t.dataset?.chg === 'qrTables') { if (!isMgr()) return; const n = Math.round(Number(t.value)); if (!Number.isFinite(n) || n < 0 || n > 100) { toast('Enter 0 to 100 tables.', true); render(true); return; } const c = clone(S.config); c.qrTables = { ...(c.qrTables ?? {}), [qrStaffBranch()]: n }; saveConfig(c); return; }
+    if (t.dataset?.chg === 'qrOn') { if (!isMgr()) return; const c = clone(S.config); c.qrOff = !t.checked; saveConfig(c); toast(t.checked ? 'Customers can order by QR code.' : 'QR ordering is off. Customers who scan are asked to order at the counter.'); return; }
+    if (t.dataset?.chg === 'pqScope') { U.payScope = t.value; render(true); return; }   // Online Ordering › Digital payment
+    if (t.dataset?.chg === 'pqOn' || t.dataset?.chg === 'pqOwn') { const d = U.payDraft; if (!d) return; if (t.dataset.chg === 'pqOwn') d.own = t.checked; else if (PAYQR_METHODS.includes(t.dataset.v)) (d.methods[t.dataset.v] ??= {}).on = t.checked; d.dirty = true; render(true); return; }
+    if (t.dataset?.chg === 'pqImg') { const f = t.files?.[0], k = t.dataset.v; t.value = ''; if (!f || !U.payDraft || !PAYQR_METHODS.includes(k)) return; if (!isImage(f)) return toast('Choose a picture of the QR code (JPEG or PNG).', true); logoFromFile(f, 640).then((u) => { if (u.length > 450000) return toast('That picture is too large. Crop it to just the QR code and try again.', true); (U.payDraft.methods[k] ??= {}).img = u; U.payDraft.dirty = true; render(true); }).catch((e) => toast(e?.message ?? 'Could not read that image.', true)); return; }
+    if (t.dataset?.chg === 'prView') { prKeep(); U.prView = t.value; render(true); return; }   // Productions: view one commissary or all
+@@TRP-END@@
+@@TRP-FIND@@
+globalThis.TRBusy = () => !!(U.modal || U.signInFor || U.cart.length || U.ol?.cart?.length);
+@@TRP-REPLACE@@
+globalThis.TRBusy = () => !!(U.modal || U.signInFor || U.cart.length || U.ol?.cart?.length || (qrMode() && (Q.cart.length || Q.busy)));
+@@TRP-END@@

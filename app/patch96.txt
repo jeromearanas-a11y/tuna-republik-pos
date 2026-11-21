@@ -1,0 +1,98 @@
+@@TRP-FIND@@
+const LOAN_STEP = { MADE: 'Submitted', ASSIGNED: 'Assigned', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+@@TRP-REPLACE@@
+const LOAN_STEP = { MADE: 'Submitted', EDITED: 'Edited', ASSIGNED: 'Assigned', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+@@TRP-END@@
+@@TRP-FIND@@
+    const st = loanStatus(l), my = loanMyStep(l), cancel = canMakeLoan() && l.madeBy === me ? ` <button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>` : '';
+@@TRP-REPLACE@@
+    const st = loanStatus(l), my = loanMyStep(l), cancel = loanEditBtn(l) + (canMakeLoan() && l.madeBy === me ? ` <button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>` : '');
+@@TRP-END@@
+@@TRP-FIND@@
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+@@TRP-REPLACE@@
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}</td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right">${filesBtn(l)}</td></tr>`; };
+@@TRP-REPLACE@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}</td></tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  DOWNLOADS.save({ filename: 'fb-loan-listing-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+@@TRP-REPLACE@@
+  DOWNLOADS.save({ filename: 'fb-loan-listing-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+// Edit a loan application / existing loan until it is approved (maker, or Head Office / Administrator); saving sends it back to review
+const loanCanEdit = (l) => !!l && !l.voided && !l.archived && ['FOR_REVIEW', 'FOR_APPROVAL', 'REJECTED'].includes(loanStatus(l)) && canMakeLoan() && (canManageLoanUsers() || (!!ctx.user && l.madeBy === ctx.user.id));
+const loanEditBtn = (l) => (loanCanEdit(l) ? ` <button class="btn sm" data-act="loanEdit" data-v="${l.id}">Edit</button>` : '');
+function loanEditModal() {
+  const l = S.loans[U.modal?.id]; if (!l) return '';
+  const ex = !!l.existing, v = (c) => (Number.isFinite(c) ? (c / 100).toFixed(2) : ''), st = loanStatus(l);
+  const brs = loanAll() ? BRANCHES : [l.branch];
+  const f = (id, label, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val ?? '')}" ${extra}></div>`;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit loan"><h2 style="font-size:18px">Edit ${ex ? 'existing loan' : 'loan application'} · ${esc(l.staff)}</h2>
+    <p class="muted" style="margin:0">${LOAN_STATUS[st]}${st === 'FOR_REVIEW' ? '' : ' · saving sends it back to For review'}</p>
+    ${f('le-staff', 'Staff name', l.staff, 'maxlength="80"')}
+    ${ex ? '' : f('le-pos', 'Position', l.position, 'maxlength="60"')}
+    <div class="field"><label for="le-br">Branch</label><select id="le-br">${brs.map((b) => `<option value="${esc(b)}" ${b === l.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>
+    ${ex ? '' : f('le-hired', 'Date hired (optional)', l.hiredDate, 'type="date"')}
+    ${f('le-amt', 'Loan amount (₱)', v(l.amountCents), 'inputmode="decimal"')}
+    ${ex ? f('le-paid', 'Already paid (₱)', v(l.paidBeforeCents || 0), 'inputmode="decimal"') : f('le-purpose', 'Purpose of the loan', l.purpose, 'maxlength="120"')}
+    ${f('le-date', ex ? 'Date of the loan' : 'Date of application', l.date, 'type="date"')}
+    ${ex ? f('le-per', 'Deduct per payday (₱, optional)', l.perPaydayCents ? v(l.perPaydayCents) : '', 'inputmode="decimal"') : f('le-terms', 'Number of paydays to pay', l.terms, 'inputmode="numeric"') + f('le-first', 'First deduction (optional)', l.firstDeductDate, 'type="date"')}
+    ${f('le-note', 'Note (optional)', l.note, 'maxlength="120"')}
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="loanEditSave">Save and send for review</button></div></div></div>`;
+}
+function saveLoanEdit() {
+  const l = clone(S.loans[U.modal?.id]);
+  if (!loanCanEdit(l)) { U.modal = null; renderModal(true); return toast('This loan can no longer be edited (it was approved, cancelled or is not yours).', true); }
+  const ex = !!l.existing, g = (id) => ($(id)?.value ?? '').trim();
+  const staff = cleanText(g('le-staff')), amt = toCents(g('le-amt')), date = g('le-date'), br = g('le-br'), note = cleanText(g('le-note'), 120);
+  const position = ex ? '' : cleanText(g('le-pos'), 60), purpose = ex ? '' : cleanText(g('le-purpose'), 120), hired = ex ? '' : g('le-hired'), first = ex ? '' : g('le-first');
+  const terms = ex ? 0 : parseInt(g('le-terms'), 10), paid = ex ? (g('le-paid') === '' ? 0 : toCents(g('le-paid'))) : 0;
+  const per = ex ? (g('le-per') === '' ? 0 : toCents(g('le-per'))) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil(amt / terms) : 0);
+  if (!staff) return toast('Enter the staff name.', true);
+  if (!ex && !position) return toast('Enter the position.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+  if (!ex && !purpose) return toast('Enter the purpose of the loan.', true);
+  if (!ex && !(Number.isInteger(terms) && terms >= 1 && terms <= 60)) return toast('Enter the number of paydays to pay (1 to 60).', true);
+  if (!ex && hired && !/^\d{4}-\d{2}-\d{2}$/.test(hired)) return toast('Check the date hired.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+  if (ex && (!Number.isFinite(paid) || paid < 0 || paid >= amt)) return toast('Already paid must be from zero to less than the loan amount.', true);
+  if (!Number.isFinite(per) || per < 0 || per > amt) return toast('The deduction per payday must be between zero and the loan amount.', true);
+  if (!BRANCHES.includes(br) || (!loanAll() && br !== l.branch)) return toast('Choose a branch.', true);
+  if (!ex && first && first < date) return toast('The first deduction cannot be before the date of application.', true);
+  const next = { staff, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+  const LBL = { staff: 'staff', branch: 'branch', date: 'date', amountCents: 'amount', perPaydayCents: 'per payday', note: 'note', paidBeforeCents: 'already paid', position: 'position', purpose: 'purpose', terms: 'paydays', hiredDate: 'date hired', firstDeductDate: 'first deduction' };
+  const show = (k, x) => (x == null || x === '' ? '–' : /Cents$/.test(k) ? peso(x) : k === 'branch' ? branchName(x) : String(x));
+  const changed = Object.keys(next).filter((k) => (l[k] ?? null) !== (next[k] ?? null) && !((l[k] ?? '') === '' && (next[k] ?? '') === ''));
+  if (!changed.length) { U.modal = null; renderModal(true); return toast('Nothing changed.'); }
+  const was = loanStatus(l), stp = meStamp();
+  Object.assign(l, next);
+  l.status = 'FOR_REVIEW';
+  for (const k of ['reviewedBy', 'reviewedByName', 'reviewedAt', 'decidedAt']) delete l[k];
+  const what = changed.map((k) => LBL[k] + ' ' + show(k, S.loans[l.id][k]) + ' → ' + show(k, next[k])).join('; ');
+  l.trail = [...(l.trail ?? []), { step: 'EDITED', ...stp, note: (what + (was === 'FOR_REVIEW' ? '' : ' (back to review)')).slice(0, 300) }];
+  save('loans', l.id, l); U.modal = null; renderModal(true);
+  toast('Loan for ' + staff + ' saved' + (was === 'FOR_REVIEW' ? '.' : ' and sent back for review.'));
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'loanPick') html = loanPickModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'loanPick') html = loanPickModal();
+    else if (m.kind === 'loanEdit') html = loanEditModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanCancel': cancelLoan(v); break;
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; break;
+@@TRP-REPLACE@@
+    case 'loanCancel': cancelLoan(v); break;
+    case 'loanEdit': if (!loanCanEdit(S.loans[v])) return toast('Only the maker, Head Office or the Administrator can edit a loan, and only until it is approved.', true); return openModal({ kind: 'loanEdit', id: v });
+    case 'loanEditSave': return saveLoanEdit();
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; break;
+@@TRP-END@@

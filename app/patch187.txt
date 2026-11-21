@@ -1,0 +1,90 @@
+@@TRP-FIND@@
+.stk td{vertical-align:middle}
+.tthumb{flex:none;border-radius:8px;object-fit:cover;background:var(--grid);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--ink2)}
+@@TRP-REPLACE@@
+.stk td{vertical-align:middle}
+.thsort{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;font-weight:inherit;cursor:pointer;text-align:inherit;min-height:0;white-space:nowrap}
+.tthumb{flex:none;border-radius:8px;object-fit:cover;background:var(--grid);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--ink2)}
+@@TRP-END@@
+@@TRP-FIND@@
+const MON_RANK = { 'Out of stock': 0, 'Low stock': 1, 'In stock': 2 };
+function monInvCard(line, coms) {
+@@TRP-REPLACE@@
+const MON_RANK = { 'Out of stock': 0, 'Low stock': 1, 'In stock': 2 };
+// Product list sort / filter, per line: tap a column heading to sort (again to reverse); search, Table (Non-Tuna) and Status filters
+const MON_SORTS = { name: 'Product', cat: 'Table', qty: 'In stock', g: 'Weight', st: 'Status' };
+const monState = (line) => ((U.monF ??= {})[line] ??= { q: '', cat: '', st: '', sort: 'st', dir: 1 });
+function monData(line, coms) {   // call inside withLine(line, …)
+  const lv = tunaStockLv(), prods = line === 'NT' ? Object.keys(ntCatsObj()).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts();
+  return prods.map((p) => { const tot = coms.reduce((t, c) => { const r = lv[c]?.[p.name] ?? { g: 0, q: 0 }; return { g: t.g + r.g, q: t.q + r.q }; }, { g: 0, q: 0 }), [st, cls] = tunaStatus(tot, p); return { p, tot, st, cls, m: p.unit === 'kg' ? tot.g / 1000 : tot.q }; });
+}
+function monShown(line, rows) {
+  const f = monState(line), q = clientNameKey(f.q || ''), nt = line === 'NT', cat = nt ? ntCatKey(f.cat) : null, stF = MON_RANK[f.st] !== undefined ? f.st : null;
+  const out = rows.filter((r) => (!q || clientNameKey(r.p.name).includes(q) || (r.p.aka ?? []).some((a) => clientNameKey(a).includes(q))) && (!cat || ntCat(r.p) === cat) && (!stF || r.st === stF));
+  const k = MON_SORTS[f.sort] && (f.sort !== 'cat' || nt) ? f.sort : 'st', d = f.dir === -1 ? -1 : 1;
+  const val = { name: (r) => r.p.name.toLowerCase(), cat: (r) => (ntCatsObj()[ntCat(r.p)] ?? '').toLowerCase(), qty: (r) => r.m, g: (r) => r.tot.g, st: (r) => MON_RANK[r.st] };
+  return out.sort((a, b) => { const x = val[k](a), y = val[k](b); return (x < y ? -1 : x > y ? 1 : 0) * d || a.p.name.localeCompare(b.p.name); });
+}
+function monRowsHtml(line, shown, total) {
+  const nt = line === 'NT', cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+  return shown.map((r) => `<tr><td>${tunaNameCell(r.p)}</td>${nt ? `<td>${esc(ntCatsObj()[ntCat(r.p)])}</td>` : ''}<td class="r"><b>${esc(cnt(r.p, r.tot))}</b></td><td class="r">${r.p.unit === 'pc' ? '–' : kg(r.tot.g)}</td><td><span class="pill ${r.cls}">${r.st}</span></td></tr>`).join('')
+    || `<tr><td colspan="${nt ? 5 : 4}" class="tiny">${total ? 'No product matches the filter.' : 'No products yet.'}</td></tr>`;
+}
+const monCountText = (shown, total) => (shown === total ? `${total} product${total === 1 ? '' : 's'}` : `Showing ${shown} of ${total} product${total === 1 ? '' : 's'}`);
+function monRefresh(line) {   // typing in the search box: refresh only the rows, so the cursor stays put
+  const cur = comCluster(), coms = cur ? [cur] : branchClusters();
+  withLine(line, () => { const rows = monData(line, coms), shown = monShown(line, rows), b = $('mon-body-' + line), n = $('mon-count-' + line); if (b) b.innerHTML = monRowsHtml(line, shown, rows.length); if (n) n.textContent = monCountText(shown.length, rows.length); });
+}
+function monInvCard(line, coms) {
+@@TRP-END@@
+@@TRP-FIND@@
+    const nt = line === 'NT', lv = tunaStockLv(), prods = nt ? Object.keys(ntCatsObj()).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts();
+    const cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+    const rows = prods.map((p) => { const tot = coms.reduce((t, c) => { const r = lv[c]?.[p.name] ?? { g: 0, q: 0 }; return { g: t.g + r.g, q: t.q + r.q }; }, { g: 0, q: 0 }), [st, cls] = tunaStatus(tot, p); return { p, tot, st, cls }; })
+      .sort((a, b) => MON_RANK[a.st] - MON_RANK[b.st] || a.p.name.localeCompare(b.p.name));
+@@TRP-REPLACE@@
+    const nt = line === 'NT', rows = monData(line, coms), f = monState(line);
+@@TRP-END@@
+@@TRP-FIND@@
+    const body = rows.map((r) => `<tr><td>${tunaNameCell(r.p)}</td>${nt ? `<td>${esc(ntCatsObj()[ntCat(r.p)])}</td>` : ''}<td class="r"><b>${esc(cnt(r.p, r.tot))}</b></td><td class="r">${r.p.unit === 'pc' ? '–' : kg(r.tot.g)}</td><td><span class="pill ${r.cls}">${r.st}</span></td></tr>`).join('');
+@@TRP-REPLACE@@
+    const opt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
+    const sk = MON_SORTS[f.sort] && (f.sort !== 'cat' || nt) ? f.sort : 'st';
+    const th = (k, cls) => `<th${cls ? ` class="${cls}"` : ''} aria-sort="${sk === k ? (f.dir === -1 ? 'descending' : 'ascending') : 'none'}"><button class="thsort" data-act="monSort" data-v="${line}:${k}" title="Sort by ${MON_SORTS[k]}">${MON_SORTS[k]}${sk === k ? (f.dir === -1 ? ' ▼' : ' ▲') : ''}</button></th>`;
+    let list = '';
+    if (rows.length && !loanMin(mk)) {
+      const shown = monShown(line, rows), any = !!(f.q || (nt && ntCatKey(f.cat)) || MON_RANK[f.st] !== undefined);
+      list = `<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap" role="search">
+          <div class="field" style="margin:0;flex:2 1 150px;min-width:0"><label for="mon-q-${line}">Search product</label><input id="mon-q-${line}" type="search" data-in="monQ:${line}" autocomplete="off" placeholder="e.g. Loins" value="${esc(f.q || '')}"></div>
+          ${nt ? `<div class="field" style="margin:0;flex:1 1 120px;min-width:0"><label for="mon-cat-${line}">Table</label><select id="mon-cat-${line}" data-in="monCat:${line}">${opt('', 'All tables', !ntCatKey(f.cat))}${Object.entries(ntCatsObj()).map(([k, l]) => opt(k, l, ntCatKey(f.cat) === k)).join('')}</select></div>` : ''}
+          <div class="field" style="margin:0;flex:1 1 120px;min-width:0"><label for="mon-st-${line}">Status</label><select id="mon-st-${line}" data-in="monSt:${line}">${opt('', 'All', MON_RANK[f.st] === undefined)}${Object.keys(MON_RANK).map((s) => opt(s, s, f.st === s)).join('')}</select></div>
+          ${any ? `<button class="btn sm" data-act="monClear" data-v="${line}" style="margin-bottom:4px">Clear</button>` : ''}</div>
+        <div class="tiny" id="mon-count-${line}" aria-live="polite">${esc(monCountText(shown.length, rows.length))}</div>
+        <div class="scroll"><table class="stk"><thead><tr>${th('name')}${nt ? th('cat') : ''}${th('qty', 'r')}${th('g', 'r')}${th('st')}</tr></thead><tbody id="mon-body-${line}">${monRowsHtml(line, shown, rows.length)}</tbody></table></div>
+        <div class="tiny">Tap a column heading to sort; tap it again to reverse.${coms.length > 1 ? ' Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div>`;
+    } else if (rows.length) list = `<div class="tiny">Product list minimized · ${rows.length} product${rows.length === 1 ? '' : 's'}. Press Show to see, sort and filter them.${coms.length > 1 ? ' Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${!rows.length ? '' : loanMin(mk) ? `<div class="tiny">Product list minimized · ${rows.length} product${rows.length === 1 ? '' : 's'}. Press Show to see them.</div>` : `<div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Table</th>' : ''}<th class="r">In stock</th><th class="r">Weight</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div>`}${rows.length ? '' : `<div class="tiny">No ${nt ? 'non-tuna' : 'tuna'} products yet.</div>`}
+      ${!loanMin(mk) || coms.length > 1 ? `<div class="tiny">${loanMin(mk) ? '' : 'Out of stock and Low stock are listed first. '}${coms.length > 1 ? 'Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div>` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${list}${rows.length ? '' : `<div class="tiny">No ${nt ? 'non-tuna' : 'tuna'} products yet.</div>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'unitsSave': return saveUnits();
+    case 'tpPhotoDel': if (U.modal?.kind === 'tunaProd') { U.modal.photo = ''; U.modal.photoBlob = null; const b = $('tp-photo-box'); if (b) b.innerHTML = tpPhotoBox(); } return;
+@@TRP-REPLACE@@
+    case 'unitsSave': return saveUnits();
+    case 'monSort': { const [ln, k] = String(v).split(':'), line = ln === 'NT' ? 'NT' : 'TUNA', f = monState(line); if (!MON_SORTS[k]) break; if (f.sort === k) f.dir = f.dir === -1 ? 1 : -1; else { f.sort = k; f.dir = k === 'qty' || k === 'g' ? -1 : 1; } break; }   // Monitoring: sort by a column
+    case 'monClear': { const f = monState(v === 'NT' ? 'NT' : 'TUNA'); f.q = ''; f.cat = ''; f.st = ''; break; }
+    case 'tpPhotoDel': if (U.modal?.kind === 'tunaProd') { U.modal.photo = ''; U.modal.photoBlob = null; const b = $('tp-photo-box'); if (b) b.innerHTML = tpPhotoBox(); } return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'ppQ') { U.ppQ = val; const b = $('pp-body'), n = $('pp-count'); if (b) { const pp = ppRows(branchClusters()); b.innerHTML = pp.html; if (n) n.textContent = pp.note; } return; }   // keeps the cursor in the search box
+@@TRP-REPLACE@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key.startsWith('monQ:')) { const line = key.slice(5) === 'NT' ? 'NT' : 'TUNA'; monState(line).q = val; monRefresh(line); return; }   // Monitoring search: rows only
+  if (key.startsWith('monCat:') || key.startsWith('monSt:')) { const [k, ln] = key.split(':'), f = monState(ln === 'NT' ? 'NT' : 'TUNA'); f[k === 'monCat' ? 'cat' : 'st'] = val || ''; render(true); return; }
+  if (key === 'ppQ') { U.ppQ = val; const b = $('pp-body'), n = $('pp-count'); if (b) { const pp = ppRows(branchClusters()); b.innerHTML = pp.html; if (n) n.textContent = pp.note; } return; }   // keeps the cursor in the search box
+@@TRP-END@@

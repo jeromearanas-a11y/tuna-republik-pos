@@ -1,0 +1,132 @@
+@@TRP-FIND@@
+.loanboxes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.loanbox{flex:0 1 136px;min-width:92px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:40px;justify-content:center;padding:5px 9px;gap:0}
+@@TRP-REPLACE@@
+.loanboxes{display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:10px}
+@media (max-width:620px){.loanboxes{flex-wrap:wrap}.loanbox{flex:0 1 136px!important;min-width:92px!important}}
+.loanbox{flex:1 1 0;min-width:0;max-width:150px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:40px;justify-content:center;padding:5px 7px;gap:0}
+@@TRP-END@@
+@@TRP-FIND@@
+.loanbox .lb-t{font-size:14px;font-weight:700;line-height:1.2;padding-right:16px}
+@@TRP-REPLACE@@
+.loanbox .lb-t{font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@@TRP-END@@
+@@TRP-FIND@@
+.loanbox{position:relative}
+.loanbox .lb-n{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:9px;font-size:11px;font-weight:700}
+@@TRP-REPLACE@@
+.loanbox{position:relative}
+.loanbox:has(.lb-n) .lb-t{padding-right:16px}
+.loanbox .lb-n{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:9px;font-size:11px;font-weight:700}
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const on = (k) => (k === 'DASH' ? U.tab === 'loandash' : k === 'APPLY' ? U.tab === 'loans' : U.tab === 'loanpend' && U.lPend === k);
+@@TRP-REPLACE@@
+  const on = (k) => (k === 'DASH' ? U.tab === 'loandash' : k === 'APPLY' ? U.tab === 'loans' : k === 'REPAY' ? U.tab === 'loanrepay' : U.tab === 'loanpend' && U.lPend === k);
+  const openN = x.approved.filter((l) => loanBalance(l) > 0).length;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}${box('REPAY', 'Repayment', openN + ' open loan' + (openN === 1 ? '' : 's'))}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function addLoan() {
+@@TRP-REPLACE@@
+}
+// Loan repayment (Repayment box): record a payment on an open approved loan; Makers, Head Office and the Administrator
+const REPAY_METHODS = { PAYROLL: 'Payroll deduction', CASH: 'Cash', EWALLET: 'GCash / Bank transfer' };
+const canRepay = () => loanRole() === 'MAKER' || canManageLoanUsers();
+const canVoidRepay = () => loanRole() === 'APPROVER' || canManageLoanUsers();
+function viewLoanRepay() {
+  const x = loanCtx(), open = x.approved.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+  const pays = x.approved.flatMap((l) => (l.payments ?? []).map((q) => ({ ...q, l }))).sort((a, b) => b.date.localeCompare(a.date) || (b.at ?? 0) - (a.at ?? 0)).slice(0, 60);
+  const today = dayKey(Date.now()), sel = open.some((l) => l.id === U.repLoan) ? U.repLoan : '';
+  const form = canRepay() ? (open.length ? `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Record a repayment</h3>
+      <div class="field"><label for="rp-loan">Loan</label><select id="rp-loan" data-chg="repLoan"><option value="">Choose a loan…</option>${open.map((l) => `<option value="${l.id}" ${sel === l.id ? 'selected' : ''}>${esc(l.staff)} · ${esc(branchName(l.branch))} · ${l.date} · balance ${peso(loanBalance(l))}</option>`).join('')}</select></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label for="rp-amt">Amount (₱)</label><input id="rp-amt" inputmode="decimal" placeholder="${sel ? (Math.min(S.loans[sel].perPaydayCents || loanBalance(S.loans[sel]), loanBalance(S.loans[sel])) / 100).toFixed(2) : ''}"></div>
+      <div class="field"><label for="rp-date">Date paid</label><input type="date" id="rp-date" value="${today}"></div></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label for="rp-method">How it was paid</label><select id="rp-method">${Object.entries(REPAY_METHODS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="field"><label for="rp-note">Reference / note (optional)</label><input id="rp-note" maxlength="120" placeholder="e.g. OR no., GCash ref., 15th payroll"></div></div>
+      <button class="btn primary" data-act="loanRepaySave">Record repayment</button></div>`
+    : '<div class="note" style="margin-bottom:12px">No open approved loans to repay.</div>')
+    : '<div class="note" style="margin-bottom:12px">Repayments are recorded by an FB Loan Maker, Head Office or the Administrator.</div>';
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><b>${esc(q.l.staff)}</b>${exTag(q.l)}</td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.voided ? `<div class="tiny">voided by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right">${!q.voided && canVoidRepay() ? `<button class="btn sm" data-act="loanRepayVoid" data-v="${q.l.id}" data-d="${q.id}">Void</button>` : ''}</td></tr>`).join('');
+  return `${loanHead('Loan repayment', x)}${form}
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Recent repayments and deductions</h3>
+      ${pays.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Staff</th><th>Branch</th><th>How paid</th><th class="r">Amount</th><th>Recorded by</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="tiny">No repayments yet.</div>'}</div>`;
+}
+function saveLoanRepay() {
+  if (!canRepay()) return toast('Repayments are recorded by an FB Loan Maker, Head Office or the Administrator.', true);
+  const l = clone(S.loans[$('rp-loan')?.value ?? '']);
+  if (!l || !l.id) return toast('Choose the loan.', true);
+  if (l.voided || l.archived || loanStatus(l) !== 'APPROVED') return toast('That loan is not open for repayments.', true);
+  if (!loanAll() && l.branch !== ctx.branch) return toast('That loan belongs to another branch.', true);
+  const amt = toCents($('rp-amt')?.value ?? ''), date = $('rp-date')?.value ?? '', bal = loanBalance(l), method = REPAY_METHODS[$('rp-method')?.value] ? $('rp-method').value : 'CASH';
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter the amount paid.', true);
+  if (amt > bal) return toast('That is more than the balance of ' + peso(bal) + '.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date paid.', true);
+  const st = meStamp();
+  l.payments = [...(l.payments ?? []), { id: 'p' + uid(), date, amountCents: amt, method, note: cleanText($('rp-note')?.value, 120), at: st.at, byRole: ctx.role, by: st.by, byName: st.name }];
+  save('loans', l.id, l); U.repLoan = null;
+  for (const id of ['rp-amt', 'rp-note']) if ($(id)) $(id).value = '';
+  toast(amt === bal ? l.staff + "'s loan is fully paid." : 'Repayment of ' + peso(amt) + ' recorded for ' + l.staff + '. Balance ' + peso(bal - amt) + '.');
+}
+function voidLoanRepay(id, pid) {
+  if (!canVoidRepay()) return toast('Only the FB Loan Approver, Head Office or the Administrator can void a repayment.', true);
+  const l = clone(S.loans[id]); if (!l) return;
+  const q = (l.payments ?? []).find((y) => y.id === pid); if (!q || q.voided) return;
+  const st = meStamp();
+  q.voided = true; q.voidedAt = st.at; q.voidedByRole = ctx.role; q.voidedBy = st.by; q.voidedByName = st.name;
+  save('loans', id, l); toast('Repayment voided. The balance is back to ' + peso(loanBalance(l)) + '.');
+}
+function addLoan() {
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanpend'] },   // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-REPLACE@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanpend', 'loanrepay'] },   // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend'];
+@@TRP-REPLACE@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend', 'loanrepay'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanPayVoid': voidLoanPay(v, d); break;
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+@@TRP-REPLACE@@
+    case 'loanPayVoid': voidLoanPay(v, d); break;
+    case 'loanRepaySave': return saveLoanRepay();
+    case 'loanRepayVoid': voidLoanRepay(v, d); break;
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+@@TRP-END@@
+@@TRP-FIND@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-REPLACE@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : v === 'REPAY' ? 'loanrepay' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'loanAssign') { t.blur(); assignLoan(t.dataset.v, t.value); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'repLoan') { U.repLoan = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'loanAssign') { t.blur(); assignLoan(t.dataset.v, t.value); return; }
+@@TRP-END@@

@@ -1,0 +1,19 @@
+@@TRP-FIND@@
+  const waitRows = waiting.map((l) => `<tr><td style="min-width:190px"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${loanAv(l, 44)}<div><b>${esc(l.staff)}</b>${exTag(l)}${l.position || loanPurposeText(l) ? `<div class="tiny">${esc([l.position, loanPurposeText(l)].filter(Boolean).join(' · '))}</div>` : ''}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</div></div></td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-REPLACE@@
+  const waitRows = waiting.map((l) => `<tr><td style="min-width:190px"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${loanAv(l, 44)}<div><b>${esc(l.staff)}</b>${exTag(l)}${l.position || loanPurposeText(l) ? `<div class="tiny">${esc([l.position, loanPurposeText(l)].filter(Boolean).join(' · '))}</div>` : ''}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}${!loanPicOf(l) && canClient() ? `<button class="btn sm" data-act="loanAddPhoto" data-v="${l.id}" style="margin-top:4px" aria-label="Add photo for ${esc(l.staff)}">+ Add photo</button>` : ''}</div></div></td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), pos: g('l-pos'), branch: g('l-br') } }); }
+    case 'clientEdit': if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; return openModal({ kind: 'client', id: v });
+@@TRP-REPLACE@@
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), pos: g('l-pos'), branch: g('l-br') } }); }
+    case 'loanAddPhoto': {   // Waiting for review / approval: add the client's photo through the Client Profile
+      const l = S.loans[v]; if (!l) break;
+      if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true);
+      const c = clientById(l.clientId) ?? clientSameName(l.staff), np = nameParts(l); CL_PHOTO = null;
+      toast(c ? 'Add the photo to ' + c.name + "'s Client Profile, then Save." : 'No Client Profile yet: fill in the details, add the photo, then Save.');
+      return openModal(c ? { kind: 'client', id: c.id } : { kind: 'client', id: null, pre: { last: np.last, first: np.first, mid: np.mid, pos: l.position || '', branch: l.branch } });
+    }
+    case 'clientEdit': if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; return openModal({ kind: 'client', id: v });
+@@TRP-END@@

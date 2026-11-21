@@ -1,0 +1,181 @@
+The app ships as 12 text parts (app/p01.txt … p12.txt) that join, byte for byte, into the full single-page app.
+Updates are exact find/replace patches applied on top, in order:
+  app/patch.txt  2026-11-16  8 modules + Online Ordering
+  app/patch2.txt 2026-11-16  Cashier role gets the Management Dashboard
+  app/patch3.txt 2026-11-16  Online orders move inside Cashier; Cashier role gets the Commissary
+  app/patch4.txt 2026-11-16  Mango orange (#F5A04A) and an all-white light look
+  app/patch5.txt 2026-11-16  Cashier role gets Finance; the Admin module is renamed Setup
+  app/patch6.txt 2026-11-16  Tuna Republik logo replaces the TR badge
+  app/patch7.txt 2026-11-16  Tablet layout (default) and a Settings screen for everyone
+  app/patch8.txt 2026-11-16  Launcher tiles on the Management Dashboard
+  app/patch9.txt 2026-11-16  Icons left of the names (left menu and dashboard tiles)
+  app/patch10.txt 2026-11-16 Dashboard launcher tiles removed
+  app/patch11.txt 2026-11-16 Cashier can edit menu items (Settings › Menu › Edit)
+  app/patch12.txt 2026-11-16 Settings › Settings sub-tab renamed Layout
+  app/patch13.txt 2026-11-16 Cashier can add menu photos (kept on the device here); Online Ordering in the menu below Local Ordering
+  app/patch14-18.txt 2026-11-16 (one update in 5 parts) FB Loan (salary loans), Settings › Branch, medium icons, no Take photo, no Send & pay, photos fill their box
+  app/patch19.txt 2026-11-16 Cashier can add and edit branches (name, address, phone)
+  app/patch20.txt 2026-11-16 Cashier adds Cashier and Kitchen users (Settings › Users)
+  app/patch21.txt 2026-11-16 Branch clusters (Settings › Branch: Add branch and Edit)
+  app/patch22.txt 2026-11-16 Cluster choices in the report branch filters
+  app/patch23.txt 2026-11-16 Own roles (Settings › Users › Roles) and a Level on each user
+  app/patch24.txt 2026-11-16 Settings › Menu photos shown whole in a portrait box
+  app/patch25.txt 2026-11-17 Local Ordering photo buttons show the whole menu card
+  app/patch26.txt 2026-11-17 Settings › Menu: Remove photo asks to confirm
+  app/patch27.txt 2026-11-17 Settings › Menu: Remove item (and Restore) for managers and cashiers
+  app/patch28.txt 2026-11-17 Own roles with the Menu screen can edit the menu
+  app/patch29.txt 2026-11-17 Ask price items (Tuna Belly, Panga, Buntot, Head Paksiw): the actual price is typed per order
+  app/patch30.txt 2026-11-17 Settings › Menu: Removed items list taken off
+  app/patch31.txt 2026-11-17 Menu categories: Tuna, Pompano, Drinks, Rice
+  app/patch32.txt 2026-11-17 Order options: no Add egg, Extra sauce, Extra spicy
+  app/patch33.txt 2026-11-17 The 8 module boxes are one size (icon above a short name on narrow screens)
+  app/patch34.txt 2026-11-17 Share this device: buttons in the top bar and Settings (website live sync)
+  app/patch35.txt 2026-11-17 No food options (Garlic rice upgrade, Extra rice, No onions taken off)
+  app/patch36.txt 2026-11-17 Online Ordering menu like Local Ordering (whole photos, Ask price items)
+  app/patch37-38.txt 2026-11-17 (one update in 2 parts) Separate Online menu (Settings › Menu › Online menu); typed Ask price kept on online orders
+  app/patch39.txt 2026-11-17 Module menu on the right side, icon with the name beside it
+  app/patch40.txt 2026-11-17 Module menu back on the left side, icon with the name beside it
+  app/patch41.txt 2026-11-17 Smaller module menu (small icons, compact boxes)
+  app/patch42.txt 2026-11-17 Small dish boxes on Local Ordering and Online Ordering
+  app/patch43.txt 2026-11-17 Live updates no longer wait while a field keeps the focus (6 s after the last key press at most)
+  app/patch44.txt 2026-11-17 Bug fixes: Ask price orders send; Price button when editing an order; branch switch leaves edit mode
+  app/patch45.txt 2026-11-17 Own roles can have Manager rights (Settings › Users › Roles)
+  app/patch46.txt 2026-11-17 Users: Level is a dropdown (Manager, Cashier, Kitchen Supervisor, Order Taker, Staff/Crew)
+  app/patch47.txt 2026-11-17 Login username and password for every user; sign in with username
+  app/patch48.txt 2026-11-17 Users: Level options are Sr. Manager, Manager, Supervisor, Staff/Crew
+  app/patch49.txt 2026-11-17 The Setup module is called Settings
+  app/patch50.txt 2026-11-17 Settings › Users: Edit buttons under each name (no sideways scrolling)
+  app/patch51.txt 2026-11-17 Own roles can have All branches (like Head Office)
+  app/patch52.txt 2026-11-17 Commissary: Cluster filter (stock sent, transfers, stock counts)
+  app/patch53.txt 2026-11-17 Commissaries list (Commissary screen), shown as clusters everywhere
+  app/patch54.txt 2026-11-17 Commissaries: numbered, with Edit (rename moves its branches)
+  app/patch55.txt 2026-11-17 Finance › COGS tab (per branch and per menu item)
+  app/patch56.txt 2026-11-17 Settings › Branch › Edit: Commissary dropdown (also on Add branch)
+  app/patch57.txt 2026-11-17 Finance sub-tabs: FB Loan right below Finance (then COGS)
+  app/patch58.txt 2026-11-17 FB Loan gets its own box in the left menu, below Finance (still a Finance sub-tab too)
+  app/patch59.txt 2026-11-17 Finance: FB Loan sub-tab removed (FB Loan stays as its own box)
+  app/patch60.txt 2026-11-17 FB Loan switched off: no menu box, no Roles checkbox (loan records are kept)
+  app/patch61.txt 2026-11-17 FB Loan back: own users (username + password, Add/Edit) as Maker, Reviewer, Approver; new loans need review and approval
+  app/patch62.txt 2026-11-17 FB Loan: Existing loans (typed or CSV upload) and documents on loans (cloud4.js: private loan-files storage)
+  app/patch63.txt 2026-11-17 Finance › COGS: Food cost per recipe (recipe cost, food cost %, profit per plate, ingredient lines)
+  app/patch64.txt 2026-11-17 FB Loan › Users removed: FB Loan logins are managed in Settings › Users (Head Office)
+  app/patch65.txt 2026-11-17 FB Loan sub-tabs: New Loan, Outstanding Portfolio, Pending for Approval, Loan Listing Summary (per branch & commissary)
+  app/patch66.txt 2026-11-17 FB Loan › New Loan: Makers card with + Add Maker (Head Office)
+  app/patch67.txt 2026-11-17 FB Loan › New Loan: full New Loan Application for the Maker; Approvers card with + Add Approver
+  app/patch68.txt 2026-11-17 FB Loan: Reviewed by / Approved by (name and date) on portfolio, listing, history and CSV
+  app/patch69.txt 2026-11-17 FB Loan: Makers and Approvers picked from Settings › Users by user name (FB Loan role on their own login)
+  app/patch70.txt 2026-11-17 FB Loan › New Loan: Head Office / Administrator can fill in New Loan Applications too
+  app/patch71.txt 2026-11-17 FB Loan › New Loan: Reviewers card with + Add Reviewer
+  app/patch72.txt 2026-11-17 FB Loan › Pending for Approval: Review and Approval options (Head Office can review / approve; All / For Review / For Approval)
+  app/patch73.txt 2026-11-17 FB Loan › Pending for Approval: the Administrator can Review / Approve loans they entered too
+  app/patch74.txt 2026-11-17 FB Loan: Apply, Review and Approval boxes at the top of every FB Loan screen
+  app/patch75.txt 2026-11-17 FB Loan: Dashboard sub-tab (first); Outstanding Portfolio without the Outstanding balance tile
+  app/patch76.txt 2026-11-17 FB Loan: no sub-tabs; Dashboard / Apply / Review / Approval boxes; open loans and listing on the Dashboard
+  app/patch77.txt 2026-11-17 FB Loan: red pending-count badge in the upper right of the Review and Approval boxes
+  app/patch78.txt 2026-11-17 FB Loan: smaller boxes and number tiles
+  app/patch79.txt 2026-11-17 FB Loan › Review / Approval: Reviewers / Approvers lists (+ Add, Edit, Remove) for Head Office
+  app/patch80.txt 2026-11-17 Management Dashboard: Tuna Republik mascot photo left of the title
+  app/patch81.txt 2026-11-17 FB Loan › Review / Approval: choose the Reviewer / Approver for each loan (Head Office)
+  app/patch82.txt 2026-11-17 Local Ordering: Tuna Republik order-taker photo left of the title
+  app/patch83.txt 2026-11-17 FB Loan › Dashboard: Loans out by commissary / by branch and Last 6 months removed
+  app/patch84.txt 2026-11-18 Online Ordering: Tuna Republik headset photo left of the title
+  app/patch85.txt 2026-11-17 Kitchen Display: Tuna Republik chef photo left of the title
+  app/patch86.txt 2026-11-18 Cashier: Tuna Republik cashier photo left of the title
+  app/patch87.txt 2026-11-18 Commissary: Tuna Republik commissary supervisor photo left of the title
+  app/patch88.txt 2026-11-18 Finance: Tuna Republik finance adviser photo left of the title
+  app/patch89.txt 2026-11-18 FB Loan: Tuna Republik loan manager photo left of the title
+  app/patch90.txt 2026-11-18 Settings: Tuna Republik settings screen photo left of the title
+  app/patch91.txt 2026-11-18 FB Loan Apply as its own screen at /apply (no other POS modules there)
+  app/patch92.txt 2026-11-18 /apply page: Loan listing below the application
+  app/patch93.txt 2026-11-18 FB Loan › Dashboard: Reset FB Loan data (Administrator; archives every loan, can be restored)
+  app/patch94.txt 2026-11-18 FB Loan: Loan listing per branch (one card per branch with a branch total)
+  app/patch95.txt 2026-11-18 FB Loan: Minimize / Show for Open loans, the Loan listing and each branch card
+  app/patch96.txt 2026-11-18 FB Loan: Edit loan applications and existing loans until approved (back to review)
+  app/patch97.txt 2026-11-18 FB Loan › Dashboard: Edit approved loans (back to review) and Remove one loan (Head Office; Removed loans card with Restore)
+  app/patch98.txt 2026-11-18 FB Loan: Latest activity can be minimized; every FB Loan section starts minimized
+  app/patch99.txt 2026-11-18 FB Loan: smaller Dashboard / Apply / Review / Approval boxes (one compact row)
+  app/patch100.txt 2026-11-18 FB Loan boxes renamed: Application, For Review, For Approval
+  app/patch101.txt 2026-11-18 FB Loan › Dashboard: Latest activity and below scroll in their own panel (top stays in place)
+  app/patch102.txt 2026-11-18 Commissary: Commissaries and below scroll in their own panel; stock section markup fix
+  app/patch103.txt 2026-11-18 FB Loan tiles renamed: Outstanding Balance, Total Loan, Collected
+  app/patch104.txt 2026-11-18 FB Loan: Repayment box and Loan repayment screen (record, list, void); 5 boxes on one row
+  app/patch105.txt 2026-11-18 /apply page: Application | Repayment switch (Makers record loan payments there)
+  app/patch106.txt 2026-11-18 FB Loan Dashboard: light blue tiles (Outstanding Balance, Total Loan, Collected, Deducted this month, Next payday)
+  app/patch107.txt 2026-11-18 FB Loan › Repayment: Edit and Cancel on each repayment (recorder, Approver, Head Office, Administrator)
+  app/patch108.txt 2026-11-18 Loan listing per branch: Weekly Amortization column after Loan (branch total, CSV)
+  app/patch109.txt 2026-11-18 FB Loan application: Purpose (Medical 1%/month, Personal 2%/month), Loan term in months; flat interest added to balance
+  app/patch110.txt 2026-11-18 FB Loan › For Review / For Approval: Approve all button (loans this person may act on)
+  app/patch111.txt 2026-11-18 FB Loan › New loan: search Staff name (fills position, branch, date hired); Position dropdown
+  app/patch112.txt 2026-11-18 FB Loan › Reports box: Loan ledger per client, Disbursement per month (print, CSV)
+  app/patch113.txt 2026-11-18 FB Loan › Application: Date hired removed
+  app/patch114.txt 2026-11-18 FB Loan › Loan listing per branch: Principal and Interest in separate columns
+  app/patch115.txt 2026-11-18 Settings › Staff Photos (upload a folder of photos); FB Loan listing summary: Principal and Interest columns
+  app/patch116.txt 2026-11-18 Settings › Staff Masterlist: names read from the photos (text recognition), position / branch / status, Edit, CSV
+  app/patch117.txt 2026-11-18 FB Loan listing: staff photos beside names; Match photos (unnamed photos to loan staff)
+  app/patch118.txt 2026-11-18 Settings › Staff Masterlist tab removed (photos stay in the FB Loan listing)
+  app/patch119.txt 2026-11-18 FB Loan › Reports › Collections: repayments split into principal and interest (by payment, staff, branch, day, month)
+  app/patch120.txt 2026-11-18 FB Loan › Reports › Collections: Principal amount and weekly schedule (weekly principal and interest); by Loan
+  app/patch121.txt 2026-11-18 /apply page: Reports switch (Loan ledger, Disbursement, Collections) for FB Loan users
+  app/patch122.txt 2026-11-18 FB Loan › Reports › Collections: Loan term shown; principal collected = principal amount ÷ loan term per repayment
+app/cloud4.js + app/supabase.js (2026-11-17): "Share this device" live sync through Supabase (table pos4_docs).
+  cloud4.js update 2026-11-17: catches up fast after sleep (only changed records), reopens a closed live channel,
+  checks every 30 s, and moves open screens to a new website version (by itself when idle, else an Update button).
+Safety: every "find" must occur exactly once and the result must match that stage's SHA-256. The newest stage that
+checks out is used; if none does, the unpatched app loads.
+  app/patch123.txt 2026-11-19 Bug fixes: dialogs whose bill, dish, user or role is gone close instead of breaking the screen (Void, Refund, Product, User, Role); safety net so one dialog or screen error never blanks the app
+  app/patch124.txt 2026-11-19 FB Loan › Application: Loan ledger per staff (loan cycles, principal and interest apart, principal ÷ term and principal × rate × months ÷ term amortization, weekly schedule, CSV); Collections split never puts more than the principal left into principal
+  app/patch125.txt 2026-11-19 FB Loan › Application › Loan ledger: Amortization schedule table (week, payday, principal, interest, principal + interest, balances, paid, status; cycle buttons; in CSV)
+  app/patch126.txt 2026-11-19 FB Loan › Application › Loan ledger: Print and PDF for the Loan ledger, Amortization schedule and Ledger (jsPDF from jsdelivr); Makers / Reviewers / Approvers cards minimized with Show / Minimize
+  app/patch127.txt 2026-11-19 FB Loan › Reports › Loan ledger per client: the full Loan ledger card (cycles, amortization schedule, ledger, Print / PDF / CSV), same client as Application
+  app/patch128.txt 2026-11-19 FB Loan › Application: Staff name as Family name, First name, Middle name (new, existing and Edit); full name stays "First Family"; Name row in review; ledger heading "Family, First Middle"
+  app/patch129.txt 2026-11-19 Settings › Users › FB Loan users: Module access (Dashboard, Application, For Review, For Approval, Repayment, Reports) per user; boxes, screens, /apply switches, review/approve and saves follow it
+  app/patch130-131.txt 2026-11-19 (one update in 2 parts) FB Loan › Application: Client Profiles (collection clients: family, first, middle name, contact no., home address, TR branch, photo); new customers need a profile before their first application; typed application values survive redraws
+  app/patch132.txt 2026-11-19 FB Loan: Client Profile Position (fills the application); New loan application without Note and Documents; Reports › List of clients (photo, contact no., family / first / middle name, position, TR branch, home address; search, CSV)
+133  FB Loan › Reports › List of clients: + Add client and Remove (soft remove, loans unchanged). want 0a769b04…
+134  FB Loan › Dashboard › Reset FB Loan data needs the Administrator password (5 wrong = 30 s wait). want d40c702b…
+135  FB Loan: client photo on For Review / For Approval rows, the Review/Approve dialog, Repayment (selected loan + recent repayments). want 027f2194…
+136  FB Loan: no duplicate client names (first + family, ignoring case/accents/dots/spaces; middle name does not count); List of clients flags existing duplicates; a typed name with a profile links to it. want d939bf75…
+137  FB Loan › For Review / For Approval: '+ Add photo' on rows whose client has no photo (opens the Client Profile, or a new one filled from the loan). want f098ddc1…
+138  FB Loan › Repayment › Record a repayment: Search loan (family name, first name or branch) filters the Loan list as you type. want e9068360…
+139  FB Loan › Repayment: Open loans per client list (Pay picks the loan) + Pay options Per payday / Full balance. want 0d0fc316…
+140  Commissary › Tuna stock · Stock in: from a supplier or another commissary; 17 tuna items; on-hand per commissary; recent stock in with Void (collection tunain). want 00d96c84…
+141  Commissary › Suppliers card: Tuna suppliers and Non-tuna suppliers (add, edit, remove; config.suppliers); supplier fields offer them (tuna stock in, raw tuna batch: tuna; purchases: non-tuna). want b1ba2107…
+142  Commissary › Tuna stock › Recent stock in: Edit on supplier stock in (supplier, cost per kg, date, reference; 'edited by' shown). want 94eee657…
+143  Commissary: Commissaries, Suppliers, Stock sent to branches minimizable (default minimized); removed Unit SKU production, SKU stock, Receive raw tuna, Finished goods on hand (pending unit transfers still listed). want d9de9ba5…
+144  Commissary › Tuna stock · Stock in: several tuna items in one stock in (item + kg + optional ₱/kg per line, + Add item / ✕); one record per line, same group. want 3b73c9f7…
+145  FB Loan /apply page: Dashboard switch (for users with Dashboard access, e.g. Sharlyn); Application stays the first screen. want 6d8b8ff3…
+146  Commissary: 'Stock & production' renamed 'Stock-in' (stock-in form); new 'Tuna Republik' tab (tunarep, follows Commissary access) with Tuna stock on hand + Recent stock in. want 9b6ad543…
+147+148  Commissary › Tuna Republik: tuna products (config.tunaProducts: unit type, low-stock level, renames kept as aka); one stock table per commissary (Product, Unit type, In stock, Total weight (kg), Stock status) with + Add product and Edit (incl. stock count = ADJUST record); stock-in lines take qty for non-kg products. Split in two files; stage upto(148). want f60324fc…
+149  Commissary: tab 'Tuna Republik' renamed 'List of Commissary'; new 'Summary of all commissaries' card (per commissary totals + per product across all). want 07a4f475…
+patch150 2026-11-19: Commissary Stock-in tuna item lines use No. of box x kg per box with a live Total (and grand total); cost per kg removed from lines, Edit and Recent stock in; phone layout wraps lines.
+patch151 2026-11-19: Commissary › Commissaries and Commissary › Suppliers are their own screens next to Ingredients & costing (removed from Stock-in; no minimize on their own screens).
+patch152 2026-11-19: Recent stock in table gets No. of box, Kilos per box and Total weight (kg) columns, and now also shows under the form on Commissary › Stock-in.
+patch153 2026-11-19: Stock-in Edit now changes Item, To (commissary), From (supplier or commissary), No. of box and Kilos per box (total follows), qty for non-kg items, date and reference; Edit also on stock moved from another commissary; stock check blocks changes that leave a commissary below zero.
+patch154+155 2026-11-19 (one change split in two files): Sisig and Nuggets counted in pcs (unit locked to pc, listed last; stock-in and Edit take No. of pcs instead of boxes x kg per box; tables show pcs, no kilos). New Commissary › Productions tab: record a production run (tuna used in kg out of a commissary's stock, pcs made in), list with Void. Productions stay out of Recent stock in.
+patch156 2026-11-19: Productions › Tuna used: Tuna Portion shows total pax (kg ÷ 120 g, saved as pax); Tuna Panga and Tuna Belly take actual no. of pcs + price per pc (total shown, saved as pcs/priceCents); a run may have no Produced line when these give the output.
+patch157 2026-11-19: Productions › Tuna used: Tuna Panga / Tuna Belly prices itemized (rows of No. of pcs × price per pc, + Add price / remove row, line total pcs and amount); saved as prices[], pcs, totalCents (priceCents kept when one price); list shows each price.
+patch158+159 2026-11-19 (one change in two files): Commissary › Branch order tab (after Productions): branches order Tuna Portion (pax) and pcs products for a date (collection 'brorder'; HQ picks any branch, others their own; Cancel by HQ / that branch); Actual Production vs Branch order table per commissary and date (ordered by branch, actual production, difference, Short/Over/Matched).
+patch160 2026-11-19: FB Loan › Dashboard: No. of clients tile before Outstanding Balance (List of Clients in branch scope + anyone with a loan, counted once by name; sub: how many with open loans).
+patch161 2026-11-19: Branch order: Tuna Panga / Tuna Belly lines choose the actual price per pc from Productions at the branch's commissary (pcs available per price; required when a price exists, else price to follow; cannot order more than available); list shows pcs x price = amount and order total; each order has Print (order slip) and PDF.
+patch162 2026-11-19: Productions: Production per commissary (a card per commissary with totals: productions, tuna used, made per product; view one or all) and Edit on each production (loads it into the form; Save changes replaces it, old records kept as editedOut; stock check blocks going below zero).
+patch163 2026-11-19: New branch order (Head Office): Commissary picker first; Branch list shows only branches under the chosen commissary (none = disabled with a hint).
+patch164 2026-11-19: Module access also governs FB Loan (Head Office without FB Loan ticked) and Settings (Head Office/managers without Menu and Users ticked: no Settings module, no top Settings button). Jerson Quizada (HQ, Commissary only) now sees only Commissary.
+patch165 2026-11-19: Settings › Users: Commissary access (user.comLock: one commissary and its branches only) and Hide in Commissary (user.comHide: hide Productions / Branch order / List of Commissary / Ingredients & costing / Commissaries / Suppliers). Locked users see only their commissary everywhere in Commissary.
+patch166-170 (2026-11-19, one change split in 5 files): Online Ordering › QR codes and Digital payment. Customers scan a QR code (website /order?b=<branch> for pick-up/delivery, &t=<n> for dine-in at table n) and order from their own phone without signing in, through new database functions pos4_pub_menu / _photos / _payqr / _order / _status (prices taken from the online menu there; order waits in Incoming orders). Pay now by QR Ph, GCash, Maya, bank transfer, GrabPay or ShopeePay (shop's own accounts in collection 'payqr'), customer types the reference no.; staff tap Payment received · Accept (recorded as a paid digital payment) or Accept, check payment later. Managers: QR codes screen (branch + table QR codes, print, on/off, tables per branch). cloud4.js: TRCloud.pub(); vercel.json: /order.
+patch171 (2026-11-19): separate Online Orders POS. Website /online (vercel.json rewrite; also #online) opens only Online Orders: Incoming orders, Take an order, Online cashier, Online sales, QR codes, Digital payment. Online orders (source ONLINE) are a channel of their own: receipt series OL-00000001 (walk-in keeps 00000001 …), Cashier Walk-in | Online lists, Dashboard and Reports sales channel filter (All / Walk-in only / Online only) with a Walk-in vs Online split, orders CSV Channel column. Online Ordering module links to the page (Online POS).
+patch172 (2026-11-20): Online Ordering › Take an order (staff): digital payment first. Cash removed there; staff pick the method (enabled Digital payment accounts, else GCash/Maya/QR Ph/bank), send the customer the details (Copy message / Save QR image), type the reference no. and tick 'payment arrived'; only then Place order works, and the order goes straight to the kitchen as PAID (olAccept(id,true), receipt OL-…). Kiosk and customer QR page unchanged.
+patch173-174 (2026-11-20, one change in 2 files): Commissary Tuna / Non-Tuna boxes on Stock-in and Productions (stkBoxes, U.stkLine). Non-Tuna = own products (config.ntProducts), own stock records (tunain with line 'NT'), own stock in / productions; Non-Tuna Stock-in also holds + Add product and its stock tables; non-tuna suppliers suggested. Branch order and List of Commissary stay Tuna. Dashboard: GCash payments per branch card (count + total, period and channel filters).
+patch175 (2026-11-20): Commissary › Non-Tuna products in two tables, Lamas and Tabon ug Luy-a (product field cat LAMAS / OTHER; older non-tuna products count as Tabon ug Luy-a). Each table has its own + Add product (per commissary); product window has a Table select to move a product; Summary per-product table has a Type column; Stock-in item list grouped by table. Tuna unchanged. Also: stock tables (Tuna and Non-Tuna) keep status labels and numbers on one line on phones (they scroll sideways instead of breaking 'Out of stock' into pieces); Non-Tuna item picker reads 'Non-tuna item' to screen readers.
+patch176-177 (2026-11-20, one change in 2 files): Settings › Users › Commissary access is now tick boxes (one or more commissaries; user.comLocks, comLock kept when one). A limited person sees and uses only those commissaries and the branches under them everywhere: Commissary screens (stock in, productions view list, branch orders, Commissaries list), branchMatch for Dashboard / Reports / Finance / FB Loan / Cashier, branch pickers (myBranches), Settings › Branch, Settings › Users list and edit rights. A limited person cannot change Commissary access or Hide in Commissary (not even their own), or rename/remove commissaries outside it. Renaming a commissary carries users' ticks to the new name; ticks on a commissary that no longer exists mean none, not all. Unit types: tie/bugkot, galon, container added (tunaUnitPl for plurals).
+patch178 (2026-11-20): Commissary › Non-Tuna › Stock-in › Edit tables (Head Office): rename tables, add a table, remove an empty table (at least one stays). Tables live in config.ntCats [{key,name}] (default Lamas / Tabon ug Luy-a, keys LAMAS / OTHER); products keep the key, so renames move nothing; products with no table count as OTHER, else the first table.
+patch179 (2026-11-20): Commissary › Suppliers › Supplier deliveries dashboard (above the supplier list): Tuna | Non-Tuna, Day | Week | Month | Year with ‹ date › to move; totals (deliveries, suppliers, total weight), breakdown (Day = each delivery; Week = per day; Month = per week; Year = per month, with bars), per-supplier table (deliveries, weight, items received, last delivery). Source: stock in From Supplier (one delivery = one stock in, all its lines) + raw tuna batches for Tuna (hidden for people with Commissary access limits); voided left out; respects Commissary access.
+patch180 (2026-11-20): Commissary unit types: added bottle, bag, sack (full list kg, pc, pack, tray, box, tub, tie/bugkot, galon, container, bottle, bag, sack) for Tuna and Non-Tuna products.
+patch181 (2026-11-20): Commissary › Non-Tuna › Stock-in: 'Edit unit types' button beside 'Edit tables' (Head Office). Unit types now in config.units [{key,name,pl}] (default list TUNA_UNITS_DEF); kg and pc fixed; rename, word for more than one, add, remove only when no product uses it; duplicates blocked. 'box' plural fixed to 'boxes'.
+patch182 (2026-11-20): Commissary stock summary › Per product, all commissaries: filter by product search (typing keeps focus, only rows refresh), Table (Non-Tuna), Stock status; 'Showing X of Y products'. Works on Non-Tuna Stock-in and the Tuna stock view.
+patch183 (2026-11-20): Commissary product photos. New collection 'tunapics' (one doc per product id; imageData small JPEG on the website, imageId with a file store). Thumbnail left of the product name in the per-commissary stock tables and the Per product table (first letter when no photo). Product window (Add/Edit) has Photo: Add / Change / Remove, saved with Save (Cancel keeps the old one). Stock tables rows centred.
+patch184 (2026-11-20): Commissary › Monitoring (new sub-tab 'common', after Stock-in; hideable via Hide in Commissary). Commissary picker; Tuna inventory and Non-Tuna inventory (totals tiles, products sorted Out/Low first, with photos); Inventory per branch under the selected commissary (items tracked / low / out from branch stock levels, tuna received / in transit from batch transfers, branch orders this month / last order; per-branch details). withLine()/STK_FORCE lets one screen read both stock lines. Respects Commissary access.
+patch185 (2026-11-20): Commissary › Monitoring: Tuna and Non-Tuna product lists and 'Stock at each branch' start minimized with Show / Minimize (remembered per device via loanMin keys mon:TUNA, mon:NT, mon:brstock); totals and branch summary stay visible.
+patch186 (2026-11-20): separate Commissary POS at /commissary (vercel.json rewrite + redirect; also #commissary). comOnly(): allowedTabs keeps only the Commissary module's screens; header 'Tuna Republik · Commissary' with a Main POS button; title 'Commissary · Tuna Republik'; a sign-in without Commissary screens sees a message. Main POS › Commissary shows a 'Commissary POS ↗' link when shared.
+patch187 (2026-11-20): Commissary › Monitoring product lists (Tuna and Non-Tuna, separately): tap a column heading (Product, Table, In stock, Weight, Status) to sort, tap again to reverse; filters for product search (rows refresh in place, cursor stays), Table (Non-Tuna) and Status, with Clear and a 'Showing X of Y' count. Totals tiles stay unfiltered. State in U.monF[line].
+patch188 (2026-11-20): Commissary screen buttons reordered: Monitoring, Stock-in, Productions first (MODULES commissary tabs; primary:'commissary' keeps the full module when Monitoring is hidden), shown as light blue chips (.chip.sky, SKY_TABS; selected = solid blue). Commissary module box in the module list is light orange (.tab.peach; selected stays brand orange). New theme vars --sky*/--peach* with dark-mode values.
+patch189 (2026-11-21): Commissary › Stock-in works on one commissary at a time: the Commissary picker has no 'All commissaries' there (own choice U.inCom; defaults to the commissary chosen elsewhere, else Stock in to, else the first) and 'Stock in to' follows it both ways. Only branches under that commissary show (Showing line, Stock sent to branches, Branch transfers, batch Allocate branch list; a note when it has none). COM_FORCE makes comCluster() return it while Stock-in renders; Monitoring and other screens keep their own choice.

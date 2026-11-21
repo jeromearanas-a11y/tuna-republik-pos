@@ -1,0 +1,37 @@
+@@TRP-FIND@@
+const clientById = (id) => (id && S.clients?.[id] && !S.clients[id].removed ? S.clients[id] : null);
+const clientByName = (n) => { const k = String(n ?? '').trim().toLowerCase(); return k ? clientList().find((c) => String(c.name ?? '').trim().toLowerCase() === k) ?? null : null; };
+@@TRP-REPLACE@@
+const clientById = (id) => (id && S.clients?.[id] && !S.clients[id].removed ? S.clients[id] : null);
+// No two Client Profiles may share a name: first + family name, ignoring case, accents (Ñ = N), dots/commas and extra spaces.
+// The middle name does not make a name different, because loans are grouped by first + family name.
+const clientNameKey = (n) => String(n ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+const clientSameName = (name, exceptId) => { const k = clientNameKey(name); return k ? clientList().find((c) => c.id !== exceptId && clientNameKey(c.name) === k) ?? null : null; };
+const clientDupGroups = () => { const by = new Map(); for (const c of clientList()) { const k = clientNameKey(c.name); if (k) by.set(k, [...(by.get(k) ?? []), c]); } return [...by.values()].filter((g) => g.length > 1); };
+const clientByName = (n) => { const k = String(n ?? '').trim().toLowerCase(); return k ? clientList().find((c) => String(c.name ?? '').trim().toLowerCase() === k) ?? null : null; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = staffJoin(nFirst, nLast), key = name.toLowerCase();
+  if (clientList().some((c) => c.id !== prev?.id && String(c.name).toLowerCase() === key && String(c.nameMiddle ?? '').toLowerCase() === nMid.toLowerCase())) return toast('A client profile with this name already exists. Search for it on the application.', true);
+@@TRP-REPLACE@@
+  const name = staffJoin(nFirst, nLast);
+  { const d = clientSameName(name, prev?.id); if (d) return toast(`${staffFull(d)} already has a Client Profile (${[branchName(d.branch), d.phone].filter(Boolean).join(' · ')}). Client names cannot repeat: use or edit that profile${prev ? '' : ', or add something to tell them apart (e.g. Jr.)'}.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+      <div class="tiny" style="margin-bottom:6px" id="cl-count">${list.length} client${list.length === 1 ? '' : 's'}${x.br ? ' · ' + esc(branchName(x.br)) : ''}</div>
+@@TRP-REPLACE@@
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+      ${(() => { const dg = clientDupGroups(); return dg.length ? `<div class="note" style="margin-bottom:8px"><b>Same name on more than one profile:</b> ${dg.map((g) => `${esc(staffFull(g[0]))} (${g.length})`).join(', ')}. Client names should not repeat${can ? ': remove the extra profile, or edit one to tell them apart' : ''}.</div>` : ''; })()}
+      <div class="tiny" style="margin-bottom:6px" id="cl-count">${list.length} client${list.length === 1 ? '' : 's'}${x.br ? ' · ' + esc(branchName(x.br)) : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const cl = ex ? null : clientById(U.lClient);
+@@TRP-REPLACE@@
+  const cl = ex ? null : clientById(U.lClient) ?? clientSameName(staff);   // names do not repeat, so a typed name that has a profile is that client
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = { id: 'l' + uid(), staff, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, ...(cl ? { clientId: cl.id } : {}), branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+@@TRP-REPLACE@@
+  const l = { id: 'l' + uid(), staff, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, ...(cl ? { clientId: cl.id, staff: cl.name || staff, nameLast: cl.nameLast || nLast, nameFirst: cl.nameFirst || nFirst, nameMiddle: cl.nameMiddle || nMid || null } : {}), branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+@@TRP-END@@

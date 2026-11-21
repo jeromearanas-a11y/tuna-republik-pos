@@ -1,0 +1,101 @@
+@@TRP-FIND@@
+const TUNA_UNITS = { kg: 'kg', pc: 'pc', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub', tie: 'tie/bugkot', gal: 'galon', ctr: 'container', bottle: 'bottle', bag: 'bag', sack: 'sack' };
+const TUNA_UNIT_PL = { tie: 'tie/bugkot', gal: 'galon' };   // plural words; the rest add an s
+const tunaUnitPl = (u) => TUNA_UNIT_PL[u] ?? (TUNA_UNITS[u] ?? u) + 's';
+@@TRP-REPLACE@@
+// Unit types (Commissary › Stock-in › Edit unit types): config.units [{key, name, pl}] once edited; kg and pc are fixed (weight / whole pieces)
+const TUNA_UNITS_DEF = [{ key: 'kg', name: 'kg' }, { key: 'pc', name: 'pc' }, { key: 'pack', name: 'pack' }, { key: 'tray', name: 'tray' }, { key: 'box', name: 'box', pl: 'boxes' }, { key: 'tub', name: 'tub' }, { key: 'tie', name: 'tie/bugkot', pl: 'tie/bugkot' }, { key: 'gal', name: 'galon', pl: 'galon' }, { key: 'ctr', name: 'container' }, { key: 'bottle', name: 'bottle' }, { key: 'bag', name: 'bag' }, { key: 'sack', name: 'sack' }];
+const UNIT_FIXED = ['kg', 'pc'];
+let unitMemo = null;
+const unitList = () => {
+  if (unitMemo && unitMemo.c === S.config) return unitMemo.l;
+  const raw = Array.isArray(S.config?.units) ? S.config.units.filter((u) => u && typeof u.key === 'string' && u.key && typeof u.name === 'string' && u.name.trim() && !UNIT_FIXED.includes(u.key)) : null;
+  const l = [...TUNA_UNITS_DEF.filter((u) => UNIT_FIXED.includes(u.key)), ...(raw ?? TUNA_UNITS_DEF.filter((u) => !UNIT_FIXED.includes(u.key)))];
+  unitMemo = { c: S.config, l }; return l;
+};
+const tunaUnitsObj = () => Object.fromEntries(unitList().map((u) => [u.key, u.name]));
+const tunaUnitPl = (k) => { const u = unitList().find((x) => x.key === k); return u ? (u.pl || u.name + 's') : k + 's'; };   // the word for more than one
+const unitUseCount = (k) => [...(Array.isArray(S.config?.tunaProducts) ? S.config.tunaProducts : []), ...(Array.isArray(S.config?.ntProducts) ? S.config.ntProducts : [])].filter((p) => p && !p.removed && p.name && p.unit === k).length;
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaQtyText = (q, unit) => (unit === 'kg' ? '' : `${+Number(q || 0).toFixed(2)} ${Math.abs(q) === 1 ? TUNA_UNITS[unit] ?? unit : tunaUnitPl(unit)}`);
+@@TRP-REPLACE@@
+const tunaQtyText = (q, unit) => (unit === 'kg' ? '' : `${+Number(q || 0).toFixed(2)} ${Math.abs(q) === 1 ? tunaUnitsObj()[unit] ?? unit : tunaUnitPl(unit)}`);
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td><td class="r">${p.unit === 'kg' ? kg(r.g) : esc(tunaQtyText(r.q, p.unit))}</td><td class="r">${p.unit === 'pc' ? '–' : kg(r.g)}</td><td><span class="pill ${cls}">${st}</span>${p.low > 0 ? `<div class="tiny">low at ${p.unit === 'kg' ? +p.low + ' kg' : esc(tunaQtyText(p.low, p.unit))}</div>` : ''}</td>${hq ? `<td class="right"><button class="btn sm" data-act="tunaProdEdit" data-v="${esc(p.id)}" data-d="${esc(c)}" aria-label="Edit ${esc(p.name)} at ${esc(c)}">Edit</button></td>` : ''}</tr>`; }).join('');
+@@TRP-REPLACE@@
+      return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td><td class="r">${p.unit === 'kg' ? kg(r.g) : esc(tunaQtyText(r.q, p.unit))}</td><td class="r">${p.unit === 'pc' ? '–' : kg(r.g)}</td><td><span class="pill ${cls}">${st}</span>${p.low > 0 ? `<div class="tiny">low at ${p.unit === 'kg' ? +p.low + ' kg' : esc(tunaQtyText(p.low, p.unit))}</div>` : ''}</td>${hq ? `<td class="right"><button class="btn sm" data-act="tunaProdEdit" data-v="${esc(p.id)}" data-d="${esc(c)}" aria-label="Edit ${esc(p.name)} at ${esc(c)}">Edit</button></td>` : ''}</tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} non-tuna products in ${ntCatList().length} table${ntCatList().length === 1 ? '' : 's'} · stock per commissary</span>${hq ? '<button class="btn sm" data-act="ntCatsEdit">Edit tables</button>' : ''}</div>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} non-tuna products in ${ntCatList().length} table${ntCatList().length === 1 ? '' : 's'} · stock per commissary</span>${hq ? '<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="ntCatsEdit">Edit tables</button><button class="btn sm" data-act="unitsEdit">Edit unit types</button></div>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+@@TRP-REPLACE@@
+}
+// Commissary › Stock-in › Edit unit types: rename, word for more than one, add, remove (only when no product uses it); kg and pc are fixed
+function unitsModal() {
+  const fld = 'width:20px;height:20px;min-height:0;flex:none;margin:0';
+  const rows = unitList().map((u, i) => { const n = unitUseCount(u.key), fixed = UNIT_FIXED.includes(u.key);
+    return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 104px;gap:8px;align-items:end;padding:6px 0;border-top:1px solid var(--grid)">
+      <div class="field" style="margin:0"><label for="un-name-${i}">Unit ${i + 1}</label><input id="un-name-${i}" maxlength="20" autocomplete="off" value="${esc(u.name)}" ${fixed ? 'disabled' : ''}></div>
+      <div class="field" style="margin:0"><label for="un-pl-${i}">More than one</label><input id="un-pl-${i}" maxlength="20" autocomplete="off" value="${esc(u.pl ?? '')}" placeholder="${esc(u.name + 's')}" ${fixed ? 'disabled' : ''}></div>
+      <div style="padding-bottom:6px">${fixed ? '<span class="tiny">Built in</span>' : n ? `<span class="tiny">${n} product${n === 1 ? '' : 's'}</span>` : `<label style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="un-del-${i}" style="${fld}"> Remove</label>`}</div></div>`; }).join('');
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit unit types"><h2 style="font-size:18px">Edit unit types</h2>
+    <p class="muted" style="margin:0">Used by Tuna and Non-Tuna products. Rename a unit, set its word for more than one (blank adds an s), add a new one, or remove one no product uses. kg and pc are built in.</p>
+    ${rows}
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 104px;gap:8px;align-items:end;border-top:1px solid var(--grid);padding-top:8px"><div class="field" style="margin:0"><label for="un-new">Add a unit (optional)</label><input id="un-new" maxlength="20" autocomplete="off" placeholder="e.g. jar"></div><div class="field" style="margin:0"><label for="un-new-pl">More than one</label><input id="un-new-pl" maxlength="20" autocomplete="off" placeholder="e.g. jars"></div><div></div></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="unitsSave">Save</button></div></div></div>`;
+}
+function saveUnits() {
+  if (!needHQ()) return;
+  const out = [];
+  for (const [i, u] of unitList().entries()) {
+    if (UNIT_FIXED.includes(u.key)) continue;
+    if ($('un-del-' + i)?.checked) { if (unitUseCount(u.key)) return toast(u.name + ' is used by products. Change their unit type first.', true); continue; }
+    const name = cleanText($('un-name-' + i)?.value, 20), pl = cleanText($('un-pl-' + i)?.value, 20); if (!name) return toast('Enter a name for unit ' + (i + 1) + '.', true);
+    out.push({ key: u.key, name, ...(pl ? { pl } : {}) });
+  }
+  const nn = cleanText($('un-new')?.value, 20), npl = cleanText($('un-new-pl')?.value, 20); if (nn) out.push({ key: 'u' + uid(), name: nn, ...(npl ? { pl: npl } : {}) });
+  const seen = new Set(UNIT_FIXED); for (const u of out) { const k = u.name.toLowerCase(); if (seen.has(k)) return toast(u.name + ' is already a unit type.', true); seen.add(k); }
+  const cfg = clone(S.config); cfg.units = out; saveConfig(cfg);
+  U.modal = null; renderModal(true); render(true); toast(nn ? 'Unit types saved. ' + nn + ' added.' : 'Unit types saved.');
+}
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label>${p && tunaIsPcs(p.name) ? `<select id="tp-unit" disabled><option value="pc" selected>pc</option></select><div class="tiny">${esc(p.name)} is counted in pcs.</div>` : `<select id="tp-unit">${Object.entries(TUNA_UNITS).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+@@TRP-REPLACE@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label>${p && tunaIsPcs(p.name) ? `<select id="tp-unit" disabled><option value="pc" selected>pc</option></select><div class="tiny">${esc(p.name)} is counted in pcs.</div>` : `<select id="tp-unit">${Object.entries(tunaUnitsObj()).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = cleanText($('tp-name')?.value, 40), unit = tunaIsPcs(name) ? 'pc' : TUNA_UNITS[$('tp-unit')?.value] ? $('tp-unit').value : 'kg', lowRaw = ($('tp-low')?.value ?? '').trim(), low = lowRaw === '' ? 0 : Number(lowRaw);
+@@TRP-REPLACE@@
+  const name = cleanText($('tp-name')?.value, 40), unit = tunaIsPcs(name) ? 'pc' : tunaUnitsObj()[$('tp-unit')?.value] ? $('tp-unit').value : 'kg', lowRaw = ($('tp-low')?.value ?? '').trim(), low = lowRaw === '' ? 0 : Number(lowRaw);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+    else if (m.kind === 'units') html = unitsModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'ntCatsSave': return saveNtCats();
+    case 'batchNext': nextStage(v); break;
+@@TRP-REPLACE@@
+    case 'ntCatsSave': return saveNtCats();
+    case 'unitsEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'units' });
+    case 'unitsSave': return saveUnits();
+    case 'batchNext': nextStage(v); break;
+@@TRP-END@@

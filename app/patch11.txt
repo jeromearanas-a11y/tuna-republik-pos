@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+        <div class="acts row">${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${ASSETS && canPhoto ? `<label class="btn sm filebtn">Take photo<input type="file" accept="image/*" capture="environment" data-chg="photo" data-v="${x.id}" aria-label="Take a photo of ${esc(x.name)}"></label><label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && ASSETS ? `<button class="btn sm danger" data-act="photoRemove" data-v="${x.id}">Remove</button>` : ''}</div></div>`;
+@@TRP-REPLACE@@
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+        <div class="acts row">${canEditMenu() ? `<button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${ASSETS && canPhoto ? `<label class="btn sm filebtn">Take photo<input type="file" accept="image/*" capture="environment" data-chg="photo" data-v="${x.id}" aria-label="Take a photo of ${esc(x.name)}"></label><label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && ASSETS ? `<button class="btn sm danger" data-act="photoRemove" data-v="${x.id}">Remove</button>` : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Menu</h2>${isMgr() ? '<button class="btn primary sm" data-act="menuAdd">+ Add item</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload. On a phone, <b>Take photo</b> opens the camera.' : 'The full menu with current prices. A manager edits items.'}</p>
+@@TRP-REPLACE@@
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Menu</h2>${isMgr() ? '<button class="btn primary sm" data-act="menuAdd">+ Add item</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload. On a phone, <b>Take photo</b> opens the camera.' : (canEditMenu() ? 'Tap <b>Edit</b> to change an item\'s name, price, category or availability. Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds, archives and arranges items.' : 'The full menu with current prices. A manager edits items.')}</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    <label class="opt"><input type="checkbox" id="mi-avail" ${x.soldOut ? '' : 'checked'}><span>Available to order</span></label>
+    <div class="row">${m.prodId ? '<button class="btn danger" data-act="menuArchive">Archive</button>' : ''}<button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="menuSave">Save</button></div></div></div>`;
+}
+@@TRP-REPLACE@@
+    <label class="opt"><input type="checkbox" id="mi-avail" ${x.soldOut ? '' : 'checked'}><span>Available to order</span></label>
+    <div class="row">${m.prodId && isMgr() ? '<button class="btn danger" data-act="menuArchive">Archive</button>' : ''}<button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="menuSave">Save</button></div></div></div>`;
+}
+// Editing an existing item (name, category, price, cost, VAT, availability): managers and cashiers. Adding, archiving,
+// arranging, photos and stock entries stay manager-only.
+const canEditMenu = () => isMgr() || ctx.role === 'CASHIER';
+@@TRP-END@@
+@@TRP-FIND@@
+function saveMenuItem() {
+  if (!isMgr()) return toast('A manager role is needed to edit the menu.', true);
+@@TRP-REPLACE@@
+function saveMenuItem() {
+  if (!(U.modal?.prodId ? canEditMenu() : isMgr())) return toast(U.modal?.prodId ? 'Your role cannot edit menu items.' : 'A manager role is needed to add menu items.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'menuAdd': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: null });
+    case 'menuEdit': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: v });
+@@TRP-REPLACE@@
+    case 'menuAdd': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: null });
+    case 'menuEdit': if (!canEditMenu()) return toast('Your role cannot edit menu items.', true); return openModal({ kind: 'menuItem', prodId: v });
+@@TRP-END@@

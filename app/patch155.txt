@@ -1,0 +1,165 @@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between;gap:8px"><span class="tiny">Total weight (No. of box × kilos per box)</span><b id="te-total">${g ? kg(g) : e.boxes ? '–' : kg(e.grams) + ' (as recorded)'}</b></div>
+    ${u !== 'kg' ? `<div class="field"><label for="te-qty">How many ${esc(TUNA_UNITS[u])}s</label><input id="te-qty" inputmode="decimal" value="${esc(val('te-qty', e.qty != null ? String(e.qty) : ''))}"></div>` : ''}
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;gap:8px"><span class="tiny">Total weight (No. of box × kilos per box)</span><b id="te-total">${g ? kg(g) : e.boxes ? '–' : kg(e.grams) + ' (as recorded)'}</b></div>`}
+    ${u !== 'kg' ? `<div class="field"><label for="te-qty">${u === 'pc' ? 'No. of pcs' : `How many ${esc(TUNA_UNITS[u])}s`}</label><input id="te-qty" inputmode="decimal" value="${esc(val('te-qty', e.qty != null ? String(e.qty) : ''))}"></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || e0.source === 'ADJUST') { U.modal = null; return renderModal(true); }
+@@TRP-REPLACE@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (bRaw || kRaw || e.boxes) {
+@@TRP-REPLACE@@
+  if (tunaUnitOf(item) === 'pc') { boxes = null; kgPerBox = null; grams = 0; }   // counted in pcs: no boxes or kilos
+  else if (bRaw || kRaw || e.boxes || !(grams > 0)) {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (tunaUnitOf(item) !== 'kg') { const r = ($('te-qty')?.value ?? '').trim(); qty = Number(r); if (!r || !(qty > 0) || qty > 1000000) return toast(`Enter how many ${TUNA_UNITS[tunaUnitOf(item)]}s.`, true); }
+@@TRP-REPLACE@@
+  if (tunaUnitOf(item) !== 'kg') { const r = ($('te-qty')?.value ?? '').trim(); qty = Number(r); if (!r || !(qty > 0) || qty > 1000000 || (tunaUnitOf(item) === 'pc' && !Number.isInteger(qty))) return toast(tunaUnitOf(item) === 'pc' ? 'Enter the No. of pcs (a whole number).' : `Enter how many ${TUNA_UNITS[tunaUnitOf(item)]}s.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  save('tunain', e.id, e); U.modal = null; renderModal(true); render(true); toast('Stock in updated.');
+}
+@@TRP-REPLACE@@
+  save('tunain', e.id, e); U.modal = null; renderModal(true); render(true); toast('Stock in updated.');
+}
+// ===== Commissary › Productions: a production run at a commissary uses tuna (kg) and makes products counted in pcs (Sisig, Nuggets…).
+// Saved as 'tunain' records with source PRODUCTION sharing one group id: each tuna used takes its weight out (negative grams),
+// each product made adds its pieces (qty), so stock on hand everywhere follows. Void puts it all back.
+const prKeep = () => {
+  const rd = (sel, f) => [...document.querySelectorAll(sel)].map(f);
+  if ($('pr-com')) U.prDraft = { com: $('pr-com').value, date: $('pr-date')?.value, ref: $('pr-ref')?.value };
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => ({ item: r.querySelector('.pr-ii')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '' }));
+  if (document.querySelector('[data-prout]')) U.prOut = rd('[data-prout]', (r) => ({ item: r.querySelector('.pr-oi')?.value ?? '', qty: r.querySelector('.pr-oq')?.value ?? '' }));
+};
+const prRuns = () => {
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && e.source === 'PRODUCTION' && e.group) (by[e.group] ??= []).push(e);
+  return Object.entries(by).map(([g, es]) => ({ g, es, at: Math.min(...es.map((e) => e.createdAt || 0)), com: es[0].commissary, date: es[0].date, ref: es[0].ref, byName: es[0].byName, voided: es.every((e) => e.voided), voidedByName: es.find((e) => e.voided)?.voidedByName })).sort((a, b) => b.at - a.at);
+};
+function viewTunaProd() {
+  const coms = branchClusters(), hq = isHQ(), cur = comCluster(), d = U.prDraft ?? {}, prods = tunaProducts();
+  const used = prods.filter((p) => p.unit === 'kg').map((p) => p.name), made = prods.filter((p) => p.unit !== 'kg').map((p) => p.name);
+  const com = coms.includes(d.com) ? d.com : (cur && coms.includes(cur) ? cur : coms[0] ?? ''), lv = tunaStockLv()[com] ?? {};
+  const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const ins = U.prIn?.length ? U.prIn : [{}], outs = U.prOut?.length ? U.prOut : [{}];
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › Commissaries).</div>' : !made.length ? '<div class="note">Add a product counted in pcs first (Commissary › List of Commissary › + Add product).</div>' : `
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="pr-com">Commissary</label><select id="pr-com" data-chg="prCom">${coms.map((c) => opt(c, c, c === com)).join('')}</select></div>
+      <div class="field"><label for="pr-date">Production date</label><input type="date" id="pr-date" value="${esc(d.date || dayKey(Date.now()))}"></div>
+    </div>
+    <div class="field"><label for="pr-ref">Batch / reference no. or notes (optional)</label><input id="pr-ref" maxlength="60" value="${esc(d.ref ?? '')}"></div>
+    <h3 style="font-size:15px;margin:6px 0 4px">Tuna used <span class="tiny">(taken out of ${esc(com)})</span></h3>
+    ${ins.map((ln, i) => `<div class="row" data-prin="${i}" style="gap:6px;align-items:center;flex-wrap:nowrap;margin-bottom:8px">
+      <span class="tiny" style="width:16px;text-align:right">${i + 1}.</span>
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-ii" aria-label="Tuna used, line ${i + 1}">${opt('', 'Choose tuna…', !ln.item)}${used.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)} on hand`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="pr-ik" inputmode="decimal" placeholder="kg used" aria-label="Kilos used, line ${i + 1}" value="${esc(ln.kg ?? '')}"></div>
+      <button class="btn sm" data-act="prDel" data-v="in:${i}" aria-label="Remove tuna line ${i + 1}" ${ins.length === 1 ? 'disabled' : ''}>✕</button></div>`).join('')}
+    <div class="row" style="gap:8px;margin:2px 0 10px"><button class="btn sm" data-act="prAdd" data-v="in">+ Add tuna</button></div>
+    <h3 style="font-size:15px;margin:6px 0 4px">Produced <span class="tiny">(added to ${esc(com)})</span></h3>
+    ${outs.map((ln, i) => `<div class="row" data-prout="${i}" style="gap:6px;align-items:center;flex-wrap:nowrap;margin-bottom:8px">
+      <span class="tiny" style="width:16px;text-align:right">${i + 1}.</span>
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-oi" aria-label="Product made, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${made.map((it) => opt(it, `${it} (${TUNA_UNITS[tunaUnitOf(it)]}s)`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="pr-oq" inputmode="numeric" placeholder="pcs made" aria-label="How many made, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>
+      <button class="btn sm" data-act="prDel" data-v="out:${i}" aria-label="Remove product line ${i + 1}" ${outs.length === 1 ? 'disabled' : ''}>✕</button></div>`).join('')}
+    <div class="row" style="gap:8px;margin:2px 0 10px"><button class="btn sm" data-act="prAdd" data-v="out">+ Add product</button></div>
+    <button class="btn primary" data-act="prSave">Record production</button>`;
+  const runs = prRuns().filter((r) => !cur || r.com === cur).slice(0, 30);
+  const list = runs.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Commissary</th><th>Tuna used</th><th>Produced</th><th>Ref. / by</th><th></th></tr></thead><tbody>${runs.map((r) => {
+    const a = r.es.filter((e) => e.grams < 0), b = r.es.filter((e) => !(e.grams < 0));
+    return `<tr style="${r.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.com)}</td>
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b></div>`).join('') || '–'}</td>
+      <td>${b.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${esc(e.qty ? tunaQtyText(e.qty, tunaUnitOf(e.item)) : kg(e.grams))}</b></div>`).join('') || '–'}</td>
+      <td class="tiny">${esc([r.ref, r.byName].filter(Boolean).join(' · '))}${r.voided ? `<div>voided by ${esc(r.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right">${hq && !r.voided ? `<button class="btn sm" data-act="prVoid" data-v="${esc(r.g)}">Void</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>';
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Record production</h2>
+    <p class="muted" style="margin:0">The tuna used comes out of the commissary's stock and the pcs made (Sisig, Nuggets…) go into it.</p>${form}</div>
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Productions</h2>${list}</div></div>`;
+}
+function tunaProduce() {
+  if (!needHQ()) return;
+  prKeep();
+  const d = U.prDraft ?? {}, coms = branchClusters(), com = d.com, date = d.date ?? '', ref = cleanText(d.ref, 60);
+  if (!coms.includes(com)) return toast('Choose the commissary.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the production date.', true);
+  const ins = [], outs = [];
+  for (const [i, l] of (U.prIn ?? []).entries()) {
+    const raw = String(l.kg ?? '').trim(); if (!l.item && !raw) continue;
+    if (!l.item || tunaUnitOf(l.item) !== 'kg') return toast(`Tuna used, line ${i + 1}: choose the tuna.`, true);
+    const g = gramsFromKg(raw); if (!raw || !(g > 0) || g > 100000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the kilos used.`, true);
+    ins.push({ item: l.item, g });
+  }
+  for (const [i, l] of (U.prOut ?? []).entries()) {
+    const raw = String(l.qty ?? '').trim(); if (!l.item && !raw) continue;
+    const u = l.item ? tunaUnitOf(l.item) : 'kg'; if (u === 'kg') return toast(`Produced, line ${i + 1}: choose the product.`, true);
+    const q = Number(raw); if (!raw || !(q > 0) || q > 1000000 || (u === 'pc' && !Number.isInteger(q))) return toast(`Produced, line ${i + 1} (${l.item}): enter how many ${TUNA_UNITS[u]}s were made${u === 'pc' ? ' (a whole number)' : ''}.`, true);
+    outs.push({ item: l.item, q });
+  }
+  if (!ins.length) return toast('Enter the tuna used (item and kilos).', true);
+  if (!outs.length) return toast('Enter what was produced (product and pcs).', true);
+  const lv = tunaStockLv()[com] ?? {}, need = {};
+  for (const l of ins) need[tunaCanon(l.item)] = (need[tunaCanon(l.item)] ?? 0) + l.g;
+  for (const [it, g] of Object.entries(need)) { const h = lv[it]?.g ?? 0; if (g > h) return toast(`${com} has only ${kg(h)} of ${it} on hand.`, true); }
+  const st = meStamp(), group = 'pr' + uid(), base = { commissary: com, source: 'PRODUCTION', date, ref, group, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+  for (const l of ins) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null }; save('tunain', e.id, e); }
+  for (const l of outs) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: 0, qty: l.q }; save('tunain', e.id, e); }
+  U.prDraft = { com }; U.prIn = null; U.prOut = null; render(true);
+  toast(`Production recorded at ${com}: ${outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item).join(', ')}.`);
+}
+function voidProdRun(g) {
+  if (!needHQ()) return;
+  const es = Object.values(S.tunain ?? {}).filter((e) => e && e.group === g && e.source === 'PRODUCTION' && !e.voided); if (!es.length) return;
+  const ids = new Set(es.map((e) => e.id)), after = tunaStockLv(tunaEntries().filter((x) => !ids.has(x.id))), c = es[0].commissary;
+  const bad = es.map((e) => tunaCanon(e.item)).find((it) => (after[c]?.[it]?.g ?? 0) < 0 || (after[c]?.[it]?.q ?? 0) < -1e-9);
+  if (bad) return toast(`Voiding this would leave ${c} with less than zero ${bad}. Part of it was already moved or counted; void that first.`, true);
+  if (!confirm(`Void this production at ${c}? The tuna used goes back into stock and the pcs made come out. It stays on record, crossed out.`)) return;
+  const st = meStamp();
+  for (const e0 of es) { const e = clone(e0); Object.assign(e, { voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name }); save('tunain', e.id, e); }
+  toast('Production voided.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunaprod', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunaprod: 'Productions', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary') && !t.includes('tunarep')) t.splice(t.indexOf('commissary') + 1, 0, 'tunarep');   // Tuna Republik (tuna stock on hand) follows Commissary
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-REPLACE@@
+  if (t.includes('commissary') && !t.includes('tunarep')) t.splice(t.indexOf('commissary') + 1, 0, 'tunarep');   // Tuna Republik (tuna stock on hand) follows Commissary
+  if (t.includes('commissary') && !t.includes('tunaprod')) t.splice(t.indexOf('commissary') + 1, 0, 'tunaprod');   // Productions follows Stock-in
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, comlist: viewComList, suppliers: viewSuppliers, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, comlist: viewComList, suppliers: viewSuppliers, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'tunaEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaEdit', id: v });
+@@TRP-REPLACE@@
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'prAdd': { prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+    case 'prDel': { prKeep(); const [sd, n] = String(v).split(':'), k = sd === 'out' ? 'prOut' : 'prIn', ls = U[k] ?? []; U[k] = ls.length > 1 ? ls.filter((_, j) => j !== Number(n)) : [{}]; break; }
+    case 'prSave': return tunaProduce();
+    case 'prVoid': return voidProdRun(v);
+    case 'tunaEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaEdit', id: v });
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'teRedraw') { tunaEditKeep(); renderModal(true); return; }   // Edit stock in: item or To changed (qty box / From list follow)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'prCom') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+    if (t.dataset?.chg === 'teRedraw') { tunaEditKeep(); renderModal(true); return; }   // Edit stock in: item or To changed (qty box / From list follow)
+@@TRP-END@@

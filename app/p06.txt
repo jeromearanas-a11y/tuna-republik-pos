@@ -1,0 +1,205 @@
+    ${prepCard(tk, now)}
+    <div class="kds">${KCOLS.map(([k, label]) => {
+      const col = tk.filter((o) => o.kstatus === k);
+      return `<section class="kcol"><h3><span>${label}</span><span>${col.length}</span></h3><div class="stack">${col.map((o) => ticket(o, now)).join('') || '<div class="tiny" style="padding:8px">Nothing here</div>'}</div></section>`;
+    }).join('')}</div>`;
+}
+function ticket(o, now) {
+  const c = S.config, waiting = o.kstatus === 'NEW' || o.kstatus === 'PREPARING';
+  const el = mins(now - o.kTimes.NEW), st = waiting ? delayState(el, c.warnMin, c.lateMin) : 'OK';
+  const flag = st === 'LATE' ? '<span class="pill bad">⚠ Late</span>' : st === 'WARN' ? '<span class="pill warn">▲ Slow</span>' : waiting ? '<span class="pill good">● On time</span>' : '';
+  const prep = o.kTimes.PREPARING && o.kTimes.READY ? `Prep ${mins(o.kTimes.READY - o.kTimes.PREPARING)} min` : '';
+  const canAdv = o.kstatus !== 'SERVED' || o.status === 'PAID';
+  return `<article class="tk ${st}"><div class="tk-h"><div><b>${orderLabel(o)}</b><div class="tiny">${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>${o.deliveryAddress ? `<div class="tiny">Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}</div>
+      <div class="right"><div class="timer">${el} min</div><div class="tiny">${clock(o.createdAt)}${prep ? ' · ' + prep : ''}</div></div></div>
+    <div class="row">${flag}${o.editedAt ? '<span class="pill warn">✎ Edited</span>' : ''}${o.status === 'PAID' ? '<span class="pill good">Paid</span>' : '<span class="pill">Unpaid</span>'}</div>
+    <ul>${o.items.map((i) => `<li><b>${i.qty} × ${esc(i.name)}</b>${i.mods.map((m) => `<small>+ ${esc(m.name)}</small>`).join('')}${i.note ? `<small class="inst">“${esc(i.note)}”</small>` : ''}</li>`).join('')}</ul>
+    <button class="btn ${canAdv ? 'primary' : ''}" data-act="kadv" data-v="${o.id}" ${canAdv ? '' : 'disabled'}>${canAdv ? KACTION[o.kstatus] : 'Awaiting payment'}</button></article>`;
+}
+function advanceTicket(id) {
+  const o = clone(S.orders[id]); if (!o) return;
+  const next = advanceKitchen(o); if (next === o.kstatus) return toast('Nothing to advance yet.', true);
+  o.kstatus = next; o.kTimes[next] = Date.now(); save('orders', id, o);
+}
+
+// ===== Commissary =====
+const STAGE_LABEL = { RECEIVED: 'Received', PROCESSING: 'Processing', PORTIONED: 'Portioned', BLAST_FROZEN: 'Blast frozen', VACUUM_PACKED: 'Vacuum packed', FINISHED: 'Finished' };
+const batchList = () => Object.values(S.batches).sort((a, b) => b.createdAt - a.createdAt);
+const transferList = () => Object.values(S.transfers);
+
+function viewCommissary() {
+  const batches = batchList(), trs = transferList().sort((a, b) => b.createdAt - a.createdAt), hq = isHQ();
+  const finished = batches.filter((b) => b.stage === 'FINISHED');
+  const recvByBranch = BRANCHES.map((br) => ({ br,
+    got: trs.filter((t) => t.branch === br && t.status === 'RECEIVED').reduce((s, t) => s + t.grams, 0),
+    moving: trs.filter((t) => t.branch === br && t.status === 'IN_TRANSIT').reduce((s, t) => s + t.grams, 0) }));
+  return `<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+      ${hq ? `<div class="card list"><h2 style="font-size:16px">Receive raw tuna</h2>
+        <div class="field"><label>Supplier</label><input id="c-supplier"></div><div class="field"><label>Lot / batch no.</label><input id="c-lot"></div>
+        <div class="grid2" style="gap:8px"><div class="field"><label>Weight (kg)</label><input id="c-kg" inputmode="decimal"></div><div class="field"><label>Cost per kg (₱)</label><input id="c-cost" inputmode="decimal"></div></div>
+        <button class="btn primary" data-act="recvBatch">Receive batch</button></div>` : '<div class="note">Only Head Office can receive and process batches. You can receive branch transfers below.</div>'}
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock sent to branches</h2><div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+        ${recvByBranch.map((r) => `<tr><td>${r.br}</td><td class="r">${kg(r.got)}</td><td class="r">${kg(r.moving)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Finished goods on hand</h2>${finished.length ? `<div class="scroll"><table><thead><tr><th>Batch</th><th class="r">Left</th></tr></thead><tbody>${finished.map((b) => `<tr><td>${esc(b.label)}</td><td class="r">${kg(batchStats(b, trs).remainingGrams)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No finished batches yet.</div>'}</div>
+    </div><div class="list">
+      <div class="skubox prodbox"><h2 style="font-size:15px;margin-bottom:6px">Production batches</h2>
+      ${batches.length ? batches.map((b) => batchCard(b, trs, hq)).join('') : '<div class="tiny">No batches yet. Receive raw tuna to start production.</div>'}</div>
+      <div class="skubox brtbox"><h2 style="font-size:15px;margin-bottom:6px">Branch transfers</h2>
+      ${trs.length ? `<div class="scroll"><table><thead><tr><th>Batch</th><th>Branch</th><th class="r">Weight</th><th>Status</th><th></th></tr></thead><tbody>${trs.map((t) => transferRow(t, hq)).join('')}</tbody></table></div>` : '<div class="tiny">No transfers yet. Allocate stock from a finished batch.</div>'}</div>
+    </div></div>`;
+}
+function batchCard(b, trs, hq) {
+  const s = batchStats(b, trs), idx = PSTAGES.indexOf(b.stage), next = PSTAGES[idx + 1];
+  const steps = PSTAGES.map((st, i) => `<i class="${i < idx ? 'done' : i === idx ? 'cur' : ''}"></i>`).join('');
+  const labels = PSTAGES.map((st) => `<span>${STAGE_LABEL[st]}</span>`).join('');
+  return `<div class="card list"><div class="row" style="justify-content:space-between"><b>${esc(b.label)}</b><span class="pill ${b.stage === 'FINISHED' ? 'good' : ''}">${STAGE_LABEL[b.stage]}</span></div>
+    <div class="tiny">${esc(b.supplier || 'Supplier not recorded')} · Lot ${esc(b.lot || '-')} · received ${stamp(b.createdAt)}</div>
+    <div><div class="steps">${steps}</div><div class="steplabels">${labels}</div></div>
+    <div class="tiles"><div class="tile"><span class="tiny">Raw weight</span><b>${kg(b.rawGrams)}</b></div>
+      <div class="tile"><span class="tiny">Finished weight</span><b>${b.finishedGrams != null ? kg(b.finishedGrams) : 'Not entered'}</b></div>
+      <div class="tile"><span class="tiny">Processing loss</span><b>${s.lossGrams != null ? kg(s.lossGrams) : '-'}</b></div>
+      <div class="tile"><span class="tiny">Yield</span><b>${s.yieldPct != null ? s.yieldPct + '%' : '-'}</b></div>
+      <div class="tile"><span class="tiny">Batch cost</span><b>${peso(s.totalCostCents)}</b></div>
+      <div class="tile"><span class="tiny">Cost per finished kg</span><b>${s.costPerFinishedKgCents != null ? peso(s.costPerFinishedKgCents) : '-'}</b></div></div>
+    ${hq && b.stage !== 'FINISHED' ? `<div class="row"><button class="btn" data-act="weights" data-v="${b.id}">Record weights &amp; costs</button><button class="btn primary" data-act="batchNext" data-v="${b.id}">Move to ${STAGE_LABEL[next]}</button></div>` : ''}
+    ${b.stage === 'FINISHED' ? `<div class="tiny">Remaining to allocate: <b>${kg(s.remainingGrams)}</b></div>
+      ${hq && s.remainingGrams > 0 ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${BRANCHES.map((x) => `<option>${x}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+}
+function transferRow(t, hq) {
+  const canRecv = t.status === 'IN_TRANSIT' && (hq || (isMgr() && ctx.branch === t.branch));
+  const cls = { IN_TRANSIT: 'warn', RECEIVED: 'good', CANCELLED: 'bad' }[t.status];
+  return `<tr><td>${esc(t.batchLabel)}</td><td>${esc(t.branch)}</td><td class="r">${kg(t.grams)}</td><td><span class="pill ${cls}">${t.status.replace('_', ' ').toLowerCase()}</span></td>
+    <td class="right">${canRecv ? `<button class="btn sm primary" data-act="trRecv" data-v="${t.id}">Receive</button> ` : ''}${t.status === 'IN_TRANSIT' && hq ? `<button class="btn sm" data-act="trCancel" data-v="${t.id}">Cancel</button>` : ''}</td></tr>`;
+}
+function weightsModal() {
+  const b = S.batches[U.modal.id]; if (!b) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Weights and costs"><h2 style="font-size:18px">${esc(b.label)} · weights &amp; costs</h2>
+    <div class="field"><label>Finished weight (kg) — after trimming and portioning</label><input id="w-fin" inputmode="decimal" value="${b.finishedGrams != null ? b.finishedGrams / 1000 : ''}"></div>
+    <div class="field"><label>Other costs (₱) — labour, packaging, utilities</label><input id="w-other" inputmode="decimal" value="${pesoNum(b.otherCostCents)}"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="weightsSave">Save</button></div></div></div>`;
+}
+const needHQ = () => (isHQ() ? true : (toast('Only Head Office can do this.', true), false));
+function receiveBatch() {
+  if (!needHQ()) return;
+  const g = gramsFromKg($('c-kg')?.value ?? ''), cost = toCents($('c-cost')?.value ?? '');
+  if (!(g > 0)) return toast('Enter the raw weight in kg.', true);
+  if (!Number.isFinite(cost) || cost < 0) return toast('Enter the cost per kg.', true);
+  const now = Date.now(), d = dayKey(now).replace(/-/g, '').slice(2);
+  const seq = batchList().filter((b) => dayKey(b.createdAt) === dayKey(now)).length + 1;
+  const b = { id: 'b' + uid(), label: `TUN-${d}-${String(seq).padStart(2, '0')}`, supplier: ($('c-supplier')?.value ?? '').trim(), lot: ($('c-lot')?.value ?? '').trim(),
+    rawGrams: g, rawCostPerKgCents: cost, otherCostCents: 0, finishedGrams: null, stage: 'RECEIVED', stageTimes: { RECEIVED: now }, createdAt: now };
+  save('batches', b.id, b); toast('Batch ' + b.label + ' received.');
+}
+function nextStage(id) {
+  if (!needHQ()) return;
+  const b = clone(S.batches[id]), next = PSTAGES[PSTAGES.indexOf(b.stage) + 1]; if (!next) return;
+  if (next === 'FINISHED') { const e = checkFinished(b); if (e) return toast(e, true); }
+  b.stage = next; b.stageTimes[next] = Date.now(); save('batches', id, b);
+}
+function saveWeights() {
+  if (!needHQ()) return;
+  const b = clone(S.batches[U.modal.id]), finRaw = ($('w-fin')?.value ?? '').trim(), other = toCents($('w-other')?.value || '0');
+  if (!Number.isFinite(other) || other < 0) return toast('Enter other costs as a number.', true);
+  if (finRaw) { const g = gramsFromKg(finRaw); if (!(g > 0) || g > b.rawGrams) return toast('Finished weight must be above zero and not more than the raw weight.', true); b.finishedGrams = g; }
+  b.otherCostCents = other; save('batches', b.id, b); U.modal = null; render(true);
+}
+function allocate(id) {
+  if (!needHQ()) return;
+  const b = S.batches[id], g = gramsFromKg($('a-kg-' + id)?.value ?? ''), br = $('a-br-' + id)?.value;
+  const e = checkTransfer(b, transferList(), g); if (e) return toast(e, true);
+  const t = { id: 't' + uid(), batchId: id, batchLabel: b.label, branch: br, grams: g, status: 'IN_TRANSIT', createdAt: Date.now() };
+  save('transfers', t.id, t); toast(`${kg(g)} allocated to ${br}.`);
+}
+function setTransfer(id, status) {
+  const t = clone(S.transfers[id]); if (!t || t.status !== 'IN_TRANSIT') return;
+  const allowed = status === 'RECEIVED' ? (isHQ() || (isMgr() && ctx.branch === t.branch)) : isHQ();
+  if (!allowed) return toast(status === 'RECEIVED' ? `Only ${t.branch}'s manager or Head Office can receive this.` : 'Only Head Office can cancel a transfer.', true);
+  t.status = status; t[status === 'RECEIVED' ? 'receivedAt' : 'cancelledAt'] = Date.now(); save('transfers', id, t);
+}
+
+// ===== Dashboard =====
+// Dashboard boxes can be minimised to their title bar or maximised again. The choice is remembered on this device (dev), per box.
+const dashMin = () => (U.dashMin ??= new Set(dev.get('dmin', '').split(',').filter(Boolean)));
+const isMin = (id) => dashMin().has(id);
+const DASH_BOXES = ['periods', 'localdel', 'hour', 'trend', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+const minBtn = (id) => `<button class="btn sm minbtn noprint" data-act="dashToggle" data-v="${id}" aria-expanded="${!isMin(id)}" title="${isMin(id) ? 'Maximize this box' : 'Minimize this box'}"><svg viewBox="0 0 24 24" aria-hidden="true">${isMin(id) ? '<rect x="5" y="5" width="14" height="14" rx="2"/>' : '<path d="M5 12h14"/>'}</svg>${isMin(id) ? 'Maximize' : 'Minimize'}</button>`;
+const dOpen = (id) => `<div class="dbody"${isMin(id) ? ' hidden' : ''}>`;
+const dTitle = (id, title, tag = 'h3', size = 15) => `<div class="row dhead" style="justify-content:space-between;gap:8px;margin-bottom:6px"><${tag} style="font-size:${size}px">${title}</${tag}>${minBtn(id)}</div>`;
+function dashSetMode(m) { if (DASH_MODES.some((x) => x[0] === m)) { U.dashMode = m; if (m === 'PERIOD' && !U.dashFrom) U.dashFrom = periodToDate(U.dashDay ?? dayKey(Date.now())).WEEKLY.from; } }
+function dashToggle(id) { const m = dashMin(); if (m.has(id)) m.delete(id); else m.add(id); dev.set('dmin', [...m].join(',')); }
+function dashAll(min) { U.dashMin = new Set(min ? DASH_BOXES : []); dev.set('dmin', min ? DASH_BOXES.join(',') : ''); }
+const dcls = (id) => `card dcard${isMin(id) ? ' isMin' : ''}`;
+
+function viewDashboard() { return viewDashboardMain() + recordsCard(); }
+// Daily / Weekly / Monthly / Annual sales ending on the chosen day (week starts Monday), for the branch filter. Same aggregatePeriod as the Reports, so the figures match.
+// Which sales boxes show: tick Daily / Weekly / Monthly / Yearly / Period (at least one stays ticked). Remembered on this device.
+const DASH_PERIODS = [['DAILY', 'Daily'], ['WEEKLY', 'Weekly'], ['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly'], ['PERIOD', 'Period']];
+const dashChecks = () => { const raw = dev.get('dchk', 'DAILY,WEEKLY,MONTHLY,YEARLY').split(','), on = DASH_PERIODS.map((x) => x[0]).filter((k) => raw.includes(k)); return on.length ? on : ['DAILY']; };
+function dashCheckToggle(k) { const on = dashChecks(), next = on.includes(k) ? on.filter((x) => x !== k) : [...on, k]; if (next.length && DASH_PERIODS.some((x) => x[0] === k)) dev.set('dchk', next.join(',')); }
+// One box per ticked period. Daily/Weekly/Monthly/Yearly end on the chosen date (week starts Monday); Period uses the From / To of the option box. Same aggregatePeriod as the Reports, so the figures match.
+// Local delivery monitoring: orders of type LOCAL_DELIVERY created in the range, by kitchen stage. Voided and refunded orders are counted apart, not as work in progress.
+// Honest limit: the app has no rider or "out for delivery" step, so the stages are the kitchen's (New, Preparing, Ready, Served, Completed = served and paid).
+function localDeliverySummary(orders, from, to, branch, now, warnMin, lateMin) {
+  const list = orders.filter((o) => o.type === 'LOCAL_DELIVERY' && (!branch || o.branch === branch) && dayKey(o.createdAt) >= from && dayKey(o.createdAt) <= to).sort((a, b) => b.createdAt - a.createdAt);
+  const live = list.filter((o) => o.status === 'OPEN' || o.status === 'PAID'), stage = Object.fromEntries(KSTAGES.map((k) => [k, 0]));
+  for (const o of live) stage[o.kstatus] = (stage[o.kstatus] ?? 0) + 1;
+  const inProgress = live.filter((o) => o.kstatus !== 'COMPLETED'), waiting = inProgress.filter((o) => o.kstatus === 'NEW' || o.kstatus === 'PREPARING');
+  const late = waiting.filter((o) => delayState(Math.max(0, Math.floor((now - (o.kTimes?.NEW ?? o.createdAt)) / 60000)), warnMin, lateMin) === 'LATE').length;
+  const readied = live.filter((o) => o.kTimes?.NEW != null && o.kTimes?.READY != null), avgReadyMin = readied.length ? Math.round(readied.reduce((a, o) => a + (o.kTimes.READY - o.kTimes.NEW), 0) / readied.length / 60000) : null;
+  const paid = list.filter((o) => o.status === 'PAID');
+  return { list, total: live.length, stage, inProgress: inProgress.length, late, avgReadyMin, unpaid: live.filter((o) => o.status === 'OPEN').length,
+    paidCents: paid.reduce((a, o) => a + o.pricing.totalCents, 0), cancelled: list.length - live.length };
+}
+const KSTAGE_LABEL = { NEW: 'New', PREPARING: 'Preparing', READY: 'Ready', SERVED: 'Served', COMPLETED: 'Completed' };
+function localDeliveryCard(orders, rng, br) {
+  const now = Date.now(), m = localDeliverySummary(orders, rng.from, rng.to, br, now, S.config.warnMin, S.config.lateMin);
+  const tile = (l, v, c) => `<div class="tile fill fl-${c}"><span class="muted">${l}</span><span class="v">${v}</span></div>`;
+  const rows = m.list.slice(0, 15).map((o) => { const live = o.status === 'OPEN' || o.status === 'PAID', el = Math.max(0, Math.floor((now - (o.kTimes?.NEW ?? o.createdAt)) / 60000)), waiting = live && (o.kstatus === 'NEW' || o.kstatus === 'PREPARING');
+    const st = !live ? `<span class="pill bad">${o.status.toLowerCase()}</span>` : `<span class="pill ${o.kstatus === 'COMPLETED' ? 'good' : waiting && delayState(el, S.config.warnMin, S.config.lateMin) === 'LATE' ? 'bad' : ''}">${KSTAGE_LABEL[o.kstatus]}</span>`;
+    return `<tr><td><b>${esc(orderLabel(o))}</b><div class="tiny">${esc(o.branch)} · ${clock(o.createdAt)}${waiting ? ` · ${el} min` : ''}</div></td><td>${esc(o.customerName || '-')}<div class="tiny">${esc(o.customerContact || '')}</div></td><td>${esc(o.deliveryAddress || '-')}</td><td>${st}${o.status === 'OPEN' ? ' <span class="pill warn">Unpaid</span>' : ''}</td><td class="r">${peso(o.pricing.totalCents)}</td></tr>`; }).join('');
+  return `<div class="${dcls('localdel')}" style="margin-block:12px">${dTitle('localdel', 'Local delivery monitoring')}${dOpen('localdel')}
+    <div class="tiles">${tile('Orders', m.total, 'blue')}${tile('In progress', m.inProgress, m.inProgress ? 'gold' : 'grey')}${tile('Late in kitchen', m.late, m.late ? 'red' : 'grey')}${tile('Completed', m.stage.COMPLETED, 'green')}${tile('Unpaid', m.unpaid, m.unpaid ? 'orange' : 'grey')}${tile('Paid sales', peso(m.paidCents), 'lav')}</div>
+    <div class="row" style="gap:6px;margin-top:8px">${KSTAGES.map((k) => `<span class="pill ${k === 'COMPLETED' ? 'good' : ''}">${KSTAGE_LABEL[k]}: ${m.stage[k]}</span>`).join('')}${m.cancelled ? `<span class="pill bad">Voided/refunded: ${m.cancelled}</span>` : ''}${m.avgReadyMin == null ? '' : `<span class="tiny">Average kitchen time to ready: ${m.avgReadyMin} min</span>`}</div>
+    ${rows ? `<div class="scroll" style="margin-top:6px"><table><thead><tr><th>Order</th><th>Customer</th><th>Deliver to</th><th>Status</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table></div>${m.list.length > 15 ? `<div class="tiny">Showing the newest 15 of ${m.list.length}.</div>` : ''}` : '<div class="tiny" style="margin-top:8px">No local delivery orders in this period.</div>'}
+    <div class="tiny" style="margin-top:6px">Stages are the kitchen's: the app does not track riders. "Completed" means served and paid. Follows the period and branch above.</div></div></div>`;
+}
+function periodsCard(orders, day, br) {
+  const names = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', PERIOD: 'Period', YEARLY: 'Annual' }, on = dashChecks();
+  const tiles = DASH_PERIODS.filter(([g]) => on.includes(g)).map(([g], i) => { const r = dashRange(day, g), a = aggregatePeriod(orders, r.from, r.to, br);
+    return `<div class="tile fill" style="background:color-mix(in srgb,${multi(i)} 22%,var(--surface))"><span class="muted">${names[g]} sales</span><span class="v">${peso(a.totalCents)}</span><span class="tiny">${a.transactions} transaction${a.transactions === 1 ? '' : 's'} · net ${peso(a.netCents)}</span><span class="tiny">${r.from === r.to ? r.from : r.from + ' to ' + r.to}</span></div>`; }).join('');
+  const boxes = `<div class="skubox dchkbox noprint"><h3 style="font-size:14px;margin-bottom:2px">Show sales for</h3><div class="row" style="gap:6px 16px;flex-wrap:wrap">${DASH_PERIODS.map(([k, l]) => `<label style="display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" style="width:22px;height:22px" data-chg="dashCheck" data-v="${k}" ${on.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`;
+  return `${boxes}<div class="${dcls('periods')}" style="margin-block:12px">${dTitle('periods', 'Sales: daily, weekly, monthly, annual')}${dOpen('periods')}<div class="tiles">${tiles}</div><div class="tiny">Each total ends on ${day}: the week starts Monday, the month on the 1st, the year on 1 January. Period uses the From and To dates above. Same figures as the Reports.</div></div></div>`;
+}
+// Option box under the dashboard title: Daily / Weekly / Monthly / Yearly end on the chosen date; Period uses its own From and To.
+const DASH_MODES = [['DAILY', 'Daily'], ['WEEKLY', 'Weekly'], ['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly'], ['PERIOD', 'Period']];
+function dashRange(day, mode) {
+  if (mode !== 'PERIOD') return periodToDate(day)[mode] ?? periodToDate(day).DAILY;
+  const from = U.dashFrom || periodToDate(day).DAILY.from, to = U.dashTo || day;
+  return from <= to ? { from, to } : { from: to, to: from };   // a reversed pair is swapped, never silently empty
+}
+function dashOptions(mode, day, rng) {
+  const note = mode === 'DAILY' ? '' : mode === 'PERIOD' ? '' : `<div class="tiny">${rng.from} to ${rng.to}${mode === 'WEEKLY' ? ' · week starts Monday' : ''}</div>`;
+  const dates = mode === 'PERIOD'
+    ? `<div class="field"><label>From</label><input type="date" data-in="dashFrom" value="${rng.from}"></div><div class="field"><label>To</label><input type="date" data-in="dashTo" value="${rng.to}"></div>`
+    : `<div class="field"><label>${mode === 'DAILY' ? 'Day' : 'Ending on'}</label><input type="date" data-in="dashDay" value="${day}"></div>`;
+  return `<div class="card dashopt noprint" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="flex:1 1 320px"><label>Show</label><div class="seg" style="grid-template-columns:repeat(5,1fr)" role="group" aria-label="Dashboard period">${DASH_MODES.map(([k, l]) => `<button data-act="dashMode" data-v="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>${dates}</div>${note}</div>`;
+}
+function viewDashboardMain() {
+  if (!allBranches()) U.dashBranch = ctx.branch;
+  const day = U.dashDay ?? dayKey(Date.now()), br = U.dashBranch === 'ALL' ? null : U.dashBranch;
+  const mode = U.dashMode ?? 'DAILY', rng = dashRange(day, mode), orders = allOrders(), a = aggregatePeriod(orders, rng.from, rng.to, br), week = dailyTotals(orders, rng.to, 7, br);
+  const pr = previousRange(rng.from, rng.to), prevTotal = aggregatePeriod(orders, pr.from, pr.to, br).totalCents;
+  const delta = prevTotal ? ((a.totalCents / prevTotal - 1) * 100) : null, what = rng.from === rng.to ? 'day' : 'period';
+  const topBranch = Object.entries(a.byBranch).sort((x, y) => y[1] - x[1])[0];
+  const head = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">Management dashboard</h2>
+    <div class="row"><div class="seg noprint" style="grid-template-columns:1fr 1fr;align-self:flex-end" aria-label="Boxes"><button class="minbtn" data-act="dashAll" data-v="min"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Minimize all</button><button class="minbtn" data-act="dashAll" data-v="max"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Maximize all</button></div>
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option ${br === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>` : `<span class="pill">${esc(ctx.branch)}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + br : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + periodsCard(orders, day, br) + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+  const methods = Object.entries(a.byMethod).sort((x, y) => y[1] - x[1]);
+  return head + `<div class="card" style="border-top:4px solid var(--brand);display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:flex-end">
+      <div class="skyfill"><div class="muted">Total sales</div><div class="hero-fig">${peso(a.totalCents)}</div><div class="tiny">${delta == null ? 'No sales in the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days') : (delta >= 0 ? '▲ +' : '▼ ') + delta.toFixed(1) + '% vs the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days')}</div></div>
+      <div class="tiles" style="flex:1 1 360px"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch?.[0] ?? '-')}</span></div></div></div>
+    ${periodsCard(orders, day, br)}
+    ${localDeliveryCard(orders, rng, br)}
+    <div class="tiles" style="margin-block:12px">

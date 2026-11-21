@@ -1,0 +1,132 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', comlist: 'commissary', suppliers: 'commissary' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comlist: 'commissary', suppliers: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', comlist: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comlist: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', tunaprod: 'Productions', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', tunaprod: 'Productions', brorder: 'Branch order', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, clients: {}, tunain: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder'];
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function voidTunaIn(id) {
+@@TRP-REPLACE@@
+}
+// ===== Commissary › Branch order: branches order what the commissary produces (Tuna Portion in pax; Tuna Panga, Tuna Belly,
+// Sisig, Nuggets… in pcs) for a date; "Actual Production vs Branch order" compares, per commissary and date, what its branches
+// ordered with what Productions made. Collection 'brorder': branch, commissary (the branch's commissary), date, items [{ item, qty }].
+const boItems = () => tunaProducts().filter((p) => prKind(p.name) || p.unit !== 'kg').map((p) => p.name);
+const boUnitText = (item) => (prKind(item) === 'pax' ? 'pax' : tunaUnitOf(item) === 'kg' ? 'pcs' : TUNA_UNITS[tunaUnitOf(item)] + 's');
+const boQtyText = (q, item) => `${+Number(q || 0).toFixed(2)} ${boUnitText(item)}`;
+const boBranches = () => BRANCHES.filter((b) => !String(b).startsWith('CL:'));
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+const boKeep = () => {
+  if ($('bo-date')) U.boDraft = { branch: $('bo-branch')?.value ?? U.boDraft?.branch, date: $('bo-date')?.value, note: $('bo-note')?.value };
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '' }));
+};
+// Actual production per product (canonical name) at a commissary on a date: pcs made, Tuna Portion pax, Tuna Panga / Belly pcs
+function boActual(com, date) {
+  const out = {};
+  for (const e of tunaEntries()) {
+    if (e.source !== 'PRODUCTION' || e.commissary !== com || e.date !== date) continue;
+    const it = tunaCanon(e.item), q = e.grams < 0 ? (e.pax ?? e.pcs ?? 0) : (e.qty ?? 0);
+    if (q) out[it] = (out[it] ?? 0) + q;
+  }
+  return out;
+}
+function boOrdered(com, date) {
+  const out = {};
+  for (const o of Object.values(S.brorder ?? {})) {
+    if (!o || o.voided || o.commissary !== com || o.date !== date) continue;
+    for (const l of o.items ?? []) { const it = tunaCanon(l.item), r = (out[it] ??= { q: 0, by: {} }); r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+  }
+  return out;
+}
+function boCompare(coms) {
+  const own = allBranches() ? null : branchInfo(ctx.branch).cluster, com = coms.includes(U.bvCom) ? U.bvCom : (comCluster() ?? (coms.includes(own) ? own : coms[0]) ?? ''), date = /^\d{4}-\d{2}-\d{2}$/.test(U.bvDate ?? '') ? U.bvDate : dayKey(Date.now());
+  const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const ord = boOrdered(com, date), act = boActual(com, date), names = [...new Set([...boItems().map(tunaCanon), ...Object.keys(ord), ...Object.keys(act)])].filter((it) => ord[it] || act[it]);
+  const rows = names.map((it) => {
+    const o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(a - o).toFixed(2), [st, cls] = !o ? ['Not ordered', ''] : d < 0 ? ['Short', 'bad'] : d > 0 ? ['Over', 'warn'] : ['Matched', 'good'];
+    const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${+q.toFixed(2)}`).join(' · ');
+    return `<tr><td><b>${esc(it)}</b></td><td>${esc(boUnitText(it))}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r" style="font-weight:600">${d > 0 ? '+' : ''}${d}</td><td><span class="pill ${cls}">${st}</span></td></tr>`;
+  }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Actual Production vs Branch order</h2>
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="bv-com">Commissary</label><select id="bv-com" data-chg="bvCom">${coms.map((c) => opt(c, c, c === com)).join('')}</select></div>
+      <div class="field"><label for="bv-date">Date</label><input type="date" id="bv-date" data-chg="bvDate" value="${esc(date)}"></div></div>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Product</th><th>Unit</th><th class="r">Branch order</th><th class="r">Actual production</th><th class="r">Difference</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tiny">Branch order = what the branches of ${esc(com)} ordered for ${esc(date)}. Actual production = what Commissary › Productions recorded at ${esc(com)} on that date. Difference = actual − ordered.</div>`
+      : `<div class="tiny">No branch orders or production at ${esc(com)} on ${esc(date)}.</div>`}</div>`;
+}
+function viewBranchOrder() {
+  const coms = branchClusters(), all = allBranches(), d = U.boDraft ?? {}, items = boItems();
+  const brs = boBranches(), branch = all ? (brs.includes(d.branch) ? d.branch : (brs.includes(ctx.branch) ? ctx.branch : brs[0] ?? '')) : ctx.branch, com = branchInfo(branch).cluster ?? '';
+  const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const lines = U.boLines?.length ? U.boLines : [{}];
+  const form = !items.length ? '<div class="note">No products to order yet.</div>' : `
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="bo-branch">Branch</label>${all ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+      <div class="field"><label for="bo-date">Date needed</label><input type="date" id="bo-date" value="${esc(d.date || dayKey(Date.now()))}"></div>
+    </div>
+    <div class="tiny" style="margin:-2px 0 8px">${com ? `Commissary: <b>${esc(com)}</b>` : 'This branch is not under a commissary yet (Settings › Branch › Edit › Commissary); the order is kept but not compared with production.'}</div>
+    ${lines.map((ln, i) => `<div class="row" data-boline="${i}" style="gap:6px;align-items:center;flex-wrap:nowrap;margin-bottom:8px">
+      <span class="tiny" style="width:16px;text-align:right">${i + 1}.</span>
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="bo-lq" inputmode="numeric" placeholder="Qty" aria-label="Quantity, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>
+      <button class="btn sm" data-act="boDel" data-v="${i}" aria-label="Remove line ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button></div>`).join('')}
+    <div class="row" style="gap:8px;margin:2px 0 10px"><button class="btn sm" data-act="boAdd">+ Add product</button></div>
+    <div class="field"><label for="bo-note">Notes (optional)</label><input id="bo-note" maxlength="80" value="${esc(d.note ?? '')}"></div>
+    <button class="btn primary" data-act="boSave">Place branch order</button>`;
+  const cur = comCluster(), mine = all ? null : ctx.branch;
+  const list = Object.values(S.brorder ?? {}).filter((o) => o && (!cur || o.commissary === cur) && (!mine || o.branch === mine)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boQtyText(l.qty, l.item))}</b></div>`).join('')}</td>
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right">${!o.voided && boCanVoid(o) ? `<button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No branch orders yet.</div>';
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}
+    ${coms.length ? boCompare(coms) : ''}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">New branch order</h2>
+      <p class="muted" style="margin:0">Order Tuna Portion (pax) and products counted in pcs from the branch's commissary.</p>${form}</div>
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${table}</div></div>`;
+}
+function saveBranchOrder() {
+  boKeep();
+  const d = U.boDraft ?? {}, all = allBranches(), branch = all ? d.branch : ctx.branch, date = d.date ?? '', note = cleanText(d.note, 80), items = boItems();
+  if (!boBranches().includes(branch)) return toast('Choose the branch.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date needed.', true);
+  const lines = [];
+  for (const [i, l] of (U.boLines ?? []).entries()) {
+    const raw = String(l.qty ?? '').trim(); if (!l.item && !raw) continue;
+    if (!items.includes(l.item)) return toast(`Line ${i + 1}: choose the product.`, true);
+    const q = Number(raw); if (!raw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast(`Line ${i + 1} (${l.item}): enter the quantity (a whole number of ${boUnitText(l.item)}).`, true);
+    const same = lines.find((x) => x.item === l.item); if (same) same.qty += q; else lines.push({ item: l.item, qty: q });
+  }
+  if (!lines.length) return toast('Add at least one product and quantity.', true);
+  const st = meStamp(), o = { id: 'bo' + uid(), branch, commissary: branchInfo(branch).cluster ?? '', date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+  save('brorder', o.id, o);
+  U.boDraft = { branch, date }; U.boLines = null; render(true);
+  toast(`Branch order placed for ${branchName(branch)} (${date}): ${lines.map((l) => boQtyText(l.qty, l.item) + ' ' + l.item).join(', ')}.`);
+}
+function voidBranchOrder(id) {
+  const o0 = S.brorder?.[id]; if (!o0 || o0.voided) return;
+  if (!boCanVoid(o0)) return toast('Only Head Office or that branch can cancel this order.', true);
+  if (!confirm(`Cancel the branch order of ${branchName(o0.branch)} for ${o0.date}? It stays on record, crossed out.`)) return;
+  const o = clone(o0), st = meStamp(); Object.assign(o, { voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name });
+  save('brorder', id, o); toast('Branch order cancelled.');
+}
+function voidTunaIn(id) {
+@@TRP-END@@

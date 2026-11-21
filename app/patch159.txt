@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunaprod', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunaprod: 'Productions', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunaprod: 'Productions', brorder: 'Branch order', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary') && !t.includes('tunaprod')) t.splice(t.indexOf('commissary') + 1, 0, 'tunaprod');   // Productions follows Stock-in
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-REPLACE@@
+  if (t.includes('commissary') && !t.includes('tunaprod')) t.splice(t.indexOf('commissary') + 1, 0, 'tunaprod');   // Productions follows Stock-in
+  if (t.includes('tunaprod') && !t.includes('brorder')) t.splice(t.indexOf('tunaprod') + 1, 0, 'brorder');   // Branch order follows Productions
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, comlist: viewComList, suppliers: viewSuppliers, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comlist: viewComList, suppliers: viewSuppliers, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prSave': return tunaProduce();
+    case 'prVoid': return voidProdRun(v);
+@@TRP-REPLACE@@
+    case 'prSave': return tunaProduce();
+    case 'boAdd': { boKeep(); const ls = U.boLines?.length ? U.boLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.boLines = [...ls, {}]; break; }
+    case 'boDel': { boKeep(); const ls = U.boLines ?? []; U.boLines = ls.length > 1 ? ls.filter((_, j) => j !== Number(v)) : [{}]; break; }
+    case 'boSave': return saveBranchOrder();
+    case 'boVoid': return voidBranchOrder(v);
+    case 'prVoid': return voidProdRun(v);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'boBranch') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-END@@

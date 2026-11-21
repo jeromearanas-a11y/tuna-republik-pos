@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+.sf-item img,.sf-ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--brand-soft)}
+@@TRP-REPLACE@@
+.sf-item img,.sf-ph{width:100%;aspect-ratio:3/4;object-fit:contain;object-position:center;display:block;background:var(--brand-soft)}
+/* online menu photos show whole, like Local Ordering (portrait menu cards with a title banner) */
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row" style="justify-content:space-between;margin-top:auto;padding-top:6px"><b class="num">${peso(x.priceCents)}</b>${n ? `<div class="qty"><button data-act="olQty" data-v="${x.id}" data-d="-1" aria-label="One less ${esc(x.name)}">−</button><b>${n}</b><button data-act="olQty" data-v="${x.id}" data-d="1" aria-label="One more ${esc(x.name)}">+</button></div>` : `<button class="btn sm primary" data-act="olAdd" data-v="${x.id}" aria-label="Add ${esc(x.name)}">Add</button>`}</div></div></div>`;
+@@TRP-REPLACE@@
+      <div class="row" style="justify-content:space-between;margin-top:auto;padding-top:6px">${x.askPrice ? (kioskMode() ? `<b class="num" style="font-size:13px">About ${peso(x.priceCents)}</b>` : '<b style="font-size:14px">Ask price</b>') : `<b class="num">${peso(x.priceCents)}</b>`}${n ? `<div class="qty"><button data-act="olQty" data-v="${x.id}" data-d="-1" aria-label="One less ${esc(x.name)}">−</button><b>${n}</b><button data-act="olQty" data-v="${x.id}" data-d="1" aria-label="One more ${esc(x.name)}">+</button></div>` : `<button class="btn sm primary" data-act="olAdd" data-v="${x.id}" aria-label="Add ${esc(x.name)}">Add</button>`}</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  else if (d > 0) U.ol.cart.push({ productId: id, name: prod.name, category: prod.category, unitCents: prod.priceCents, qty: d, isVatable: prod.isVatable !== false });
+@@TRP-REPLACE@@
+  else if (d > 0) {
+    if (prod.askPrice && !kioskMode()) return openModal({ kind: 'olAsk', prodId: id });   // staff type the actual price, as on Local Ordering
+    U.ol.cart.push({ productId: id, name: prod.name, category: prod.category, unitCents: prod.priceCents, qty: d, isVatable: prod.isVatable !== false });
+  }
+}
+function olAskModal() {
+  const prod = MENU.find((x) => x.id === U.modal.prodId); if (!prod) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${esc(prod.name)}"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2><span class="muted">Usual ${peso(prod.priceCents)}</span></div>
+    <div class="field"><label for="ol-price">Actual price (₱) for this order</label><input id="ol-price" inputmode="decimal" autocomplete="off" value="${pesoNum(prod.priceCents)}" onfocus="this.select()"><div class="tiny">Price for one piece, e.g. by weight. It is used for this order only.</div></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="olAskAdd">Add to order</button></div></div></div>`;
+}
+function olAskAdd() {
+  const prod = MENU.find((x) => x.id === U.modal?.prodId); if (!prod) return;
+  const price = toCents($('ol-price')?.value ?? '');
+  if (!Number.isFinite(price) || price <= 0) return toast('Enter the actual price for ' + prod.name + '.', true);
+  if (price > 10000000) return toast('That price looks too high. Check the amount.', true);
+  U.ol.cart.push({ productId: prod.id, name: prod.name, category: prod.category, unitCents: price, qty: 1, isVatable: prod.isVatable !== false });
+  U.modal = null; renderModal(true); render(true);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'loanPay') html = loanPayModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'loanPay') html = loanPayModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'olAdd': olAdd(v, 1); break;
+@@TRP-REPLACE@@
+    case 'olAdd': olAdd(v, 1); break;
+    case 'olAskAdd': return olAskAdd();
+@@TRP-END@@

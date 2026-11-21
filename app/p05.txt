@@ -1,0 +1,253 @@
+  return o;
+}
+
+// ===== Edit an open order =====
+// An unpaid order can be changed while the kitchen has not finished it. Paid, voided, ready and served orders are not editable.
+const canEditOrder = (o) => !!o && o.status === 'OPEN' && o.branch === ctx.branch && (o.kstatus === 'NEW' || o.kstatus === 'PREPARING');
+function startEdit(id) {
+  const o = S.orders[id];
+  if (!canEditOrder(o)) return toast(o?.status === 'OPEN' ? 'The kitchen has already finished this order. Add a new order for extra items.' : 'Only unpaid orders can be edited.', true);
+  if (U.cart.length && U.editId !== id) return toast('Send or clear the order you are building first.', true);
+  U.cart = o.items.map((i) => ({ lineId: i.lineId, key: i.productId + '|' + i.mods.map((m) => m.id).sort().join(',') + '|' + i.note, productId: i.productId, name: i.name, category: i.category,
+    unitCents: i.unitCents, qty: i.qty, isVatable: i.isVatable, costCents: i.costCents, mods: clone(i.mods), note: i.note, scDisc: true, locked: true }));
+  U.discSel = {}; for (const d of o.discounts) U.discSel[d.code] = { on: true, name: d.idHolderName, id: d.idNumber };
+  Object.assign(U, { editId: id, orderView: 'new', type: o.type, table: o.table ?? U.table, cname: o.customerName, cphone: o.customerContact, addr: o.deliveryAddress ?? '', guests: String(o.guests), tab: 'order', cartOpen: true });
+}
+function cancelEdit() { U.editId = null; U.cart = []; U.discSel = {}; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; }
+
+// ===== Cashier screen =====
+const payState = (total, rows) => { try { return settlePayments(total, rows); } catch (e) { return { error: e.message }; } };
+
+function viewCashier() {
+  const today = dayKey(Date.now());
+  const mine = branchOrders().sort((a, b) => b.createdAt - a.createdAt);
+  const open = mine.filter((o) => o.status === 'OPEN').sort((a, b) => a.createdAt - b.createdAt);
+  const done = mine.filter((o) => o.status !== 'OPEN' && dayKey(o.createdAt) === today);
+  const list = U.cashTab === 'open' ? open : done;
+  const sel = S.orders[U.sel] && S.orders[U.sel].branch === ctx.branch ? S.orders[U.sel] : null;
+  return `<div class="two"><div class="list">
+      ${drawerCard()}
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cashTab" data-v="open" aria-pressed="${U.cashTab === 'open'}">Open bills (${open.length})</button><button data-act="cashTab" data-v="done" aria-pressed="${U.cashTab === 'done'}">Today's closed (${done.length})</button></div>
+      ${list.length ? list.map((o) => `<button class="item" data-act="selOrder" data-v="${o.id}" aria-pressed="${sel?.id === o.id}"><span><b>${orderLabel(o)}</b> · ${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}${o.customerName ? ' · ' + esc(o.customerName) : ''}<br><span class="tiny">${clock(o.createdAt)} · ${o.items.reduce((s, i) => s + i.qty, 0)} items${o.status !== 'OPEN' ? ' · ' + o.status.toLowerCase() : ''}</span></span><b class="num">${peso(o.pricing.totalCents)}</b></button>`).join('') : `<div class="empty">${U.cashTab === 'open' ? 'No open bills. Orders sent from the Order screen appear here.' : 'Nothing closed yet today.'}</div>`}
+    </div><div>${sel ? orderDetail(sel) : '<div class="card empty">Choose a bill to take payment, reprint a receipt, void or refund.</div>'}</div></div>`;
+}
+function orderDetail(o) {
+  const t = o.pricing;
+  const items = o.items.map((i) => `<tr><td>${i.qty} × ${esc(i.name)}${i.mods.map((m) => `<div class="tiny">+ ${esc(m.name)}</div>`).join('')}${i.note ? `<div class="tiny">“${esc(i.note)}”</div>` : ''}</td><td class="r">${peso(i.unitCents * i.qty)}</td></tr>`).join('');
+  const status = { OPEN: ['warn', 'Unpaid'], PAID: ['good', 'Paid'], VOIDED: ['bad', 'Voided'], REFUNDED: ['bad', 'Refunded'] }[o.status];
+  let body = `<div class="card list"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${orderLabel(o)} · ${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}</h2><span class="pill ${status[0]}">${status[1]}</span></div>
+    <div class="tiny">${o.editedAt ? '<span class="pill warn">Edited</span> ' : ''}${esc(o.customerName || 'Walk-in')}${o.customerContact ? ' · ' + esc(o.customerContact) : ''} · ${stamp(o.createdAt)} · Kitchen: ${o.kstatus}</div>${o.deliveryAddress ? `<div class="note" style="margin-top:6px">🛵 Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}
+    <div class="scroll"><table><tbody>${items}</tbody></table></div>
+    <div class="totals num"><div class="r"><span>Subtotal</span><span>${peso(t.grossCents)}</span></div>
+      ${o.discounts.map((d) => `<div class="r"><span>${esc(d.name)}${d.idNumber ? ' (ID ' + esc(d.idNumber) + ')' : ''}</span><span>−${peso(d.amountCents)}</span></div>`).join('')}
+      <div class="r"><span>VATable sales</span><span>${peso(t.vatableSalesCents)}</span></div><div class="r"><span>VAT-exempt sales</span><span>${peso(t.vatExemptSalesCents)}</span></div><div class="r"><span>VAT</span><span>${peso(t.vatCents)}</span></div>
+      ${t.serviceChargeCents ? `<div class="r"><span>Service charge</span><span>${peso(t.serviceChargeCents)}</span></div>` : ''}
+      <div class="r grand"><span>Total due</span><span>${peso(t.totalCents)}</span></div></div>`;
+  if (o.status === 'OPEN') {
+    body += payPanel(o);
+    body += `<div class="row">${canEditOrder(o) ? '<button class="btn" data-act="editOrder">Edit order</button>' : '<span class="tiny">Kitchen finished: no longer editable.</span>'}${isMgr() ? '<button class="btn danger" data-act="voidAsk">Void order</button>' : '<span class="tiny">Voiding needs a manager.</span>'}</div>`;
+  } else if (o.status === 'PAID') {
+    body += `<div class="tiny">Receipt ${esc(o.receiptNo)} · paid ${stamp(o.paidAt)} · ${o.payments.map((p) => `${METHOD_LABEL[p.method]} ${peso(p.amountCents)}`).join(', ')}</div>
+      <div class="row"><button class="btn primary" data-act="showReceipt">Reprint receipt</button>${isMgr() ? '<button class="btn danger" data-act="refundAsk">Refund</button>' : '<span class="tiny">Refunds need a manager.</span>'}</div>`;
+  } else {
+    body += `<div class="note">${o.status === 'VOIDED' ? 'Voided' : 'Refunded'}: ${esc(o.voidReason ?? o.refundReason ?? '')}</div>`;
+  }
+  return body + '</div>';
+}
+function payPanel(o) {
+  const total = o.pricing.totalCents, rows = U.pay.rows, st = payState(total, rows);
+  const paidSoFar = st.error ? 0 : total - st.remainingCents, remaining = st.error ? total : st.remainingCents;
+  const cash = U.pay.method === 'CASH';
+  return `<div style="border-top:1px solid var(--grid);padding-top:12px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:16px">Payment</h3>
+    <div class="seg" style="grid-template-columns:repeat(2,1fr)">${METHODS.filter(([k]) => !isDigital(k)).map(([k, v]) => payBtn(k, v)).join('')}</div>
+    <div class="tiny" style="margin-bottom:-4px">Digital payment</div>
+    <div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(104px,1fr))">${METHODS.filter(([k]) => isDigital(k)).map(([k, v]) => payBtn(k, v)).join('')}</div>
+    <div class="grid2" style="gap:8px"><div class="field"><label>${cash ? 'Cash received' : 'Amount'} (₱)</label><input id="pay-amt" inputmode="decimal" data-in="payAmt" value="${esc(U.pay.amt)}" placeholder="${pesoNum(remaining)}"></div>
+      ${cash ? '' : `<div class="field"><label>Reference no.${isDigital(U.pay.method) ? ' (required)' : ''}</label><input data-in="payRef" value="${esc(U.pay.ref)}" placeholder="${esc(REF_HINT[U.pay.method] ?? 'Optional')}"></div>`}</div>
+    ${cash ? `<div class="row">${[null, 10000, 20000, 50000, 100000].map((c) => `<button class="btn sm" data-act="quick" data-v="${c ?? remaining}">${c ? '₱' + c / 100 : 'Exact'}</button>`).join('')}</div>` : ''}
+    <button class="btn" data-act="addPay" ${remaining > 0 ? '' : 'disabled'}>Add ${METHOD_LABEL[U.pay.method]} payment</button>
+    ${rows.length ? `<div class="totals num">${rows.map((r, i) => `<div class="r"><span>${METHOD_LABEL[r.method]}${r.reference ? ' · ' + esc(r.reference) : ''} <button class="btn sm" data-act="rmPay" data-v="${i}" aria-label="Remove payment">✕</button></span><span>${peso(r.tenderedCents)}</span></div>`).join('')}</div>` : ''}
+    <div class="totals num"><div class="r"><span>Paid so far</span><span>${peso(paidSoFar)}</span></div><div class="r"><span>Balance</span><b>${peso(remaining)}</b></div>
+      ${!st.error && st.changeCents ? `<div class="r" style="color:var(--good)"><span>Change to give</span><b>${peso(st.changeCents)}</b></div>` : ''}</div>
+    <button class="btn primary" data-act="completePay" ${!st.error && st.paid ? '' : 'disabled'}>Complete payment</button></div>`;
+}
+function addPayment(o) {
+  const total = o.pricing.totalCents, cur = payState(total, U.pay.rows);
+  const remaining = cur.error ? total : cur.remainingCents;
+  let cents = U.pay.amt.trim() ? toCents(U.pay.amt) : remaining;
+  if (!Number.isFinite(cents) || cents <= 0) return toast('Enter an amount above zero.', true);
+  const row = { method: U.pay.method, tenderedCents: cents, reference: U.pay.method === 'CASH' ? null : (U.pay.ref.trim() || null) };
+  const st = payState(total, [...U.pay.rows, row]);
+  if (st.error) return toast(st.error, true);
+  U.pay.rows.push(row); U.pay.amt = ''; U.pay.ref = '';
+  scheduleRender();
+}
+function completePayment(o) {
+  const st = payState(o.pricing.totalCents, U.pay.rows);
+  if (st.error || !st.paid) return toast('The bill is not fully paid yet.', true);
+  if (st.rows.some((r) => r.method === 'CASH') && !openShift()) return toast('Open the cash drawer before taking cash.', true);
+  const now = Date.now(), n = clone(o);
+  n.payments = st.rows.map((r) => ({ ...r, at: now })); n.status = 'PAID'; n.paidAt = now; n.receiptNo = nextReceiptNo();
+  n.kstatus = afterPayment(n); if (n.kstatus === 'COMPLETED') n.kTimes.COMPLETED = now;
+  n.paidByRole = ctx.role;
+  save('orders', n.id, n);
+  U.pay = { rows: [], method: 'CASH', amt: '', ref: '' };
+  U.modal = { kind: 'receipt', id: n.id };
+  render();
+}
+
+// ===== void / refund =====
+function reasonModal(kind) {
+  const word = kind === 'void' ? 'Void' : 'Refund';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${word} order"><h2 style="font-size:18px">${word} ${orderLabel(S.orders[U.sel])}</h2>
+    <p class="muted" style="margin:0">${kind === 'void' ? 'The order is cancelled and removed from the kitchen.' : 'The sale is reversed. Cash paid out is recorded against the open drawer.'} This is saved in the audit trail.</p>
+    <div class="field"><label>Reason (required)</label><input id="m-reason" placeholder="e.g. customer changed mind"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn danger grow" data-act="${kind}Do">${word}</button></div></div></div>`;
+}
+function voidOrRefund(kind) {
+  const reason = ($('m-reason')?.value ?? '').trim();
+  if (reason.length < 3) return toast('Enter a reason.', true);
+  if (!isMgr()) return toast('A manager role is needed.', true);
+  const o = clone(S.orders[U.sel]), now = Date.now();
+  if (kind === 'void') {
+    if (o.status !== 'OPEN') return toast('Only unpaid orders can be voided. Refund paid orders instead.', true);
+    o.status = 'VOIDED'; o.voidedAt = now; o.voidReason = reason; o.voidedByRole = ctx.role;
+  } else {
+    if (o.status !== 'PAID') return toast('Only paid orders can be refunded.', true);
+    o.status = 'REFUNDED'; o.refundedAt = now; o.refundReason = reason; o.refundedByRole = ctx.role;
+    const cash = o.payments.filter((p) => p.method === 'CASH').reduce((s, p) => s + p.amountCents, 0), sh = openShift(o.branch);
+    if (cash > 0 && sh) { const s2 = clone(sh); s2.moves.push({ type: 'OUT', cents: cash, reason: 'Refund ' + orderLabel(o), at: now, byRole: ctx.role }); save('shifts', s2.id, s2); }
+    else if (cash > 0) toast('Refunded. No open drawer: record the cash paid out manually.');
+  }
+  save('orders', o.id, o); U.modal = null; render();
+}
+
+// ===== receipt =====
+const W = 40;
+const line2 = (l, r) => { l = String(l); r = String(r); const sp = Math.max(1, W - l.length - r.length); return l + ' '.repeat(sp) + r; };
+const center = (s) => ' '.repeat(Math.max(0, Math.floor((W - String(s).length) / 2))) + s;
+function buildReceipt(o) {
+  const c = S.config, t = o.pricing, L = [], hr = '-'.repeat(W);
+  L.push(center(c.receiptHeader), center(o.branch + ' branch'));
+  if (c.receiptTin) L.push(center('TIN ' + c.receiptTin));
+  L.push(center(c.receiptType === 'OR' ? 'OFFICIAL RECEIPT' : 'SALES INVOICE'), hr);
+  L.push(line2('No. ' + (o.receiptNo ?? '-'), 'Order ' + orderLabel(o)), stamp(o.paidAt ?? o.createdAt));
+  L.push(o.type === 'DINE_IN' ? 'Dine-in · Table ' + o.table : TYPE_LABEL[o.type]);
+  if (o.customerName) L.push('Customer: ' + o.customerName);
+  if (o.deliveryAddress) L.push('Deliver to: ' + o.deliveryAddress);
+  L.push('Cashier: ' + (ROLES[o.paidByRole ?? o.createdByRole]?.label ?? '-'), hr);
+  for (const i of o.items) {
+    L.push(line2(i.qty + ' x ' + i.name, pesoNum(i.unitCents * i.qty)));
+    i.mods.forEach((m) => L.push('   + ' + m.name)); if (i.note) L.push('   "' + i.note + '"');
+  }
+  L.push(hr, line2('Subtotal', pesoNum(t.grossCents)));
+  o.discounts.forEach((d) => { L.push(line2('Less ' + d.name, '-' + pesoNum(d.amountCents))); if (d.idNumber) L.push('   ID: ' + d.idHolderName + ' / ' + d.idNumber); });
+  if (t.serviceChargeCents) L.push(line2('Service charge', pesoNum(t.serviceChargeCents)));
+  L.push(line2('TOTAL', pesoNum(t.totalCents)), hr);
+  L.push(line2('VATable sales', pesoNum(t.vatableSalesCents)), line2('VAT-exempt sales', pesoNum(t.vatExemptSalesCents)), line2('VAT ' + c.vatBps / 100 + '%', pesoNum(t.vatCents)), hr);
+  (o.payments ?? []).forEach((p) => { L.push(line2(METHOD_LABEL[p.method] + (p.reference ? ' ' + p.reference : ''), pesoNum(p.tenderedCents))); if (p.changeCents) L.push(line2('Change', pesoNum(p.changeCents))); });
+  L.push(hr, center(c.receiptFooter));
+  return L.join('\n');
+}
+function receiptModal(o) {
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Receipt"><div class="receipt">${esc(buildReceipt(o))}</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button><button class="btn grow" data-act="printReceipt">Print</button>${DOWNLOADS ? '<button class="btn primary grow" data-act="saveReceipt">Save as text file</button>' : ''}</div>
+    <div class="tiny">Official receipt and invoice numbering must follow your BIR permit. Set the type, TIN and footer in Settings.</div></div></div>`;
+}
+
+// ===== cash drawer =====
+function drawerCard() {
+  const sh = openShift();
+  if (!sh) return `<div class="card list"><div class="row" style="justify-content:space-between"><b>Cash drawer</b><span class="pill warn">Closed</span></div>
+    <div class="field"><label>Opening cash (₱)</label><input id="open-cash" inputmode="decimal" placeholder="e.g. 3000.00"></div><button class="btn primary" data-act="openDrawer">Open drawer</button></div>`;
+  const s = cashSummary(sh, allOrders());
+  return `<div class="card list"><div class="row" style="justify-content:space-between"><b>Cash drawer</b><span class="pill good">Open since ${clock(sh.openedAt)}</span></div>
+    <div class="totals num"><div class="r"><span>Opening cash</span><span>${peso(sh.openingCents)}</span></div><div class="r"><span>Cash sales</span><span>${peso(s.cashSales)}</span></div>
+      <div class="r"><span>Cash in</span><span>${peso(s.cashIn)}</span></div><div class="r"><span>Cash out</span><span>−${peso(s.cashOut)}</span></div>
+      <div class="r grand" style="font-size:18px"><span>Expected cash</span><span>${peso(s.expectedCents)}</span></div>
+      <div class="r tiny"><span>Digital ${peso(s.digitalSales)} (Card ${peso(s.cardSales)} · GCash ${peso(s.gcashSales)} · Maya ${peso(s.mayaSales)}${s.digitalSales - s.cardSales - s.gcashSales - s.mayaSales ? ' · Other digital ' + peso(s.digitalSales - s.cardSales - s.gcashSales - s.mayaSales) : ''})${s.otherSales ? ' · Other ' + peso(s.otherSales) : ''}</span></div></div>
+    <div class="row"><button class="btn sm" data-act="moveAsk" data-v="IN">Cash in</button><button class="btn sm" data-act="moveAsk" data-v="OUT">Cash out</button><button class="btn sm primary" data-act="closeAsk">Close drawer</button></div></div>`;
+}
+function moveModal() {
+  const t = U.modal.type;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Cash ${t === 'IN' ? 'in' : 'out'}"><h2 style="font-size:18px">Cash ${t === 'IN' ? 'in' : 'out'}</h2>
+    <div class="field"><label>Amount (₱)</label><input id="m-amt" inputmode="decimal"></div><div class="field"><label>Reason</label><input id="m-reason" placeholder="${t === 'IN' ? 'e.g. change fund' : 'e.g. ice purchase'}"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="moveDo">Save</button></div></div></div>`;
+}
+function closeModal2() {
+  const sh = openShift(); if (!sh) return '';
+  const s = cashSummary(sh, allOrders());
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Close drawer"><h2 style="font-size:18px">Close drawer</h2>
+    <div class="totals num"><div class="r"><span>Expected cash</span><b>${peso(s.expectedCents)}</b></div></div>
+    <div class="field"><label>Actual cash counted (₱)</label><input id="m-actual" inputmode="decimal" data-in="actual"></div>
+    <div id="variance"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="closeDo">Close and save</button></div></div></div>`;
+}
+// Updates the variance note in place so typing in the count field keeps focus.
+function updateVariance() {
+  const sh = openShift(), box = $('variance'); if (!sh || !box) return;
+  const s = cashSummary(sh, allOrders()), cents = toCents($('m-actual')?.value ?? '');
+  if (!Number.isFinite(cents)) { box.innerHTML = ''; return; }
+  const v = cents - s.expectedCents;
+  box.innerHTML = `<div class="note" style="${v === 0 ? '' : 'background:var(--warn-soft)'}">${v === 0 ? 'Balanced. No variance.' : v > 0 ? 'Over by ' + peso(v) : 'Short by ' + peso(-v)}</div>`;
+}
+
+// ===== Order management (inside the Order tab) =====
+// Every order of the branch for one day, with the actions that fit its state. Money and status changes reuse the Cashier flows.
+const OM_FILTERS = [['OPEN', 'Open'], ['PAID', 'Paid'], ['CLOSED', 'Voided / refunded'], ['ALL', 'All']];
+const omMatch = (o, f) => f === 'ALL' || (f === 'OPEN' && o.status === 'OPEN') || (f === 'PAID' && o.status === 'PAID') || (f === 'CLOSED' && (o.status === 'VOIDED' || o.status === 'REFUNDED'));
+function omOrders() {
+  const day = U.omDay ?? dayKey(Date.now()), q = U.omQ.trim().toLowerCase();
+  // An unpaid order stays visible until it is dealt with, even if it was taken on an earlier day.
+  const base = branchOrders().filter((o) => dayKey(o.createdAt) === day || (U.omFilter === 'OPEN' && o.status === 'OPEN' && !U.omDay));
+  const match = (o) => !q || [orderLabel(o), String(o.no), o.table ?? '', o.customerName, o.customerContact, o.deliveryAddress ?? '', o.receiptNo ?? '', ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(q);
+  return { day, all: base, list: base.filter((o) => omMatch(o, U.omFilter) && match(o)).sort((a, b) => b.createdAt - a.createdAt) };
+}
+function omRows(list) {
+  if (!list.length) return '<div class="empty">No orders match.</div>';
+  const st = { OPEN: ['warn', 'Unpaid'], PAID: ['good', 'Paid'], VOIDED: ['bad', 'Voided'], REFUNDED: ['bad', 'Refunded'] };
+  return list.map((o) => {
+    const [cls, lab] = st[o.status];
+    return `<div class="card list" style="gap:6px"><div class="row" style="justify-content:space-between"><b>${orderLabel(o)} · ${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}${o.customerName ? ' · ' + esc(o.customerName) : ''}</b><b class="num">${peso(o.pricing.totalCents)}</b></div>
+      <div class="row"><span class="pill ${cls}">${lab}</span>${o.status === 'OPEN' || o.status === 'PAID' ? `<span class="pill">Kitchen: ${esc(o.kstatus.toLowerCase())}</span>` : ''}${o.editedAt ? '<span class="pill warn">Edited</span>' : ''}<span class="tiny">${clock(o.createdAt)}${o.receiptNo ? ' · receipt ' + esc(o.receiptNo) : ''}</span></div>
+      <div class="tiny">${o.items.map((i) => `${i.qty} × ${esc(i.name)}`).join(', ')}</div>
+      ${o.deliveryAddress ? `<div class="tiny">Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}
+      ${o.voidReason || o.refundReason ? `<div class="tiny">Reason: ${esc(o.voidReason ?? o.refundReason)}</div>` : ''}
+      <div class="row">${o.status === 'OPEN' ? `${canEditOrder(o) ? `<button class="btn sm" data-act="omEdit" data-v="${o.id}">Edit</button>` : ''}<button class="btn sm primary" data-act="omPay" data-v="${o.id}">Take payment</button>${isMgr() ? `<button class="btn sm danger" data-act="omVoid" data-v="${o.id}">Void</button>` : ''}` : ''}
+        ${o.status === 'PAID' ? `<button class="btn sm" data-act="omReceipt" data-v="${o.id}">Receipt</button>${isMgr() ? `<button class="btn sm danger" data-act="omRefund" data-v="${o.id}">Refund</button>` : ''}` : ''}</div></div>`;
+  }).join('');
+}
+function viewOrderMgmt() {
+  const { day, all, list } = omOrders(), cnt = (f) => all.filter((o) => omMatch(o, f)).length;
+  const paid = all.filter((o) => o.status === 'PAID'), sales = paid.reduce((s, o) => s + o.pricing.totalCents, 0), openAmt = all.filter((o) => o.status === 'OPEN').reduce((s, o) => s + o.pricing.totalCents, 0);
+  const tile = (l, v) => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span></div>`;
+  return `<div class="tiles" style="margin-bottom:10px">${tile('Open orders', cnt('OPEN'))}${tile('Unpaid amount', peso(openAmt))}${tile('Paid today', paid.length)}${tile('Collected', peso(sales))}</div>
+    <div class="row" style="margin-bottom:10px"><div class="field grow"><label>Search</label><input id="om-q" type="search" data-in="omQ" value="${esc(U.omQ)}" placeholder="Order no., table, customer, item"></div><div class="field"><label>Day</label><input type="date" data-in="omDay" value="${day}"></div></div>
+    <div class="chips" style="margin-bottom:10px">${OM_FILTERS.map(([k, l]) => `<button class="chip" data-act="omFilter" data-v="${k}" aria-pressed="${U.omFilter === k}">${l} (${cnt(k)})</button>`).join('')}</div>
+    <div class="list" id="om-list">${omRows(list)}</div>`;
+}
+
+// ===== Kitchen display =====
+const KCOLS = [['NEW', 'New'], ['PREPARING', 'Preparing'], ['READY', 'Ready'], ['SERVED', 'Served']];
+const KACTION = { NEW: 'Start preparing', PREPARING: 'Mark ready', READY: 'Mark served', SERVED: 'Complete' };
+function activeTickets() {
+  return branchOrders().filter((o) => (o.status === 'OPEN' || o.status === 'PAID') && o.kstatus !== 'COMPLETED').sort((a, b) => a.createdAt - b.createdAt);
+}
+// Total quantity of each item still to be cooked (tickets not yet ready), so the cook sees the whole load at a glance.
+// "To prepare now": totals first (how much is waiting and for how long), then one row per dish.
+function prepCard(tickets, now) {
+  const p = prepSummary(tickets, now), wait = Math.floor(p.oldestMs / 60000), late = wait >= S.config.lateMin, slow = wait >= S.config.warnMin;
+  const head = `<div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:16px">To prepare now</b><span class="tiny">New and preparing orders · ${esc(ctx.branch)}</span></div>`;
+  if (!p.orders) return `<div class="card" style="margin-bottom:10px;padding:12px 14px">${head}<div class="tiny" style="margin-top:6px">Nothing waiting.</div></div>`;
+  const tile = (label, v, sub, cls) => `<div class="tile fill ${cls}"><span class="muted">${label}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  return `<div class="card" style="margin-bottom:10px;padding:12px 14px">${head}
+    <div class="tiles" style="margin-block:8px">${tile('Items to make', p.totalItems, p.dishes + ' dish' + (p.dishes === 1 ? '' : 'es'), 'fl-blue')}${tile('Orders waiting', p.orders, p.ordersNew + ' new · ' + p.ordersPreparing + ' preparing', 'fl-grey')}${tile('Longest wait', wait + ' min', late ? 'Late' : slow ? 'Slow' : 'On time', late ? 'fl-red' : slow ? 'fl-orange' : 'fl-green')}</div>
+    <div class="scroll"><table><thead><tr><th class="r">Qty</th><th>Item</th><th>Orders</th><th>New</th><th>Preparing</th><th>Add-ons and notes</th></tr></thead><tbody>${p.rows.map((r) => `<tr><td class="r"><b style="font-size:16px">${r.qty}</b></td><td><b>${esc(r.name)}</b></td><td>${r.orders}</td><td>${r.newQty || '–'}</td><td>${r.preparingQty || '–'}</td>
+      <td>${[...r.mods.map(([n, q]) => `<span class="pill">+ ${esc(n)} × ${q}</span>`), ...r.notes.map(([n, q]) => `<span class="pill warn">“${esc(n)}” × ${q}</span>`)].join(' ') || '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td class="r"><b>${p.totalItems}</b></td><td colspan="5"><b>Total items</b></td></tr></tfoot></table></div></div>`;
+}
+function viewKitchen() {
+  const tk = activeTickets(), now = Date.now(), c = S.config;
+  const doneToday = branchOrders().filter((o) => o.kstatus === 'COMPLETED' && dayKey(o.createdAt) === dayKey(now)).length;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="font-size:18px">Kitchen · ${esc(ctx.branch)}</h2>
+      <span class="tiny">Slow after ${c.warnMin} min, late after ${c.lateMin} min · ${doneToday} completed today</span></div>

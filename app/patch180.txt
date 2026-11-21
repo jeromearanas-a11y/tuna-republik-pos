@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+const TUNA_UNITS = { kg: 'kg', pc: 'pc', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub', tie: 'tie/bugkot', gal: 'galon', ctr: 'container' };
+@@TRP-REPLACE@@
+const TUNA_UNITS = { kg: 'kg', pc: 'pc', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub', tie: 'tie/bugkot', gal: 'galon', ctr: 'container', bottle: 'bottle', bag: 'bag', sack: 'sack' };
+@@TRP-END@@

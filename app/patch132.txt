@@ -1,0 +1,138 @@
+@@TRP-FIND@@
+  for (const c of clientList()) { const k = c.name.trim().toLowerCase(), o = by.get(k) ?? { name: c.name.trim() }; by.set(k, { ...o, branch: o.branch || c.branch || '', last: c.nameLast || '', first: c.nameFirst || '', mid: c.nameMiddle || '', clientId: c.id }); }
+@@TRP-REPLACE@@
+  for (const c of clientList()) { const k = c.name.trim().toLowerCase(), o = by.get(k) ?? { name: c.name.trim() }; by.set(k, { ...o, branch: o.branch || c.branch || '', position: o.position || c.position || '', last: c.nameLast || '', first: c.nameFirst || '', mid: c.nameMiddle || '', clientId: c.id }); }
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-pos">Position</label><select id="l-pos">${positionOpts('')}</select></div>
+@@TRP-REPLACE@@
+        <div class="field"><label for="l-pos">Position</label><select id="l-pos">${positionOpts(clientById(U.lClient)?.position || '')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-note">Note (optional)</label><input id="l-note" maxlength="120"></div>${docs}`;
+@@TRP-REPLACE@@
+`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it (Pending for Approval). It counts, and takes deductions, only once approved.${canStoreLoanFiles() ? '' : ' To attach documents on this device, turn on live sync (Share this device).'}</div>
+@@TRP-REPLACE@@
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it (Pending for Approval). It counts, and takes deductions, only once approved.${ex && !canStoreLoanFiles() ? ' To attach documents on this device, turn on live sync (Share this device).' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  fn();
+  for (const [id, v] of Object.entries(vals)) { const e = doc?.getElementById?.(id); if (e && 'value' in e) e.value = v; }
+@@TRP-REPLACE@@
+  fn();
+  const cp = clientById(U.lClient)?.position; if (cp) { delete vals['l-pos']; if (U.lDraft) delete U.lDraft['l-pos']; }   // a picked client's position wins
+  for (const [id, v] of Object.entries(vals)) { const e = doc?.getElementById?.(id); if (e && 'value' in e) e.value = v; }
+@@TRP-END@@
+@@TRP-FIND@@
+    <div style="flex:1;min-width:180px"><b>${esc(staffFull(c))}</b><div class="tiny">${esc([c.phone, branchName(c.branch)].filter(Boolean).join(' · '))}</div><div class="tiny">${esc(c.address || '')}</div>${img ? '' : '<div class="tiny" style="color:var(--alert)">No photo yet</div>'}</div>
+@@TRP-REPLACE@@
+    <div style="flex:1;min-width:180px"><b>${esc(staffFull(c))}</b><div class="tiny">${esc([c.position, c.phone, branchName(c.branch)].filter(Boolean).join(' · '))}</div><div class="tiny">${esc(c.address || '')}</div>${img ? '' : '<div class="tiny" style="color:var(--alert)">No photo yet</div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const pre = m?.pre ?? {}, d = c ?? { nameLast: pre.last ?? '', nameFirst: pre.first ?? '', nameMiddle: pre.mid ?? '', phone: '', address: '', branch: BRANCHES.includes(pre.branch) ? pre.branch : ctx.branch };
+@@TRP-REPLACE@@
+  const pre = m?.pre ?? {}, d = c ?? { nameLast: pre.last ?? '', nameFirst: pre.first ?? '', nameMiddle: pre.mid ?? '', position: pre.pos ?? '', phone: '', address: '', branch: BRANCHES.includes(pre.branch) ? pre.branch : ctx.branch };
+@@TRP-END@@
+@@TRP-FIND@@
+    ${f('cl-addr', 'Home Address', d.address, 'maxlength="160" autocomplete="off" placeholder="House no., street, barangay, city / municipality"')}
+    <div class="field"><label for="cl-br">TR Branch</label><select id="cl-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === d.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>
+@@TRP-REPLACE@@
+    ${f('cl-addr', 'Home Address', d.address, 'maxlength="160" autocomplete="off" placeholder="House no., street, barangay, city / municipality"')}
+    <div class="field"><label for="cl-pos">Position</label><select id="cl-pos">${positionOpts(d.position || '')}</select></div>
+    <div class="field"><label for="cl-br">TR Branch</label><select id="cl-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === d.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const nLast = g('cl-last'), nFirst = g('cl-first'), nMid = g('cl-mid'), phone = g('cl-phone', 30), address = g('cl-addr', 160), br = $('cl-br')?.value;
+@@TRP-REPLACE@@
+  const nLast = g('cl-last'), nFirst = g('cl-first'), nMid = g('cl-mid'), phone = g('cl-phone', 30), address = g('cl-addr', 160), br = $('cl-br')?.value, position = cleanText($('cl-pos')?.value, 60);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (address.length < 5) return toast('Enter the home address.', true);
+  if (!BRANCHES.includes(br)) return toast('Choose the TR branch.', true);
+@@TRP-REPLACE@@
+  if (address.length < 5) return toast('Enter the home address.', true);
+  if (!position) return toast('Choose the position.', true);
+  if (!BRANCHES.includes(br)) return toast('Choose the TR branch.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  save('clients', id, { ...(prev ?? { createdAt: st.at, by: st.by, byName: st.name }), id, name, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, phone, address, branch: br, ...img, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name });
+@@TRP-REPLACE@@
+  save('clients', id, { ...(prev ?? { createdAt: st.at, by: st.by, byName: st.name }), id, name, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, position, phone, address, branch: br, ...img, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name });
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewLoanReports() {
+@@TRP-REPLACE@@
+}
+// FB Loan › Reports › List of clients: every Client Profile (photo, contact no., family / first / middle name, position, TR branch, home address)
+function clientReportList(x) {
+  const q = String(U.clQ ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return clientList().filter((c) => branchMatch(c.branch, x.br) && q.every((w) => [c.nameLast, c.nameFirst, c.nameMiddle, c.phone, c.position, branchName(c.branch), c.address].join(' ').toLowerCase().includes(w)))
+    .sort((a, b) => String(a.nameLast ?? '').localeCompare(String(b.nameLast ?? '')) || String(a.nameFirst ?? '').localeCompare(String(b.nameFirst ?? '')));
+}
+function clientReportRows(list) {
+  const can = canClient();
+  return list.length ? list.map((c) => { const img = clientImg(c); return `<tr><td>${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:8px;display:block">` : `<span aria-hidden="true" style="width:48px;height:48px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--grid);font-weight:700;font-size:14px">${esc(staffInitials(c.name))}</span>`}</td>
+    <td style="white-space:nowrap">${esc(c.phone || '–')}</td><td><b>${esc(c.nameLast || '')}</b></td><td>${esc(c.nameFirst || '')}</td><td>${esc(c.nameMiddle || '–')}</td><td>${esc(c.position || '–')}</td><td>${esc(branchName(c.branch))}</td><td class="tiny">${esc(c.address || '–')}</td>${can ? `<td class="noprint"><button class="btn sm" data-act="clientEdit" data-v="${c.id}">Edit</button></td>` : ''}</tr>`; }).join('')
+    : `<tr><td colspan="${can ? 9 : 8}" class="tiny">${clientList().length ? 'No client matches.' : 'No client profiles yet. They are made on FB Loan › Application (+ New client profile).'}</td></tr>`;
+}
+function exportClients() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const list = clientReportList(loanCtx());
+  const rows = [['Family name', 'First name', 'Middle name', 'Contact No.', 'Position', 'TR Branch', 'Home Address'], ...list.map((c) => [c.nameLast || '', c.nameFirst || '', c.nameMiddle || '', c.phone || '', c.position || '', branchName(c.branch), c.address || ''])];
+  DOWNLOADS.save({ filename: 'fb-loan-clients-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+function viewLoanReports() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const x = loanCtx(), rp = U.lRep === 'DISB' ? 'DISB' : U.lRep === 'COLL' ? 'COLL' : 'LEDGER';
+@@TRP-REPLACE@@
+  const x = loanCtx(), rp = U.lRep === 'DISB' ? 'DISB' : U.lRep === 'COLL' ? 'COLL' : U.lRep === 'CLIENTS' ? 'CLIENTS' : 'LEDGER';
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:8px">Loan term = months × 4 weekly paydays. Principal collected = principal amount ÷ loan term, for each repayment (the weekly principal). Weekly interest = principal × the purpose's monthly rate (Medical 1%, Personal 2%) × months ÷ loan term. The rest of each repayment goes to interest still owed; anything paid beyond that counts as extra principal. Approved loans only; cancelled repayments and money paid before FB Loan are not collections here.</div></div>`;
+  } else {
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:8px">Loan term = months × 4 weekly paydays. Principal collected = principal amount ÷ loan term, for each repayment (the weekly principal). Weekly interest = principal × the purpose's monthly rate (Medical 1%, Personal 2%) × months ÷ loan term. The rest of each repayment goes to interest still owed; anything paid beyond that counts as extra principal. Approved loans only; cancelled repayments and money paid before FB Loan are not collections here.</div></div>`;
+  } else if (rp === 'CLIENTS') {
+    const list = clientReportList(x), can = canClient();
+    body = `<div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="field" style="margin:0;min-width:220px;flex:1;max-width:420px"><label for="cl-q">Search</label><input id="cl-q" data-in="clQ" value="${esc(U.clQ ?? '')}" placeholder="Name, contact no., position, branch, address" autocomplete="off"></div>
+        <div class="row noprint" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+      <div class="tiny" style="margin-bottom:6px" id="cl-count">${list.length} client${list.length === 1 ? '' : 's'}${x.br ? ' · ' + esc(branchName(x.br)) : ''}</div>
+      <div class="scroll"><table><thead><tr><th>Photo</th><th>Contact No.</th><th>Family name</th><th>First name</th><th>Middle name</th><th>Position</th><th>TR Branch</th><th>Home Address</th>${can ? '<th class="noprint"></th>' : ''}</tr></thead><tbody id="cl-rows">${clientReportRows(list)}</tbody></table></div>
+      <div class="tiny" style="margin-top:8px">Client Profiles are made on FB Loan › Application (+ New client profile) before a new customer's first loan.</div></div>`;
+  } else {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanHead('Reports', x)}<div class="subtabs" aria-label="FB Loan reports" style="margin-bottom:12px">${chip('LEDGER', 'Loan ledger per client')}${chip('DISB', 'Disbursement per month')}${chip('COLL', 'Collections')}</div>${body}`;
+@@TRP-REPLACE@@
+  return `${loanHead('Reports', x)}<div class="subtabs" aria-label="FB Loan reports" style="margin-bottom:12px">${chip('LEDGER', 'Loan ledger per client')}${chip('DISB', 'Disbursement per month')}${chip('COLL', 'Collections')}${chip('CLIENTS', 'List of clients')}</div>${body}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    CL_PHOTO = null; openModal({ kind: 'client', id: null, pre: { last: nLast, first: nFirst, mid: nMid, branch: br } });
+@@TRP-REPLACE@@
+    CL_PHOTO = null; openModal({ kind: 'client', id: null, pre: { last: nLast, first: nFirst, mid: nMid, pos: position, branch: br } });
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lRep': U.lRep = v === 'DISB' || v === 'COLL' ? v : 'LEDGER'; break;
+@@TRP-REPLACE@@
+    case 'lRep': U.lRep = v === 'DISB' || v === 'COLL' || v === 'CLIENTS' ? v : 'LEDGER'; break;
+    case 'clientsCsv': return exportClients();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), branch: g('l-br') } }); }
+@@TRP-REPLACE@@
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), pos: g('l-pos'), branch: g('l-br') } }); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lStaffQ') { loanStaffSug([$('l-nfirst')?.value, $('l-nlast')?.value].filter(Boolean).join(' ')); return; }
+  if (key === 'spQ') { U.spQ = val; const g = $('sp-grid'); if (g) g.innerHTML = staffMasterRows(staffMaster().list); return; }
+@@TRP-REPLACE@@
+  if (key === 'lStaffQ') { loanStaffSug([$('l-nfirst')?.value, $('l-nlast')?.value].filter(Boolean).join(' ')); return; }
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = l.length + ' client' + (l.length === 1 ? '' : 's') + (x.br ? ' · ' + branchName(x.br) : ''); return; }
+  if (key === 'spQ') { U.spQ = val; const g = $('sp-grid'); if (g) g.innerHTML = staffMasterRows(staffMaster().list); return; }
+@@TRP-END@@

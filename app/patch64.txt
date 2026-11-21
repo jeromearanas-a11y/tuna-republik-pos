@@ -1,0 +1,55 @@
+@@TRP-FIND@@
+const canManageLoanUsers = () => isHQ() || loanRole() === 'APPROVER';
+@@TRP-REPLACE@@
+const canManageLoanUsers = () => isHQ();   // Settings › Users › FB Loan users
+@@TRP-END@@
+@@TRP-FIND@@
+    : `<div class="note" style="margin-bottom:12px">${lr === 'REVIEWER' ? 'You review new and existing loans that a Maker submits: open one under Waiting, check its documents, then mark it reviewed or reject it.' : lr === 'APPROVER' ? 'You approve reviewed loans, void mistakes and manage FB Loan users (FB Loan › Users).' : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in FB Loan › Users.' : '') + ' Here you can see the loans.'}</div>`;
+@@TRP-REPLACE@@
+    : `<div class="note" style="margin-bottom:12px">${lr === 'REVIEWER' ? 'You review new and existing loans that a Maker submits: open one under Waiting, check its documents, then mark it reviewed or reject it.' : lr === 'APPROVER' ? 'You approve reviewed loans and void mistakes.' : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in Settings › Users › FB Loan users.' : '') + ' Here you can see the loans.'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== FB Loan › Users: FB Loan's own sign-ins. They open only FB Loan; Head Office and Approvers manage them. =====
+@@TRP-REPLACE@@
+// ===== Settings › Users › FB Loan users: FB Loan's own sign-ins. They open only FB Loan; Head Office manages them. =====
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:4px 0 8px">These people sign in with their own username and password (Sign in with username…) and see only FB Loan. <b>Maker</b> enters new loans and salary deductions. <b>Reviewer</b> checks new loans. <b>Approver</b> approves them, voids mistakes and manages these users. Nobody reviews or approves a loan they made, and an Approver cannot approve a loan they reviewed.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:4px 0 8px">These people sign in with their own username and password (Sign in with username…) and see only FB Loan. <b>Maker</b> enters new loans and salary deductions. <b>Reviewer</b> checks new loans. <b>Approver</b> approves them and voids mistakes. Nobody reviews or approves a loan they made, and an Approver cannot approve a loan they reviewed.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny">Maker: enters loans and deductions. Reviewer: checks new loans. Approver: approves loans, voids mistakes, manages FB Loan users.</div></div>
+@@TRP-REPLACE@@
+      <div class="tiny">Maker: enters loans and deductions. Reviewer: checks new loans. Approver: approves loans and voids mistakes.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canManageLoanUsers()) return toast('Only Head Office or an FB Loan Approver manages FB Loan users.', true);
+@@TRP-REPLACE@@
+  if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}`;
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans', 'loanusers'] },   // Loans + FB Loan's own Users (Maker, Reviewer, Approver)
+@@TRP-REPLACE@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans'] },   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+  if (ctx.can.fbl) return ['loans', ...(loanRole() === 'APPROVER' ? ['loanusers'] : [])];   // FB Loan users open only FB Loan
+@@TRP-REPLACE@@
+  if (ctx.can.fbl) return ['loans'];   // FB Loan users open only FB Loan
+@@TRP-END@@
+@@TRP-FIND@@
+  if (isHQ()) t.push('loans', 'loanusers');   // Head Office sees the loans and manages FB Loan users
+@@TRP-REPLACE@@
+  if (isHQ()) t.push('loans');   // Head Office sees the loans (and manages FB Loan users in Settings › Users)
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office or an FB Loan Approver manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+@@TRP-REPLACE@@
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+@@TRP-END@@

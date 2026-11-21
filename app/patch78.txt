@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+.loanboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.loanbox{text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:76px;justify-content:center}
+.loanbox .lb-t{font-size:18px;font-weight:700}
+@@TRP-REPLACE@@
+.loanboxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:12px}
+.loanbox{text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:52px;justify-content:center;padding:8px 10px}
+.loanbox .lb-t{font-size:15px;font-weight:700}
+@@TRP-END@@
+@@TRP-FIND@@
+.loanbox .lb-n{position:absolute;top:8px;right:8px;min-width:26px;height:26px;border-radius:13px;font-size:14px;font-weight:700}
+@@TRP-REPLACE@@
+.loanbox .lb-n{position:absolute;top:6px;right:6px;min-width:22px;height:22px;border-radius:11px;font-size:12px;font-weight:700}
+.loanboxes ~ .tiles{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.loanboxes ~ .tiles .tile{padding:8px 10px;gap:0}
+.loanboxes ~ .tiles .tile .muted{font-size:12px}
+.loanboxes ~ .tiles .tile .v{font-size:16px}
+@@TRP-END@@

@@ -1,0 +1,112 @@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, clients: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, clients: {}, tunain: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain'];
+@@TRP-END@@
+@@TRP-FIND@@
+
+function viewCommissary() {
+@@TRP-REPLACE@@
+
+// ===== Commissary › Tuna stock: stock in from a supplier or from another commissary (collection 'tunain', weights in grams) =====
+const TUNA_ITEMS = ['Salmon', 'Tuna Chunks', 'Tuna Loins', 'Skinless Belly', 'Tuna Panga', 'Tuna Belly', 'Tuna Portion', 'Sisig', 'Nuggets', 'Head', 'Buntot', 'Tendon', 'Tuna Steak', 'Pompano', 'Tail Steak', 'Bagaybay', 'Trimmings'];
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided);
+// Grams on hand per commissary and item: a stock in adds to the receiving commissary; one from another commissary also takes it out of that one.
+function tunaLevels(list = tunaEntries()) {
+  const out = {}, add = (c, it, g) => { const r = (out[c] ??= {}); r[it] = (r[it] ?? 0) + g; };
+  for (const e of list) { add(e.commissary, e.item, e.grams); if (e.source === 'COMMISSARY' && e.from) add(e.from, e.item, -e.grams); }
+  return out;
+}
+const TN_FIELDS = ['tn-sup', 'tn-from', 'tn-item', 'tn-kg', 'tn-cost', 'tn-date', 'tn-ref'];
+const tunaKeep = () => { U.tnDraft = Object.fromEntries(TN_FIELDS.map((id) => [id, $(id)?.value]).filter(([, v]) => v != null)); };   // keep typed values when the form redraws
+function tunaStockSection() {
+  const coms = branchClusters(), hq = isHQ(), cur = comCluster(), lv = tunaLevels(), show = cur ? [cur] : coms, d = U.tnDraft ?? {};
+  const to = coms.includes(U.tnTo) ? U.tnTo : (cur ?? coms[0] ?? ''), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : 'SUPPLIER';
+  const v = (id) => esc(d[id] ?? ''), opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
+  const items = [...TUNA_ITEMS, ...[...new Set(Object.values(S.tunain ?? {}).map((e) => e?.item))].filter((it) => it && !TUNA_ITEMS.includes(it))];
+  const form = !hq ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissaries, above).</div>' : `
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      <div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Other commissary', src === 'COMMISSARY') : ''}</select></div>
+      ${src === 'SUPPLIER' ? `<div class="field"><label for="tn-sup">Supplier name</label><input id="tn-sup" maxlength="60" autocomplete="off" value="${v('tn-sup')}"></div>`
+        : `<div class="field"><label for="tn-from">From commissary</label><select id="tn-from">${coms.filter((c) => c !== to).map((c) => opt(c, c, d['tn-from'] === c)).join('')}</select></div>`}
+      <div class="field"><label for="tn-item">Tuna item</label><select id="tn-item">${opt('', 'Choose…', !d['tn-item'])}${TUNA_ITEMS.map((it) => opt(it, it, d['tn-item'] === it)).join('')}</select></div>
+      <div class="field"><label for="tn-kg">Weight (kg)</label><input id="tn-kg" inputmode="decimal" value="${v('tn-kg')}"></div>
+      ${src === 'SUPPLIER' ? `<div class="field"><label for="tn-cost">Cost per kg (₱, optional)</label><input id="tn-cost" inputmode="decimal" value="${v('tn-cost')}"></div>` : ''}
+      <div class="field"><label for="tn-date">Date received</label><input type="date" id="tn-date" value="${esc(d['tn-date'] || dayKey(Date.now()))}"></div>
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. (optional)</label><input id="tn-ref" maxlength="60" value="${v('tn-ref')}"></div>
+    </div>
+    <button class="btn primary" data-act="tunaIn">Record stock in</button>`;
+  const cell = (c, it) => { const g = lv[c]?.[it] ?? 0; return `<td class="r">${g ? kg(g) : '–'}</td>`; };
+  const table = show.length ? `<div class="scroll"><table><thead><tr><th>Item</th>${show.map((c) => `<th class="r">${esc(c)}</th>`).join('')}${show.length > 1 ? '<th class="r">Total</th>' : ''}</tr></thead><tbody>
+      ${items.map((it) => `<tr><td>${esc(it)}</td>${show.map((c) => cell(c, it)).join('')}${show.length > 1 ? (() => { const t = show.reduce((s, c) => s + (lv[c]?.[it] ?? 0), 0); return `<td class="r"><b>${t ? kg(t) : '–'}</b></td>`; })() : ''}</tr>`).join('')}</tbody></table></div>` : '';
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && (!cur || e.commissary === cur || e.from === cur)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+  const hist = recent.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>To</th><th>From</th><th class="r">Weight</th><th class="r">Cost</th><th>Ref. / by</th><th></th></tr></thead><tbody>
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : esc(e.supplier || 'Supplier')}</td><td class="r">${kg(e.grams)}</td>
+        <td class="r">${e.costPerKgCents != null ? peso(Math.round((e.grams / 1000) * e.costPerKgCents)) + `<div class="tiny">${peso(e.costPerKgCents)}/kg</div>` : '–'}</td><td class="tiny">${esc([e.ref, e.byName].filter(Boolean).join(' · '))}${e.voided ? `<div>voided by ${esc(e.voidedByName || '?')}</div>` : ''}</td>
+        <td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Tuna stock · Stock in</h2>
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same weight).</p>
+    ${form}
+    <h3 style="font-size:15px;margin:10px 0 4px">Tuna stock on hand${cur ? ' · ' + esc(cur) : ''}</h3>${table || '<div class="tiny">No commissaries yet.</div>'}
+    <h3 style="font-size:15px;margin:10px 0 4px">Recent stock in</h3>${hist}</div>`;
+}
+function tunaStockIn() {
+  if (!needHQ()) return;
+  const coms = branchClusters(), to = $('tn-to')?.value, src = $('tn-src')?.value === 'COMMISSARY' ? 'COMMISSARY' : 'SUPPLIER', item = $('tn-item')?.value, grams = gramsFromKg(($('tn-kg')?.value ?? '').trim()), date = $('tn-date')?.value ?? '';
+  if (!coms.includes(to)) return toast('Choose the commissary receiving the stock.', true);
+  if (!TUNA_ITEMS.includes(item)) return toast('Choose the tuna item.', true);
+  if (!(grams > 0) || grams > 100000000) return toast('Enter the weight in kg.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date received.', true);
+  let extra;
+  if (src === 'SUPPLIER') {
+    const sup = cleanText($('tn-sup')?.value, 60), raw = ($('tn-cost')?.value ?? '').trim(), cost = raw ? toCents(raw) : null;
+    if (!sup) return toast('Enter the supplier name.', true);
+    if (raw && !(Number.isFinite(cost) && cost >= 0)) return toast('Enter the cost per kg as a number.', true);
+    extra = { supplier: sup, costPerKgCents: cost };
+  } else {
+    const from = $('tn-from')?.value;
+    if (!coms.includes(from) || from === to) return toast('Choose the commissary the stock comes from.', true);
+    const have = tunaLevels()[from]?.[item] ?? 0;
+    if (grams > have) return toast(`${from} has only ${kg(have)} of ${item} on hand.`, true);
+    extra = { from };
+  }
+  const st = meStamp(), e = { id: 'tn' + uid(), item, commissary: to, source: src, ...extra, grams, date, ref: cleanText($('tn-ref')?.value, 60), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+  save('tunain', e.id, e); U.tnDraft = null; render(true);
+  toast(`${kg(grams)} of ${item} stocked in to ${to} from ${src === 'COMMISSARY' ? extra.from : extra.supplier}.`);
+}
+function voidTunaIn(id) {
+  if (!needHQ()) return;
+  const e = clone(S.tunain?.[id]); if (!e || e.voided) return;
+  const after = tunaLevels(tunaEntries().filter((x) => x.id !== id));
+  if ((after[e.commissary]?.[e.item] ?? 0) < 0) return toast(`Part of this ${e.item} already went from ${e.commissary} to another commissary. Void that stock in first.`, true);
+  if (!confirm(`Void ${kg(e.grams)} of ${e.item} stocked in to ${e.commissary}? It stays on record, crossed out.`)) return;
+  const st = meStamp(); e.voided = true; e.voidedAt = st.at; e.voidedBy = st.by; e.voidedByName = st.name;
+  save('tunain', id, e); toast('Stock in voided.');
+}
+function viewCommissary() {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${clusterPicker()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${clusterPicker()}${tunaStockSection()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'recvBatch': receiveBatch(); break;
+    case 'batchNext': nextStage(v); break;
+@@TRP-REPLACE@@
+    case 'recvBatch': receiveBatch(); break;
+    case 'tunaIn': return tunaStockIn();
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'batchNext': nextStage(v); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+@@TRP-END@@

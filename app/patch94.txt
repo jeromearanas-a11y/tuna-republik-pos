@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+  const listRows = list.map((l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}<div class="tiny">${esc(loanCluster(l.branch))}</div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  const listing = `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Loan listing</h3>
+@@TRP-REPLACE@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right">${filesBtn(l)}</td></tr>`; };
+  // Loan listing per branch: one card per branch (commissary, then branch), with a branch total of approved loans
+  const perBr = {}; for (const l of list) (perBr[l.branch] ??= []).push(l);
+  const brCard = (b) => {
+    const ls = perBr[b], ok = ls.filter((l) => ['OUT', 'PAID'].includes(loanListSt(l))), t = (f) => ok.reduce((a, l) => a + f(l), 0);
+    return `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="font-size:15px">${esc(branchName(b))}</h3><span class="tiny">${esc(loanCluster(b))} · ${ls.length} loan${ls.length === 1 ? '' : 's'}</span></div>
+      <div class="scroll"><table><thead><tr><th>Staff</th><th>Date</th><th class="r">Loan</th><th class="r">Paid</th><th class="r">Balance</th><th>Status</th><th></th></tr></thead><tbody>${ls.map(listRow).join('')}
+        <tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Branch total</td><td class="tiny">${ok.length} approved</td><td class="r">${peso(t((l) => l.amountCents))}</td><td class="r">${peso(t(loanPaid))}</td><td class="r">${peso(t(loanBalance))}</td><td colspan="2"></td></tr></tbody></table></div></div>`;
+  };
+  const brOrder = Object.keys(perBr).sort((a, b) => loanCluster(a).localeCompare(loanCluster(b)) || branchName(a).localeCompare(branchName(b)));
+  const listing = `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Loan listing per branch</h3>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Paid</th><th class="r">Balance</th><th>Status</th><th></th></tr></thead><tbody>${listRows}</tbody></table></div>` : '<div class="tiny">No loans to show.</div>'}</div>`;
+@@TRP-REPLACE@@
+      <div class="tiny">${list.length ? `${list.length} loan${list.length === 1 ? '' : 's'} in ${brOrder.length} branch${brOrder.length === 1 ? '' : 'es'}. Branch totals count approved loans.` : 'No loans to show.'}</div></div>
+    ${brOrder.map(brCard).join('')}`;
+@@TRP-END@@

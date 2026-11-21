@@ -1,0 +1,51 @@
+@@TRP-FIND@@
+  const finished = batches.filter((b) => b.stage === 'FINISHED');
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${supplierCard()}${clusterPicker()}${tunaStockSection()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+      ${hq ? `<div class="card list"><h2 style="font-size:16px">Receive raw tuna</h2>
+        <div class="field"><label>Supplier</label><input id="c-supplier" list="c-sup-list" autocomplete="off">${supDatalist('c-sup-list', 'TUNA')}</div><div class="field"><label>Lot / batch no.</label><input id="c-lot"></div>
+        <div class="grid2" style="gap:8px"><div class="field"><label>Weight (kg)</label><input id="c-kg" inputmode="decimal"></div><div class="field"><label>Cost per kg (₱)</label><input id="c-cost" inputmode="decimal"></div></div>
+        <button class="btn primary" data-act="recvBatch">Receive batch</button></div>` : '<div class="note">Only Head Office can receive and process batches. You can receive branch transfers below.</div>'}
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock sent to branches</h2><div class="scroll"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+        ${recvByBranch.map((r) => `<tr><td>${esc(branchName(r.br))}</td><td>${esc(branchInfo(r.br).cluster ?? '')}</td><td class="r">${kg(r.got)}</td><td class="r">${kg(r.moving)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Finished goods on hand</h2>${finished.length ? `<div class="scroll"><table><thead><tr><th>Batch</th><th class="r">Left</th></tr></thead><tbody>${finished.map((b) => `<tr><td>${esc(b.label)}</td><td class="r">${kg(batchStats(b, trs).remainingGrams)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No finished batches yet.</div>'}</div>
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${supplierCard()}${clusterPicker()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+      <div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:${loanMin('com:sent') ? 0 : 8}px"><h2 style="font-size:16px">Stock sent to branches</h2>${loanMinBtn('com:sent', 'Stock sent to branches')}</div>
+        ${loanMin('com:sent') ? `<div class="tiny" style="margin-top:4px">${kg(recvByBranch.reduce((t, r) => t + r.got, 0))} received · ${kg(recvByBranch.reduce((t, r) => t + r.moving, 0))} in transit</div>` : `<div class="scroll"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+        ${recvByBranch.map((r) => `<tr><td>${esc(branchName(r.br))}</td><td>${esc(branchInfo(r.br).cluster ?? '')}</td><td class="r">${kg(r.got)}</td><td class="r">${kg(r.moving)}</td></tr>`).join('')}</tbody></table></div>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${batches.length ? batches.map((b) => batchCard(b, trsAll, hq)).join('') : '<div class="tiny">No batches yet. Receive raw tuna to start production.</div>'}</div>
+@@TRP-REPLACE@@
+      ${batches.length ? batches.map((b) => batchCard(b, trsAll, hq)).join('') : '<div class="tiny">No production batches.</div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:16px">Commissaries</h2><span class="tiny">${list.length}</span></div>
+@@TRP-REPLACE@@
+  if (loanMin('com:list')) return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.length})</span></h2>${loanMinBtn('com:list', 'Commissaries')}</div><div class="tiny">${list.length ? list.map((c) => esc(c)).join(' · ') : 'No commissaries yet.'}</div></div>`;
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.length})</span></h2>${loanMinBtn('com:list', 'Commissaries')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:16px">Suppliers</h2><span class="tiny">${supplierList().length}</span></div>
+@@TRP-REPLACE@@
+  const head = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Suppliers <span class="tiny">(${supplierList().length})</span></h2>${loanMinBtn('com:sup', 'Suppliers')}</div>`;
+  if (loanMin('com:sup')) return `<div class="card list" style="margin-bottom:12px;gap:4px">${head}<div class="tiny">Tuna suppliers: ${supplierList('TUNA').length} · Non-tuna suppliers: ${supplierList('NONTUNA').length}</div></div>`;
+  return `<div class="card list" style="margin-bottom:12px;gap:4px">${head}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ent.length ? `<div class="skubox skuent"><h3 style="font-size:15px;margin-bottom:6px">Recent entries</h3><div class="scroll"><table><thead><tr><th>Date</th><th>SKU</th><th class="r">Units</th><th></th></tr></thead><tbody>${ent.map((e) => `<tr style="${e.voided ? 'opacity:.55' : ''}"><td>${esc(e.date)}</td><td>${esc(skuName(e.sku))}${e.note ? `<div class="tiny">${esc(e.note)}</div>` : ''}</td><td class="r">${e.units}${e.voided ? ' · voided' : ''}</td><td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="skuVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
+}
+@@TRP-REPLACE@@
+    ${ent.length ? `<div class="skubox skuent"><h3 style="font-size:15px;margin-bottom:6px">Recent entries</h3><div class="scroll"><table><thead><tr><th>Date</th><th>SKU</th><th class="r">Units</th><th></th></tr></thead><tbody>${ent.map((e) => `<tr style="${e.voided ? 'opacity:.55' : ''}"><td>${esc(e.date)}</td><td>${esc(skuName(e.sku))}${e.note ? `<div class="tiny">${esc(e.note)}</div>` : ''}</td><td class="r">${e.units}${e.voided ? ' · voided' : ''}</td><td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="skuVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
+}
+// Unit SKU production and SKU stock were removed from Commissary; unit transfers still on the way stay listed so they can be received
+function skuPendingSection(hq) {
+  const inCl = comBranches(), xf = Object.values(S.skuxfer).filter((t) => t.status === 'IN_TRANSIT' && inCl.includes(t.branch)).sort((a, b) => b.createdAt - a.createdAt);
+  if (!xf.length) return '';
+  const recvable = (t) => hq || (isMgr() && ctx.branch === t.branch);
+  return `<div class="skubox skuxfer" style="margin-bottom:14px"><h3 style="font-size:15px;margin-bottom:6px">Unit transfers on the way</h3><div class="scroll"><table><thead><tr><th>SKU</th><th>Branch</th><th class="r">Units</th><th></th></tr></thead><tbody>${xf.map((t) => `<tr><td>${esc(skuName(t.sku))}</td><td>${esc(branchName(t.branch))}</td><td class="r">${t.units}</td><td class="right">${recvable(t) ? `<button class="btn sm primary" data-act="skuRecv" data-v="${t.id}">Receive</button> ` : ''}${hq ? `<button class="btn sm" data-act="skuCancel" data-v="${t.id}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+@@TRP-END@@

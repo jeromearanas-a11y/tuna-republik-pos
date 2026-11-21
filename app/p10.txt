@@ -1,0 +1,224 @@
+  const p = clone(S.purchases[id]); if (!p || p.voided) return;
+  if (!allBranches() && p.branch !== ctx.branch) return toast('That purchase belongs to another branch.', true);
+  p.voided = true; p.voidedAt = Date.now(); p.voidedByRole = ctx.role; save('purchases', id, p); toast('Purchase voided. It stays on record.');
+}
+
+// ---- stock counts ----
+function costCounts() {
+  const ings = ingList(), br = stockBranch();
+  const lastCount = (id) => Object.values(S.counts).filter((c) => c.branch === br && c.ingredientId === id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)[0];
+  if (!ings.length) return '<div class="card empty">Add ingredients first.</div>';
+  return `<div class="card list"><h2 style="font-size:16px">Physical stock count</h2>
+    <div class="row"><div class="field"><label>Count date</label><input type="date" id="k-date" value="${dayKey(Date.now())}"></div>
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option ${b === br ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<span class="pill">${esc(ctx.branch)}</span>`}</div></div>
+    <p class="muted" style="margin:0">Enter what is on the shelf at the end of that day. Leave an item blank to skip it. A count before the period starts and one inside it give actual COGS for the period.</p>
+    ${canStock() ? `<div class="scroll"><table><thead><tr><th>Ingredient</th><th>Last count</th><th>On hand now</th></tr></thead><tbody>${ings.map((g) => { const lc = lastCount(g.id); return `<tr><td>${esc(g.name)}</td><td class="tiny">${lc ? qtyText(lc.qtyMilli) + ' ' + esc(g.unit) + ' · ' + lc.date : 'none'}</td><td><div class="row"><input id="cnt-${g.id}" inputmode="decimal" style="width:110px;min-height:40px;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:4px 8px"><span class="tiny">${esc(g.unit)}</span></div></td></tr>`; }).join('')}</tbody></table></div>
+      <button class="btn primary" data-act="cntSave">Save count</button>` : '<div class="note">A manager, inventory staff or accounting records counts.</div>'}</div>`;
+}
+function saveCount() {
+  if (!canStock()) return toast('Your role cannot record counts.', true);
+  const date = $('k-date')?.value ?? '', br = stockBranch(), recs = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the count date.', true);
+  for (const g of ingList()) {
+    const raw = ($('cnt-' + g.id)?.value ?? '').trim(); if (!raw) continue;
+    const q = toMilli(raw); if (!Number.isFinite(q) || q < 0) return toast(`Check the quantity for ${g.name}.`, true);
+    recs.push({ id: 'k' + uid() + g.id.slice(-3), date, branch: br, ingredientId: g.id, qtyMilli: q, unitCostCents: g.costCents, createdAt: Date.now(), byRole: ctx.role });
+  }
+  if (!recs.length) return toast('Enter at least one quantity.', true);
+  recs.forEach((r) => save('counts', r.id, r)); toast(`${recs.length} item${recs.length === 1 ? '' : 's'} counted for ${br}.`);
+  ingList().forEach((g) => { if ($('cnt-' + g.id)) $('cnt-' + g.id).value = ''; });
+}
+
+// ---- stock & COGS ----
+function costStock() {
+  const { from, to } = financeRange(), br = stockBranch(), ings = ingList();
+  const rows = stockReport(ings, Object.values(S.counts), Object.values(S.purchases), allOrders(), from, to, br);
+  const act = actualCogs(ings, Object.values(S.counts), Object.values(S.purchases), allOrders(), from, to, [br]);
+  const theo = aggregatePeriod(allOrders(), from, to, br).cogsCents, q = (m, u) => (m == null ? '–' : qtyText(m) + ' ' + u);
+  const vtxt = (r) => (r.varianceQty == null ? '–' : `<span style="color:${r.varianceQty < 0 ? 'var(--alert)' : 'inherit'}">${r.varianceQty > 0 ? '+' : ''}${qtyText(r.varianceQty)} ${esc(r.unit)}<div class="tiny">${peso(r.varianceCents)}</div></span>`);
+  return `<div class="row" style="margin-bottom:10px"><div class="field"><label>From</label><input type="date" data-in="fFrom" value="${from}"></div><div class="field"><label>To</label><input type="date" data-in="fTo" value="${to}"></div>
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option ${b === br ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<span class="pill">${esc(br)}</span>`}</div></div>
+    <div class="card" style="margin-bottom:12px"><h2 style="font-size:16px;margin-bottom:8px">COGS · ${esc(br)} · ${from} to ${to}</h2>
+      ${act.available ? `<div class="totals num"><div class="r"><span>Beginning inventory</span><span>${peso(act.beginningCents)}</span></div><div class="r"><span>+ Purchases</span><span>${peso(act.purchasesCents)}</span></div><div class="r"><span>− Ending inventory</span><span>${peso(act.endingCents)}</span></div>
+        <div class="r grand" style="font-size:18px"><span>Actual COGS</span><span>${peso(act.cogsCents)}</span></div><div class="r"><span>Recipe-based COGS (from sales)</span><span>${peso(theo)}</span></div>
+        <div class="r"><span>Difference (waste, spoilage, over-portioning, counting error)</span><b style="color:${act.cogsCents > theo ? 'var(--alert)' : 'inherit'}">${act.cogsCents - theo > 0 ? '+' : ''}${peso(act.cogsCents - theo)}</b></div></div>`
+      : `<div class="note" style="background:var(--warn-soft)">Actual COGS needs a count before ${from} and a count within the period for every tracked ingredient.${act.missing.length ? '<br>Missing: ' + act.missing.slice(0, 6).map(esc).join('; ') + (act.missing.length > 6 ? '…' : '') : ' Nothing is tracked for this branch yet.'}</div><div class="tiny" style="margin-top:6px">Recipe-based COGS from sales in this period: ${peso(theo)}</div>`}</div>
+    <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock roll-forward</h2><div class="tiny" style="margin-bottom:6px">Beginning + purchases − sales consumption = expected ending. Variance is counted minus expected.</div>
+      ${rows.length ? `<div class="scroll"><table><thead><tr><th>Ingredient</th><th class="r">Beginning</th><th class="r">+ Purchases</th><th class="r">− Used in sales</th><th class="r">Expected</th><th class="r">Counted</th><th class="r">Variance</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.name)}${r.missing ? `<div class="tiny" style="color:var(--alert)">needs ${r.missing}</div>` : ''}</td><td class="r">${q(r.begQty, r.unit)}</td><td class="r">${q(r.purchasedQty, r.unit)}</td><td class="r">${q(r.usedQty, r.unit)}</td><td class="r">${q(r.expectedQty, r.unit)}</td><td class="r">${q(r.endQty, r.unit)}</td><td class="r">${vtxt(r)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No counts, purchases or recipe sales in this period.</div>'}</div>`;
+}
+
+// ===== User maintenance =====
+// Staff records live in the shared 'users' collection. Signing in as a staff member sets the role and branch for this device.
+// Passwords are stored as salted hashes and checked in this page. That keeps casual users out, but it is NOT server security:
+// the hashes sit in the shared database and the page's own code does the checking. Real enforcement belongs in a server API.
+const ROLE_KEYS = Object.keys(ROLES);
+const activeUsers = () => Object.values(S.users).filter((u) => u.active).sort((a, b) => a.name.localeCompare(b.name));
+const canManageUsers = () => isMgr();
+// Head Office manages everyone; a branch manager manages cashiers and kitchen staff of their own branch only.
+const isAdmin = () => !!ctx.can.admin;
+// Administrator: everything Head Office can do, plus the only role that creates or edits Administrator accounts.
+// Head Office manages every other role; a branch manager manages cashiers and kitchen staff of their own branch only.
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN') : ['CASHIER', 'KITCHEN']);
+const canEditUser = (u) => !!u && canManageUsers() && (isAdmin() || (isHQ() && u.role !== 'ADMIN') || (assignableRoles().includes(u.role) && u.branch === ctx.branch));
+// Once an Administrator exists, the page requires choosing a user: the demo role selectors are no longer offered.
+const activeAdmins = () => activeUsers().filter((u) => u.role === 'ADMIN');
+const lockedDown = () => activeAdmins().length > 0;
+function userPicker() {
+  const list = activeUsers(); if (!list.length) return '';
+  return `<select data-in="user" aria-label="Signed in as"><option value="">${lockedDown() ? 'Sign out' : 'Demo mode'}</option>${list.map((u) => `<option value="${u.id}" ${ctx.user?.id === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(ROLES[u.role].label)}</option>`).join('')}</select>`;
+}
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>'; };
+function viewUsers() {
+  const list = Object.values(S.users).filter((u) => isHQ() || u.branch === ctx.branch).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Users</h2>${canManageUsers() ? '<button class="btn primary sm" data-act="userAdd">+ Add user</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">Staff, their role and their branch. Pick a name in the header to work as that person; the role and branch then follow the record. ${isAdmin() ? 'As Administrator you manage all users, including other Administrators.' : isHQ() ? 'Head Office manages all users except Administrators.' : 'You manage cashiers and kitchen staff of ' + esc(ctx.branch) + '.'}</p>
+    <div class="note">Passwords are saved as salted hashes and checked on this page. They stop casual use at the till, but this is not server-grade security: anyone who can edit the page or read its database can get around it. Real sign-in needs the server.</div>
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${accessLabel(u)}</td><td>${esc(u.branch)}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+      <td class="r">${canEditUser(u) ? `<button class="btn sm" data-act="userEdit" data-v="${u.id}">Edit</button> <button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>`;
+}
+function userModal() {
+  const m = U.modal, rec = m.id ? S.users[m.id] : { name: '', role: assignableRoles()[0], branch: ctx.branch, active: true };
+  const u = { ...rec, ...(m.draft ?? {}) }, roleChanged = !!m.draft && m.draft.role !== rec.role;
+  const roles = assignableRoles().includes(u.role) ? assignableRoles() : [u.role, ...assignableRoles()];
+  const roleTabs = ROLES[u.role].tabs, mine = roleChanged ? roleTabs : effectiveTabs(roleTabs, rec.tabs);
+  const hasPw = !!rec.pw, needsPw = !!ROLES[u.role].manage;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${m.id ? 'Edit user' : 'Add user'}"><h2 style="font-size:18px">${m.id ? 'Edit ' + esc(rec.name) : 'Add user'}</h2>
+    <div class="field"><label>Full name</label><input id="u-name" value="${esc(u.name)}"></div>
+    <div class="field"><label>Role</label><select id="u-role" data-chg="uRole">${roles.map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${esc(ROLES[r].label)}</option>`).join('')}</select></div>
+    <div class="field"><label>Branch</label>${isHQ() ? `<select id="u-branch">${BRANCHES.map((b) => `<option ${b === u.branch ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<select id="u-branch"><option>${esc(ctx.branch)}</option></select>`}</div>
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>`).join('')}</div></div>
+    <div class="field"><label>${hasPw ? 'New password' : 'Password'}${needsPw ? ' (required for this role)' : ' (optional)'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+    <div class="field"><label>Repeat password</label><input id="u-pw2" type="password" autocomplete="new-password"></div>
+    ${hasPw && !needsPw ? '<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-pwclear" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Remove this person\'s password</label>' : ''}
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="userSave">Save</button></div></div></div>`;
+}
+async function saveUser() {
+  if (!canManageUsers()) return toast('A manager role is needed to manage users.', true);
+  const id = U.modal.id, prev = id ? S.users[id] : null;
+  if (prev && !canEditUser(prev)) return toast('You cannot edit that user.', true);
+  const name = ($('u-name')?.value ?? '').trim().replace(/\s+/g, ' '), role = $('u-role')?.value, branch = isHQ() ? $('u-branch')?.value : ctx.branch;
+  if (!name) return toast('Enter the full name.', true);
+  if (!ROLES[role]) return toast('Choose a role.', true);
+  if (!(assignableRoles().includes(role) || (prev && prev.role === role))) return toast(role === 'ADMIN' ? 'Only an Administrator can assign the Administrator role.' : 'You can only assign Cashier or Kitchen.', true);
+  if (!BRANCHES.includes(branch)) return toast('Choose a branch.', true);
+  if (Object.values(S.users).some((u) => u.id !== id && u.name.toLowerCase() === name.toLowerCase())) return toast('Another user already has that name.', true);
+  if (prev && prev.active && prev.role === 'ADMIN' && role !== 'ADMIN' && activeAdmins().length < 2) return toast('Keep at least one active Administrator.', true);
+  if (prev && prev.active && prev.role === 'HEAD_OFFICE' && role !== 'HEAD_OFFICE' && activeUsers().filter((u) => u.role === 'HEAD_OFFICE').length < 2) return toast('Keep at least one active Head Office user.', true);
+  // module access: stored only when it narrows the role (a user with no custom list simply follows the role)
+  const roleTabs = ROLES[role].tabs; let tabs = null;
+  if (roleTabs.some((t) => typeof $('u-tab-' + t)?.checked === 'boolean')) {
+    const sel = roleTabs.filter((t) => $('u-tab-' + t)?.checked);
+    if (!sel.length) return toast('Choose at least one module.', true);
+    if (role === 'ADMIN' && !sel.includes('users')) return toast('An Administrator keeps the Users module.', true);
+    if (sel.length < roleTabs.length) tabs = sel;
+  }
+  // password: roles that manage money and staff must have one; others may
+  const pw = $('u-pw')?.value ?? '', pw2 = $('u-pw2')?.value ?? '', clear = !!$('u-pwclear')?.checked;
+  if (pw || pw2) { if (pw.length < PW_MIN) return toast('The password needs at least ' + PW_MIN + ' characters.', true); if (pw !== pw2) return toast('The two passwords do not match.', true); if (!globalThis.crypto?.subtle) return toast('Passwords need a secure (https) page, so this one cannot be set here.', true); }
+  if (!pw && (clear || !prev?.pw) && ROLES[role].manage) return toast('Set a password: this role can void, refund and see finances.', true);
+  const pwRec = pw ? await pwCreate(pw) : (clear ? null : prev?.pw ?? null);
+  const nid = id ?? 'u' + uid(), doc = { ...(prev ?? { active: true, createdAt: Date.now() }), id: nid, name, role, branch, updatedAt: Date.now(), byRole: ctx.role };
+  delete doc.tabs; delete doc.pw; if (tabs) doc.tabs = tabs; if (pwRec) doc.pw = pwRec;
+  save('users', nid, doc);
+  toast(id ? name + ' updated.' : name + ' added.'); U.modal = null; render(true);
+}
+function toggleUser(id) {
+  const u = S.users[id]; if (!canEditUser(u)) return toast('You cannot edit that user.', true);
+  if (u.active && ctx.user?.id === id) return toast('You cannot deactivate the user you are signed in as.', true);
+  if (u.active && u.role === 'ADMIN' && activeAdmins().length < 2) return toast('Keep at least one active Administrator.', true);
+  if (u.active && u.role === 'HEAD_OFFICE' && activeUsers().filter((x) => x.role === 'HEAD_OFFICE').length < 2) return toast('Keep at least one active Head Office user.', true);
+  save('users', id, { ...u, active: !u.active, updatedAt: Date.now(), byRole: ctx.role });
+  toast(u.active ? u.name + ' deactivated. They no longer appear in the sign-in list.' : u.name + ' reactivated.');
+}
+
+// Choosing a person: with a password set, ask for it first; without one, sign in straight away.
+function startSignIn(id) {
+  const u = S.users[id]; if (!u || !u.active) return;
+  if (u.pw) { U.signInFor = id; return render(true); }
+  U.signInFor = null; dev.set('uid', id); U.sel = null; U.tab = null; U.modal = null; render(true);
+}
+async function signInGo() {
+  const u = S.users[U.signInFor]; if (!u || !u.active) { U.signInFor = null; return render(true); }
+  if (Date.now() < (U.pwLock ?? 0)) return toast('Too many wrong passwords. Wait ' + Math.ceil((U.pwLock - Date.now()) / 1000) + ' seconds.', true);
+  const ok = await pwVerify(u.pw, $('si-pw')?.value ?? '');
+  if (!ok) { U.pwFails = (U.pwFails ?? 0) + 1; if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; return toast('Too many wrong passwords. Wait 30 seconds.', true); } return toast('Wrong password.', true); }
+  U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); U.sel = null; U.tab = null; U.modal = null; render(true);
+}
+
+// Shown instead of the app when an Administrator exists and nobody is signed in, or when someone picks a user who has a password.
+function signInView() {
+  const list = activeUsers(), who = U.signInFor ? S.users[U.signInFor] : null;
+  const head = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik</b><span class="sync"><span class="dot ${live ? 'on' : ''}"></span>${live ? 'Live sync on' : 'This device only (not shared)'}</span></div></div></div></header>`;
+  if (who) return `${head}<main><div class="card list" style="max-width:480px;margin:24px auto"><h2 style="font-size:18px">Hello, ${esc(who.name)}</h2><p class="muted" style="margin:0">${esc(ROLES[who.role].label)} · ${esc(who.branch)}</p>
+      <div class="field"><label>Password</label><input id="si-pw" type="password" data-in="siPw" autocomplete="current-password" autofocus></div>
+      <div class="row"><button class="btn grow" data-act="signInCancel">Back</button><button class="btn primary grow" data-act="signInGo">Sign in</button></div></div></main>`;
+  return `${head}<main><div class="card list" style="max-width:480px;margin:24px auto"><h2 style="font-size:18px">Sign in</h2><p class="muted" style="margin:0">Choose your name. Your role, branch and modules come from your user record.</p>
+      ${list.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(u.branch)}${u.pw ? ' · 🔒' : ''}</span></button>`).join('')}
+      <div class="note">Names with a lock ask for a password. This is a till-level check, not server security.</div></div></main>`;
+}
+
+// ===== Save & print =====
+// Saving goes through the `downloads` capability (the viewer confirms each save); printing uses the browser's print dialog.
+// Why print CSS instead of a separate printable page: the screen already holds exactly what the person wants on paper,
+// so we hide the app chrome (header, tabs, buttons, inputs) rather than keep a second copy of every report in sync.
+const saveFile = (filename, data) => {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  return DOWNLOADS.save({ filename, data }).then(() => true).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); return false; });
+};
+function printNow(mode) {
+  const b = globalThis.document?.body; if (!b || typeof globalThis.print !== 'function') return toast('Printing is not available in this view.', true);
+  b.setAttribute('data-print', mode);
+  const done = () => b.removeAttribute('data-print');
+  globalThis.addEventListener?.('afterprint', done, { once: true });
+  try { globalThis.print(); } catch { done(); toast('Printing is blocked in this view. Use Save instead, then print the file.', true); return; }
+  setTimeout(done, 60000);   // safety net where afterprint never fires
+}
+
+// Orders the signed-in person may export: everything for Head Office / Accounting, otherwise their own branch.
+const exportableOrders = () => allOrders().filter((o) => allBranches() || o.branch === ctx.branch).sort((a, b) => a.createdAt - b.createdAt);
+function ordersCsv() {
+  const head = ['Day', 'Time', 'Order', 'Branch', 'Type', 'Table', 'Customer', 'Delivery address', 'Status', 'Items', 'Total (PHP)', 'Payments', 'Receipt no.'];
+  const rows = exportableOrders().map((o) => [dayKey(o.createdAt), clock(o.createdAt), orderLabel(o), o.branch, TYPE_LABEL[o.type] ?? o.type, o.table ?? '', o.customerName ?? '', o.deliveryAddress ?? '', o.status,
+    o.items.map((i) => `${i.qty} x ${i.name}`).join('; '), pesoNum(o.pricing.totalCents), (o.payments ?? []).map((p) => `${METHOD_LABEL[p.method] ?? p.method} ${pesoNum(p.tenderedCents - (p.changeCents ?? 0))}`).join('; '), o.receiptNo ?? '']);
+  return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+}
+// Full backup: every shared collection plus settings, as one JSON file. Head Office only, because it spans all branches and users.
+function backupJson() {
+  const data = {}; for (const c of COLLECTIONS) data[c] = S[c];
+  return JSON.stringify({ app: 'Tuna Republik', savedAt: new Date().toISOString(), config: S.config, collections: data }, null, 1);
+}
+const fileDay = () => dayKey(Date.now());
+
+function dataModal() {
+  const n = exportableOrders().length;
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Save data"><h2 style="margin:0">Save data</h2>
+    <p class="muted" style="margin:0">Files are saved to your device. Nothing is deleted from the POS.</p>
+    <div class="card list"><b>Orders (spreadsheet)</b><span class="tiny">${n} order${n === 1 ? '' : 's'}${allBranches() ? ', all branches' : ', ' + esc(ctx.branch)}. Opens in Excel or Google Sheets.</span>
+      <button class="btn primary" data-act="saveOrders" ${DOWNLOADS && n ? '' : 'disabled'}>Save orders (.csv)</button></div>
+    ${isHQ() ? `<div class="card list"><b>Full backup</b><span class="tiny">Every order, menu item, user, stock record, expense and setting, in one file, including users' password hashes. Keep it private.</span>
+      <button class="btn" data-act="saveBackup" ${DOWNLOADS ? '' : 'disabled'}>Save backup (.json)</button></div>` : ''}
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+// ===== Reports =====
+// Each report is built once as a plain table (a title, column names, rows, and an optional total row). The screen, the print
+// view and the saved CSV all read that same table, so the three can never show different numbers.
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+const REVIEW = ['IMPORTS', 'Data review'];
+const reportList = () => (isMgr() ? [...REPORTS, REVIEW] : REPORTS);
+function logImport(source, fileName, items, branch = ctx.branch) {
+  const id = 'i' + uid();
+  save('imports', id, { id, at: Date.now(), source, file: String(fileName ?? '').slice(0, 80), by: ctx.user?.name ?? ctx.can.label, role: ctx.role, branch, count: items.length, items: items.slice(0, 300) });
+}
+// Sales by period: which of Daily / Weekly / Monthly / Yearly are ticked (at least one, always in this order).
+const GRANS = [['DAILY', 'Daily'], ['WEEKLY', 'Weekly'], ['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly']];
+const periodGrans = () => { const on = GRANS.map(([k]) => k).filter((k) => (U.repGrans ?? ['DAILY']).includes(k)); return on.length ? on : ['DAILY']; };
+// A report can be several tables (one per ticked period); every other report is one table.
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : [reportTable(kind)]);
+const money = (c) => ({ c });
+const stampText = (ts) => (ts ? dayKey(ts) + ' ' + clock(ts) : '–');
+const timeCell = (ts) => (ts ? { ts } : '–');   // a time cell: short on screen (no year), full in the file

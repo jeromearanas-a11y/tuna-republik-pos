@@ -1,0 +1,90 @@
+@@TRP-FIND@@
+      ${src === 'SUPPLIER' ? `<div class="field"><label for="tn-sup">Supplier name</label><input id="tn-sup" maxlength="60" autocomplete="off" value="${v('tn-sup')}"></div>`
+@@TRP-REPLACE@@
+      ${src === 'SUPPLIER' ? `<div class="field"><label for="tn-sup">Supplier name</label><input id="tn-sup" maxlength="60" autocomplete="off" list="tn-sup-list" placeholder="${supplierList('TUNA').length ? 'Choose or type a tuna supplier' : ''}" value="${v('tn-sup')}">${supDatalist('tn-sup-list', 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${clusterPicker()}${tunaStockSection()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${supplierCard()}${clusterPicker()}${tunaStockSection()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Supplier</label><input id="c-supplier"></div><div class="field"><label>Lot / batch no.</label><input id="c-lot"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Supplier</label><input id="c-supplier" list="c-sup-list" autocomplete="off">${supDatalist('c-sup-list', 'TUNA')}</div><div class="field"><label>Lot / batch no.</label><input id="c-lot"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function clusterPicker() {
+@@TRP-REPLACE@@
+}
+// ===== Commissary › Suppliers: Tuna suppliers and Non-tuna suppliers (kept in config.suppliers; removed ones stay on record) =====
+const SUP_TYPES = { TUNA: 'Tuna suppliers', NONTUNA: 'Non-tuna suppliers' };
+const supplierList = (type) => (Array.isArray(S.config?.suppliers) ? S.config.suppliers : []).filter((s) => s && s.name && !s.removed && (!type || s.type === type)).sort((a, b) => a.name.localeCompare(b.name));
+const supDatalist = (id, type) => `<datalist id="${id}">${supplierList(type).map((s) => `<option value="${esc(s.name)}">`).join('')}</datalist>`;
+const supFields = (p, s = {}) => `<div class="grid2" style="gap:8px">
+    <div class="field" style="margin:0"><label for="${p}-name">Supplier name</label><input id="${p}-name" maxlength="60" autocomplete="off" value="${esc(s.name ?? '')}"></div>
+    <div class="field" style="margin:0"><label for="${p}-type">Type</label><select id="${p}-type">${Object.entries(SUP_TYPES).map(([k, l]) => `<option value="${k}" ${(s.type ?? U.supType ?? 'TUNA') === k ? 'selected' : ''}>${l.replace(' suppliers', '')}</option>`).join('')}</select></div>
+    <div class="field" style="margin:0"><label for="${p}-contact">Contact person (optional)</label><input id="${p}-contact" maxlength="60" value="${esc(s.contact ?? '')}"></div>
+    <div class="field" style="margin:0"><label for="${p}-phone">Contact No. (optional)</label><input id="${p}-phone" maxlength="30" inputmode="tel" value="${esc(s.phone ?? '')}"></div>
+    <div class="field" style="margin:0;grid-column:1/-1"><label for="${p}-addr">Address / notes (optional)</label><input id="${p}-addr" maxlength="160" value="${esc(s.address ?? '')}"></div></div>`;
+function supplierCard() {
+  if (!allBranches()) return '';
+  const can = isHQ();
+  const row = (s) => can && U.supEdit === s.id
+    ? `<div style="padding:8px 0;border-top:1px solid var(--grid)">${supFields('spe', s)}<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm primary" data-act="supSave">Save</button><button class="btn sm" data-act="supCancel">Cancel</button></div></div>`
+    : `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--grid)"><div style="min-width:0"><b>${esc(s.name)}</b><div class="tiny">${esc([s.contact, s.phone, s.address].filter(Boolean).join(' · ') || 'No contact details')}</div></div>${can ? `<div class="row noprint" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="supEdit" data-v="${s.id}">Edit</button><button class="btn sm danger" data-act="supRemove" data-v="${s.id}">Remove</button></div>` : ''}</div>`;
+  const sec = (type) => { const list = supplierList(type); return `<div style="margin-top:6px"><h3 style="font-size:15px;margin-bottom:2px">${SUP_TYPES[type]} <span class="tiny">(${list.length})</span></h3>${list.length ? list.map(row).join('') : '<div class="tiny" style="padding:6px 0">None yet.</div>'}</div>`; };
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:16px">Suppliers</h2><span class="tiny">${supplierList().length}</span></div>
+    <p class="muted" style="margin:0 0 4px">Tuna suppliers are offered when recording tuna stock in and raw tuna batches; non-tuna suppliers when recording purchases.</p>
+    ${sec('TUNA')}${sec('NONTUNA')}
+    ${can ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--grid)"><h3 style="font-size:15px;margin-bottom:6px">Add a supplier</h3>${supFields('spn')}<button class="btn primary" data-act="supAdd" style="margin-top:8px">Add supplier</button></div>` : ''}</div>`;
+}
+function readSupplier(p, id) {
+  const name = cleanText($(p + '-name')?.value, 60), type = SUP_TYPES[$(p + '-type')?.value] ? $(p + '-type').value : null;
+  if (!name) return toast('Enter the supplier name.', true), null;
+  if (!type) return toast('Choose Tuna or Non-tuna.', true), null;
+  if (supplierList(type).some((s) => s.id !== id && clientNameKey(s.name) === clientNameKey(name))) return toast(name + ' is already on the ' + SUP_TYPES[type].toLowerCase() + ' list.', true), null;
+  return { name, type, contact: cleanText($(p + '-contact')?.value, 60), phone: cleanText($(p + '-phone')?.value, 30), address: cleanText($(p + '-addr')?.value, 160) };
+}
+function addSupplier() {
+  if (!isHQ()) return toast('Only Head Office can manage suppliers.', true);
+  const d = readSupplier('spn'); if (!d) return;
+  const st = meStamp(), c = clone(S.config); c.suppliers = [...(Array.isArray(c.suppliers) ? c.suppliers : []), { id: 'su' + uid(), ...d, createdAt: st.at, by: st.by, byName: st.name }];
+  U.supType = d.type; saveConfig(c); toast(d.name + ' added to ' + SUP_TYPES[d.type].toLowerCase() + '.');
+}
+function saveSupplierEdit() {
+  if (!isHQ()) return toast('Only Head Office can manage suppliers.', true);
+  const id = U.supEdit, list = Array.isArray(S.config?.suppliers) ? S.config.suppliers : [];
+  if (!list.some((s) => s.id === id)) { U.supEdit = null; return render(true); }
+  const d = readSupplier('spe', id); if (!d) return;
+  const st = meStamp(), c = clone(S.config); c.suppliers = list.map((s) => (s.id === id ? { ...s, ...d, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name } : s));
+  U.supEdit = null; saveConfig(c); toast(d.name + ' saved.');
+}
+function removeSupplier(id) {
+  if (!isHQ()) return toast('Only Head Office can manage suppliers.', true);
+  const list = Array.isArray(S.config?.suppliers) ? S.config.suppliers : [], s = list.find((x) => x.id === id); if (!s) return;
+  if (!confirm('Remove ' + s.name + ' from the ' + SUP_TYPES[s.type].toLowerCase() + '? Past records keep the name.')) return;
+  const st = meStamp(), c = clone(S.config); c.suppliers = list.map((x) => (x.id === id ? { ...x, removed: true, removedAt: st.at, removedBy: st.by, removedByName: st.name } : x));
+  if (U.supEdit === id) U.supEdit = null;
+  saveConfig(c); toast(s.name + ' removed.');
+}
+function clusterPicker() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="grid2" style="gap:8px"><div class="field"><label>Supplier</label><input id="p-sup"></div><div class="field"><label>Invoice no.</label><input id="p-inv"></div></div>
+@@TRP-REPLACE@@
+      <div class="grid2" style="gap:8px"><div class="field"><label>Supplier</label><input id="p-sup" list="p-sup-list" autocomplete="off">${supDatalist('p-sup-list', 'NONTUNA')}</div><div class="field"><label>Invoice no.</label><input id="p-inv"></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'comAdd': addCommissary(); break;
+    case 'comRemove': removeCommissary(v); break;
+@@TRP-REPLACE@@
+    case 'comAdd': addCommissary(); break;
+    case 'supAdd': return addSupplier();
+    case 'supEdit': if (!isHQ()) return toast('Only Head Office can manage suppliers.', true); U.supEdit = v; break;
+    case 'supCancel': U.supEdit = null; break;
+    case 'supSave': return saveSupplierEdit();
+    case 'supRemove': return removeSupplier(v);
+    case 'comRemove': removeCommissary(v); break;
+@@TRP-END@@

@@ -1,0 +1,61 @@
+@@TRP-FIND@@
+  const to = coms.includes(U.tnTo) ? U.tnTo : (cur ?? coms[0] ?? ''), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : 'SUPPLIER';
+@@TRP-REPLACE@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : (coms[0] ?? ''), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : 'SUPPLIER';
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCommissary() {
+@@TRP-REPLACE@@
+function viewCommissary() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn(); } finally { COM_FORCE = keep; } }
+function viewStockIn() {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${stkBoxes()}${tunaStockSection()}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${stkBoxes()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+@@TRP-REPLACE@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+      ${hq && s.remainingGrams > 0 ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${myBranches().map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${hq && s.remainingGrams > 0 && !comBranches().length ? '<div class="tiny">No branches under this commissary yet. Put branches under it in Settings › Branch › Edit.</div>' : ''}${hq && s.remainingGrams > 0 && comBranches().length ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${comBranches().map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const comCluster = () => comLock() ?? (allBranches() && U.cCluster && branchClusters().includes(U.cCluster) ? U.cCluster : null);
+@@TRP-REPLACE@@
+let COM_FORCE = null;   // Stock-in renders as if its own commissary (inCom) were chosen
+const comCluster = () => comLock() ?? COM_FORCE ?? (allBranches() && U.cCluster && branchClusters().includes(U.cCluster) ? U.cCluster : null);
+@@TRP-END@@
+@@TRP-FIND@@
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : myBranches(); };
+function commissaryCard() {
+@@TRP-REPLACE@@
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : myBranches(); };
+// Commissary › Stock-in works on one commissary at a time (U.inCom; else the commissary chosen elsewhere, the Stock in to one, or the first): only its branches show
+const inCom = () => { if (!allBranches() || comLock()) return null; const cl = branchClusters(); return cl.includes(U.inCom) ? U.inCom : comCluster() ?? (cl.includes(U.tnTo) ? U.tnTo : cl[0] ?? null); };
+function commissaryCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+function clusterPicker() {
+@@TRP-REPLACE@@
+function clusterPicker(one) {   // one = Stock-in: a single commissary, no 'All commissaries'
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="cCluster"><option value="">${comAllowed() ? 'All my commissaries' : 'All commissaries'}</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-REPLACE@@
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="${one ? 'inCom' : 'cCluster'}">${one ? '' : `<option value="">${comAllowed() ? 'All my commissaries' : 'All commissaries'}</option>`}${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+  if (key === 'comNew') { U.comNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+  if (key === 'inCom') { tunaKeep(); U.inCom = val || null; render(true); return; }   // Stock-in commissary
+  if (key === 'comNew') { U.comNew = val; return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; if (t.dataset.chg === 'tnTo' && U.tab === 'commissary') U.inCom = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-END@@

@@ -1,0 +1,56 @@
+@@TRP-FIND@@
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'menu'], manage: false },
+@@TRP-REPLACE@@
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'menu'], manage: false },
+@@TRP-END@@
+@@TRP-FIND@@
+
+// ===== Modules: the 8 areas of the POS =====
+@@TRP-REPLACE@@
+
+// ===== Modules: the areas of the POS =====
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'order', label: 'Local Ordering', icon: 'order', tabs: ['order'] },
+  { key: 'online', label: 'Online Ordering', icon: 'online', tabs: ['online'] },
+@@TRP-REPLACE@@
+  { key: 'order', label: 'Local Ordering', icon: 'order', tabs: ['order'] },
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'kitchen', label: 'Kitchen Display', icon: 'kitchen', tabs: ['kitchen'] },
+  { key: 'cashier', label: 'Cashier', icon: 'cashier', tabs: ['cashier'] },
+@@TRP-REPLACE@@
+  { key: 'kitchen', label: 'Kitchen Display', icon: 'kitchen', tabs: ['kitchen'] },
+  { key: 'cashier', label: 'Cashier', icon: 'cashier', tabs: ['cashier', 'online'] },   // online orders are settled at the cashier
+@@TRP-END@@
+@@TRP-FIND@@
+];
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System' };
+@@TRP-REPLACE@@
+];
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const m = mods.find((x) => x.mine.includes(U.tab)); if (!m) return '';
+  const sub = m.mine.length > 1 ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}</button>`).join('')}</div>` : '';
+@@TRP-REPLACE@@
+  const m = mods.find((x) => x.mine.includes(U.tab)); if (!m) return '';
+  const sub = m.mine.length > 1 ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const mods = navModules(tabs), curMod = moduleOf(U.tab).key;
+  const modBadge = (k) => { const n = k === 'kitchen' ? kBadge : k === 'cashier' ? cBadge : k === 'online' ? oBadge : 0; return n ? `<span class="badge">${n}</span>` : ''; };
+@@TRP-REPLACE@@
+  const mods = navModules(tabs), curMod = moduleOf(U.tab).key;
+  const tabBadge = { kitchen: kBadge, cashier: cBadge, online: oBadge };   // a module's badge adds up the screens inside it
+  const modBadge = (m) => { const n = m.mine.reduce((s, t) => s + (tabBadge[t] ?? 0), 0); return n ? `<span class="badge">${n}</span>` : ''; };
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell">
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l">${esc(m.label)}</span>${modBadge(m.key)}</button>`).join('')}</nav>
+@@TRP-REPLACE@@
+    <div class="shell">
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l">${esc(m.label)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-END@@

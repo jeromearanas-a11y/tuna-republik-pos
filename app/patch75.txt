@@ -1,0 +1,80 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// 2. Outstanding Portfolio
+@@TRP-REPLACE@@
+}
+// 0. FB Loan Dashboard
+function viewLoanDash() {
+  const x = loanCtx(), now = dayKey(Date.now()), month = now.slice(0, 7);
+  const tot = (list, f) => list.reduce((t, l) => t + f(l), 0);
+  const open = x.approved.filter((l) => loanBalance(l) > 0), off = x.approved.filter((l) => loanBalance(l) === 0);
+  const rev = x.every.filter((l) => loanStatus(l) === 'FOR_REVIEW'), apr = x.every.filter((l) => loanStatus(l) === 'FOR_APPROVAL');
+  const pays = x.approved.flatMap((l) => (l.payments ?? []).filter((q) => !q.voided));
+  const dedIn = (m) => pays.filter((q) => q.date.startsWith(m)).reduce((t, q) => t + q.amountCents, 0);
+  const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  // loans out (balance) per commissary and per branch
+  const { byBr, clusters, order } = loanSummaryRows(x.every, x.br);
+  const byCl = order.map((c) => [c, clusters[c].reduce((t, b) => t + byBr[b].bal, 0)]).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]);
+  const byB = Object.keys(byBr).map((b) => [branchName(b), byBr[b].bal]).filter((r) => r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  // last 6 months: loans given (new loans approved, by loan date) and salary deductions
+  const months = []; { const d = new Date(now.slice(0, 7) + '-01T00:00:00'); for (let k = 5; k >= 0; k--) { const m = new Date(d.getFullYear(), d.getMonth() - k, 1); months.push(m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0')); } }
+  const mRows = months.map((m) => { const g = x.approved.filter((l) => !l.existing && l.date.startsWith(m)); return [m, g.length, tot(g, (l) => l.amountCents), dedIn(m)]; });
+  const mMax = Math.max(1, ...mRows.map((r) => Math.max(r[2], r[3])));
+  const mBar = (v, c) => `<div class="hbar"><i style="width:${v / mMax * 70}%;background:${c}"></i><b>${peso(v)}</b></div>`;
+  // latest activity: every step on every loan, newest first
+  const acts = x.every.flatMap((l) => (l.trail ?? []).map((t) => ({ ...t, l }))).sort((a, b) => b.at - a.at).slice(0, 10);
+  const pill = (st) => (st === 'APPROVED' ? 'good' : st === 'REJECTED' || st === 'CANCELLED' ? 'bad' : st === 'REVIEWED' ? '' : 'warn');
+  return `${loanHead('Dashboard', x)}
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Loans out', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'))}${loanKpi('Total lent', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'))}${loanKpi('Total paid', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'))}${loanKpi('Deducted this month', peso(dedIn(month)), month)}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>
+    <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:12px">
+      <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Loans out by commissary</h3>${hbarsHTML(byCl, peso)}</div>
+      <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Loans out by branch${byB.length === 10 ? ' (top 10)' : ''}</h3>${hbarsHTML(byB, peso)}</div>
+    </div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Last 6 months</h3>
+      <div class="scroll"><table><thead><tr><th>Month</th><th class="r">New loans</th><th>Given</th><th>Deducted</th></tr></thead><tbody>${mRows.map((r) => `<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td style="min-width:140px">${mBar(r[2], 'var(--m1)')}</td><td style="min-width:140px">${mBar(r[3], 'var(--m2)')}</td></tr>`).join('')}</tbody></table></div>
+      <div class="tiny" style="margin-top:6px">Given: approved new loans by loan date (existing loans not counted). Deducted: salary deductions recorded in FB Loan.</div></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Latest activity</h3>
+      ${acts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Step</th><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>By</th></tr></thead><tbody>${acts.map((a) => `<tr><td>${dayKey(a.at)}</td><td><span class="pill ${pill(a.step)}">${esc(LOAN_STEP[a.step] ?? a.step)}</span></td><td>${esc(a.l.staff)}${exTag(a.l)}</td><td>${esc(branchName(a.l.branch))}</td><td class="r">${peso(a.l.amountCents)}</td><td>${esc(a.name || '-')}${a.note ? `<div class="tiny">"${esc(a.note)}"</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No loan activity yet.</div>'}</div>`;
+}
+// 2. Outstanding Portfolio
+@@TRP-END@@
+@@TRP-FIND@@
+  const owed = open.reduce((t, l) => t + loanBalance(l), 0), lent = open.reduce((t, l) => t + l.amountCents, 0);
+@@TRP-REPLACE@@
+  const lent = open.reduce((t, l) => t + l.amountCents, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Outstanding balance', peso(owed), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${loanKpi('Original amount', peso(lent), 'of the open loans')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions')}${loanKpi('Deducted this month', peso(thisMonth))}${loanKpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+@@TRP-REPLACE@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Original amount', peso(lent), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions')}${loanKpi('Deducted this month', peso(thisMonth))}${loanKpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans', 'loanout', 'loanpend', 'loansum'] },   // FB Loan's own users are managed in Settings › Users
+@@TRP-REPLACE@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loandash', 'loans', 'loanout', 'loanpend', 'loansum'] },   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const LOAN_TABS = ['loans', 'loanout', 'loanpend', 'loansum'];
+@@TRP-REPLACE@@
+const LOAN_TABS = ['loandash', 'loans', 'loanout', 'loanpend', 'loansum'];
+@@TRP-END@@
+@@TRP-FIND@@
+  if (ctx.can.fbl) return loanRole() === 'MAKER' ? [...LOAN_TABS] : ['loanpend', 'loans', 'loanout', 'loansum'];   // FB Loan users open only FB Loan (Reviewer / Approver start on Pending)
+@@TRP-REPLACE@@
+  if (ctx.can.fbl) return [...LOAN_TABS];   // FB Loan users open only FB Loan, starting on its Dashboard
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loanout: viewLoanOut, loanpend: viewLoanPend, loansum: viewLoanSum, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanout: viewLoanOut, loanpend: viewLoanPend, loansum: viewLoanSum, loanusers: viewLoanUsers };
+@@TRP-END@@

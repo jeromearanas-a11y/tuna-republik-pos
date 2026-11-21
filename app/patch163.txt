@@ -1,0 +1,33 @@
+@@TRP-FIND@@
+  if ($('bo-date')) U.boDraft = { branch: $('bo-branch')?.value ?? U.boDraft?.branch, date: $('bo-date')?.value, note: $('bo-note')?.value };
+@@TRP-REPLACE@@
+  if ($('bo-date')) U.boDraft = { com: $('bo-com')?.value ?? U.boDraft?.com, branch: $('bo-branch')?.value ?? U.boDraft?.branch, date: $('bo-date')?.value, note: $('bo-note')?.value };
+@@TRP-END@@
+@@TRP-FIND@@
+  const brs = boBranches(), branch = all ? (brs.includes(d.branch) ? d.branch : (brs.includes(ctx.branch) ? ctx.branch : brs[0] ?? '')) : ctx.branch, com = branchInfo(branch).cluster ?? '';
+@@TRP-REPLACE@@
+  // Head Office picks the commissary first; the Branch list then shows only the branches under it
+  const selCom = all ? (coms.includes(d.com) ? d.com : (comCluster() ?? (coms.includes(branchInfo(d.branch ?? ctx.branch).cluster) ? branchInfo(d.branch ?? ctx.branch).cluster : coms[0]) ?? '')) : null;
+  const brs = all ? boBranches().filter((b) => (branchInfo(b).cluster ?? '') === (selCom ?? '')) : boBranches(), branch = all ? (brs.includes(d.branch) ? d.branch : (brs.includes(ctx.branch) ? ctx.branch : brs[0] ?? '')) : ctx.branch, com = branchInfo(branch).cluster ?? '';
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="bo-branch">Branch</label>${all ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+@@TRP-REPLACE@@
+      ${all && coms.length ? `<div class="field"><label for="bo-com">Commissary</label><select id="bo-com" data-chg="boCom">${coms.map((c) => opt(c, c, c === selCom)).join('')}</select></div>` : ''}
+      <div class="field"><label for="bo-branch">Branch</label>${all ? (brs.length ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<select id="bo-branch" disabled>${opt('', `No branches under ${selCom || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`) : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:-2px 0 8px">${com ? `Commissary: <b>${esc(com)}</b>` : 'This branch is not under a commissary yet (Settings › Branch › Edit › Commissary); the order is kept but not compared with production.'}</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:-2px 0 8px">${all && brs.length ? '' : com ? `Commissary: <b>${esc(com)}</b>` : all ? '' : 'This branch is not under a commissary yet (Settings › Branch › Edit › Commissary); the order is kept but not compared with production.'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  U.boDraft = { branch, date }; U.boLines = null; render(true);
+@@TRP-REPLACE@@
+  U.boDraft = { com: U.boDraft?.com, branch, date }; U.boLines = null; render(true);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-END@@

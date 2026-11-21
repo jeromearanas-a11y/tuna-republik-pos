@@ -1,0 +1,52 @@
+@@TRP-FIND@@
+
+function render(force = false) {
+@@TRP-REPLACE@@
+
+// A screen that hits an unexpected error shows a short message instead of a blank app (details go to the browser console).
+function safeView(f) {
+  try { return f(); } catch (e) {
+    console.error('Tuna Republik screen', U.tab, e);
+    return `<div class="card empty">This screen could not be shown (${esc(String(e?.message ?? e).slice(0, 120))}). The other screens still work; reloading the page usually fixes it.</div>`;
+  }
+}
+function render(force = false) {
+@@TRP-END@@
+@@TRP-FIND@@
+    $('app').innerHTML = applyView();
+@@TRP-REPLACE@@
+    $('app').innerHTML = safeView(applyView);
+@@TRP-END@@
+@@TRP-FIND@@
+    <main>${modHead(mods)}${views[U.tab]()}</main></div>`;
+@@TRP-REPLACE@@
+    <main>${modHead(mods)}${safeView(() => views[U.tab]())}</main></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (m) {
+    if (m.kind === 'product') html = productModal(MENU.find((x) => x.id === m.prodId));
+@@TRP-REPLACE@@
+  if (m) try {   // a dialog whose record is gone (paid, deleted or changed on another device) closes instead of breaking the screen
+    if (m.kind === 'product') { const p = MENU.find((x) => x.id === m.prodId); html = p ? productModal(p) : ''; }
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'void' || m.kind === 'refund') html = reasonModal(m.kind);
+@@TRP-REPLACE@@
+    else if (m.kind === 'void' || m.kind === 'refund') html = S.orders[U.sel] ? reasonModal(m.kind) : '';
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'user') html = userModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'user') html = m.id && !S.users[m.id] ? '' : userModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'role') html = roleModal();
+  }
+@@TRP-REPLACE@@
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+  } catch (e) {
+    console.error('Tuna Republik dialog', m.kind, e); html = '';
+    toast('That window could not open. The record may have just changed; please try again.', true);
+  }
+  if (m && !html) { U.modal = null; lastModalKey = 'null'; }   // nothing to show: no invisible dialog left open
+@@TRP-END@@

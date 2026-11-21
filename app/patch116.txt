@@ -1,0 +1,353 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Photos', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const u of Object.values(S.users)) if (u.active && u.role !== 'FBLOAN' && u.name) by.set(u.name.trim().toLowerCase(), { name: u.name.trim(), branch: u.branch && BRANCHES.includes(u.branch) ? u.branch : '' });
+  for (const l of Object.values(S.loans).filter((l) => l.staff && !l.voided).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))) {
+@@TRP-REPLACE@@
+  for (const u of Object.values(S.users)) if (u.active && u.role !== 'FBLOAN' && u.name) by.set(u.name.trim().toLowerCase(), { name: u.name.trim(), branch: u.branch && BRANCHES.includes(u.branch) ? u.branch : '' });
+  for (const d of Object.values(S.staffpics ?? {})) if (!d.removed && d.name && (d.status || 'ACTIVE') === 'ACTIVE') by.set(d.name.trim().toLowerCase(), { name: d.name.trim(), branch: d.branch && BRANCHES.includes(d.branch) ? d.branch : '', position: d.position || '' });
+  for (const l of Object.values(S.loans).filter((l) => l.staff && !l.voided).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))) {
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Settings › Staff Photos =====
+@@TRP-REPLACE@@
+// ===== Settings › Staff Masterlist (staff photos) =====
+// One record per staff member in collection 'staffpics': name, position, branch, status, photo. Uploading photos reads the
+// name printed on each photo (text recognition, Tesseract from the CDN), with the file name as the fallback.
+@@TRP-END@@
+@@TRP-FIND@@
+const staffPicOf = (n) => { const d = n ? S.staffpics?.[staffPicKey(n)] : null; return d && !d.removed ? (d.imageId ? '/_blob/' + d.imageId : d.imageData ?? null) : null; };
+@@TRP-REPLACE@@
+const staffByName = (n) => { const k = squash(n ?? ''); return k ? Object.values(S.staffpics ?? {}).find((d) => !d.removed && squash(d.name) === k) ?? null : null; };
+const staffImg = (d) => (d ? (d.imageId ? '/_blob/' + d.imageId : d.imageData ?? null) : null);
+const staffPicOf = (n) => staffImg(staffByName(n));
+@@TRP-END@@
+@@TRP-FIND@@
+const canStaffPics = () => isMgr() || isHQ();
+// file name -> staff name: Juan_Dela_Cruz.jpg / juan-dela-cruz.png -> Juan Dela Cruz (names typed in one case get capitals)
+@@TRP-REPLACE@@
+const canStaffPics = () => isMgr() || isHQ();
+const STAFF_ST = { ACTIVE: 'Active', INACTIVE: 'Inactive' };
+// file name -> staff name: Juan_Dela_Cruz.jpg / juan-dela-cruz.png -> Juan Dela Cruz (names typed in one case get capitals)
+@@TRP-END@@
+@@TRP-FIND@@
+  let n = String(fn ?? '').replace(/^.*[\\/]/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (n && (n === n.toLowerCase() || n === n.toUpperCase())) n = n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+@@TRP-REPLACE@@
+  let n = String(fn ?? '').replace(/^.*[\\/]/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(img|dsc|photo|image|pxl|screenshot|whatsapp)\b/i.test(n) || /^\d[\d\s]*$/.test(n)) return '';   // camera file names are not names
+  if (n && (n === n.toLowerCase() || n === n.toUpperCase())) n = n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+@@TRP-END@@
+@@TRP-FIND@@
+async function putStaffPic(name, file) {   // throws on failure
+  const id = staffPicKey(name), prev = S.staffpics[id], st = meStamp();
+  let img;
+  if (ASSETS) { const r = await ASSETS.upload(await shrinkImage(file, 480)); img = { imageId: r.id, imageData: null }; }
+  else { const b = await shrinkImage(file, 240); if (b.size > 150 * 1024) throw new Error('image too large'); img = { imageId: null, imageData: await blobToDataUrl(b) }; }
+  save('staffpics', id, { id, name: name.trim(), fileName: String(file.name ?? '').slice(0, 80), ...img, removed: false, createdAt: prev?.createdAt ?? Date.now(), updatedAt: Date.now(), by: st.by, byName: st.name });
+  if (ASSETS && prev?.imageId && prev.imageId !== img.imageId) ASSETS.delete(prev.imageId).catch(() => {});
+}
+let SPBULK = [];
+@@TRP-REPLACE@@
+const titleCase = (s) => String(s).toLowerCase().replace(/(^|[\s\-'])([a-zñ])/g, (m, a, c) => a + c.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
+// ---- text recognition (loaded on first use)
+const OCR_CDN = { js: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', worker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', core: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', lang: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' };
+let OCR_W = null;
+async function ocrWorker() {
+  if (OCR_W) return OCR_W;
+  if (!globalThis.Tesseract) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = OCR_CDN.js; s.onload = res; s.onerror = () => rej(new Error('Could not load the text reader.')); document.head.appendChild(s); });
+  OCR_W = await globalThis.Tesseract.createWorker('eng', 1, { workerPath: OCR_CDN.worker, corePath: OCR_CDN.core, langPath: OCR_CDN.lang });
+  return OCR_W;
+}
+async function ocrText(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const w = await ocrWorker(), r = await w.recognize(c);
+    return String(r?.data?.text ?? '');
+  } finally { URL.revokeObjectURL(url); }
+}
+// pick the staff name (and position / branch if printed) out of the text on a photo
+const OCR_NOT_NAME = /\b(tuna|republik|republic|employee|employees|id|no|number|signature|valid|until|expir\w*|date|address|contact|emergency|company|inc|corp|philippines|tel|phone|mobile|email|sss|tin|hdmf|pag ?ibig|philhealth|blood|type|birthday|born|issued|authorized|card|holder|branch|position|department|dept)\b/i;
+function readStaffText(text) {
+  const raw = String(text ?? ''), low = raw.toLowerCase(), sq = squash(raw);
+  const known = loanStaffDir().filter((d) => squash(d.name).length >= 6 && sq.includes(squash(d.name))).sort((a, b) => b.name.length - a.name.length)[0];
+  const position = [...LOAN_POSITIONS].sort((a, b) => b.length - a.length).find((p) => new RegExp('\\b' + p.toLowerCase().replace(/\s+/g, '\\s+') + '\\b').test(low)) || '';
+  const branch = BRANCHES.find((b) => { const n = branchName(b).toLowerCase(); return n.length >= 3 && new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low); }) || '';
+  if (known) return { name: known.name, position: position || known.position || '', branch: branch || known.branch || '', how: 'matched' };
+  const lines = raw.split(/\r?\n/).map((l) => l.replace(/[|_~`"“”•·*#]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  let name = '';
+  for (let i = 0; i < lines.length && !name; i++) {
+    const m = lines[i].match(/^(?:full\s*)?name\s*[:\-.]?\s*(.*)$/i);
+    if (m) name = (m[1] && m[1].length > 3 ? m[1] : lines[i + 1] ?? '').trim();
+  }
+  if (!name) {
+    const ok = (l) => /^[A-Za-zÑñ.,'\- ]+$/.test(l) && !OCR_NOT_NAME.test(l) && !LOAN_POSITIONS.some((p) => p.toLowerCase() === l.toLowerCase()) && !BRANCHES.some((b) => branchName(b).toLowerCase() === l.toLowerCase());
+    const score = (l) => { const w = l.split(' ').filter((x) => x.replace(/[.,]/g, '').length >= 2); if (w.length < 2 || w.length > 5 || l.length < 5 || l.length > 40) return -1; const up = (l.match(/[A-Z]/g) ?? []).length / Math.max(1, (l.match(/[A-Za-z]/g) ?? []).length); return w.length * 2 + up * 3 + (w.length >= 2 && w.length <= 4 ? 3 : 0); };
+    name = lines.filter(ok).map((l) => [l, score(l)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  }
+  name = name.replace(/[^A-Za-zÑñ.,'\- ]/g, '').replace(/\s+/g, ' ').trim();
+  if (name.includes(',')) { const [last, first] = name.split(',').map((x) => x.trim()); if (last && first) name = first + ' ' + last; }   // DELA CRUZ, JUAN -> Juan Dela Cruz
+  return { name: name ? titleCase(name).slice(0, 60) : '', position, branch, how: name ? 'read' : 'none' };
+}
+async function putStaffPic(name, file, extra = {}) {   // throws on failure; one record per staff name (a newer photo replaces the old)
+  const prev = staffByName(name), id = prev?.id ?? staffPicKey(name), was = S.staffpics[id], st = meStamp();
+  let img = {};
+  if (file) {
+    if (ASSETS) { const r = await ASSETS.upload(await shrinkImage(file, 480)); img = { imageId: r.id, imageData: null }; }
+    else { const b = await shrinkImage(file, 240); if (b.size > 150 * 1024) throw new Error('image too large'); img = { imageId: null, imageData: await blobToDataUrl(b) }; }
+  }
+  const keep = was && !was.removed ? was : {};
+  save('staffpics', id, { ...keep, id, name: name.trim(), ...(file ? { fileName: String(file.name ?? '').slice(0, 80) } : {}), ...img, position: extra.position || keep.position || '', branch: extra.branch || keep.branch || '', status: keep.status || 'ACTIVE', removed: false, createdAt: keep.createdAt ?? Date.now(), updatedAt: Date.now(), by: st.by, byName: st.name });
+  if (ASSETS && file && was?.imageId && was.imageId !== img.imageId) ASSETS.delete(was.imageId).catch(() => {});
+}
+let SPBULK = [], SPRUN = 0;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canStaffPics()) return toast('Staff photos are managed by a manager, Head Office or the Administrator.', true) ?? false;
+@@TRP-REPLACE@@
+  if (!canStaffPics()) return toast('The Staff Masterlist is managed by a manager, Head Office or the Administrator.', true) ?? false;
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function startStaffPics(files) {
+@@TRP-REPLACE@@
+}
+const spOcrOn = () => dev.get('spOcr', '1') !== '0';
+function startStaffPics(files) {
+@@TRP-END@@
+@@TRP-FIND@@
+  SPBULK = imgs.slice(0, 200).map((file) => ({ file, name: staffNameFromFile(file.name), url: globalThis.URL?.createObjectURL ? URL.createObjectURL(file) : '' }));
+@@TRP-REPLACE@@
+  const ocr = spOcrOn();
+  SPBULK = imgs.slice(0, 200).map((file, i) => { const fn = staffNameFromFile(file.name); return { k: 'r' + i, file, name: fn, fileName: fn, position: '', branch: '', how: ocr ? 'reading' : fn ? 'file' : 'none', url: globalThis.URL?.createObjectURL ? URL.createObjectURL(file) : '' }; });
+@@TRP-END@@
+@@TRP-FIND@@
+  openModal({ kind: 'staffBulk' });
+}
+@@TRP-REPLACE@@
+  openModal({ kind: 'staffBulk' });
+  if (ocr) readAllStaffPics(++SPRUN);
+}
+async function readAllStaffPics(run) {
+  for (const b of SPBULK.slice()) {
+    if (run !== SPRUN) return;   // dialog closed or a new batch started
+    if (b.how !== 'reading') continue;
+    try {
+      const r = readStaffText(await ocrText(b.file));
+      if (run !== SPRUN) return;
+      if (!b.touched && r.name) b.name = r.name;
+      if (!b.position && r.position) b.position = r.position;
+      if (!b.branch && r.branch) b.branch = r.branch;
+      b.how = r.name ? r.how : b.fileName ? 'file' : 'none';
+    } catch (e) {
+      if (run !== SPRUN) return;
+      for (const x of SPBULK) if (x.how === 'reading') x.how = x.fileName ? 'file' : 'none';
+      toast('Could not read names from the photos (' + (e?.message ?? 'text reader unavailable') + '). File names are used instead.', true);
+      spRowsRefresh(); return;
+    }
+    spRowRefresh(b);
+  }
+}
+const SP_HOW = { reading: 'reading the name on the photo…', read: 'name read from the photo', matched: 'matches a staff member on file', file: 'name from the file name', none: 'type the name' };
+function spRow(b) {
+  const k = squash(b.name), dupe = k && SPBULK.some((x) => x !== b && squash(x.name) === k && SPBULK.indexOf(x) < SPBULK.indexOf(b)), has = k && staffByName(b.name);
+  const brs = BRANCHES.map((x) => `<option value="${esc(x)}" ${b.branch === x ? 'selected' : ''}>${esc(branchName(x))}</option>`).join('');
+  return `${b.url ? `<img class="sp-av" style="width:64px;height:64px;border-radius:10px" src="${esc(b.url)}" alt="">` : ''}
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div id="spl-${b.k}" class="tiny" style="overflow-wrap:anywhere">${esc(b.file.name ?? '')} · <span style="color:${b.how === 'reading' ? 'var(--warn)' : b.how === 'none' ? 'var(--alert)' : 'var(--good)'}">${SP_HOW[b.how] ?? ''}</span>${dupe ? ' · <b style="color:var(--alert)">same name as another photo</b>' : has ? ' · updates the masterlist entry' : ''}</div>
+      <input id="spn-${b.k}" data-in="spName" data-v="${b.k}" value="${esc(b.name)}" maxlength="60" placeholder="Staff name" aria-label="Staff name for ${esc(b.file.name ?? 'photo')}">
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><select id="spp-${b.k}" data-chg="spPos" data-v="${b.k}" aria-label="Position">${positionOpts(b.position)}</select><select id="spb-${b.k}" data-chg="spBr" data-v="${b.k}" aria-label="Branch"><option value="">Branch…</option>${brs}</select></div></div>
+    <button class="btn sm" data-act="spSkip" data-v="${b.k}">Skip</button>`;
+}
+function spRowRefresh(b) {   // someone may be typing in this row: never replace the field that has the focus
+  const el = $('spr-' + b.k); if (!el) return spFootRefresh();
+  if (!el.contains(document.activeElement)) el.innerHTML = spRow(b);
+  else {
+    const h = document.createElement('div'); h.innerHTML = spRow(b);
+    const lab = $('spl-' + b.k), nl = h.querySelector('#spl-' + b.k); if (lab && nl) lab.innerHTML = nl.innerHTML;
+    const n = $('spn-' + b.k); if (n && n !== document.activeElement && !b.touched) n.value = b.name;
+    for (const [id, v] of [['spp-', b.position], ['spb-', b.branch]]) { const x = $(id + b.k); if (x && x !== document.activeElement) x.value = v || ''; }
+  }
+  spFootRefresh();
+}
+function spRowsRefresh() { for (const b of SPBULK) spRowRefresh(b); }
+function spReady() { const seen = new Set(); return SPBULK.filter((b) => { const k = squash(b.name); if (!k || seen.has(k)) return false; seen.add(k); return true; }); }
+function spFootRefresh() { const f = $('sp-foot'); if (f) f.innerHTML = spFoot(); }
+function spFoot() {
+  const n = spReady().length, reading = SPBULK.filter((b) => b.how === 'reading').length;
+  return `${reading ? `<div class="tiny" style="flex-basis:100%">Reading names… ${SPBULK.length - reading} of ${SPBULK.length} done. You can fix names while it works.</div>` : ''}<button class="btn grow" data-act="spCancel">Cancel</button><button class="btn primary grow" data-act="spGo" ${n ? '' : 'disabled'}>Save ${n} to the masterlist</button>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const known = new Set(loanStaffDir().map((d) => squash(d.name))), keys = SPBULK.map((b) => squash(b.name));
+  const dupe = (i) => keys[i] && keys.indexOf(keys[i]) !== i;
+  const ready = SPBULK.filter((b, i) => squash(b.name) && !dupe(i)).length;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Names come from the file names. Fix a name if needed, or Skip a photo. A staff member who already has a photo gets the new one.</p>
+    <div class="list" style="gap:8px;max-height:56vh;overflow:auto">${SPBULK.map((b, i) => { const k = keys[i], has = k && S.staffpics[staffPicKey(b.name)] && !S.staffpics[staffPicKey(b.name)].removed; return `<div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${b.url ? `<img class="sp-av" style="width:52px;height:52px;border-radius:10px" src="${esc(b.url)}" alt="">` : ''}
+      <div class="field" style="margin:0;flex:1;min-width:0"><label class="tiny" for="spn-${i}">${esc(b.file.name ?? '')}${!k ? ' · type a name' : dupe(i) ? ' · same name as another photo' : has ? ' · replaces the current photo' : known.has(k) ? ' · matches a staff member' : ' · new name'}</label><input id="spn-${i}" data-in="spName" data-v="${i}" value="${esc(b.name)}" maxlength="60"></div>
+      <button class="btn sm" data-act="spSkip" data-v="${i}">Skip</button></div>`; }).join('')}</div>
+    <div class="row"><button class="btn grow" data-act="spCancel">Cancel</button><button class="btn primary grow" data-act="spGo" ${ready ? '' : 'disabled'}>Upload ${ready} photo${ready === 1 ? '' : 's'}</button></div></div></div>`;
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">${spOcrOn() ? 'Names are read from the text on each photo (the file name is used when no name is found).' : 'Names come from the file names.'} Check each name, set the position and branch, or Skip a photo.</p>
+    <div class="list" style="gap:10px;max-height:58vh;overflow:auto">${SPBULK.map((b) => `<div id="spr-${b.k}" class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;padding-bottom:8px;border-bottom:1px solid var(--grid)">${spRow(b)}</div>`).join('')}</div>
+    <div id="sp-foot" class="row" style="flex-wrap:wrap">${spFoot()}</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const seen = new Set(), jobs = SPBULK.filter((b) => { const k = squash(b.name); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+@@TRP-REPLACE@@
+  const jobs = spReady();
+@@TRP-END@@
+@@TRP-FIND@@
+  const urls = SPBULK.map((b) => b.url); SPBULK = []; U.modal = null; renderModal(true);
+@@TRP-REPLACE@@
+  SPRUN++; const urls = SPBULK.map((b) => b.url); SPBULK = []; U.modal = null; renderModal(true);
+@@TRP-END@@
+@@TRP-FIND@@
+    toast(`Uploading ${i + 1} of ${jobs.length}...`);
+    try { await putStaffPic(j.name, j.file); ok++; } catch { failed.push(j.name); }
+@@TRP-REPLACE@@
+    toast(`Saving ${i + 1} of ${jobs.length}...`);
+    try { await putStaffPic(j.name, j.file, { position: j.position, branch: j.branch }); ok++; } catch { failed.push(j.name); }
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`${ok} of ${jobs.length} staff photos saved.` + (failed.length ? ` Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}` : ''), failed.length > 0);
+@@TRP-REPLACE@@
+  toast(`${ok} of ${jobs.length} saved to the Staff Masterlist.` + (failed.length ? ` Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}` : ''), failed.length > 0);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Remove the photo of ' + d.name + '?')) return;
+@@TRP-REPLACE@@
+  if (!confirm('Remove ' + d.name + ' from the Staff Masterlist?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  save('staffpics', id, { ...d, imageId: null, imageData: null, removed: true, updatedAt: Date.now() });
+  toast('Photo removed.');
+}
+@@TRP-REPLACE@@
+  save('staffpics', id, { ...d, imageId: null, imageData: null, removed: true, updatedAt: Date.now() });
+  U.modal = null; renderModal(true); toast(d.name + ' removed from the masterlist.');
+}
+function staffEditModal() {
+  const d = S.staffpics[U.modal?.id]; if (!d) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit staff"><h2 style="font-size:18px">Edit · ${esc(d.name)}</h2>
+    <div class="row" style="gap:12px;align-items:center">${staffImg(d) ? `<img class="sp-av" style="width:84px;height:84px;border-radius:12px" src="${esc(staffImg(d))}" alt="${esc(d.name)}">` : ''}<label class="btn sm filebtn">Replace photo<input type="file" accept="image/*" data-chg="spReplace" data-v="${esc(d.id)}" aria-label="Replace photo of ${esc(d.name)}"></label></div>
+    <div class="field"><label for="se-name">Name</label><input id="se-name" value="${esc(d.name)}" maxlength="60"></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="se-pos">Position</label><select id="se-pos">${positionOpts(d.position || '')}</select></div>
+    <div class="field"><label for="se-br">Branch</label><select id="se-br"><option value="">–</option>${BRANCHES.map((x) => `<option value="${esc(x)}" ${d.branch === x ? 'selected' : ''}>${esc(branchName(x))}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="se-st">Status</label><select id="se-st">${Object.entries(STAFF_ST).map(([k, v]) => `<option value="${k}" ${(d.status || 'ACTIVE') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="row"><button class="btn danger" data-act="spRemove" data-v="${esc(d.id)}">Remove</button><span style="flex:1"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn primary" data-act="spEditSave">Save</button></div></div></div>`;
+}
+function saveStaffEdit() {
+  const d = S.staffpics[U.modal?.id]; if (!d || !canStaffPics()) return;
+  const name = cleanText($('se-name')?.value, 60); if (!squash(name)) return toast('Enter the staff name.', true);
+  const other = staffByName(name); if (other && other.id !== d.id) return toast(other.name + ' is already on the masterlist.', true);
+  const st = meStamp();
+  save('staffpics', d.id, { ...d, name, position: $('se-pos')?.value ?? '', branch: $('se-br')?.value ?? '', status: $('se-st')?.value === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE', updatedAt: Date.now(), by: st.by, byName: st.name });
+  U.modal = null; renderModal(true); toast('Saved.');
+}
+function staffMaster() {
+  const q = String(U.spQ ?? '').trim().toLowerCase(), fb = U.spBr || '', fp = U.spPos || '', fs = U.spSt || 'ACTIVE';
+  const all = Object.values(S.staffpics ?? {}).filter((d) => !d.removed).sort((a, b) => a.name.localeCompare(b.name));
+  const list = all.filter((d) => (!q || d.name.toLowerCase().includes(q)) && (!fb || d.branch === fb) && (!fp || d.position === fp) && (fs === 'ALL' || (d.status || 'ACTIVE') === fs));
+  return { all, list };
+}
+function staffMasterRows(list) {
+  return list.length ? `<div class="scroll"><table><thead><tr><th>Photo</th><th>Name</th><th>Position</th><th>Branch</th><th>Status</th><th>Added</th><th></th></tr></thead><tbody>${list.map((d) => `<tr><td>${staffImg(d) ? `<img class="sp-av" style="width:44px;height:44px;border-radius:8px" src="${esc(staffImg(d))}" alt="${esc(d.name)}" loading="lazy">` : '<span class="sp-av" style="display:inline-block;width:44px;height:44px;border-radius:8px"></span>'}</td><td><b>${esc(d.name)}</b></td><td>${esc(d.position || '–')}</td><td>${d.branch ? esc(branchName(d.branch)) : '–'}</td><td><span class="pill ${(d.status || 'ACTIVE') === 'ACTIVE' ? 'good' : ''}">${STAFF_ST[d.status || 'ACTIVE']}</span></td><td class="tiny">${d.createdAt ? dayKey(d.createdAt) : ''}</td><td class="right">${canStaffPics() ? `<button class="btn sm" data-act="spEdit" data-v="${esc(d.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="tiny">No staff match.</div>';
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const can = canStaffPics(), q = String(U.spQ ?? '').trim().toLowerCase();
+  const all = Object.values(S.staffpics ?? {}).filter((d) => !d.removed && (d.imageId || d.imageData)).sort((a, b) => a.name.localeCompare(b.name));
+  const list = q ? all.filter((d) => d.name.toLowerCase().includes(q)) : all;
+@@TRP-REPLACE@@
+  const can = canStaffPics(), { all, list } = staffMaster();
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="color:var(--ink2)">Name each photo file after the staff member, e.g. <b>Juan_Dela_Cruz.jpg</b>. Choose a whole folder, or pick several photos. You can check and fix the names before they upload.</div>
+@@TRP-REPLACE@@
+      <div class="tiny" style="color:var(--ink2)">Choose a whole folder of staff photos, or pick several. The name printed on each photo (e.g. an ID photo) is read and added to the Staff Masterlist; when no name is found the file name is used (e.g. <b>Juan_Dela_Cruz.jpg</b>). You check every name before saving.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${canStorePhoto() ? '' : '<div class="note">Photo upload needs edit access to this page.</div>'}</div></div>` : '<div class="note" style="margin-bottom:12px">Staff photos are added by a manager, Head Office or the Administrator.</div>';
+  const cards = list.map((d) => { const src = d.imageId ? '/_blob/' + d.imageId : d.imageData; return `<div class="sp-card"><img src="${esc(src)}" alt="${esc(d.name)}" loading="lazy"><b style="font-size:13px;line-height:1.2;overflow-wrap:anywhere">${esc(d.name)}</b>
+      ${can ? `<div class="row" style="gap:6px"><label class="btn sm filebtn">Replace<input type="file" accept="image/*" data-chg="spReplace" data-v="${esc(d.id)}" aria-label="Replace photo of ${esc(d.name)}"></label><button class="btn sm" data-act="spRemove" data-v="${esc(d.id)}">Remove</button></div>` : ''}</div>`; }).join('');
+  return `${box}<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px"><h3 style="font-size:15px">Staff photos (${all.length})</h3>
+      <div class="field" style="margin:0;min-width:200px"><label for="sp-q">Search</label><input id="sp-q" data-in="spQ" value="${esc(U.spQ ?? '')}" placeholder="Staff name" autocomplete="off"></div></div>
+    <div id="sp-grid">${list.length ? `<div class="sp-grid">${cards}</div>` : `<div class="tiny">${all.length ? 'No staff photo matches.' : 'No staff photos yet.'}</div>`}</div></div>`;
+@@TRP-REPLACE@@
+      <label class="row tiny" style="gap:6px;align-items:center"><input type="checkbox" data-chg="spOcr" ${spOcrOn() ? 'checked' : ''}> Read the name printed on each photo (text recognition; the first use downloads about 7 MB)</label>
+      ${canStorePhoto() ? '' : '<div class="note">Photo upload needs edit access to this page.</div>'}</div></div>` : '<div class="note" style="margin-bottom:12px">The Staff Masterlist is kept by a manager, Head Office or the Administrator.</div>';
+  const sel = (id, chg, cur, opts) => `<select id="${id}" data-chg="${chg}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const n = (st) => all.filter((d) => (d.status || 'ACTIVE') === st).length;
+  return `${box}<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="font-size:15px">Staff Masterlist (${n('ACTIVE')} active${n('INACTIVE') ? ' · ' + n('INACTIVE') + ' inactive' : ''})</h3>
+      <div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="spCsv">Save CSV</button></div></div>
+    <div class="row" style="gap:8px;margin-bottom:10px;align-items:flex-end">
+      <div class="field" style="margin:0;min-width:180px;flex:1"><label for="sp-q">Search</label><input id="sp-q" data-in="spQ" value="${esc(U.spQ ?? '')}" placeholder="Staff name" autocomplete="off"></div>
+      <div class="field" style="margin:0"><label for="sp-fb">Branch</label>${sel('sp-fb', 'spFBr', U.spBr || '', [['', 'All branches'], ...BRANCHES.map((b) => [b, branchName(b)])])}</div>
+      <div class="field" style="margin:0"><label for="sp-fp">Position</label>${sel('sp-fp', 'spFPos', U.spPos || '', [['', 'All positions'], ...LOAN_POSITIONS.map((p) => [p, p])])}</div>
+      <div class="field" style="margin:0"><label for="sp-fs">Status</label>${sel('sp-fs', 'spFSt', U.spSt || 'ACTIVE', [['ACTIVE', 'Active'], ['INACTIVE', 'Inactive'], ['ALL', 'All']])}</div></div>
+    <div id="sp-grid">${all.length ? staffMasterRows(list) : '<div class="tiny">No staff yet. Upload photos above to start the masterlist.</div>'}</div></div>`;
+}
+function exportStaffMaster() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const { list } = staffMaster();
+  const rows = [['Name', 'Position', 'Branch', 'Status', 'Added', 'Photo file'], ...list.map((d) => [d.name, d.position || '', d.branch ? branchName(d.branch) : '', STAFF_ST[d.status || 'ACTIVE'], d.createdAt ? dayKey(d.createdAt) : '', d.fileName || ''])];
+  DOWNLOADS.save({ filename: 'staff-masterlist-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Photos', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'staffBulk') html = staffBulkModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'staffBulk') html = staffBulkModal();
+    else if (m.kind === 'staffEdit') html = staffEditModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'spCancel': for (const b of SPBULK) if (b.url) URL.revokeObjectURL(b.url); SPBULK = []; U.modal = null; renderModal(true); break;
+@@TRP-REPLACE@@
+    case 'spCancel': SPRUN++; for (const b of SPBULK) if (b.url) URL.revokeObjectURL(b.url); SPBULK = []; U.modal = null; renderModal(true); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'spSkip': { const b = SPBULK.splice(Number(v), 1)[0]; if (b?.url) URL.revokeObjectURL(b.url); if (!SPBULK.length) { U.modal = null; } renderModal(true); break; }
+@@TRP-REPLACE@@
+    case 'spSkip': { const i = SPBULK.findIndex((x) => x.k === v), b = i >= 0 ? SPBULK.splice(i, 1)[0] : null; if (b?.url) URL.revokeObjectURL(b.url); if (!SPBULK.length) { SPRUN++; U.modal = null; renderModal(true); } else { $('spr-' + v)?.remove(); spFootRefresh(); } break; }
+    case 'spEdit': if (S.staffpics[v]) return openModal({ kind: 'staffEdit', id: v }); break;
+    case 'spEditSave': return saveStaffEdit();
+    case 'spCsv': return exportStaffMaster();
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'spQ') { U.spQ = val; const g = $('sp-grid'); if (g) { const h = document.createElement('div'); h.innerHTML = viewStaffPics(); const n = h.querySelector('#sp-grid'); if (n) g.innerHTML = n.innerHTML; } return; }
+@@TRP-REPLACE@@
+  if (key === 'spQ') { U.spQ = val; const g = $('sp-grid'); if (g) g.innerHTML = staffMasterRows(staffMaster().list); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'spFolder') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startStaffPics(fs); return; }
+    if (t.dataset?.chg === 'spReplace') { const f = t.files?.[0]; t.value = ''; if (f) replaceStaffPic(t.dataset.v, f); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'spFolder') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startStaffPics(fs); return; }
+    if (t.dataset?.chg === 'spPos' || t.dataset?.chg === 'spBr') { const b = SPBULK.find((x) => x.k === t.dataset.v); if (b) b[t.dataset.chg === 'spPos' ? 'position' : 'branch'] = t.value; return; }
+    if (t.dataset?.chg === 'spOcr') { dev.set('spOcr', t.checked ? '1' : '0'); return; }
+    if (t.dataset?.chg === 'spFBr') { U.spBr = t.value || ''; render(true); return; }
+    if (t.dataset?.chg === 'spFPos') { U.spPos = t.value || ''; render(true); return; }
+    if (t.dataset?.chg === 'spFSt') { U.spSt = t.value || 'ACTIVE'; render(true); return; }
+    if (t.dataset?.chg === 'spReplace') { const f = t.files?.[0]; t.value = ''; if (f) replaceStaffPic(t.dataset.v, f); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k === 'spName') { const b = SPBULK[Number(e.target.dataset.v)]; if (b) b.name = e.target.value; return; } if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k === 'spName') { const b = SPBULK.find((x) => x.k === e.target.dataset.v); if (b) { b.name = e.target.value; b.touched = true; spFootRefresh(); } return; } if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+@@TRP-END@@

@@ -1,0 +1,53 @@
+@@TRP-FIND@@
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> FB Loan will start empty: no open loans, nothing pending, an empty listing.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="loanResetYes">Reset now</button><button class="btn" data-act="loanResetNo">Cancel</button></div>` : '';
+@@TRP-REPLACE@@
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> FB Loan will start empty: no open loans, nothing pending, an empty listing.</div>
+      ${loanResetAdmins().length ? `<div class="field" style="margin-top:8px;max-width:320px"><label for="loan-reset-pw">Administrator password</label><input id="loan-reset-pw" type="password" autocomplete="current-password" placeholder="Enter the Administrator password"></div>
+      <div class="row" style="margin-top:8px"><button class="btn danger" data-act="loanResetYes" ${U.loanResetBusy ? 'disabled' : ''}>${U.loanResetBusy ? 'Checking…' : 'Reset now'}</button><button class="btn" data-act="loanResetNo">Cancel</button></div>`
+      : `<div class="note" style="margin-top:8px">FB Loan can only be reset with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div><div class="row" style="margin-top:8px"><button class="btn" data-act="loanResetNo">Cancel</button></div>`}` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny">Administrator only. Clears FB Loan by archiving every loan (${n(live.length)} now). FB Loan users and the Makers / Reviewers / Approvers lists stay.</div>
+@@TRP-REPLACE@@
+      <div class="tiny">Administrator only, and it needs the Administrator password. Clears FB Loan by archiving every loan (${n(live.length)} now). FB Loan users and the Makers / Reviewers / Approvers lists stay.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+function resetLoans() {
+@@TRP-REPLACE@@
+// Only the Administrator password can reset FB Loan data: it must match an active Administrator who has a password
+const loanResetAdmins = () => Object.values(S.users).filter((u) => u && u.active && u.role === 'ADMIN' && u.pw?.hash);
+async function loanResetConfirm() {
+  if (!isAdmin() || U.loanReset !== 2 || U.loanResetBusy) return;
+  if (U.pwLock && Date.now() < U.pwLock) return toast('Too many wrong passwords. Wait 30 seconds.', true);
+  const pw = $('loan-reset-pw')?.value ?? '';
+  if (!pw) return toast('Enter the Administrator password to reset FB Loan data.', true);
+  U.loanResetBusy = true; render(true);
+  let ok = false;
+  try { for (const u of loanResetAdmins()) if (await pwVerify(u.pw, pw)) { ok = true; break; } } catch { ok = false; }
+  U.loanResetBusy = false;
+  if (!ok) {
+    U.pwFails = (U.pwFails ?? 0) + 1;
+    if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; render(true); return toast('Too many wrong passwords. Wait 30 seconds.', true); }
+    render(true); return toast('Wrong Administrator password. FB Loan was not reset.', true);
+  }
+  U.pwFails = 0;
+  if (U.loanReset !== 2) return render(true);
+  resetLoans(true); render(true);
+}
+function resetLoans(pwChecked) {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isAdmin()) return toast('Only the Administrator can reset FB Loan data.', true);
+  const st = meStamp(), list = Object.values(S.loans).filter((l) => !l.archived);
+@@TRP-REPLACE@@
+  if (!isAdmin()) return toast('Only the Administrator can reset FB Loan data.', true);
+  if (pwChecked !== true) return toast('FB Loan can only be reset with the Administrator password.', true);
+  const st = meStamp(), list = Object.values(S.loans).filter((l) => !l.archived);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanResetYes': if (!isAdmin()) break; if (U.loanReset === 1) U.loanReset = 2; else if (U.loanReset === 2) resetLoans(); break;   // asks twice
+    case 'loanResetNo': U.loanReset = 0; break;
+@@TRP-REPLACE@@
+    case 'loanResetYes': if (!isAdmin()) break; if (U.loanReset === 1) U.loanReset = 2; else if (U.loanReset === 2) return loanResetConfirm(); break;   // asks twice, then the Administrator password
+    case 'loanResetNo': U.loanReset = 0; U.loanResetBusy = false; break;
+@@TRP-END@@

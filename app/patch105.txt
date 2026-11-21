@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+  const body = ok ? viewLoans() + `<div style="margin-top:16px">${viewLoanSum(true)}</div>` : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+@@TRP-REPLACE@@
+  const tab = U.applyTab === 'repay' ? 'repay' : 'app';   // Application | Repayment switch
+  const chips = `<div class="subtabs" aria-label="FB Loan Apply screens" style="margin:0 0 12px"><button class="chip" data-act="applyTab" data-v="app" aria-pressed="${tab === 'app'}">Application</button><button class="chip" data-act="applyTab" data-v="repay" aria-pressed="${tab === 'repay'}">Repayment</button></div>`;
+  const body = ok ? chips + (tab === 'repay' ? viewLoanRepay() : viewLoans() + `<div style="margin-top:16px">${viewLoanSum(true)}</div>`) : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanRepaySave': return saveLoanRepay();
+    case 'loanRepayVoid': voidLoanRepay(v, d); break;
+@@TRP-REPLACE@@
+    case 'loanRepaySave': return saveLoanRepay();
+    case 'applyTab': U.applyTab = v === 'repay' ? 'repay' : 'app'; break;   // /apply page: Application | Repayment
+    case 'loanRepayVoid': voidLoanRepay(v, d); break;
+@@TRP-END@@

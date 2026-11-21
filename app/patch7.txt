@@ -1,0 +1,119 @@
+@@TRP-FIND@@
+.kiosk-top .brand span{display:block}
+@@TRP-REPLACE@@
+.kiosk-top .brand span{display:block}
+/* tablet mode: touch-first layout for 10-12" tablets (the default; Settings › Screen layout switches a device to Desktop) */
+.tablet body{font-size:16px}
+.tablet .shell{grid-template-columns:112px minmax(0,1fr);gap:14px}
+.tablet .tabs .tab{flex-direction:column;justify-content:center;gap:6px;min-height:80px;padding:8px 4px;white-space:normal;text-align:center;font-size:12.5px;line-height:1.15;position:relative}
+.tablet .tabs .tab .ico{width:40px;height:40px;border-radius:11px}
+.tablet .tabs .tab .ico svg{width:24px;height:24px}
+.tablet .tabs .badge{position:absolute;top:6px;right:8px;margin:0}
+.tablet .btn{min-height:52px;font-size:16px}
+.tablet .btn.sm{min-height:44px;font-size:15px}
+.tablet .chip{min-height:48px;padding:0 18px;font-size:15px}
+.tablet .seg button{min-height:48px;font-size:14px}
+.tablet .qty button{width:44px;height:44px}
+.tablet .field input,.tablet .field select,.tablet .field textarea{min-height:52px;font-size:16px}
+.tablet .ctl select{min-height:44px}
+.tablet .products{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.tablet .prod{min-height:112px;padding:12px}
+.tablet .prod b{font-size:16px}
+.tablet .item{padding:16px}
+@media (max-width:900px){.tablet .tabs .tab{min-height:64px;min-width:84px;padding:6px 8px}}
+@@TRP-END@@
+@@TRP-FIND@@
+const tabIcon = (t) => (ICON_PATHS[t] ? `<span class="ico" style="background:${TAB_COLOR[t] ?? '#52514e'}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${ICON_PATHS[t]}</svg></span>` : '');
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System' };
+@@TRP-REPLACE@@
+const tabIcon = (t) => (ICON_PATHS[t] ? `<span class="ico" style="background:${TAB_COLOR[t] ?? '#52514e'}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${ICON_PATHS[t]}</svg></span>` : '');
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Settings' };
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance'] },
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', tabs: ['menu', 'users', 'system'] },
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance'] },
+  // Setup for managers; anyone without Users (cashier, cook, accounting) sees the same box as Settings (Menu + Settings).
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'users', 'system', 'settings'] },
+@@TRP-END@@
+@@TRP-FIND@@
+];
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System' };
+@@TRP-REPLACE@@
+];
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System', settings: 'Settings' };
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', admin: 'Setup' };
+@@TRP-END@@
+@@TRP-FIND@@
+    const full = mine.includes(m.primary ?? m.tabs[0]);
+    // Someone who only reaches a side screen (a cashier with Reports, a cook with Menu) sees that screen's own name and icon.
+    return { ...m, mine, label: full || mine.length > 1 ? m.label : TAB_LABEL[mine[0]], icon: full ? m.icon : mine[0] };
+@@TRP-REPLACE@@
+    const full = mine.includes(m.primary ?? m.tabs[0]);
+    // Someone who only reaches a side screen (a cashier with Reports) sees that screen's own name and icon; someone with
+    // part of a module (a cashier with Menu + Settings) sees the module's partial name.
+    const label = full ? m.label : mine.length > 1 ? (m.partialLabel ?? m.label) : TAB_LABEL[mine[0]];
+    const short = full ? (MODULE_SHORT[m.key] ?? m.label) : mine.length > 1 ? (m.partialLabel ?? MODULE_SHORT[m.key] ?? m.label) : TAB_LABEL[mine[0]];
+    return { ...m, mine, label, short, icon: full ? m.icon : mine.length > 1 ? (m.partialIcon ?? m.icon) : mine[0] };
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(ctx.branch)} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(ctx.branch)} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''}</div></div>`;
+}
+
+// ===== Settings (everyone): this device's screen layout; managers also reach the store settings =====
+const tabletMode = () => dev.get('layout', 'tablet') !== 'desktop';   // tablet is the default
+function viewSettings() {
+  const tab = tabletMode(), c = S.config;
+  const layout = `<div class="card list" style="gap:10px"><div class="row" style="gap:10px">${tabIcon('system')}<b style="font-size:16px">Screen layout</b></div>
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="layout" data-v="tablet" aria-pressed="${tab}">Tablet</button><button data-act="layout" data-v="desktop" aria-pressed="${!tab}">Desktop</button></div>
+      <div class="tiny" style="color:var(--ink2)">Tablet: big touch buttons and a slim icon menu, for tablets at the counter and in the kitchen. Desktop: smaller controls and full menu names, for a computer with a mouse. Saved on this device only.</div></div>`;
+  const store = isMgr()
+    ? `<div class="card list" style="gap:10px"><div class="row" style="gap:10px">${tabIcon('admin')}<b style="font-size:16px">Store settings</b></div>
+      <div class="tiny" style="color:var(--ink2)">VAT ${c.vatBps / 100}% · service charge ${c.serviceChargeBps / 100}% · ${c.receiptType === 'OR' ? 'Official receipt' : 'Sales invoice'}. Discounts, receipt text, kitchen timers and the brand photo are here too. Shared by every device.</div>
+      <div><button class="btn sm" data-act="settings">Open store settings</button></div></div>`
+    : `<div class="card list" style="gap:10px"><div class="row" style="gap:10px">${tabIcon('admin')}<b style="font-size:16px">Store settings</b></div>
+      <div class="tiny" style="color:var(--ink2)">VAT, discounts, receipt text and the brand photo are set by a manager.</div></div>`;
+  return `<div class="sysgrid">${layout}${store}</div>
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(ctx.branch)} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${tab ? 'Tablet' : 'Desktop'}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// Role's screens, narrowed by the user's own access list. Admin › System (settings, backup, kiosk) follows the manager right.
+const allowedTabs = () => { const t = effectiveTabs(ctx.can.tabs, ctx.user?.tabs); return isMgr() && !t.includes('system') ? [...t, 'system'] : t; };
+@@TRP-REPLACE@@
+// Role's screens, narrowed by the user's own access list. Admin › System (settings, backup, kiosk) follows the manager right.
+const allowedTabs = () => {
+  const t = [...effectiveTabs(ctx.can.tabs, ctx.user?.tabs)];
+  if (isMgr() && !t.includes('system')) t.push('system');
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+  return t;
+};
+@@TRP-END@@
+@@TRP-FIND@@
+  pendingRender = false;
+@@TRP-REPLACE@@
+  pendingRender = false;
+  globalThis.document?.documentElement?.classList?.toggle('tablet', tabletMode());
+@@TRP-END@@
+@@TRP-FIND@@
+  const modBadge = (m) => { const n = m.mine.reduce((s, t) => s + (tabBadge[t] ?? 0), 0); return n ? `<span class="badge">${n}</span>` : ''; };
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, costing: viewCosting, menu: viewMenu, system: viewSystem };
+@@TRP-REPLACE@@
+  const modBadge = (m) => { const n = m.mine.reduce((s, t) => s + (tabBadge[t] ?? 0), 0); return n ? `<span class="badge">${n}</span>` : ''; };
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings };
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell">
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l">${esc(m.label)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-REPLACE@@
+    <div class="shell">
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l">${esc(tabletMode() ? m.short : m.label)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tab': U.tab = v; U.modTab[moduleOf(v).key] = v; U.cartOpen = false; break;
+@@TRP-REPLACE@@
+    case 'tab': U.tab = v; U.modTab[moduleOf(v).key] = v; U.cartOpen = false; break;
+    case 'layout': dev.set('layout', v === 'desktop' ? 'desktop' : 'tablet'); toast(v === 'desktop' ? 'Desktop layout on this device.' : 'Tablet layout on this device.'); break;
+@@TRP-END@@

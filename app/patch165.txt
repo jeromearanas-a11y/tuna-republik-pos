@@ -1,0 +1,58 @@
+@@TRP-FIND@@
+const branchClusters = () => [...new Set([...commissaryList(), ...[...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort()])];
+@@TRP-REPLACE@@
+// Settings › Users › Commissary access: a user limited to one commissary (user.comLock) sees only it and its branches
+const comLock = () => { const c = ctx.user?.comLock; return c && (commissaryList().includes(c) || BRANCHES.some((b) => branchInfo(b).cluster === c)) ? c : null; };
+const branchClusters = () => (comLock() ? [comLock()] : [...new Set([...commissaryList(), ...[...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort()])]);
+@@TRP-END@@
+@@TRP-FIND@@
+const comCluster = () => (allBranches() && U.cCluster && branchClusters().includes(U.cCluster) ? U.cCluster : null);
+@@TRP-REPLACE@@
+const comCluster = () => comLock() ?? (allBranches() && U.cCluster && branchClusters().includes(U.cCluster) ? U.cCluster : null);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!allBranches()) return '';
+  const cl = branchClusters(), cur = comCluster();
+@@TRP-REPLACE@@
+  if (!allBranches()) return '';
+  if (comLock()) { const inc = comBranches(); return `<div class="tiny" style="margin-bottom:12px">Commissary: <b>${esc(comLock())}</b> · ${inc.length ? 'showing ' + esc(inc.map(branchName).join(', ')) : 'no branches under it yet'}</div>`; }   // limited to one commissary
+  const cl = branchClusters(), cur = comCluster();
+@@TRP-END@@
+@@TRP-FIND@@
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>'; };
+@@TRP-REPLACE@@
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return (et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>') + (u.comLock ? '<div class="tiny">' + esc(u.comLock) + ' only</div>' : ''); };
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>`).join('')}</div></div>
+    <div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-REPLACE@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>`).join('')}</div></div>
+    ${isHQ() && roleTabs.includes('commissary') ? `<div class="field"><label for="u-comlock">Commissary access</label><select id="u-comlock"><option value="">All commissaries</option>${branchClusters().map((c) => `<option value="${esc(c)}" ${u.comLock === c ? 'selected' : ''}>${esc(c)} only</option>`).join('')}</select><div class="tiny">Limit this person to one commissary and the branches under it.</div></div>
+    <div class="field"><label>Hide in Commissary</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${COM_SUBTABS.map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-comhide-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${(u.comHide ?? []).includes(t) ? 'checked' : ''}> ${esc(SUBTAB_LABEL[t] ?? t)}</label>`).join('')}</div></div>` : ''}
+    <div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+  save('users', nid, doc);
+@@TRP-REPLACE@@
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+  if ($('u-comlock')) { const cl = $('u-comlock').value, ch = COM_SUBTABS.filter((t) => $('u-comhide-' + t)?.checked); delete doc.comLock; delete doc.comHide; if (cl) doc.comLock = cl; if (ch.length) doc.comHide = ch; }   // Commissary access / Hide in Commissary
+  save('users', nid, doc);
+@@TRP-END@@
+@@TRP-FIND@@
+// Head Office / managers: untick FB Loan to hide FB Loan; untick both Menu and Users to hide Settings.
+const userNarrowed = () => Array.isArray(ctx.user?.tabs) && ctx.user.tabs.length > 0;
+@@TRP-REPLACE@@
+// Head Office / managers: untick FB Loan to hide FB Loan; untick both Menu and Users to hide Settings.
+const COM_SUBTABS = ['tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'];   // Commissary screens that can be hidden per user (Stock-in stays)
+const userNarrowed = () => Array.isArray(ctx.user?.tabs) && ctx.user.tabs.length > 0;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+  if (!noSettings() && !t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone (unless taken away above)
+@@TRP-REPLACE@@
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+  if (Array.isArray(ctx.user?.comHide)) for (const x of ctx.user.comHide) if (COM_SUBTABS.includes(x) && t.includes(x)) t.splice(t.indexOf(x), 1);   // Settings › Users › Hide in Commissary
+  if (!noSettings() && !t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone (unless taken away above)
+@@TRP-END@@

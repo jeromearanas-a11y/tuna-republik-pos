@@ -1,0 +1,6 @@
+@@TRP-FIND@@
+.prod .ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--grid);display:block}
+@@TRP-REPLACE@@
+.prod .ph{width:100%;aspect-ratio:3/4;object-fit:contain;object-position:center;border-radius:8px;background:var(--grid);display:block}
+/* menu photos are portrait cards with a title banner on top: show the whole photo, never crop it */
+@@TRP-END@@

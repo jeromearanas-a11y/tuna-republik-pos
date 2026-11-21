@@ -1,0 +1,14 @@
+@@TRP-FIND@@
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'loans', 'menu'];
+@@TRP-REPLACE@@
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu'];
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans'] },   // FB Loan in one tap (not a Finance sub-tab)
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  const t = [...effectiveTabs(ctx.can.tabs, ctx.user?.tabs)];
+@@TRP-REPLACE@@
+  const t = [...effectiveTabs(ctx.can.tabs, ctx.user?.tabs)].filter((x) => x !== 'loans');   // FB Loan is switched off (records are kept)
+@@TRP-END@@

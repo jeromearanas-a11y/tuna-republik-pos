@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+    const n = (s) => rows.filter((r) => r.st === s).length, g = rows.reduce((t, r) => t + r.tot.g, 0);
+@@TRP-REPLACE@@
+    const n = (s) => rows.filter((r) => r.st === s).length, g = rows.reduce((t, r) => t + r.tot.g, 0), mk = 'mon:' + line;   // product list starts minimized (remembered per device)
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${nt ? 'Non-Tuna inventory' : 'Tuna inventory'}</h2><span class="tiny">${esc(coms.length === 1 ? coms[0] : coms.length + ' commissaries')}</span></div>
+@@TRP-REPLACE@@
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${nt ? 'Non-Tuna inventory' : 'Tuna inventory'}</h2><div class="row" style="gap:8px;align-items:center"><span class="tiny">${esc(coms.length === 1 ? coms[0] : coms.length + ' commissaries')}</span>${rows.length ? loanMinBtn(mk, nt ? 'Non-Tuna products' : 'Tuna products') : ''}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${rows.length ? `<div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Table</th>' : ''}<th class="r">In stock</th><th class="r">Weight</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div>` : `<div class="tiny">No ${nt ? 'non-tuna' : 'tuna'} products yet.</div>`}
+      <div class="tiny">Out of stock and Low stock are listed first.${coms.length > 1 ? ' Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div></div>`;
+@@TRP-REPLACE@@
+      ${!rows.length ? '' : loanMin(mk) ? `<div class="tiny">Product list minimized · ${rows.length} product${rows.length === 1 ? '' : 's'}. Press Show to see them.</div>` : `<div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Table</th>' : ''}<th class="r">In stock</th><th class="r">Weight</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div>`}${rows.length ? '' : `<div class="tiny">No ${nt ? 'non-tuna' : 'tuna'} products yet.</div>`}
+      ${!loanMin(mk) || coms.length > 1 ? `<div class="tiny">${loanMin(mk) ? '' : 'Out of stock and Low stock are listed first. '}${coms.length > 1 ? 'Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div>` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <h3 style="font-size:15px;margin:4px 0 0">Stock at each branch</h3>${det}</div>`;
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><h3 style="font-size:15px;margin:0">Stock at each branch</h3>${loanMinBtn('mon:brstock', 'stock at each branch')}</div>${loanMin('mon:brstock') ? `<div class="tiny">Minimized · ${data.length} branch${data.length === 1 ? '' : 'es'}. Press Show to see each branch's stock.</div>` : det}</div>`;
+@@TRP-END@@

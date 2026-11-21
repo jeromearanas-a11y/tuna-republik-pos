@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset=utf-8><title>Tuna Republik</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#fff;color:#0b0b0b;display:grid;place-items:center;min-height:100vh}:root{color-scheme:light}</style></head><body><p id=msg>Loading Tuna Republik…</p><script>
+// The app ships as 12 text parts (app/p01.txt … p12.txt) that join, byte for byte, into the full single-page app.
+// Updates are exact find/replace patches (app/patch.txt, patch2.txt … in order) applied on top; what each one does is listed
+// in CHANGELOG.txt next to this file in the source folder. app/cloud4.js + app/supabase.js: "Share this device" live sync.
+// Safety: every "find" must occur exactly once and the result must match that stage's SHA-256. The newest stage that
+// checks out is used; if none does, the unpatched app loads.
+const N = 12, parts = Array.from({ length: N }, (_, i) => 'app/p' + String(i + 1).padStart(2, '0') + '.txt');
+const upto = (n) => ['app/patch.txt', ...Array.from({ length: n - 1 }, (_, i) => 'app/patch' + (i + 2) + '.txt')];   // app/patch.txt, patch2 … patchN
+const STAGES = [
+  { patches: upto(189), want: 'e3c24708eb50696c90052abb844b17cdbb0c2712e699d9e30b3626f49ae38f4f' },
+  { patches: upto(188), want: 'af436ab993b0107241d0b0969f115d84b2b3cbcc12f2f8e7c44ff616189e77cd' },
+  { patches: upto(187), want: '2bc8c0e1f9380f027d420cc4593c2ab0ed1a56f2bcbb7745707ec578cf74617d' },
+  { patches: upto(186), want: 'fef476b666b3c0c73107a1eaa445fb6d1ef08c8afa5fad1b63091f87063437d1' },
+];
+const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });
+function apply(html, text) {
+  const re = /@@TRP-FIND@@\n([\s\S]*?)@@TRP-REPLACE@@\n([\s\S]*?)@@TRP-END@@\n/g; let out = html, m, n = 0;
+  while ((m = re.exec(text))) {
+    const i = out.indexOf(m[1]);
+    if (i < 0 || out.indexOf(m[1], i + 1) >= 0) throw new Error('change ' + (n + 1) + ' does not fit');
+    out = out.slice(0, i) + m[2] + out.slice(i + m[1].length); n++;
+  }
+  return out;
+}
+const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const names = [...new Set(STAGES.flatMap((s) => s.patches))];
+Promise.all([...parts.map(get), ...names.map((p) => get(p).catch(() => null))])
+  .then(async (t) => {
+    const base = t.slice(0, N).join(''), texts = Object.fromEntries(names.map((p, i) => [p, t[N + i]]));
+    let html = base;
+    for (const s of STAGES) {
+      try {
+        if (s.patches.some((p) => texts[p] == null)) continue;
+        const out = s.patches.reduce((h, p) => apply(h, texts[p]), base);
+        if ((await sha256(out)) === s.want) { html = out; break; }
+        console.warn('Tuna Republik update stage did not check out:', s.patches.join(' + '));
+      } catch (e) { console.warn('Tuna Republik update stage skipped:', s.patches.join(' + '), e); }
+    }
+    // Website only: the Supabase library and cloud4.js ("Share this device", live sync) load before the app.
+    const tag = (src) => '<scr' + 'ipt src="' + src + '"></scr' + 'ipt>';
+    document.open(); document.write(tag('app/supabase.js') + tag('app/cloud4.js') + html); document.close();
+  })
+  .catch((e) => { document.getElementById('msg').textContent = 'Could not load the app: ' + e.message + '. Check the connection and reload.'; });
+</script></body></html>

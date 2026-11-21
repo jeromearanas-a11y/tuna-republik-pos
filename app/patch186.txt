@@ -1,0 +1,46 @@
+@@TRP-FIND@@
+  return `<div class="modhead">${title}${sub}</div>`;
+@@TRP-REPLACE@@
+  const comLink = m.key === 'commissary' && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./commissary" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate Commissary page">Commissary POS ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${sub}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// Walk-in = everything rung up on Local Ordering.
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+@@TRP-REPLACE@@
+// Walk-in = everything rung up on Local Ordering.
+// Separate Commissary POS (website /commissary, or #commissary): only the Commissary module's screens
+const comOnly = () => !!globalThis.TRP_COM_ONLY || globalThis.location?.hash === '#commissary' || /^\/commissary\/?$/.test(globalThis.location?.pathname ?? '');
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+  return t;
+@@TRP-REPLACE@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+  if (comOnly()) { const ct = MODULES.find((m) => m.key === 'commissary')?.tabs ?? []; return t.filter((x) => ct.includes(x)); }   // separate Commissary POS
+  return t;
+@@TRP-END@@
+@@TRP-FIND@@
+  }
+  if (applyOnly()) {   // separate FB Loan Apply screen: no module menu, no other POS screens
+@@TRP-REPLACE@@
+  }
+  if (comOnly()) { try { globalThis.document.title = 'Commissary · Tuna Republik'; } catch { /* no document */ } }
+  if (comOnly() && !allowedTabs().length) {   // separate Commissary POS, but this sign-in has no Commissary screens
+    $('app').innerHTML = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik · Commissary</b>${syncLabel()}</div></div><div class="ctl">${userPicker()}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div></header>
+      <main style="padding:16px"><div class="card empty">${ctx.user ? 'This sign-in has no Commissary access. Ask Head Office to add it in Settings › Users.' : 'Sign in to use the Commissary POS.'}</div></main>`;
+    renderModal(false); return;
+  }
+  if (applyOnly()) {   // separate FB Loan Apply screen: no module menu, no other POS screens
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="brand">${brandMark()}<div><b>Tuna Republik</b>${syncLabel()}</div></div>
+@@TRP-REPLACE@@
+      <div class="brand">${brandMark()}<div><b>Tuna Republik${comOnly() ? ' · Commissary' : ''}</b>${syncLabel()}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <button class="btn sm" data-act="printPage">Print</button>${isMgr() ? '<button class="btn sm" data-act="dataOpen">Save data</button>' + (noSettings() ? '' : '<button class="btn sm" data-act="settings">Settings</button>') : ''}</div></div>
+@@TRP-REPLACE@@
+        ${comOnly() ? '<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a>' : ''}<button class="btn sm" data-act="printPage">Print</button>${isMgr() ? '<button class="btn sm" data-act="dataOpen">Save data</button>' + (noSettings() ? '' : '<button class="btn sm" data-act="settings">Settings</button>') : ''}</div></div>
+@@TRP-END@@

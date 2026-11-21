@@ -1,0 +1,83 @@
+@@TRP-FIND@@
+const canVoidRepay = () => loanRole() === 'APPROVER' || canManageLoanUsers();
+function viewLoanRepay() {
+@@TRP-REPLACE@@
+const canVoidRepay = () => loanRole() === 'APPROVER' || canManageLoanUsers();
+// Edit / Cancel a repayment: whoever recorded it, the Approver, Head Office and the Administrator
+const canChangeRepay = (q) => !!q && !q.voided && (canVoidRepay() || (canRepay() && !!ctx.user && q.by === ctx.user.id));
+function repayEditModal() {
+  const m = U.modal, l = S.loans[m?.id], q = (l?.payments ?? []).find((y) => y.id === m?.pid); if (!q) return '';
+  const max = loanBalance(l) + q.amountCents;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit repayment"><h2 style="font-size:18px">Edit repayment · ${esc(l.staff)}</h2>
+    <p class="muted" style="margin:0">${esc(branchName(l.branch))} · up to ${peso(max)} (balance plus this payment)</p>
+    <div class="field"><label for="re-amt">Amount (₱)</label><input id="re-amt" inputmode="decimal" value="${(q.amountCents / 100).toFixed(2)}"></div>
+    <div class="field"><label for="re-date">Date paid</label><input type="date" id="re-date" value="${esc(q.date)}"></div>
+    <div class="field"><label for="re-method">How it was paid</label><select id="re-method">${Object.entries(REPAY_METHODS).map(([k, v]) => `<option value="${k}" ${(q.method || 'PAYROLL') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="field"><label for="re-note">Reference / note (optional)</label><input id="re-note" maxlength="120" value="${esc(q.note || '')}"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="repayEditSave">Save changes</button></div></div></div>`;
+}
+function saveRepayEdit() {
+  const m = U.modal, l = clone(S.loans[m?.id]), q = (l?.payments ?? []).find((y) => y.id === m?.pid);
+  if (!canChangeRepay(q)) { U.modal = null; renderModal(true); return toast('This repayment can no longer be changed.', true); }
+  const amt = toCents($('re-amt')?.value ?? ''), date = $('re-date')?.value ?? '', method = REPAY_METHODS[$('re-method')?.value] ? $('re-method').value : 'PAYROLL', note = cleanText($('re-note')?.value, 120);
+  const max = loanBalance(l) + q.amountCents;
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter the amount paid.', true);
+  if (amt > max) return toast('That is more than the balance of ' + peso(max) + '.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date paid.', true);
+  if (amt === q.amountCents && date === q.date && method === (q.method || 'PAYROLL') && note === (q.note || '')) { U.modal = null; renderModal(true); return toast('Nothing changed.'); }
+  const st = meStamp();
+  q.edits = [...(q.edits ?? []), { at: st.at, by: st.by, name: st.name, from: { amountCents: q.amountCents, date: q.date, method: q.method || 'PAYROLL', note: q.note || '' } }];
+  Object.assign(q, { amountCents: amt, date, method, note, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+  save('loans', l.id, l); U.modal = null; renderModal(true);
+  toast('Repayment updated. ' + l.staff + "'s balance is " + peso(loanBalance(l)) + '.');
+}
+function repayCancelModal() {
+  const m = U.modal, l = S.loans[m?.id], q = (l?.payments ?? []).find((y) => y.id === m?.pid); if (!q) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Cancel repayment"><h2 style="font-size:18px">Cancel this repayment?</h2>
+    <p class="muted" style="margin:0">${esc(l.staff)} · ${esc(q.date)} · ${peso(q.amountCents)} · ${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}</p>
+    <div class="note">It stays in the list crossed out, and ${esc(l.staff)}'s balance goes back up by ${peso(q.amountCents)}.</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Keep it</button><button class="btn danger grow" data-act="repayCancelYes">Cancel repayment</button></div></div></div>`;
+}
+function viewLoanRepay() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><b>${esc(q.l.staff)}</b>${exTag(q.l)}</td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.voided ? `<div class="tiny">voided by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right">${!q.voided && canVoidRepay() ? `<button class="btn sm" data-act="loanRepayVoid" data-v="${q.l.id}" data-d="${q.id}">Void</button>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><b>${esc(q.l.staff)}</b>${exTag(q.l)}</td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.editedAt ? `<div class="tiny">edited by ${esc(q.editedByName || '?')}</div>` : ''}${q.voided ? `<div class="tiny">cancelled by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right" style="white-space:nowrap">${canChangeRepay(q) ? `<button class="btn sm" data-act="repayEdit" data-v="${q.l.id}" data-d="${q.id}">Edit</button> <button class="btn sm danger" data-act="repayCancel" data-v="${q.l.id}" data-d="${q.id}">Cancel</button>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canVoidRepay()) return toast('Only the FB Loan Approver, Head Office or the Administrator can void a repayment.', true);
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  const q = (l.payments ?? []).find((y) => y.id === pid); if (!q || q.voided) return;
+  const st = meStamp();
+@@TRP-REPLACE@@
+  const q = (l.payments ?? []).find((y) => y.id === pid); if (!q || q.voided) return;
+  if (!canChangeRepay(q)) return toast('Only whoever recorded it, the FB Loan Approver, Head Office or the Administrator can cancel a repayment.', true);
+  const st = meStamp();
+@@TRP-END@@
+@@TRP-FIND@@
+  save('loans', id, l); toast('Repayment voided. The balance is back to ' + peso(loanBalance(l)) + '.');
+@@TRP-REPLACE@@
+  save('loans', id, l); U.modal = null; renderModal(true); toast('Repayment cancelled. The balance is back to ' + peso(loanBalance(l)) + '.');
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'loanRemove') html = loanRemoveModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'loanRemove') html = loanRemoveModal();
+    else if (m.kind === 'repayEdit') html = repayEditModal();
+    else if (m.kind === 'repayCancel') html = repayCancelModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanRepayVoid': voidLoanRepay(v, d); break;
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+@@TRP-REPLACE@@
+    case 'loanRepayVoid': voidLoanRepay(v, d); break;
+    case 'repayEdit': case 'repayCancel': { const q = (S.loans[v]?.payments ?? []).find((y) => y.id === d); if (!canChangeRepay(q)) return toast('Only whoever recorded it, the FB Loan Approver, Head Office or the Administrator can change a repayment.', true); return openModal({ kind: name, id: v, pid: d }); }
+    case 'repayEditSave': return saveRepayEdit();
+    case 'repayCancelYes': return voidLoanRepay(U.modal?.id, U.modal?.pid);
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+@@TRP-END@@

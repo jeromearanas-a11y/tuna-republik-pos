@@ -1,0 +1,129 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', comlist: 'commissary', suppliers: 'commissary' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', comlist: 'commissary', suppliers: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', comlist: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', comlist: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', tunaprod: 'Productions', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+// Records (collection 'tunain'): item (product name as saved), commissary, source SUPPLIER | COMMISSARY | ADJUST (stock count),
+@@TRP-REPLACE@@
+// Records (collection 'tunain'): item (product name as saved), commissary, source SUPPLIER | COMMISSARY | ADJUST (stock count) | PRODUCTION (Commissary › Productions),
+@@TRP-END@@
+@@TRP-FIND@@
+const TUNA_UNITS = { kg: 'kg', pc: 'piece', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub' };
+@@TRP-REPLACE@@
+const TUNA_UNITS = { kg: 'kg', pc: 'pc', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub' };
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaProductsAll = () => (Array.isArray(S.config?.tunaProducts) ? S.config.tunaProducts : TUNA_ITEMS.map((n) => ({ id: 'tp-' + clientNameKey(n).replace(/ /g, '-'), name: n, unit: 'kg', low: 0 })));
+@@TRP-REPLACE@@
+// Sisig and Nuggets are counted in pieces (pcs, no kilos) and listed last
+const TUNA_PCS = ['Sisig', 'Nuggets'];
+const tunaIsPcs = (name) => !!name && TUNA_PCS.some((n) => clientNameKey(n) === clientNameKey(name));
+const tunaProductsAll = () => {
+  const l = (Array.isArray(S.config?.tunaProducts) ? S.config.tunaProducts : TUNA_ITEMS.map((n) => ({ id: 'tp-' + clientNameKey(n).replace(/ /g, '-'), name: n, unit: 'kg', low: 0 })))
+    .map((p) => (p && tunaIsPcs(p.name) && p.unit !== 'pc' ? { ...p, unit: 'pc' } : p));
+  return [...l.filter((p) => !tunaIsPcs(p?.name)), ...l.filter((p) => tunaIsPcs(p?.name))];
+};
+@@TRP-END@@
+@@TRP-FIND@@
+const tnTotalsText = (ls) => { const t = ls.reduce((a, l) => a + (tnBoxGrams(l.boxes, l.kpb) ?? 0), 0); return t > 0 ? ' · Total ' + kg(t) : ''; };
+function tnTotalsRefresh() { const ls = tunaLinesNow(); document.querySelectorAll('[data-tnline]').forEach((r, i) => { const t = r.querySelector('.tn-lt'), g = tnBoxGrams(ls[i]?.boxes, ls[i]?.kpb); if (t) t.textContent = g ? kg(g) : '–'; }); const gt = $('tn-gt'); if (gt) gt.textContent = tnTotalsText(ls); }
+@@TRP-REPLACE@@
+const tnPcs = (l) => { const n = Number(String(l?.qty ?? '').trim()); return l?.item && tunaUnitOf(l.item) === 'pc' && Number.isInteger(n) && n > 0 ? n : 0; };
+const tnTotalsText = (ls) => { const t = ls.reduce((a, l) => a + (tunaUnitOf(l.item) === 'pc' ? 0 : tnBoxGrams(l.boxes, l.kpb) ?? 0), 0), p = ls.reduce((a, l) => a + tnPcs(l), 0); return [t > 0 ? 'Total ' + kg(t) : '', p > 0 ? p + ' pcs' : ''].filter(Boolean).map((x) => ' · ' + x).join(''); };
+function tnTotalsRefresh() { const ls = tunaLinesNow(); document.querySelectorAll('[data-tnline]').forEach((r, i) => { const t = r.querySelector('.tn-lt'), g = tnBoxGrams(ls[i]?.boxes, ls[i]?.kpb), n = tnPcs(ls[i]); if (t) t.textContent = tunaUnitOf(ls[i]?.item) === 'pc' ? (n ? n + ' pcs' : '–') : g ? kg(g) : '–'; }); const gt = $('tn-gt'); if (gt) gt.textContent = tnTotalsText(ls); }
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td><td class="r">${p.unit === 'kg' ? kg(r.g) : esc(tunaQtyText(r.q, p.unit))}</td><td class="r">${kg(r.g)}</td><td><span class="pill ${cls}">${st}</span>${p.low > 0 ? `<div class="tiny">low at ${p.unit === 'kg' ? +p.low + ' kg' : esc(tunaQtyText(p.low, p.unit))}</div>` : ''}</td>${hq ? `<td class="right"><button class="btn sm" data-act="tunaProdEdit" data-v="${esc(p.id)}" data-d="${esc(c)}" aria-label="Edit ${esc(p.name)} at ${esc(c)}">Edit</button></td>` : ''}</tr>`; }).join('');
+@@TRP-REPLACE@@
+      return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td><td class="r">${p.unit === 'kg' ? kg(r.g) : esc(tunaQtyText(r.q, p.unit))}</td><td class="r">${p.unit === 'pc' ? '–' : kg(r.g)}</td><td><span class="pill ${cls}">${st}</span>${p.low > 0 ? `<div class="tiny">low at ${p.unit === 'kg' ? +p.low + ' kg' : esc(tunaQtyText(p.low, p.unit))}</div>` : ''}</td>${hq ? `<td class="right"><button class="btn sm" data-act="tunaProdEdit" data-v="${esc(p.id)}" data-d="${esc(c)}" aria-label="Edit ${esc(p.name)} at ${esc(c)}">Edit</button></td>` : ''}</tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<div class="field" style="margin-bottom:4px"><label>Tuna items · No. of box · kg per box · Total (No. of box × kg per box)${lines.some((l) => l.item && tunaUnitOf(l.item) !== 'kg') ? ' · qty' : ''}</label></div>
+@@TRP-REPLACE@@
+      return `<div class="field" style="margin-bottom:4px"><label>Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs${lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field" style="margin:0;flex:1 1 170px;min-width:0"><select class="tn-li" data-chg="tnLineItem" aria-label="Tuna item, line ${i + 1}">${opt('', 'Choose item…', !ln.item)}${items.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + ')'), ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+        <div class="field" style="margin:0;flex:1 1 170px;min-width:0"><select class="tn-li" data-chg="tnLineItem" aria-label="Tuna item, line ${i + 1}">${opt('', 'Choose item…', !ln.item)}${items.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + 's)'), ln.item === it)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lb" inputmode="numeric" placeholder="boxes" data-in="tnBox" aria-label="No. of box, line ${i + 1}" value="${esc(ln.boxes ?? '')}"></div>
+@@TRP-REPLACE@@
+        ${u === 'pc' ? `<div class="field" style="margin:0;flex:2;min-width:0"><input class="tn-lq" inputmode="numeric" placeholder="No. of pcs" data-in="tnBox" aria-label="Number of pcs, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>
+        <span class="tn-lt" style="flex:1;min-width:64px;text-align:right;font-weight:600;white-space:nowrap" aria-label="Total pcs, line ${i + 1}">${tnPcs(ln) ? tnPcs(ln) + ' pcs' : '–'}</span>` : `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lb" inputmode="numeric" placeholder="boxes" data-in="tnBox" aria-label="No. of box, line ${i + 1}" value="${esc(ln.boxes ?? '')}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        ${u !== 'kg' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lq" inputmode="decimal" placeholder="${esc(TUNA_UNITS[u])}s" aria-label="Quantity, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>` : ''}
+@@TRP-REPLACE@@
+        ${u !== 'kg' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lq" inputmode="decimal" placeholder="${esc(TUNA_UNITS[u])}s" aria-label="Quantity, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>` : ''}`}
+@@TRP-END@@
+@@TRP-FIND@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && (!cur || e.commissary === cur || e.from === cur)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-REPLACE@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && e.source !== 'PRODUCTION' && (!cur || e.commissary === cur || e.from === cur)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-END@@
+@@TRP-FIND@@
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${kg(e.grams)}${e.qty ? `<div class="tiny">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label><select id="tp-unit">${Object.entries(TUNA_UNITS).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+@@TRP-REPLACE@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label>${p && tunaIsPcs(p.name) ? `<select id="tp-unit" disabled><option value="pc" selected>pc</option></select><div class="tiny">${esc(p.name)} is counted in pcs.</div>` : `<select id="tp-unit">${Object.entries(TUNA_UNITS).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="grid2" style="gap:8px">${p.unit === 'kg' ? '' : `<div class="field"><label for="tp-cq">In stock (${esc(TUNA_UNITS[p.unit])}s)</label><input id="tp-cq" inputmode="decimal"></div>`}<div class="field"><label for="tp-cg">Total weight (kg)</label><input id="tp-cg" inputmode="decimal"></div></div>
+@@TRP-REPLACE@@
+      <div class="grid2" style="gap:8px">${p.unit === 'kg' ? '' : `<div class="field"><label for="tp-cq">In stock (${esc(TUNA_UNITS[p.unit])}s)</label><input id="tp-cq" inputmode="decimal"></div>`}${p.unit === 'pc' ? '' : '<div class="field"><label for="tp-cg">Total weight (kg)</label><input id="tp-cg" inputmode="decimal"></div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = cleanText($('tp-name')?.value, 40), unit = TUNA_UNITS[$('tp-unit')?.value] ? $('tp-unit').value : 'kg', lowRaw = ($('tp-low')?.value ?? '').trim(), low = lowRaw === '' ? 0 : Number(lowRaw);
+@@TRP-REPLACE@@
+  const name = cleanText($('tp-name')?.value, 40), unit = tunaIsPcs(name) ? 'pc' : TUNA_UNITS[$('tp-unit')?.value] ? $('tp-unit').value : 'kg', lowRaw = ($('tp-low')?.value ?? '').trim(), low = lowRaw === '' ? 0 : Number(lowRaw);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!items.includes(r.item)) return toast(`Line ${r.n}: choose the tuna item.`, true);
+    const boxes = Number(r.bRaw), gpb = gramsFromKg(r.kRaw), unit = tunaUnitOf(r.item);
+@@TRP-REPLACE@@
+    if (!items.includes(r.item)) return toast(`Line ${r.n}: choose the tuna item.`, true);
+    if (tunaUnitOf(r.item) === 'pc') { const q = Number(r.qtyRaw); if (!r.qtyRaw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast(`Line ${r.n} (${r.item}): enter the No. of pcs (a whole number).`, true); lines.push({ item: r.item, grams: 0, qty: q, boxes: null, kgPerBox: null }); continue; }   // counted in pcs: no boxes or kilos
+    const boxes = Number(r.bRaw), gpb = gramsFromKg(r.kRaw), unit = tunaUnitOf(r.item);
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(lines.length === 1 ? `${kg(total)} of ${lines[0].item} stocked in to ${to} from ${who}.` : `${lines.length} items (${kg(total)}) stocked in to ${to} from ${who}.`);
+@@TRP-REPLACE@@
+  toast(lines.length === 1 ? `${lines[0].grams ? kg(total) : tunaQtyText(lines[0].qty, tunaUnitOf(lines[0].item))} of ${lines[0].item} stocked in to ${to} from ${who}.` : `${lines.length} items (${kg(total)}) stocked in to ${to} from ${who}.`);
+@@TRP-END@@
+@@TRP-FIND@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || e.source === 'ADJUST') return '';
+@@TRP-REPLACE@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || !['SUPPLIER', 'COMMISSARY'].includes(e.source)) return '';
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="te-item">Item</label><select id="te-item" data-chg="teRedraw">${itemList.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + ')'), it === item)).join('')}</select></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="te-item">Item</label><select id="te-item" data-chg="teRedraw">${itemList.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + 's)'), it === item)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-box">No. of box</label><input id="te-box" inputmode="numeric" data-in="teBox" value="${esc(boxes)}"></div>
+@@TRP-REPLACE@@
+    ${u === 'pc' ? '' : `<div class="grid2" style="gap:8px"><div class="field"><label for="te-box">No. of box</label><input id="te-box" inputmode="numeric" data-in="teBox" value="${esc(boxes)}"></div>
+@@TRP-END@@

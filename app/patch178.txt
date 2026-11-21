@@ -1,0 +1,109 @@
+@@TRP-FIND@@
+// Non-Tuna products are kept in two tables: Lamas and Tabon ug Luy-a (products saved before this count as Tabon ug Luy-a)
+const NT_CATS = { LAMAS: 'Lamas', OTHER: 'Tabon ug Luy-a' };
+const ntCat = (p) => (p?.cat === 'LAMAS' ? 'LAMAS' : 'OTHER');
+const ntCatKey = (k) => (k && Object.hasOwn(NT_CATS, k) ? k : null);
+@@TRP-REPLACE@@
+// Non-Tuna products are kept in tables (config.ntCats, editable in Stock-in › Edit tables; first two: Lamas, Tabon ug Luy-a).
+// A product keeps the table's key, so renaming a table moves nothing; products with no table count as OTHER (else the first table).
+const NT_CATS_DEF = [{ key: 'LAMAS', name: 'Lamas' }, { key: 'OTHER', name: 'Tabon ug Luy-a' }];
+const ntCatList = () => { const l = Array.isArray(S.config?.ntCats) ? S.config.ntCats.filter((c) => c && typeof c.key === 'string' && c.key && typeof c.name === 'string' && c.name.trim()) : []; return l.length ? l : NT_CATS_DEF; };
+const ntCatsObj = () => Object.fromEntries(ntCatList().map((c) => [c.key, c.name]));
+const ntCatKey = (k) => (k && Object.hasOwn(ntCatsObj(), k) ? k : null);
+const ntCat = (p) => ntCatKey(p?.cat) ?? ntCatKey('OTHER') ?? ntCatList()[0].key;
+const ntCatCount = (k) => tunaProducts().filter((p) => ntCat(p) === k).length;
+@@TRP-END@@
+@@TRP-FIND@@
+  return Object.entries(NT_CATS).map(([k, l]) => { const g = items.filter((it) => ntCat(tunaProd(it)) === k); return g.length ? `<optgroup label="${esc(l)}">${g.map(o).join('')}</optgroup>` : ''; }).join('');
+@@TRP-REPLACE@@
+  return Object.entries(ntCatsObj()).map(([k, l]) => { const g = items.filter((it) => ntCat(tunaProd(it)) === k); return g.length ? `<optgroup label="${esc(l)}">${g.map(o).join('')}</optgroup>` : ''; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  return Object.entries(NT_CATS).map(([k, l]) => { const n = tunaProducts().filter((p) => ntCat(p) === k).length;
+@@TRP-REPLACE@@
+  return Object.entries(ntCatsObj()).map(([k, l]) => { const n = tunaProducts().filter((p) => ntCat(p) === k).length;
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${cat ? esc(NT_CATS[cat]) : stkNT() ? 'Non-tuna stock' : 'Tuna stock'} · ${esc(c)}</h2><span class="tiny">${kg(tot)} in all</span></div>
+      <div class="scroll"><table class="stk"><thead><tr><th>Product</th><th>Unit type</th><th class="r">In stock</th><th class="r">Total weight (kg)</th><th>Stock status</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="${hq ? 6 : 5}" class="tiny">No ${cat ? esc(NT_CATS[cat]) + ' ' : ''}products yet.${cat && hq ? ' Use + Add product above.' : ''}</td></tr>`}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${cat ? esc(ntCatsObj()[cat]) : stkNT() ? 'Non-tuna stock' : 'Tuna stock'} · ${esc(c)}</h2><span class="tiny">${kg(tot)} in all</span></div>
+      <div class="scroll"><table class="stk"><thead><tr><th>Product</th><th>Unit type</th><th class="r">In stock</th><th class="r">Total weight (kg)</th><th>Stock status</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="${hq ? 6 : 5}" class="tiny">No ${cat ? esc(ntCatsObj()[cat]) + ' ' : ''}products yet.${cat && hq ? ' Use + Add product above.' : ''}</td></tr>`}</tbody></table></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-bottom:10px">${tunaProducts().length} non-tuna products · stock per commissary</div>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} non-tuna products in ${ntCatList().length} table${ntCatList().length === 1 ? '' : 's'} · stock per commissary</span>${hq ? '<button class="btn sm" data-act="ntCatsEdit">Edit tables</button>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const lv = tunaStockLv(), nt = stkNT(), prods = nt ? Object.keys(NT_CATS).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts(), cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+@@TRP-REPLACE@@
+  const lv = tunaStockLv(), nt = stkNT(), prods = nt ? Object.keys(ntCatsObj()).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts(), cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(NT_CATS[ntCat(p)])}</td>` : ''}<td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+@@TRP-REPLACE@@
+}
+// Non-Tuna › Edit tables: rename, add, remove (only an empty table can be removed; at least one stays)
+function ntCatsModal() {
+  const l = ntCatList(), one = l.length === 1;
+  const rows = l.map((c, i) => { const n = ntCatCount(c.key);
+    return `<div class="row" style="gap:8px;align-items:flex-end;padding:6px 0;border-top:1px solid var(--grid);flex-wrap:wrap"><div class="field grow" style="margin:0;min-width:160px"><label for="nc-name-${i}">Table ${i + 1} name</label><input id="nc-name-${i}" maxlength="30" autocomplete="off" value="${esc(c.name)}"></div>
+      <div style="padding-bottom:6px;min-width:120px">${n ? `<span class="tiny">${n} product${n === 1 ? '' : 's'} · move them to remove</span>` : one ? '<span class="tiny">Keep at least one table</span>' : `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="nc-del-${i}" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Remove</label>`}</div></div>`; }).join('');
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit tables"><h2 style="font-size:18px">Edit non-tuna tables</h2>
+    <p class="muted" style="margin:0">Rename a table, add a new one, or remove an empty one. Products stay in their table when it is renamed; to move a product, open it and change its Table.</p>
+    ${rows}
+    <div class="field" style="border-top:1px solid var(--grid);padding-top:8px"><label for="nc-new">Add a table (optional)</label><input id="nc-new" maxlength="30" autocomplete="off" placeholder="e.g. Packaging"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="ntCatsSave">Save</button></div></div></div>`;
+}
+function saveNtCats() {
+  if (!needHQ()) return;
+  const out = [];
+  for (const [i, c] of ntCatList().entries()) {
+    if ($('nc-del-' + i)?.checked) { if (ntCatCount(c.key)) return toast(c.name + ' still has products. Move them to another table first.', true); continue; }
+    const name = cleanText($('nc-name-' + i)?.value, 30); if (!name) return toast('Enter a name for table ' + (i + 1) + '.', true);
+    out.push({ key: c.key, name });
+  }
+  const nn = cleanText($('nc-new')?.value, 30); if (nn) out.push({ key: 'C' + uid(), name: nn });
+  if (!out.length) return toast('Keep at least one table.', true);
+  const seen = new Set(); for (const c of out) { const k = c.name.toLowerCase(); if (seen.has(k)) return toast(c.name + ' is used for two tables.', true); seen.add(k); }
+  const cfg = clone(S.config); cfg.ntCats = out; saveConfig(cfg);
+  U.modal = null; renderModal(true); render(true); toast(nn ? 'Tables saved. ' + nn + ' added.' : 'Tables saved.');
+}
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit product' : 'Add product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : stkNT() ? 'Add ' + esc(NT_CATS[ntCatKey(m?.cat)] ?? 'non-tuna') + ' product' : 'Add tuna product'}</h2>
+    ${stkNT() ? `<div class="field"><label for="tp-cat">Table</label><select id="tp-cat">${Object.entries(NT_CATS).map(([k, l]) => `<option value="${k}" ${(p ? ntCat(p) : ntCatKey(m?.cat) ?? 'OTHER') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit product' : 'Add product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : stkNT() ? 'Add ' + esc(ntCatsObj()[ntCatKey(m?.cat)] ?? 'non-tuna') + ' product' : 'Add tuna product'}</h2>
+    ${stkNT() ? `<div class="field"><label for="tp-cat">Table</label><select id="tp-cat">${Object.entries(ntCatsObj()).map(([k, l]) => `<option value="${k}" ${(p ? ntCat(p) : ntCatKey(m?.cat) ?? 'OTHER') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : (stkNT() ? `${name} added to ${NT_CATS[cat.cat]}.` : `${name} added to the tuna products.`));
+@@TRP-REPLACE@@
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : (stkNT() ? `${name} added to ${ntCatsObj()[cat.cat]}.` : `${name} added to the tuna products.`));
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaProdSave': return saveTunaProd();
+    case 'batchNext': nextStage(v); break;
+@@TRP-REPLACE@@
+    case 'tunaProdSave': return saveTunaProd();
+    case 'ntCatsEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'ntCats' });
+    case 'ntCatsSave': return saveNtCats();
+    case 'batchNext': nextStage(v); break;
+@@TRP-END@@

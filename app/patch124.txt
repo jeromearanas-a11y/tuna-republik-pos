@@ -1,0 +1,128 @@
+@@TRP-FIND@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('REVIEWER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-REPLACE@@
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>${viewLoanLedgerApp(x)}${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('REVIEWER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${ex ? csvBlock : ''}</div>${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('REVIEWER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-REPLACE@@
+      ${ex ? csvBlock : ''}</div>${viewLoanLedgerApp(x)}${canManageLoanUsers() ? loanTeamCard('MAKER') + loanTeamCard('REVIEWER') + loanTeamCard('APPROVER') : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    const int = Math.min(a - base, cap), prin = a - int;   // anything beyond counts as extra principal
+@@TRP-REPLACE@@
+    const int = Math.min(leftI, Math.max(Math.min(a - base, cap), a - Math.max(0, leftP))), prin = a - int;   // anything beyond is extra principal, never more than the principal left
+@@TRP-END@@
+@@TRP-FIND@@
+  return { from, to, by, rows, groups, loans };
+}
+@@TRP-REPLACE@@
+  return { from, to, by, rows, groups, loans };
+}
+// ===== FB Loan › Application: Loan ledger per staff (client) =====
+// Loan cycle = the client's 1st, 2nd, 3rd … approved loan (by release date). Principal and interest are kept apart.
+// Principal amortization = principal ÷ loan term (weekly paydays). Interest amortization = principal × the purpose's monthly
+// rate × months ÷ loan term. Repayments are split as in Collections: the weekly principal first, then interest due.
+const loanAddDays = (k, n) => { const d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const loanOrd = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function loanCycles(list) {   // one client's approved loans, oldest first, numbered as loan cycles
+  return list.filter((l) => loanStatus(l) === 'APPROVED')
+    .sort((a, b) => loanRelDay(a).localeCompare(loanRelDay(b)) || (a.createdAt ?? 0) - (b.createdAt ?? 0))
+    .map((l, i) => {
+      const s = loanSched(l), split = loanPaySplit(l), pb = l.paidBeforeCents || 0, I = l.interestCents || 0;
+      const pp = pb + split.reduce((t, r) => t + r.prin, 0), ip = split.reduce((t, r) => t + r.int, 0);
+      return { l, cyc: i + 1, s, split, pb, P: l.amountCents, I, pp, ip, pBal: Math.max(0, l.amountCents - pp), iBal: Math.max(0, I - ip) };
+    });
+}
+function loanLedgerPI(cycles) {   // ledger rows with separate principal and interest columns and running balances
+  const ev = [];
+  for (const c of cycles) {
+    const l = c.l, d = loanRelDay(l), cy = c.cyc;
+    ev.push({ d, o: 0, cy, part: (l.existing ? 'Existing loan (given before FB Loan)' : 'Loan released') + (loanPurposeText(l) ? ' · ' + loanPurposeText(l) : ''), pc: c.P, ic: 0, pp: 0, ip: 0 });
+    if (c.I) ev.push({ d, o: 1, cy, part: 'Interest · ' + peso(c.P) + ' × ' + (l.ratePct ?? '') + '% × ' + (l.termMonths ?? '') + ' mo', pc: 0, ic: c.I, pp: 0, ip: 0 });
+    if (c.pb) ev.push({ d, o: 2, cy, part: 'Paid before FB Loan', pc: 0, ic: 0, pp: c.pb, ip: 0 });
+    for (const r of c.split) ev.push({ d: r.q.date, sk: r.q.date < d ? d : r.q.date, o: 3, at: r.q.at ?? 0, cy, part: (REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''), pc: 0, ic: 0, pp: r.prin, ip: r.int });
+  }
+  ev.sort((a, b) => (a.sk ?? a.d).localeCompare(b.sk ?? b.d) || a.cy - b.cy || a.o - b.o || (a.at ?? 0) - (b.at ?? 0));   // a repayment dated before its loan's release still lists after it
+  let pb = 0, ib = 0; for (const e of ev) { pb += e.pc - e.pp; ib += e.ic - e.ip; e.pb = pb; e.ib = ib; }
+  return ev;
+}
+function loanAmort(c) {   // weekly amortization schedule of one loan cycle, with FB Loan repayments applied payday by payday
+  const { l, s } = c; if (!s.n) return [];
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(l.firstDeductDate ?? '') ? l.firstDeductDate : loanAddDays(loanRelDay(l), 7);
+  let paidP = c.pp - c.pb, paidI = c.ip;
+  return Array.from({ length: s.n }, (_, k) => {
+    const last = k === s.n - 1, dp = last ? Math.max(0, s.P - s.wkP * (s.n - 1)) : s.wkP, di = last ? Math.max(0, c.I - s.wkI * (s.n - 1)) : s.wkI;
+    const gp = Math.min(dp, Math.max(0, paidP)), gi = Math.min(di, Math.max(0, paidI)); paidP -= gp; paidI -= gi;
+    return { k: k + 1, due: loanAddDays(start, 7 * k), dp, di, gp, gi, st: gp >= dp && gi >= di ? 'Paid' : gp || gi ? 'Part paid' : 'Due' };
+  });
+}
+function loanLgClient(x) {   // the chosen client and their loans in this FB Loan scope
+  const by = new Map();
+  for (const l of x.every) { const k = loanStaffKey(l.staff); if (!k) continue; const o = by.get(k) ?? { name: l.staff.trim(), loans: [] }; o.loans.push(l); by.set(k, o); }
+  const people = [...by.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)), sel = by.has(U.lLgStaff) ? U.lLgStaff : '';
+  return { people, sel, o: sel ? by.get(sel) : null };
+}
+function viewLoanLedgerApp(x) {
+  const { people, sel, o } = loanLgClient(x);
+  const pick = `<div class="field" style="max-width:520px;margin:0 0 10px"><label for="lg-staff">Staff (client)</label><select id="lg-staff" data-chg="lLgStaff"><option value="">Choose a staff member…</option>${people.map(([k, p]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(p.name)} · ${p.loans.length} loan${p.loans.length === 1 ? '' : 's'}</option>`).join('')}</select></div>`;
+  const top = `<div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:6px"><h3 style="font-size:15px">Loan ledger</h3>${o ? '<div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="loanLgCsv">Save CSV</button></div>' : ''}</div>`;
+  if (!o) return `<div class="card" style="margin-top:12px">${top}${pick}<div class="tiny">${people.length ? 'Choose a staff member to see their loan cycles, principal and interest, and the weekly amortization.' : 'No loans yet.'}</div></div>`;
+  const cyc = loanCycles(o.loans), ev = loanLedgerPI(cyc), pend = o.loans.filter((l) => loanStatus(l) !== 'APPROVED');
+  const T = (f) => cyc.reduce((t, c) => t + f(c), 0), pc = (v) => (v ? peso(v) : '–');
+  const tiles = `<div class="tiles" style="margin-bottom:12px">${loanKpi('Loan cycles', String(cyc.length), cyc.length ? 'latest ' + loanRelDay(cyc[cyc.length - 1].l) : '', 'kpi-blue')}${loanKpi('Principal', peso(T((c) => c.P)), 'paid ' + peso(T((c) => c.pp)), 'kpi-blue')}${loanKpi('Interest', peso(T((c) => c.I)), 'paid ' + peso(T((c) => c.ip)), 'kpi-blue')}${loanKpi('Principal balance', peso(T((c) => c.pBal)), '', 'kpi-blue')}${loanKpi('Interest balance', peso(T((c) => c.iBal)), '', 'kpi-blue')}${loanKpi('Total balance', peso(T((c) => c.pBal + c.iBal)), '', 'kpi-blue')}</div>`;
+  const cycRow = (c) => {
+    const { l, s } = c, open = U.lLgOpen === l.id;
+    const pAm = s.n ? `<div class="tiny">${peso(s.P)} ÷ ${s.n}</div>` : '', iAm = s.n && c.I ? `<div class="tiny">${peso(c.P)} × ${l.ratePct ?? ''}% × ${l.termMonths ?? ''} ÷ ${s.n}</div>` : '';
+    const row = `<tr><td><b>${loanOrd(c.cyc)}</b>${l.existing ? ' <span class="pill">Existing</span>' : ''}</td><td>${loanRelDay(l)}</td><td class="tiny">${esc(loanPurposeText(l) || (l.existing ? 'Existing loan' : '–'))}</td>
+      <td class="r"><b>${peso(c.P)}</b>${c.pb ? `<div class="tiny">${peso(c.pb)} paid before</div>` : ''}</td><td class="r">${pc(c.I)}${c.I ? `<div class="tiny">${l.ratePct ?? ''}% × ${l.termMonths ?? ''} mo</div>` : ''}</td>
+      <td class="r">${s.n ? `<b>${s.n} weeks</b>${s.months ? `<div class="tiny">${s.months} month${s.months === 1 ? '' : 's'}</div>` : ''}` : '–'}</td>
+      <td class="r">${pc(s.wkP)}${pAm}</td><td class="r">${pc(s.wkI)}${iAm}</td><td class="r"><b>${pc(s.wkP + s.wkI)}</b></td>
+      <td class="r">${pc(c.pp)}</td><td class="r">${pc(c.ip)}</td><td class="r"><b>${peso(c.pBal)}</b></td><td class="r"><b>${pc(c.iBal)}</b></td>
+      <td>${s.n ? `<button class="btn sm" data-act="lLgSched" data-v="${l.id}" aria-expanded="${open}">${open ? '▾' : '▸'} Schedule</button>` : ''}</td></tr>`;
+    if (!open || !s.n) return row;
+    const am = loanAmort(c);
+    return row + `<tr><td colspan="14"><div class="scroll"><table><thead><tr><th>Week</th><th>Payday</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th>Status</th></tr></thead><tbody>${am.map((a) => `<tr><td>${a.k}</td><td>${a.due}</td><td class="r">${peso(a.dp)}</td><td class="r">${pc(a.di)}</td><td class="r"><b>${peso(a.dp + a.di)}</b></td><td class="r">${pc(a.gp)}</td><td class="r">${pc(a.gi)}</td><td><span class="pill ${a.st === 'Paid' ? 'good' : a.st === 'Part paid' ? 'warn' : ''}">${a.st}</span></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2"><b>${loanOrd(c.cyc)} cycle · ${s.n} weeks</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.dp, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.di, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.dp + a.di, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.gp, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.gi, 0))}</b></td><td></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin-top:4px">Paydays start ${l.firstDeductDate ? 'on the first deduction date' : 'a week after release'}.${c.pb ? ' The schedule covers what was left after the amount paid before FB Loan.' : ''}</div></td></tr>`;
+  };
+  const cycTable = cyc.length ? `<h3 style="font-size:14px;margin:4px 0 6px">Loan cycles</h3><div class="scroll"><table><thead><tr><th>Cycle</th><th>Released</th><th>Purpose</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Loan term</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Weekly total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th class="r">Principal balance</th><th class="r">Interest balance</th><th></th></tr></thead><tbody>${cyc.map(cycRow).join('')}</tbody>
+    <tfoot><tr><td colspan="3"><b>Total · ${cyc.length} cycle${cyc.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(T((c) => c.P))}</b></td><td class="r"><b>${peso(T((c) => c.I))}</b></td><td></td><td></td><td></td><td></td><td class="r"><b>${peso(T((c) => c.pp))}</b></td><td class="r"><b>${peso(T((c) => c.ip))}</b></td><td class="r"><b>${peso(T((c) => c.pBal))}</b></td><td class="r"><b>${peso(T((c) => c.iBal))}</b></td><td></td></tr></tfoot></table></div>` : '<div class="tiny">No approved loans yet, so nothing has been released.</div>';
+  const lgTable = ev.length ? `<h3 style="font-size:14px;margin:14px 0 6px">Ledger</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Cycle</th><th>Particulars</th><th class="r">Principal</th><th class="r">Principal paid</th><th class="r">Principal balance</th><th class="r">Interest</th><th class="r">Interest paid</th><th class="r">Interest balance</th><th class="r">Total balance</th></tr></thead><tbody>${ev.map((e) => `<tr><td>${e.d}</td><td>${loanOrd(e.cy)}</td><td class="tiny">${esc(e.part)}</td><td class="r">${e.pc ? peso(e.pc) : ''}</td><td class="r">${e.pp ? peso(e.pp) : ''}</td><td class="r">${peso(e.pb)}</td><td class="r">${e.ic ? peso(e.ic) : ''}</td><td class="r">${e.ip ? peso(e.ip) : ''}</td><td class="r">${peso(e.ib)}</td><td class="r"><b>${peso(e.pb + e.ib)}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3"><b>Total</b></td><td class="r"><b>${peso(T((c) => c.P))}</b></td><td class="r"><b>${peso(T((c) => c.pp))}</b></td><td class="r"><b>${peso(T((c) => c.pBal))}</b></td><td class="r"><b>${peso(T((c) => c.I))}</b></td><td class="r"><b>${peso(T((c) => c.ip))}</b></td><td class="r"><b>${peso(T((c) => c.iBal))}</b></td><td class="r"><b>${peso(T((c) => c.pBal + c.iBal))}</b></td></tr></tfoot></table></div>` : '';
+  const last = o.loans.slice().sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0];
+  return `<div class="card" style="margin-top:12px">${top}${pick}
+    <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;margin-bottom:10px">${staffPicOf(o.name) ? `<img class="sp-av" style="width:48px;height:48px" src="${esc(staffPicOf(o.name))}" alt="${esc(o.name)}">` : ''}<div><b>${esc(o.name)}</b><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))} · as of ${dayKey(Date.now())}</div></div></div>
+    ${tiles}${cycTable}${lgTable}
+    ${pend.length ? `<div class="tiny" style="margin-top:10px"><b>Not in the ledger yet (not approved):</b> ${pend.map((l) => esc(l.date + ' · ' + peso(l.amountCents) + ' · ' + (LOAN_STATUS[loanStatus(l)] ?? loanStatus(l)))).join('; ')}</div>` : ''}
+    <div class="tiny" style="margin-top:8px">Loan cycle = the staff member's 1st, 2nd, 3rd … approved loan. Principal amortization = principal ÷ loan term (weekly paydays). Interest amortization = principal × the purpose's monthly rate (Medical 1%, Personal 2%) × months ÷ loan term. Each repayment pays the weekly principal first, then interest due; cancelled repayments are left out.</div></div>`;
+}
+function exportLoanLedgerApp() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const { o } = loanLgClient(loanCtx()); if (!o) return toast('Choose a staff member first.', true);
+  const m2 = (c) => (c / 100).toFixed(2), cyc = loanCycles(o.loans), ev = loanLedgerPI(cyc);
+  const rows = [['Loan ledger', o.name, 'as of ' + dayKey(Date.now())], [],
+    ['Cycle', 'Released', 'Purpose', 'Principal', 'Interest', 'Rate % a month', 'Months', 'Loan term (weeks)', 'Principal amortization (principal ÷ term)', 'Interest amortization (principal × rate × months ÷ term)', 'Weekly total', 'Principal paid', 'Interest paid', 'Principal balance', 'Interest balance'],
+    ...cyc.map((c) => [loanOrd(c.cyc), loanRelDay(c.l), loanPurposeText(c.l) || (c.l.existing ? 'Existing loan' : ''), m2(c.P), m2(c.I), c.l.ratePct ?? '', c.l.termMonths ?? '', c.s.n || '', m2(c.s.wkP), m2(c.s.wkI), m2(c.s.wkP + c.s.wkI), m2(c.pp), m2(c.ip), m2(c.pBal), m2(c.iBal)]), [],
+    ['Date', 'Cycle', 'Particulars', 'Principal', 'Principal paid', 'Principal balance', 'Interest', 'Interest paid', 'Interest balance', 'Total balance'],
+    ...ev.map((e) => [e.d, loanOrd(e.cy), e.part, e.pc ? m2(e.pc) : '', e.pp ? m2(e.pp) : '', m2(e.pb), e.ic ? m2(e.ic) : '', e.ip ? m2(e.ip) : '', m2(e.ib), m2(e.pb + e.ib)])];
+  DOWNLOADS.save({ filename: 'fb-loan-ledger-' + o.name.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanRepCsv': return exportLoanReport(v);
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+@@TRP-REPLACE@@
+    case 'loanRepCsv': return exportLoanReport(v);
+    case 'lLgSched': U.lLgOpen = U.lLgOpen === v ? null : v; break;   // Application › Loan ledger: one cycle's weekly schedule
+    case 'loanLgCsv': return exportLoanLedgerApp();
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lColFrom' || t.dataset?.chg === 'lColTo') { U[t.dataset.chg] = t.value || null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lLgStaff') { U.lLgStaff = t.value || null; U.lLgOpen = null; render(true); return; }
+    if (t.dataset?.chg === 'lColFrom' || t.dataset?.chg === 'lColTo') { U[t.dataset.chg] = t.value || null; render(true); return; }
+@@TRP-END@@

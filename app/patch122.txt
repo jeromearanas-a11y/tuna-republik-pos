@@ -1,0 +1,61 @@
+@@TRP-FIND@@
+// Weekly principal = principal ÷ weekly paydays; weekly interest = (principal × monthly rate of the purpose × months) ÷ weekly
+// paydays. Each payment is split in that same ratio (a full weekly payment = weekly principal + weekly interest).
+@@TRP-REPLACE@@
+// Weekly principal = principal amount ÷ loan terms (weekly paydays); weekly interest = (principal × monthly rate of the purpose × months)
+// ÷ loan terms. Each payment: principal collected = principal amount ÷ loan terms, the rest goes to interest still owed.
+@@TRP-END@@
+@@TRP-FIND@@
+function loanPaySplit(l) {   // every repayment of a loan, oldest first, with its principal / interest share
+  const { P, I } = loanSched(l), T = P + I;
+@@TRP-REPLACE@@
+function loanPaySplit(l) {   // every repayment of a loan, oldest first: principal collected = principal amount ÷ loan terms, the rest is interest
+  const { P, I, wkP, wkI } = loanSched(l);
+@@TRP-END@@
+@@TRP-FIND@@
+  let cum = 0, cumI = 0;
+  return ps.map((q) => { cum += q.amountCents; const due = T > 0 ? Math.min(I, Math.round(Math.min(cum, T) * I / T)) : 0, int = Math.max(0, Math.min(q.amountCents, due - cumI)); cumI += int; return { q, l, amt: q.amountCents, prin: q.amountCents - int, int }; });
+@@TRP-REPLACE@@
+  let leftP = P, leftI = I, cumI = 0;
+  return ps.map((q, k) => {
+    const a = q.amountCents, base = Math.max(0, Math.min(a, wkP || a, leftP));   // the weekly principal (principal amount ÷ loan terms)
+    const cap = leftP - base <= 0 ? leftI : Math.max(0, Math.min(leftI, wkI * (k + 1) - cumI));   // interest due up to this payday (all of it once the principal is paid)
+    const int = Math.min(a - base, cap), prin = a - int;   // anything beyond counts as extra principal
+    leftP -= prin; leftI -= int; cumI += int; return { q, l, amt: a, prin, int };
+  });
+@@TRP-END@@
+@@TRP-FIND@@
+        <td class="r"><b>${peso(l.amountCents)}</b>${l.paidBeforeCents ? `<div class="tiny">${peso(s.P)} after paid before</div>` : ''}</td><td class="r">${pc(s.I)}${s.I ? `<div class="tiny">${s.rate}% × ${s.months} mo</div>` : ''}</td><td class="r">${s.n || '–'}</td>
+        <td class="r">${pc(s.wkP)}</td><td class="r">${pc(s.wkI)}</td><td class="r"><b>${pc(s.wkP + s.wkI)}</b></td>${coll(k)}</tr>`).join('');
+      table = c.loans.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Purpose</th><th class="r">Principal amount</th><th class="r">Interest</th><th class="r">Weeks</th><th class="r">Weekly principal</th><th class="r">Weekly interest</th><th class="r">Weekly total</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+@@TRP-REPLACE@@
+        <td class="r"><b>${peso(l.amountCents)}</b>${l.paidBeforeCents ? `<div class="tiny">${peso(s.P)} after paid before</div>` : ''}</td><td class="r">${pc(s.I)}${s.I ? `<div class="tiny">${s.rate}% × ${s.months} mo</div>` : ''}</td><td class="r">${s.n ? `<b>${s.n} weeks</b>${s.months ? `<div class="tiny">${s.months} month${s.months === 1 ? '' : 's'}</div>` : ''}` : '–'}</td>
+        <td class="r">${pc(s.wkP)}${s.n ? `<div class="tiny">${peso(s.P)} ÷ ${s.n}</div>` : ''}</td><td class="r">${pc(s.wkI)}</td><td class="r"><b>${pc(s.wkP + s.wkI)}</b></td>${coll(k)}</tr>`).join('');
+      table = c.loans.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Purpose</th><th class="r">Principal amount</th><th class="r">Interest</th><th class="r">Loan term</th><th class="r">Weekly principal</th><th class="r">Weekly interest</th><th class="r">Weekly total</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+      const lines = c.rows.map((r) => { const s = loanSched(r.l); return `<tr><td>${r.q.date}</td><td>${who(r.l.staff)}</td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc((REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''))}</td><td class="r">${peso(r.l.amountCents)}<div class="tiny">weekly ${pc(s.wkP)} + ${pc(s.wkI)}</div></td>${coll(r)}</tr>`; }).join('');
+      table = c.rows.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Staff</th><th>Branch</th><th>How paid</th><th class="r">Principal amount</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+@@TRP-REPLACE@@
+      const lines = c.rows.map((r) => { const s = loanSched(r.l); return `<tr><td>${r.q.date}</td><td>${who(r.l.staff)}</td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc((REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''))}</td><td class="r">${peso(r.l.amountCents)}<div class="tiny">${s.n ? s.n + ' weeks · ' : ''}weekly ${pc(s.wkP)} + ${pc(s.wkI)}</div></td>${coll(r)}</tr>`; }).join('');
+      table = c.rows.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Staff</th><th>Branch</th><th>How paid</th><th class="r">Principal amount · term</th>${collHead}</tr></thead><tbody>${lines}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:8px">Weekly principal = principal amount ÷ weekly paydays (term months × 4). Weekly interest = principal × the purpose's monthly rate (Medical 1%, Personal 2%) × months ÷ weekly paydays. Each repayment is split in that same ratio, so a full weekly payment is the weekly principal + the weekly interest; anything paid beyond what is owed counts as principal. Approved loans only; cancelled repayments and money paid before FB Loan are not collections here.</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:8px">Loan term = months × 4 weekly paydays. Principal collected = principal amount ÷ loan term, for each repayment (the weekly principal). Weekly interest = principal × the purpose's monthly rate (Medical 1%, Personal 2%) × months ÷ loan term. The rest of each repayment goes to interest still owed; anything paid beyond that counts as extra principal. Approved loans only; cancelled repayments and money paid before FB Loan are not collections here.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      rows = [['Staff', 'Branch', 'Purpose', 'Principal amount', 'Interest', 'Rate % a month', 'Months', 'Weeks', 'Weekly principal', 'Weekly interest', 'Weekly total', 'Collected', 'Principal collected', 'Interest collected'],
+@@TRP-REPLACE@@
+      rows = [['Staff', 'Branch', 'Purpose', 'Principal amount', 'Interest', 'Rate % a month', 'Loan term (months)', 'Loan term (weeks)', 'Weekly principal (principal ÷ term)', 'Weekly interest', 'Weekly total', 'Collected', 'Principal collected', 'Interest collected'],
+@@TRP-END@@
+@@TRP-FIND@@
+      rows = [['Date', 'Staff', 'Branch', 'How paid', 'Note', 'Principal amount', 'Weekly principal', 'Weekly interest', 'Collected', 'Principal collected', 'Interest collected'],
+        ...c.rows.map((r) => { const s = loanSched(r.l); return [r.q.date, r.l.staff, branchName(r.l.branch), REPAY_METHODS[r.q.method] ?? 'Payroll deduction', r.q.note ?? '', m2(r.l.amountCents), m2(s.wkP), m2(s.wkI), m2(r.amt), m2(r.prin), m2(r.int)]; }),
+        ['Total', '', '', '', '', '', '', '', m2(sum('amt')), m2(sum('prin')), m2(sum('int'))]];
+@@TRP-REPLACE@@
+      rows = [['Date', 'Staff', 'Branch', 'How paid', 'Note', 'Principal amount', 'Loan term (weeks)', 'Weekly principal', 'Weekly interest', 'Collected', 'Principal collected', 'Interest collected'],
+        ...c.rows.map((r) => { const s = loanSched(r.l); return [r.q.date, r.l.staff, branchName(r.l.branch), REPAY_METHODS[r.q.method] ?? 'Payroll deduction', r.q.note ?? '', m2(r.l.amountCents), s.n || '', m2(s.wkP), m2(s.wkI), m2(r.amt), m2(r.prin), m2(r.int)]; }),
+        ['Total', '', '', '', '', '', '', '', '', m2(sum('amt')), m2(sum('prin')), m2(sum('int'))]];
+@@TRP-END@@

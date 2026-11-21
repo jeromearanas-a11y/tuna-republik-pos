@@ -1,0 +1,99 @@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu'];
+@@TRP-END@@
+@@TRP-FIND@@
+const photoUrl = (prodId) => (S.menu[prodId]?.imageId ? '/_blob/' + S.menu[prodId].imageId : S.menu[prodId]?.imageData ?? null);
+@@TRP-REPLACE@@
+const photoUrl = (prodId) => (S.menu[prodId]?.imageId ? '/_blob/' + S.menu[prodId].imageId : S.menu[prodId]?.imageData ?? null);
+// ---- Online menu: its own list for Online Ordering (Settings › Menu › Online menu) ----
+const olMenuList = () => Object.values(S.olmenu ?? {}).filter((x) => x && !x.archived).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || (a.createdAt ?? 0) - (b.createdAt ?? 0));
+const usesOlMenu = () => olMenuList().length > 0;
+const olItems = () => (usesOlMenu() ? olMenuList() : MENU);          // what Online Ordering offers
+const olFind = (id) => olItems().find((x) => x.id === id);
+const olPhotoUrl = (id) => { const d = S.olmenu?.[id]; return d ? (d.imageId ? '/_blob/' + d.imageId : d.imageData ?? null) : photoUrl(id); };
+@@TRP-END@@
+@@TRP-FIND@@
+function viewMenu() {
+@@TRP-REPLACE@@
+function viewMenu() {
+  const seg = `<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button data-act="menuView" data-v="local" aria-pressed="${U.menuView !== 'online'}">Local menu</button><button data-act="menuView" data-v="online" aria-pressed="${U.menuView === 'online'}">Online menu${usesOlMenu() ? ' (' + olMenuList().length + ')' : ''}</button></div>`;
+  return seg + (U.menuView === 'online' ? viewOlMenu() : viewLocalMenu());
+}
+function viewOlMenu() {
+  const can = canEditMenu(), canPhoto = can && canStorePhoto(), list = olMenuList(), ask = U.olmAsk ?? {};
+  const rows = list.map((x, i) => {
+    const ph = olPhotoUrl(x.id);
+    const photoBtns = canPhoto ? `<label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="olphoto" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>${ph ? (ask.kind === 'photo' && ask.id === x.id ? `<span class="tiny" style="align-self:center">Remove this photo?</span><button class="btn sm danger" data-act="olmPhotoRemove" data-v="${x.id}">Yes, remove</button><button class="btn sm" data-act="olmKeep">Keep</button>` : `<button class="btn sm danger" data-act="olmPhotoAsk" data-v="${x.id}" aria-label="Remove photo of ${esc(x.name)}">Remove photo</button>`) : ''}` : '';
+    const itemBtn = ask.kind === 'item' && ask.id === x.id ? `<span class="tiny" style="align-self:center">Take ${esc(x.name)} off the online menu?</span><button class="btn sm danger" data-act="olmItemRemove" data-v="${x.id}">Yes, remove</button><button class="btn sm" data-act="olmKeep">Keep</button>` : `<button class="btn sm danger" data-act="olmItemAsk" data-v="${x.id}" aria-label="Remove ${esc(x.name)} from the online menu">Remove item</button>`;
+    return `<div class="mrow">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="thumb">${esc(x.name[0])}</div>`}
+      <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.askPrice ? ' <span class="pill">Ask price</span>' : ''}<div class="tiny">${peso(x.priceCents)} · ${esc(x.category)}${x.localId ? ' · from the local menu' : ' · online only'}</div></div>
+      <div class="acts row">${can ? `<button class="btn sm" data-act="olmEdit" data-v="${x.id}">Edit</button><button class="btn sm" data-act="olmMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="olmMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${i === list.length - 1 ? 'disabled' : ''}>↓</button>${photoBtns}${itemBtn}` : ''}</div></div>`;
+  }).join('');
+  const copy = can ? `<button class="btn${list.length ? '' : ' primary'}" data-act="olmCopy">${list.length ? 'Add items from the local menu' : 'Copy all ' + MENU.length + ' items from the local menu'}</button>` : '';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Online menu</h2>${can ? '<button class="btn primary sm" data-act="olmAdd">+ Add online item</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">The menu for Online Ordering (Take an online order and the customer kiosk), with its own items, names, prices and photos. Local Ordering keeps its own menu. ${list.length ? '' : '<b>It is empty, so Online Ordering shows the local menu for now.</b> Copy the local menu to start, or add items one by one.'}</p>
+    <div class="row" style="margin-bottom:6px">${copy}</div>
+    ${rows || '<div class="empty">No online items yet.</div>'}</div>`;
+}
+function olmModal() {
+  const id = U.modal.id, x = id ? S.olmenu[id] : { name: '', category: CATEGORIES[0], priceCents: 0, askPrice: false, soldOut: false };
+  if (!x) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit online item' : 'Add online item'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(x.name) : 'Add online item'}</h2>
+    <div class="field"><label>Name</label><input id="om-name" value="${esc(x.name)}" maxlength="60"></div>
+    <div class="field"><label>Category</label><select id="om-cat">${CATEGORIES.map((c) => `<option ${c === x.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="field"><label>Online price (₱, VAT included)</label><input id="om-price" inputmode="decimal" value="${x.priceCents ? pesoNum(x.priceCents) : ''}"></div>
+    <label class="opt"><input type="checkbox" id="om-avail" ${x.soldOut ? '' : 'checked'}><span>Available to order online</span></label>
+    <label class="opt"><input type="checkbox" id="om-ask" ${x.askPrice ? 'checked' : ''}><span>Ask the actual price when ordering (sold by weight)</span></label>
+    ${x.localId ? '<div class="tiny">Copied from the local menu: orders still count as that item for the kitchen, stock and costing. Changing it here does not change the local menu.</div>' : ''}
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="olmSave">Save</button></div></div></div>`;
+}
+function olmSave() {
+  if (!canEditMenu()) return toast('Your role cannot change the menu.', true);
+  const id = U.modal?.id ?? null, name = cleanText($('om-name')?.value, 60), cat = $('om-cat')?.value, price = toCents($('om-price')?.value ?? '');
+  if (!name) return toast('Enter the item name.', true);
+  if (!CATEGORIES.includes(cat)) return toast('Choose a category.', true);
+  if (!Number.isFinite(price) || price <= 0) return toast('Enter an online price above zero.', true);
+  if (olMenuList().some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return toast('Another online item already has that name.', true);
+  const prev = id ? S.olmenu[id] : null, nid = id ?? 'n' + uid();
+  save('olmenu', nid, { ...(prev ?? { createdAt: Date.now(), sort: olMenuList().length, isVatable: true }), id: nid, name, category: cat, priceCents: price, soldOut: !$('om-avail')?.checked, askPrice: !!$('om-ask')?.checked, updatedAt: Date.now(), byRole: ctx.role });
+  U.modal = null; render(true); toast(id ? name + ' updated on the online menu.' : name + ' added to the online menu.');
+}
+function olmCopy() {
+  if (!canEditMenu()) return toast('Your role cannot change the menu.', true);
+  const have = new Set(olMenuList().map((x) => x.localId).filter(Boolean)), start = olMenuList().length;
+  const todo = MENU.filter((x) => !have.has(x.id));
+  if (!todo.length) return toast('Every local item is already on the online menu.');
+  todo.forEach((x, i) => {
+    const id = 'n' + uid() + i, d = S.menu[x.id] ?? {};
+    save('olmenu', id, { id, localId: x.id, name: x.name, category: x.category, priceCents: x.priceCents, isVatable: x.isVatable !== false, askPrice: !!x.askPrice, soldOut: !!x.soldOut, sort: start + i,
+      imageId: d.imageId ?? null, imageData: d.imageData ?? null, createdAt: Date.now() + i, updatedAt: Date.now(), byRole: ctx.role });
+  });
+  toast(todo.length + ' items copied to the online menu. Change any of them here without touching the local menu.');
+}
+function olmMove(id, d) {
+  const list = olMenuList(), i = list.findIndex((x) => x.id === id), j = i + Number(d);
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  list.forEach((x, k) => { if (x.sort !== k) save('olmenu', x.id, { ...S.olmenu[x.id], sort: k, updatedAt: Date.now() }); });
+}
+async function uploadOlPhoto(id, file) {
+  if (!photoGate()) return;
+  if (!isImage(file)) return toast('Choose an image file.', true);
+  const x = S.olmenu[id]; if (!x) return;
+  toast('Uploading photo...');
+  try {
+    if (ASSETS) { const r = await ASSETS.upload(await shrinkImage(file)); save('olmenu', id, { ...S.olmenu[id], imageId: r.id, imageData: null, updatedAt: Date.now() }); }
+    else {
+      const blob = await shrinkImage(file, 360);
+      if (blob.size > 300 * 1024) throw new Error('That image is too large. Try a smaller JPEG or PNG.');
+      save('olmenu', id, { ...S.olmenu[id], imageId: null, imageData: await blobToDataUrl(blob), updatedAt: Date.now() });
+    }
+    toast('Photo saved.');
+  } catch (e) { toast('Upload failed: ' + (e?.message ?? e?.code ?? 'unknown error'), true); }
+}
+function viewLocalMenu() {
+@@TRP-END@@

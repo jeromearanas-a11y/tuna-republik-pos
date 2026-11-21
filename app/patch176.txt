@@ -1,0 +1,128 @@
+@@TRP-FIND@@
+function branchMatch(b, sel) { return !sel || (String(sel).startsWith('CL:') ? branchInfo(b).cluster === String(sel).slice(3) : b === sel); }
+function branchesIn(sel) { return !sel ? BRANCHES : BRANCHES.filter((b) => branchMatch(b, sel)); }
+@@TRP-REPLACE@@
+function branchMatch(b, sel) { return comBrOK(b) && (!sel || (String(sel).startsWith('CL:') ? branchInfo(b).cluster === String(sel).slice(3) : b === sel)); }   // never outside the user's Commissary access
+function branchesIn(sel) { return BRANCHES.filter((b) => branchMatch(b, sel)); }
+@@TRP-END@@
+@@TRP-FIND@@
+const TUNA_UNITS = { kg: 'kg', pc: 'pc', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub' };
+@@TRP-REPLACE@@
+const TUNA_UNITS = { kg: 'kg', pc: 'pc', pack: 'pack', tray: 'tray', box: 'box', tub: 'tub', tie: 'tie/bugkot', gal: 'galon', ctr: 'container' };
+const TUNA_UNIT_PL = { tie: 'tie/bugkot', gal: 'galon' };   // plural words; the rest add an s
+const tunaUnitPl = (u) => TUNA_UNIT_PL[u] ?? (TUNA_UNITS[u] ?? u) + 's';
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaQtyText = (q, unit) => (unit === 'kg' ? '' : `${+Number(q || 0).toFixed(2)} ${TUNA_UNITS[unit] ?? unit}${Math.abs(q) === 1 ? '' : 's'}`);
+@@TRP-REPLACE@@
+const tunaQtyText = (q, unit) => (unit === 'kg' ? '' : `${+Number(q || 0).toFixed(2)} ${Math.abs(q) === 1 ? TUNA_UNITS[unit] ?? unit : tunaUnitPl(unit)}`);
+@@TRP-END@@
+@@TRP-FIND@@
+const tnItemOpts = (items, cur, opt) => { const o = (it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + 's)'), cur === it);
+@@TRP-REPLACE@@
+const tnItemOpts = (items, cur, opt) => { const o = (it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + tunaUnitPl(tunaUnitOf(it)) + ')'), cur === it);
+@@TRP-END@@
+@@TRP-FIND@@
+        ${u !== 'kg' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lq" inputmode="decimal" placeholder="${esc(TUNA_UNITS[u])}s" aria-label="Quantity, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>` : ''}`}
+@@TRP-REPLACE@@
+        ${u !== 'kg' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lq" inputmode="decimal" placeholder="${esc(tunaUnitPl(u))}" aria-label="Quantity, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>` : ''}`}
+@@TRP-END@@
+@@TRP-FIND@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (!cur || e.commissary === cur || e.from === cur)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-REPLACE@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from))).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="grid2" style="gap:8px">${p.unit === 'kg' ? '' : `<div class="field"><label for="tp-cq">In stock (${esc(TUNA_UNITS[p.unit])}s)</label><input id="tp-cq" inputmode="decimal"></div>`}${p.unit === 'pc' ? '' : '<div class="field"><label for="tp-cg">Total weight (kg)</label><input id="tp-cg" inputmode="decimal"></div>'}</div>
+@@TRP-REPLACE@@
+      <div class="grid2" style="gap:8px">${p.unit === 'kg' ? '' : `<div class="field"><label for="tp-cq">In stock (${esc(tunaUnitPl(p.unit))})</label><input id="tp-cq" inputmode="decimal"></div>`}${p.unit === 'pc' ? '' : '<div class="field"><label for="tp-cg">Total weight (kg)</label><input id="tp-cg" inputmode="decimal"></div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (unit !== 'kg') { qty = Number(r.qtyRaw); if (!r.qtyRaw || !(qty > 0) || qty > 1000000) return toast(`Line ${r.n} (${r.item}): enter how many ${TUNA_UNITS[unit]}s.`, true); }
+@@TRP-REPLACE@@
+    if (unit !== 'kg') { qty = Number(r.qtyRaw); if (!r.qtyRaw || !(qty > 0) || qty > 1000000) return toast(`Line ${r.n} (${r.item}): enter how many ${tunaUnitPl(unit)}.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="te-item">Item</label><select id="te-item" data-chg="teRedraw">${itemList.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + 's)'), it === item)).join('')}</select></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="te-item">Item</label><select id="te-item" data-chg="teRedraw">${itemList.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + tunaUnitPl(tunaUnitOf(it)) + ')'), it === item)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${u !== 'kg' ? `<div class="field"><label for="te-qty">${u === 'pc' ? 'No. of pcs' : `How many ${esc(TUNA_UNITS[u])}s`}</label><input id="te-qty" inputmode="decimal" value="${esc(val('te-qty', e.qty != null ? String(e.qty) : ''))}"></div>` : ''}
+@@TRP-REPLACE@@
+    ${u !== 'kg' ? `<div class="field"><label for="te-qty">${u === 'pc' ? 'No. of pcs' : `How many ${esc(tunaUnitPl(u))}`}</label><input id="te-qty" inputmode="decimal" value="${esc(val('te-qty', e.qty != null ? String(e.qty) : ''))}"></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (tunaUnitOf(item) !== 'kg') { const r = ($('te-qty')?.value ?? '').trim(); qty = Number(r); if (!r || !(qty > 0) || qty > 1000000 || (tunaUnitOf(item) === 'pc' && !Number.isInteger(qty))) return toast(tunaUnitOf(item) === 'pc' ? 'Enter the No. of pcs (a whole number).' : `Enter how many ${TUNA_UNITS[tunaUnitOf(item)]}s.`, true); }
+@@TRP-REPLACE@@
+  if (tunaUnitOf(item) !== 'kg') { const r = ($('te-qty')?.value ?? '').trim(); qty = Number(r); if (!r || !(qty > 0) || qty > 1000000 || (tunaUnitOf(item) === 'pc' && !Number.isInteger(qty))) return toast(tunaUnitOf(item) === 'pc' ? 'Enter the No. of pcs (a whole number).' : `Enter how many ${tunaUnitPl(tunaUnitOf(item))}.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-oi" aria-label="Product made, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${made.map((it) => opt(it, `${it} (${TUNA_UNITS[tunaUnitOf(it)]}s)`, ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-oi" aria-label="Product made, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${made.map((it) => opt(it, `${it} (${tunaUnitPl(tunaUnitOf(it))})`, ln.item === it)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const allRuns = prRuns(), comsAll = [...new Set([...coms, ...allRuns.map((r) => r.com)])].filter(Boolean), view = comsAll.includes(U.prView) ? U.prView : (cur && comsAll.includes(cur) ? cur : 'ALL');
+@@TRP-REPLACE@@
+  const allRuns = prRuns(), comsAll = [...new Set([...coms, ...allRuns.map((r) => r.com)])].filter((c) => c && comOK(c)), view = comsAll.includes(U.prView) ? U.prView : (cur && comsAll.includes(cur) ? cur : 'ALL');
+@@TRP-END@@
+@@TRP-FIND@@
+  const unitOf = (it) => (prKind(it) === 'pax' ? 'pax' : tunaUnitOf(it) === 'kg' ? 'pcs' : TUNA_UNITS[tunaUnitOf(it)] + 's');
+@@TRP-REPLACE@@
+  const unitOf = (it) => (prKind(it) === 'pax' ? 'pax' : tunaUnitOf(it) === 'kg' ? 'pcs' : tunaUnitPl(tunaUnitOf(it)) + '');
+@@TRP-END@@
+@@TRP-FIND@@
+    const q = Number(raw); if (!raw || !(q > 0) || q > 1000000 || (u === 'pc' && !Number.isInteger(q))) return toast(`Produced, line ${i + 1} (${l.item}): enter how many ${TUNA_UNITS[u]}s were made${u === 'pc' ? ' (a whole number)' : ''}.`, true);
+@@TRP-REPLACE@@
+    const q = Number(raw); if (!raw || !(q > 0) || q > 1000000 || (u === 'pc' && !Number.isInteger(q))) return toast(`Produced, line ${i + 1} (${l.item}): enter how many ${tunaUnitPl(u)} were made${u === 'pc' ? ' (a whole number)' : ''}.`, true);
+@@TRP-END@@
+@@TRP-FIND@@
+const boUnitText = (item) => (prKind(item) === 'pax' ? 'pax' : tunaUnitOf(item) === 'kg' ? 'pcs' : TUNA_UNITS[tunaUnitOf(item)] + 's');
+@@TRP-REPLACE@@
+const boUnitText = (item) => (prKind(item) === 'pax' ? 'pax' : tunaUnitOf(item) === 'kg' ? 'pcs' : tunaUnitPl(tunaUnitOf(item)) + '');
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(S.brorder ?? {}).filter((o) => o && (!cur || o.commissary === cur) && (!mine || o.branch === mine)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+@@TRP-REPLACE@@
+  const list = Object.values(S.brorder ?? {}).filter((o) => o && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+@@TRP-END@@
+@@TRP-FIND@@
+      ${hq && s.remainingGrams > 0 ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${BRANCHES.map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${hq && s.remainingGrams > 0 ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${myBranches().map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-REPLACE@@
+    ${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="margin-bottom:12px"><div class="field"><label>From</label><input type="date" data-in="fFrom" value="${from}"></div><div class="field"><label>To</label><input type="date" data-in="fTo" value="${to}"></div>
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+      <div class="field"><label>COGS basis</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cogsBasis" data-v="RECIPE" aria-pressed="${!useActual}">Recipe-based</button><button data-act="cogsBasis" data-v="ACTUAL" aria-pressed="${useActual}">Actual (stock)</button></div></div>
+@@TRP-REPLACE@@
+    <div class="row" style="margin-bottom:12px"><div class="field"><label>From</label><input type="date" data-in="fFrom" value="${from}"></div><div class="field"><label>To</label><input type="date" data-in="fTo" value="${to}"></div>
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+      <div class="field"><label>COGS basis</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cogsBasis" data-v="RECIPE" aria-pressed="${!useActual}">Recipe-based</button><button data-act="cogsBasis" data-v="ACTUAL" aria-pressed="${useActual}">Actual (stock)</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Branch</label>${allBranches() ? `<select id="e-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="e-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Branch</label>${allBranches() ? `<select id="e-br">${myBranches().map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="e-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+@@TRP-REPLACE@@
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>All branches</option>${clusterOptions(x.br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+@@TRP-REPLACE@@
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>All branches</option>${clusterOptions(x.br)}${myBranches().map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const brSel = loanAll() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === brDef ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+@@TRP-REPLACE@@
+  const brSel = loanAll() ? `<select id="l-br">${myBranches().map((b) => `<option value="${esc(b)}" ${b === brDef ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+@@TRP-END@@

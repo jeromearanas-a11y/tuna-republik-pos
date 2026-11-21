@@ -1,0 +1,117 @@
+@@TRP-FIND@@
+const LOAN_STEP = { MADE: 'Submitted', EDITED: 'Edited', ASSIGNED: 'Assigned', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+@@TRP-REPLACE@@
+const LOAN_STEP = { MADE: 'Submitted', EDITED: 'Edited', REMOVED: 'Removed', RESTORED: 'Restored', ASSIGNED: 'Assigned', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const all = Object.values(S.loans), live = all.filter((l) => !l.archived), arch = all.filter((l) => l.archived);
+@@TRP-REPLACE@@
+  const all = Object.values(S.loans), live = all.filter((l) => !l.archived), arch = all.filter((l) => l.archived && !l.archived.single);
+@@TRP-END@@
+@@TRP-FIND@@
+  const arch = Object.values(S.loans).filter((l) => l.archived); if (!arch.length) return;
+@@TRP-REPLACE@@
+  const arch = Object.values(S.loans).filter((l) => l.archived && !l.archived.single); if (!arch.length) return;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${sec('Loan listing summary')}${viewLoanSum()}
+    ${loanResetCard()}`;
+@@TRP-REPLACE@@
+    ${sec('Loan listing summary')}${viewLoanSum()}
+    ${loanRemovedCard()}
+    ${loanResetCard()}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap">${x.canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}${x.canVoid && !(l.payments ?? []).some((p) => !p.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((p) => !p.voided).map((p) => p.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}${loanSigns(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`; }).join('');
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap">${x.canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}${loanEditBtn(l)}${loanRemoveBtn(l)}${x.canVoid && !(l.payments ?? []).some((p) => !p.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((p) => !p.voided).map((p) => p.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}${loanSigns(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}${loanEditBtn(l)}${loanRemoveBtn(l)}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}</td></tr>`; };
+@@TRP-REPLACE@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}${loanRemoveBtn(l)}</td></tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+const loanCanEdit = (l) => !!l && !l.voided && !l.archived && ['FOR_REVIEW', 'FOR_APPROVAL', 'REJECTED'].includes(loanStatus(l)) && canMakeLoan() && (canManageLoanUsers() || (!!ctx.user && l.madeBy === ctx.user.id));
+@@TRP-REPLACE@@
+const loanCanEdit = (l) => !!l && !l.voided && !l.archived && ['FOR_REVIEW', 'FOR_APPROVAL', 'REJECTED', 'APPROVED'].includes(loanStatus(l)) && canMakeLoan() && (canManageLoanUsers() || (!!ctx.user && l.madeBy === ctx.user.id));
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">${LOAN_STATUS[st]}${st === 'FOR_REVIEW' ? '' : ' · saving sends it back to For review'}</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">${LOAN_STATUS[st]}${st === 'FOR_REVIEW' ? '' : ' · saving sends it back to For review'}${st === 'APPROVED' ? ', and it stops counting (no deductions) until it is approved again' : ''}</p>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ex && first && first < date) return toast('The first deduction cannot be before the date of application.', true);
+  const next = { staff, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+@@TRP-REPLACE@@
+  if (!ex && first && first < date) return toast('The first deduction cannot be before the date of application.', true);
+  { const ded = (l.payments ?? []).filter((q) => !q.voided).reduce((t, q) => t + q.amountCents, 0) + (ex ? paid : 0); if (ded > amt) return toast('The loan amount cannot be less than what was already paid (' + peso(ded) + ').', true); }
+  const next = { staff, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const k of ['reviewedBy', 'reviewedByName', 'reviewedAt', 'decidedAt']) delete l[k];
+@@TRP-REPLACE@@
+  for (const k of ['reviewedBy', 'reviewedByName', 'reviewedAt', 'approvedBy', 'approvedByName', 'approvedAt', 'decidedAt']) delete l[k];
+@@TRP-END@@
+@@TRP-FIND@@
+  toast('Loan for ' + staff + ' saved' + (was === 'FOR_REVIEW' ? '.' : ' and sent back for review.'));
+}
+@@TRP-REPLACE@@
+  toast('Loan for ' + staff + ' saved' + (was === 'FOR_REVIEW' ? '.' : ' and sent back for review.'));
+}
+// Remove one loan (Head Office / Administrator): archived, not deleted; restored from the Removed loans card
+const loanCanRemove = (l) => !!l && !l.archived && canManageLoanUsers();
+const loanRemoveBtn = (l) => (loanCanRemove(l) ? ` <button class="btn sm danger" data-act="loanRemove" data-v="${l.id}">Remove</button>` : '');
+function loanRemoveModal() {
+  const l = S.loans[U.modal?.id]; if (!l) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Remove loan"><h2 style="font-size:18px">Remove loan · ${esc(l.staff)}</h2>
+    <p class="muted" style="margin:0">${esc(branchName(l.branch))} · ${l.date} · ${peso(l.amountCents)} · ${LOAN_STATUS[loanStatus(l)]}</p>
+    <div class="note">The loan, with its payments and history, leaves every FB Loan screen. It is archived, not deleted: Head Office or the Administrator can restore it under Removed loans at the bottom of the FB Loan Dashboard.</div>
+    <div class="field"><label for="lr-note">Reason (optional)</label><input id="lr-note" maxlength="120"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn danger grow" data-act="loanRemoveYes">Remove loan</button></div></div></div>`;
+}
+function removeLoan() {
+  const l = clone(S.loans[U.modal?.id]);
+  if (!loanCanRemove(l)) { U.modal = null; renderModal(true); return toast('Only Head Office or the Administrator can remove a loan.', true); }
+  const st = meStamp(), note = cleanText($('lr-note')?.value, 120);
+  l.archived = { at: st.at, by: st.by, name: st.name, single: true };
+  l.trail = [...(l.trail ?? []), { step: 'REMOVED', ...st, ...(note ? { note } : {}) }];
+  if (U.loanOpen === l.id) U.loanOpen = null;
+  save('loans', l.id, l); U.modal = null; renderModal(true);
+  toast('Loan for ' + l.staff + ' removed. It can be restored under Removed loans.');
+}
+function restoreOneLoan(id) {
+  const l = clone(S.loans[id]); if (!l?.archived?.single || !canManageLoanUsers()) return;
+  delete l.archived; l.trail = [...(l.trail ?? []), { step: 'RESTORED', ...meStamp() }];
+  save('loans', id, l); toast('Loan for ' + l.staff + ' restored to FB Loan.');
+}
+function loanRemovedCard() {
+  if (!canManageLoanUsers()) return '';
+  const list = Object.values(S.loans).filter((l) => l.archived?.single).sort((a, b) => b.archived.at - a.archived.at);
+  if (!list.length) return '';
+  const why = (l) => { const t = (l.trail ?? []).filter((x) => x.step === 'REMOVED').pop(); return t?.note ? `<div class="tiny">"${esc(t.note)}"</div>` : ''; };
+  return `<div class="card" style="margin-top:22px"><h3 style="font-size:15px;margin-bottom:4px">Removed loans</h3><div class="tiny" style="margin-bottom:8px">Loans taken off FB Loan one by one. Restore puts a loan back as it was.</div>
+      <div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th>Removed</th><th></th></tr></thead><tbody>${list.map((l) => `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${dayKey(l.archived.at)} · ${esc(l.archived.name || '?')}${why(l)}</td><td class="right"><button class="btn sm" data-act="loanRestoreOne" data-v="${l.id}">Restore</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'loanEdit') html = loanEditModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'loanEdit') html = loanEditModal();
+    else if (m.kind === 'loanRemove') html = loanRemoveModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanEditSave': return saveLoanEdit();
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; break;
+@@TRP-REPLACE@@
+    case 'loanEditSave': return saveLoanEdit();
+    case 'loanRemove': if (!loanCanRemove(S.loans[v])) return toast('Only Head Office or the Administrator can remove a loan.', true); return openModal({ kind: 'loanRemove', id: v });
+    case 'loanRemoveYes': return removeLoan();
+    case 'loanRestoreOne': restoreOneLoan(v); break;
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; break;
+@@TRP-END@@

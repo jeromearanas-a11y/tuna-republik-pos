@@ -1,0 +1,133 @@
+@@TRP-FIND@@
+const loanBalance = (l) => Math.max(0, l.amountCents - loanPaid(l));
+@@TRP-REPLACE@@
+// Purpose of loan sets the monthly interest; flat interest over the loan term is added to what the staff owes
+const LOAN_PURPOSES = { MEDICAL: { label: 'Medical', rate: 1 }, PERSONAL: { label: 'Personal', rate: 2 } };
+const loanInterestCents = (amt, months, rate) => Math.round(amt * (rate / 100) * months);
+const loanDue = (l) => l.amountCents + (l.interestCents || 0);
+const loanPurposeText = (l) => (l.purposeType && LOAN_PURPOSES[l.purposeType] ? LOAN_PURPOSES[l.purposeType].label + ' (' + (l.ratePct ?? LOAN_PURPOSES[l.purposeType].rate) + '% a month)' + (l.purpose ? ' · ' + l.purpose : '') : l.purpose || '');
+const purposeOpts = (sel) => `<option value="">Choose…</option>${Object.entries(LOAN_PURPOSES).map(([k, v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${v.label} — ${v.rate}% interest a month</option>`).join('')}`;
+const termOpts = (sel) => `<option value="">Choose…</option>${Array.from({ length: 12 }, (_, i) => i + 1).map((m) => `<option value="${m}" ${sel === m ? 'selected' : ''}>${m} month${m === 1 ? '' : 's'} (${m * 4} weekly paydays)</option>`).join('')}`;
+const loanBalance = (l) => Math.max(0, loanDue(l) - loanPaid(l));
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-purpose">Purpose of the loan</label><input id="l-purpose" list="loan-purpose" maxlength="120" placeholder="e.g. Medical, School fees"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label for="l-ptype">Purpose of the loan</label><select id="l-ptype" data-in="lCalc">${purposeOpts('')}</select></div>
+        <div class="field"><label for="l-purpose">Purpose details (optional)</label><input id="l-purpose" maxlength="120" placeholder="e.g. hospital bill, school fees"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-terms">Number of paydays to pay</label><input id="l-terms" inputmode="numeric" maxlength="2" data-in="lCalc" placeholder="e.g. 6"></div>
+        <div class="field"><label>Deduction per payday</label><div id="l-per-out" class="note" style="min-height:44px;display:flex;align-items:center;font-weight:700;font-size:16px">–</div></div>
+@@TRP-REPLACE@@
+        <div class="field"><label for="l-term">Loan term</label><select id="l-term" data-in="lCalc">${termOpts(0)}</select></div>
+        <div class="field"><label>Weekly amortization</label><div id="l-per-out" class="note" style="min-height:44px;display:flex;align-items:center;font-weight:700;font-size:16px">–</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const a = toCents($('l-amt')?.value ?? ''), n = parseInt($('l-terms')?.value ?? '', 10);
+  o.textContent = Number.isFinite(a) && a > 0 && n >= 1 && n <= 60 ? peso(Math.ceil(a / n)) + ' × ' + n + ' paydays' : '–';
+@@TRP-REPLACE@@
+  const a = toCents($('l-amt')?.value ?? ''), m = parseInt($('l-term')?.value ?? '', 10), pr = LOAN_PURPOSES[$('l-ptype')?.value];
+  if (!(Number.isFinite(a) && a > 0 && m >= 1 && m <= 12 && pr)) { o.textContent = '–'; return; }
+  const i = loanInterestCents(a, m, pr.rate), tot = a + i;
+  o.textContent = peso(Math.ceil(tot / (m * 4))) + ' × ' + m * 4 + ' weeks · interest ' + peso(i) + ' · total ' + peso(tot);
+@@TRP-END@@
+@@TRP-FIND@@
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.position || l.purpose ? `<div class="tiny">${esc([l.position, l.purpose].filter(Boolean).join(' · '))}</div>` : ''}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-REPLACE@@
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.position || loanPurposeText(l) ? `<div class="tiny">${esc([l.position, loanPurposeText(l)].filter(Boolean).join(' · '))}</div>` : ''}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}${loanRemoveBtn(l)}</td></tr>`; };
+@@TRP-REPLACE@@
+  const listRow = (l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.interestCents ? `<div class="tiny">+ ${peso(l.interestCents)} interest</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right" style="white-space:nowrap">${loanEditBtn(l)} ${filesBtn(l)}${loanRemoveBtn(l)}</td></tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Position', 'Purpose', 'Paydays', 'Date', 'Loan', 'Weekly amortization', 'Paid', 'Balance', 'Status', 'Made by', 'Reviewed by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.position ?? '', l.purpose ?? '', l.terms ?? '', l.date, (l.amountCents / 100).toFixed(2), ((l.perPaydayCents || 0) / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+@@TRP-REPLACE@@
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Position', 'Purpose', 'Term (months)', 'Weekly paydays', 'Date', 'Loan', 'Interest', 'Weekly amortization', 'Paid', 'Balance', 'Status', 'Made by', 'Reviewed by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.position ?? '', loanPurposeText(l), l.termMonths ?? '', l.terms ?? '', l.date, (l.amountCents / 100).toFixed(2), ((l.interestCents || 0) / 100).toFixed(2), ((l.perPaydayCents || 0) / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ex ? f('le-paid', 'Already paid (₱)', v(l.paidBeforeCents || 0), 'inputmode="decimal"') : f('le-purpose', 'Purpose of the loan', l.purpose, 'maxlength="120"')}
+@@TRP-REPLACE@@
+    ${ex ? f('le-paid', 'Already paid (₱)', v(l.paidBeforeCents || 0), 'inputmode="decimal"') : `<div class="field"><label for="le-ptype">Purpose of the loan</label><select id="le-ptype">${purposeOpts(l.purposeType || '')}</select></div>` + f('le-purpose', 'Purpose details (optional)', l.purpose, 'maxlength="120"')}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ex ? f('le-per', 'Deduct per payday (₱, optional)', l.perPaydayCents ? v(l.perPaydayCents) : '', 'inputmode="decimal"') : f('le-terms', 'Number of paydays to pay', l.terms, 'inputmode="numeric"') + f('le-first', 'First deduction (optional)', l.firstDeductDate, 'type="date"')}
+@@TRP-REPLACE@@
+    ${ex ? f('le-per', 'Deduct per payday (₱, optional)', l.perPaydayCents ? v(l.perPaydayCents) : '', 'inputmode="decimal"') : `<div class="field"><label for="le-term">Loan term</label><select id="le-term">${termOpts(l.termMonths || 0)}</select></div>` + f('le-first', 'First deduction (optional)', l.firstDeductDate, 'type="date"')}
+@@TRP-END@@
+@@TRP-FIND@@
+  const terms = ex ? 0 : parseInt(g('le-terms'), 10), paid = ex ? (g('le-paid') === '' ? 0 : toCents(g('le-paid'))) : 0;
+  const per = ex ? (g('le-per') === '' ? 0 : toCents(g('le-per'))) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil(amt / terms) : 0);
+@@TRP-REPLACE@@
+  const months = ex ? 0 : parseInt(g('le-term'), 10), terms = months * 4, ptype = ex ? '' : g('le-ptype'), rate = LOAN_PURPOSES[ptype]?.rate ?? 0, paid = ex ? (g('le-paid') === '' ? 0 : toCents(g('le-paid'))) : 0;
+  const interest = !ex && Number.isFinite(amt) && months > 0 && rate ? loanInterestCents(amt, months, rate) : (ex ? l.interestCents || 0 : 0);
+  const per = ex ? (g('le-per') === '' ? 0 : toCents(g('le-per'))) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil((amt + interest) / terms) : 0);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+  if (!ex && !purpose) return toast('Enter the purpose of the loan.', true);
+  if (!ex && !(Number.isInteger(terms) && terms >= 1 && terms <= 60)) return toast('Enter the number of paydays to pay (1 to 60).', true);
+  if (!ex && hired && !/^\d{4}-\d{2}-\d{2}$/.test(hired)) return toast('Check the date hired.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+  if (ex && (!Number.isFinite(paid) || paid < 0 || paid >= amt)) return toast('Already paid must be from zero to less than the loan amount.', true);
+  if (!Number.isFinite(per) || per < 0 || per > amt) return toast('The deduction per payday must be between zero and the loan amount.', true);
+  if (!BRANCHES.includes(br) || (!loanAll() && br !== l.branch)) return toast('Choose a branch.', true);
+@@TRP-REPLACE@@
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+  if (!ex && !LOAN_PURPOSES[ptype]) return toast('Choose the purpose of the loan (Medical or Personal).', true);
+  if (!ex && !(Number.isInteger(months) && months >= 1 && months <= 12)) return toast('Choose the loan term (1 to 12 months).', true);
+  if (!ex && hired && !/^\d{4}-\d{2}-\d{2}$/.test(hired)) return toast('Check the date hired.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+  if (ex && (!Number.isFinite(paid) || paid < 0 || paid >= amt)) return toast('Already paid must be from zero to less than the loan amount.', true);
+  if (!Number.isFinite(per) || per < 0 || per > amt + interest) return toast('The deduction per payday must be between zero and the amount to pay.', true);
+  if (!BRANCHES.includes(br) || (!loanAll() && br !== l.branch)) return toast('Choose a branch.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  { const ded = (l.payments ?? []).filter((q) => !q.voided).reduce((t, q) => t + q.amountCents, 0) + (ex ? paid : 0); if (ded > amt) return toast('The loan amount cannot be less than what was already paid (' + peso(ded) + ').', true); }
+  const next = { staff, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+  const LBL = { staff: 'staff', branch: 'branch', date: 'date', amountCents: 'amount', perPaydayCents: 'per payday', note: 'note', paidBeforeCents: 'already paid', position: 'position', purpose: 'purpose', terms: 'paydays', hiredDate: 'date hired', firstDeductDate: 'first deduction' };
+@@TRP-REPLACE@@
+  { const ded = (l.payments ?? []).filter((q) => !q.voided).reduce((t, q) => t + q.amountCents, 0) + (ex ? paid : 0); if (ded > amt + interest) return toast('The amount to pay cannot be less than what was already paid (' + peso(ded) + ').', true); }
+  const next = { staff, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, purposeType: ptype, ratePct: rate, termMonths: months, interestCents: interest, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+  const LBL = { purposeType: 'purpose', ratePct: 'interest rate', termMonths: 'term (months)', interestCents: 'interest', staff: 'staff', branch: 'branch', date: 'date', amountCents: 'amount', perPaydayCents: 'per payday', note: 'note', paidBeforeCents: 'already paid', position: 'position', purpose: 'purpose', terms: 'paydays', hiredDate: 'date hired', firstDeductDate: 'first deduction' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const terms = ex ? 0 : parseInt($('l-terms')?.value ?? '', 10), position = cleanText($('l-pos')?.value, 60), purpose = cleanText($('l-purpose')?.value, 120), hired = $('l-hired')?.value ?? '', first = $('l-first')?.value ?? '';
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = ex ? (perRaw === '' ? 0 : toCents(perRaw)) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil(amt / terms) : 0), br = loanAll() ? $('l-br')?.value : ctx.branch;
+@@TRP-REPLACE@@
+  const months = ex ? 0 : parseInt($('l-term')?.value ?? '', 10), terms = months * 4, ptype = ex ? '' : ($('l-ptype')?.value ?? ''), rate = LOAN_PURPOSES[ptype]?.rate ?? 0;
+  const interest = !ex && Number.isFinite(amt) && months > 0 && rate ? loanInterestCents(amt, months, rate) : 0;
+  const position = cleanText($('l-pos')?.value, 60), purpose = cleanText($('l-purpose')?.value, 120), hired = $('l-hired')?.value ?? '', first = $('l-first')?.value ?? '';
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = ex ? (perRaw === '' ? 0 : toCents(perRaw)) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil((amt + interest) / terms) : 0), br = loanAll() ? $('l-br')?.value : ctx.branch;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ex && !purpose) return toast('Enter the purpose of the loan.', true);
+  if (!ex && !(Number.isInteger(terms) && terms >= 1 && terms <= 60)) return toast('Enter the number of paydays to pay (1 to 60).', true);
+@@TRP-REPLACE@@
+  if (!ex && !LOAN_PURPOSES[ptype]) return toast('Choose the purpose of the loan (Medical or Personal).', true);
+  if (!ex && !(Number.isInteger(months) && months >= 1 && months <= 12)) return toast('Choose the loan term (1 to 12 months).', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!Number.isFinite(per) || per < 0 || per > amt) return toast('The deduction per payday must be between zero and the loan amount.', true);
+@@TRP-REPLACE@@
+  if (!Number.isFinite(per) || per < 0 || per > amt + interest) return toast('The deduction per payday must be between zero and the amount to pay.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    ...(ex ? { existing: true, paidBeforeCents: paid } : { app: true, position, purpose, terms, hiredDate: hired || null, firstDeductDate: first || null }), status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+@@TRP-REPLACE@@
+    ...(ex ? { existing: true, paidBeforeCents: paid } : { app: true, position, purpose, purposeType: ptype, ratePct: rate, termMonths: months, interestCents: interest, terms, hiredDate: hired || null, firstDeductDate: first || null }), status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-hired', 'l-terms', 'l-first']) if ($(id)) $(id).value = '';
+@@TRP-REPLACE@@
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-ptype', 'l-term', 'l-hired', 'l-first']) if ($(id)) $(id).value = '';
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="totals num">${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${l.hiredDate ? row('Date hired', l.hiredDate) : ''}${l.purpose ? row('Purpose', esc(l.purpose)) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${row('Deduct per payday', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-REPLACE@@
+    <div class="totals num">${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${l.hiredDate ? row('Date hired', l.hiredDate) : ''}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-END@@

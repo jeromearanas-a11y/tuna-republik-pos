@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+@media (max-width:900px){.tablet .tabs .tab{min-height:56px;white-space:nowrap;padding:6px 12px}}
+/* dashboard launcher: one tile per screen, with a live count */
+.launch{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.launch button{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:76px;padding:12px 14px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);text-align:left}
+.launch .lt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.launch button:hover{border-color:var(--brand);background:var(--brand-soft)}
+.launch button.hot{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.launch b{font-size:15px;line-height:1.2}
+.launch .tiny{color:var(--ink2)}
+.launch .ico{width:40px;height:40px;border-radius:11px}.launch .ico svg{width:22px;height:22px}
+.tablet .launch button{min-height:84px}
+@@TRP-REPLACE@@
+@media (max-width:900px){.tablet .tabs .tab{min-height:56px;white-space:nowrap;padding:6px 12px}}
+@@TRP-END@@
+@@TRP-FIND@@
+
+function viewDashboard() { return launcherCard() + viewDashboardMain() + recordsCard(); }
+// Launcher: a tile for every screen this person may open, each with a live count, so the Dashboard is also the home screen.
+function launcherCard() {
+  const tabs = allowedTabs(), today = dayKey(Date.now()), br = allBranches() ? null : ctx.branch;
+  const mine = branchOrders(), open = mine.filter((o) => o.status === 'OPEN'), tk = activeTickets();
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const tiles = [
+    ['order', 'order', 'Local Ordering', plural(open.filter((o) => o.source !== 'ONLINE').length, 'open order', 'open orders'), 0],
+    ['online', 'online', 'Online Ordering', plural(olPending().length, 'waiting to accept', 'waiting to accept'), olPending().length],
+    ['kitchen', 'kitchen', 'Kitchen Display', `${tk.filter((o) => o.kstatus === 'NEW').length} new · ${tk.filter((o) => o.kstatus === 'PREPARING').length} preparing`, tk.filter((o) => o.kstatus === 'NEW').length],
+    ['cashier', 'cashier', 'Cashier', plural(open.length, 'open bill', 'open bills'), open.length],
+    ['commissary', 'commissary', 'Commissary', 'Stock & production', 0],
+    ['finance', 'finance', 'Finance', 'Today ' + peso(aggregatePeriod(allOrders(), today, today, br).totalCents), 0],
+    ['menu', 'menu', 'Menu', plural(MENU.length, 'item', 'items') + (MENU.some((x) => x.soldOut) ? ' · ' + MENU.filter((x) => x.soldOut).length + ' sold out' : ''), 0],
+  ].filter(([tab]) => tabs.includes(tab));
+  if (!tiles.length) return '';
+  return `<div class="launch noprint" aria-label="Open a screen">${tiles.map(([tab, icon, name, sub, hot]) => `<button data-act="go" data-v="${tab}" class="${hot ? 'hot' : ''}">${tabIcon(icon)}<span class="lt"><b>${esc(name)}</b><span class="tiny">${esc(sub)}</span></span></button>`).join('')}</div>`;
+}
+@@TRP-REPLACE@@
+
+function viewDashboard() { return viewDashboardMain() + recordsCard(); }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tab': U.tab = v; U.modTab[moduleOf(v).key] = v; U.cartOpen = false; break;
+    case 'go': if (allowedTabs().includes(v)) { U.tab = v; U.modTab[moduleOf(v).key] = v; U.cartOpen = false; U.ol.cartOpen = false; globalThis.scrollTo?.(0, 0); } break;
+@@TRP-REPLACE@@
+    case 'tab': U.tab = v; U.modTab[moduleOf(v).key] = v; U.cartOpen = false; break;
+@@TRP-END@@

@@ -1,0 +1,35 @@
+@@TRP-FIND@@
+}
+function viewLoanRepay() {
+@@TRP-REPLACE@@
+}
+// Record a repayment › Loan: search the open loans by family name, first name or branch
+const repOpenLoans = (x) => x.approved.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+const repLoanMatch = (l, q) => { const w = clientNameKey(q).split(' ').filter(Boolean); if (!w.length) return true; const np = nameParts(l), hay = clientNameKey([np.last, np.first, np.mid, l.staff, branchName(l.branch)].join(' ')); return w.every((t) => hay.includes(t)); };
+function repLoanOptions(open, sel) {
+  const hits = open.filter((l) => repLoanMatch(l, U.repQ)), list = sel && !hits.some((l) => l.id === sel) ? [...open.filter((l) => l.id === sel), ...hits] : hits;
+  const q = String(U.repQ ?? '').trim();
+  return { count: q ? `${hits.length} of ${open.length} open loan${open.length === 1 ? '' : 's'} match` : '',
+    html: `<option value="">${hits.length ? 'Choose a loan…' : 'No loan matches the search'}</option>` + list.map((l) => `<option value="${l.id}" ${sel === l.id ? 'selected' : ''}>${esc(l.nameLast ? staffFull(l) : l.staff)} · ${esc(branchName(l.branch))} · ${l.date} · balance ${peso(loanBalance(l))}</option>`).join('') };
+}
+function viewLoanRepay() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const x = loanCtx(), open = x.approved.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+@@TRP-REPLACE@@
+  const x = loanCtx(), open = repOpenLoans(x);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="rp-loan">Loan</label><select id="rp-loan" data-chg="repLoan"><option value="">Choose a loan…</option>${open.map((l) => `<option value="${l.id}" ${sel === l.id ? 'selected' : ''}>${esc(l.staff)} · ${esc(branchName(l.branch))} · ${l.date} · balance ${peso(loanBalance(l))}</option>`).join('')}</select></div>
+@@TRP-REPLACE@@
+      ${(() => { const o = repLoanOptions(open, sel); return `<div class="field"><label for="rp-q">Search loan</label><input id="rp-q" type="search" data-in="repQ" value="${esc(U.repQ ?? '')}" placeholder="Family name, first name or branch" autocomplete="off"><div class="tiny" id="rp-count" style="margin-top:4px">${o.count}</div></div>
+      <div class="field"><label for="rp-loan">Loan</label><select id="rp-loan" data-chg="repLoan">${o.html}</select></div>`; })()}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lStaffQ') { loanStaffSug([$('l-nfirst')?.value, $('l-nlast')?.value].filter(Boolean).join(' ')); return; }
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = l.length + ' client' + (l.length === 1 ? '' : 's') + (x.br ? ' · ' + branchName(x.br) : ''); return; }
+@@TRP-REPLACE@@
+  if (key === 'lStaffQ') { loanStaffSug([$('l-nfirst')?.value, $('l-nlast')?.value].filter(Boolean).join(' ')); return; }
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const o = repLoanOptions(repOpenLoans(loanCtx()), s.value); s.innerHTML = o.html; if (c) c.textContent = o.count; } return; }   // Record a repayment: filter the Loan list as you type
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = l.length + ' client' + (l.length === 1 ? '' : 's') + (x.br ? ' · ' + branchName(x.br) : ''); return; }
+@@TRP-END@@

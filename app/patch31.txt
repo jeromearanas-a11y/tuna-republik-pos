@@ -1,0 +1,19 @@
+@@TRP-FIND@@
+const CATEGORIES = ['Tuna Meals', 'Tuna Belly', 'Kinilaw', 'Grilled', 'Fried', 'Rice Meals', 'Appetizers', 'Drinks', 'Coffee', 'Desserts', 'Bundles'];
+@@TRP-REPLACE@@
+const CATEGORIES = ['Tuna', 'Pompano', 'Drinks', 'Rice'];
+// Old categories (before 2026-11-17) and where their items go now. Anything not listed goes to Tuna; an item with
+// "Pompano" in its name goes to Pompano.
+const OLD_CATEGORY = { 'Rice Meals': 'Rice', Coffee: 'Drinks' };
+const currentCategory = (x) => (CATEGORIES.includes(x.category) ? x.category : /pompano/i.test(x.name ?? '') ? 'Pompano' : OLD_CATEGORY[x.category] ?? 'Tuna');
+@@TRP-END@@
+@@TRP-FIND@@
+const MOD_GROUP = { 'Tuna Meals': 'meal', 'Tuna Belly': 'grill', Grilled: 'grill', Fried: 'grill', Kinilaw: 'meal', Drinks: 'drink', Coffee: 'coffee' };
+@@TRP-REPLACE@@
+const MOD_GROUP = { Tuna: 'meal', Pompano: 'meal', Drinks: 'drink' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const apply = (base, doc) => { const x = { ...base }; if (doc) for (const k of EDITABLE) if (doc[k] !== undefined) x[k] = doc[k]; if (x.askPrice === undefined) x.askPrice = ASK_PRICE_NAMES.includes(String(x.name ?? '').toLowerCase()); return x; };
+@@TRP-REPLACE@@
+  const apply = (base, doc) => { const x = { ...base }; if (doc) for (const k of EDITABLE) if (doc[k] !== undefined) x[k] = doc[k]; if (x.askPrice === undefined) x.askPrice = ASK_PRICE_NAMES.includes(String(x.name ?? '').toLowerCase()); x.category = currentCategory(x); return x; };
+@@TRP-END@@

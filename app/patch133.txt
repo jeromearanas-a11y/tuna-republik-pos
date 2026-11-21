@@ -1,0 +1,68 @@
+@@TRP-FIND@@
+  keepLoanForm(() => { U.lClient = id; U.lKind = 'NEW'; render(true); });
+  toast(prev ? 'Client profile updated.' : 'Client profile saved for ' + name + '. Now fill in the loan application.');
+@@TRP-REPLACE@@
+  const onApp = U.tab === 'loans' || (applyOnly() && (U.applyTab ?? 'app') === 'app');
+  if (onApp) keepLoanForm(() => { U.lClient = id; U.lKind = 'NEW'; render(true); }); else render(true);
+  toast(prev ? 'Client profile updated.' : 'Client profile saved for ' + name + (onApp ? '. Now fill in the loan application.' : '.'));
+@@TRP-END@@
+@@TRP-FIND@@
+    <td style="white-space:nowrap">${esc(c.phone || '–')}</td><td><b>${esc(c.nameLast || '')}</b></td><td>${esc(c.nameFirst || '')}</td><td>${esc(c.nameMiddle || '–')}</td><td>${esc(c.position || '–')}</td><td>${esc(branchName(c.branch))}</td><td class="tiny">${esc(c.address || '–')}</td>${can ? `<td class="noprint"><button class="btn sm" data-act="clientEdit" data-v="${c.id}">Edit</button></td>` : ''}</tr>`; }).join('')
+    : `<tr><td colspan="${can ? 9 : 8}" class="tiny">${clientList().length ? 'No client matches.' : 'No client profiles yet. They are made on FB Loan › Application (+ New client profile).'}</td></tr>`;
+@@TRP-REPLACE@@
+    <td style="white-space:nowrap">${esc(c.phone || '–')}</td><td><b>${esc(c.nameLast || '')}</b></td><td>${esc(c.nameFirst || '')}</td><td>${esc(c.nameMiddle || '–')}</td><td>${esc(c.position || '–')}</td><td>${esc(branchName(c.branch))}</td><td class="tiny">${esc(c.address || '–')}</td>${can ? `<td class="noprint" style="white-space:nowrap"><button class="btn sm" data-act="clientEdit" data-v="${c.id}">Edit</button> <button class="btn sm danger" data-act="clientRemove" data-v="${c.id}">Remove</button></td>` : ''}</tr>`; }).join('')
+    : `<tr><td colspan="${can ? 9 : 8}" class="tiny">${clientList().length ? 'No client matches.' : 'No client profiles yet. Add one with + Add client, or on FB Loan › Application (+ New client profile).'}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  DOWNLOADS.save({ filename: 'fb-loan-clients-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+@@TRP-REPLACE@@
+  DOWNLOADS.save({ filename: 'fb-loan-clients-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+// Remove a client (Reports › List of clients): the profile is hidden, not deleted; the client's loans are not changed
+const clientLoanCount = (c) => Object.values(S.loans).filter((l) => !l.voided && !l.archived && (l.clientId === c.id || String(l.staff ?? '').trim().toLowerCase() === String(c.name ?? '').toLowerCase())).length;
+function clientRemoveModal() {
+  const c = clientById(U.modal?.id); if (!c) return '';
+  const n = clientLoanCount(c);
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Remove client"><h2 style="font-size:18px">Remove client · ${esc(staffFull(c))}</h2>
+    <p class="muted" style="margin:0">${esc([c.position, c.phone, branchName(c.branch)].filter(Boolean).join(' · '))}</p>
+    <div class="note">The profile leaves the List of clients and the staff search. ${n ? `${n === 1 ? 'Their loan stays' : 'Their ' + n + ' loans stay'} exactly as ${n === 1 ? 'it is' : 'they are'} (ledger, reports and repayments are not changed).` : 'This client has no loans.'} The profile is kept on record, not deleted.</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn danger grow" data-act="clientRemoveYes">Remove client</button></div></div></div>`;
+}
+function removeClient() {
+  if (!canClient()) return toast('Client profiles are managed by an FB Loan Maker or Head Office.', true);
+  const c = clientById(U.modal?.id); if (!c) { U.modal = null; return renderModal(true); }
+  const st = meStamp();
+  save('clients', c.id, { ...c, removed: true, removedAt: st.at, removedBy: st.by, removedByName: st.name });
+  if (U.lClient === c.id) U.lClient = null;
+  U.modal = null; renderModal(true); render(true);
+  toast(c.name + ' removed from the list of clients.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="row noprint" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+@@TRP-REPLACE@@
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:8px">Client Profiles are made on FB Loan › Application (+ New client profile) before a new customer's first loan.</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:8px">Add a client here with + Add client, or on FB Loan › Application (+ New client profile) before a new customer's first loan. Remove hides the profile from this list; the client's loans are not changed.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'client') html = clientModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'client') html = clientModal();
+    else if (m.kind === 'clientRemove') html = clientRemoveModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'clientSave': return saveClient();
+    case 'loanLgPrint': return loanLgPrint(LG_SEC[v] ? v : 'all');
+@@TRP-REPLACE@@
+    case 'clientSave': return saveClient();
+    case 'clientRemove': if (!canClient()) return toast('Client profiles are managed by an FB Loan Maker or Head Office.', true); return openModal({ kind: 'clientRemove', id: v });
+    case 'clientRemoveYes': return removeClient();
+    case 'loanLgPrint': return loanLgPrint(LG_SEC[v] ? v : 'all');
+@@TRP-END@@

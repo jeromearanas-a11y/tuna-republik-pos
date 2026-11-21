@@ -1,0 +1,113 @@
+@@TRP-FIND@@
+const ROLE_KEYS = Object.keys(ROLES);
+@@TRP-REPLACE@@
+const ROLE_KEYS = Object.keys(ROLES);
+// Own roles (Waiter, Barista, Rider...): a name plus the screens it opens. They never manage staff, money settings or other
+// branches (no manage/hq/acct rights). Kept in config.customRoles and merged into ROLES on every render.
+const BUILTIN_ROLES = [...ROLE_KEYS];
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'loans', 'menu'];
+function syncRoles() {
+  const cr = S.config?.customRoles ?? {};
+  for (const k of Object.keys(ROLES)) if (!BUILTIN_ROLES.includes(k) && !cr[k]) delete ROLES[k];
+  for (const [k, r] of Object.entries(cr)) {
+    if (BUILTIN_ROLES.includes(k) || !r || typeof r.label !== 'string') continue;
+    ROLES[k] = { label: r.label, tabs: ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), manage: false, custom: true };
+  }
+  const keys = Object.keys(ROLES);
+  if (keys.join() !== ROLE_KEYS.join()) ROLE_KEYS.splice(0, ROLE_KEYS.length, ...keys);
+}
+const customRoleKeys = () => ROLE_KEYS.filter((k) => ROLES[k]?.custom);
+const USER_LEVELS = ['Trainee', 'Staff', 'Senior', 'Supervisor'];
+const userLevels = () => [...new Set([...USER_LEVELS, ...Object.values(S.users).map((u) => u.level).filter(Boolean)])];
+@@TRP-END@@
+@@TRP-FIND@@
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN') : ['CASHIER', 'KITCHEN']);
+@@TRP-REPLACE@@
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN') : ['CASHIER', 'KITCHEN', ...customRoleKeys()]);
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+      <td class="r">${canEditUser(u) ? `<button class="btn sm" data-act="userEdit" data-v="${u.id}">Edit</button> <button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>`;
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+      <td class="r">${canEditUser(u) ? `<button class="btn sm" data-act="userEdit" data-v="${u.id}">Edit</button> <button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}`;
+}
+// ===== Roles: the business's own roles =====
+function rolesCard() {
+  const can = canManageUsers(), mine = customRoleKeys(), users = Object.values(S.users);
+  const builtIn = BUILTIN_ROLES.map((k) => ROLES[k].label).join(', ');
+  const rows = mine.map((k) => {
+    const r = ROLES[k], n = users.filter((u) => u.role === k).length;
+    return `<tr><td><b>${esc(r.label)}</b></td><td>${r.tabs.map((t) => esc(TAB_LABEL[t] ?? t)).join(', ')}</td><td class="r">${n}</td><td class="r">${can ? `<button class="btn sm" data-act="roleEdit" data-v="${k}">Edit</button> <button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button>` : ''}</td></tr>`;
+  }).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Roles</h2>${can ? '<button class="btn primary sm" data-act="roleAdd">+ Add role</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">Make your own roles, such as Waiter, Barista or Rider, and choose the screens each one opens. Your own roles never manage staff or store settings. Built in: ${esc(builtIn)}.</p>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Role</th><th>Screens</th><th class="r">People</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No roles of your own yet.</div>'}</div>`;
+}
+const roleScreensFor = () => ROLE_SCREENS.filter((t) => isMgr() || ctx.can.tabs.includes(t));   // never more than you have yourself
+function roleModal() {
+  const id = U.modal.id, r = id ? ROLES[id] : { label: '', tabs: ['order'] };
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit role' : 'Add role'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(r.label) : 'Add role'}</h2>
+    <div class="field"><label>Role name</label><input id="r-name" value="${esc(r.label)}" maxlength="30" placeholder="e.g. Waiter"></div>
+    <div class="field"><label>Screens this role opens</label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleScreensFor().map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="r-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${r.tabs.includes(t) ? 'checked' : ''}> ${esc(TAB_LABEL[t])}</label>`).join('')}</div></div>
+    <div class="tiny">Everyone also gets Settings (Menu, Layout, Branch). This role cannot add users, void with manager rights or change store settings.</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="roleSave">Save</button></div></div></div>`;
+}
+function saveRole() {
+  if (!canManageUsers()) return toast('Your role cannot manage roles.', true);
+  const id = U.modal?.id ?? null, label = cleanText($('r-name')?.value, 30);
+  if (!label) return toast('Enter the role name.', true);
+  if (ROLE_KEYS.some((k) => k !== id && ROLES[k].label.toLowerCase() === label.toLowerCase())) return toast('Another role already has that name.', true);
+  const tabs = roleScreensFor().filter((t) => $('r-tab-' + t)?.checked);
+  if (!tabs.length) return toast('Choose at least one screen.', true);
+  if (id && !ROLES[id]?.custom) return toast('Built-in roles cannot be changed here.', true);
+  const key = id ?? 'R' + uid(), c = clone(S.config);
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs } };
+  saveConfig(c); syncRoles(); U.modal = null; render(true); toast(id ? label + ' updated.' : label + ' role added. Pick it when adding a user.');
+}
+function deleteRole(key) {
+  if (!canManageUsers()) return toast('Your role cannot manage roles.', true);
+  if (!ROLES[key]?.custom) return;
+  const n = Object.values(S.users).filter((u) => u.role === key).length;
+  if (n) return toast('Give those ' + n + ' people another role first.', true);
+  const c = clone(S.config), label = ROLES[key].label; c.customRoles = { ...(c.customRoles ?? {}) }; delete c.customRoles[key];
+  saveConfig(c); syncRoles(); render(true); toast(label + ' role deleted.');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Full name</label><input id="u-name" value="${esc(u.name)}"></div>
+@@TRP-REPLACE@@
+    <div class="field"><label>Full name</label><input id="u-name" value="${esc(u.name)}"></div>
+    <div class="field"><label>Level (optional)</label><input id="u-level" list="user-levels" value="${esc(u.level ?? '')}" maxlength="30" autocomplete="off" placeholder="e.g. Staff"><datalist id="user-levels">${userLevels().map((l) => `<option value="${esc(l)}">`).join('')}</datalist></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  delete doc.tabs; delete doc.pw; if (tabs) doc.tabs = tabs; if (pwRec) doc.pw = pwRec;
+@@TRP-REPLACE@@
+  delete doc.tabs; delete doc.pw; if (tabs) doc.tabs = tabs; if (pwRec) doc.pw = pwRec;
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+@@TRP-END@@
+@@TRP-FIND@@
+  pendingRender = false; syncBranches();
+@@TRP-REPLACE@@
+  pendingRender = false; syncBranches(); syncRoles();
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'loanPay') html = loanPayModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'loanPay') html = loanPayModal();
+    else if (m.kind === 'role') html = roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'userToggle': toggleUser(v); break;
+@@TRP-REPLACE@@
+    case 'userToggle': toggleUser(v); break;
+    case 'roleAdd': if (!canManageUsers()) return toast('Your role cannot manage roles.', true); return openModal({ kind: 'role', id: null });
+    case 'roleEdit': if (!canManageUsers() || !ROLES[v]?.custom) return; return openModal({ kind: 'role', id: v });
+    case 'roleSave': return saveRole();
+    case 'roleDelete': deleteRole(v); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', branch: $('u-branch')?.value, role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-END@@

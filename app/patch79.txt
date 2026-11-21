@@ -1,0 +1,11 @@
+@@TRP-FIND@@
+      : `<button class="btn sm" data-act="loanRoleRemove" data-v="${u.id}">Remove as ${label}</button>`;
+@@TRP-REPLACE@@
+      : `${canEditUser(u) ? `<button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button>` : ''}<button class="btn sm" data-act="loanRoleRemove" data-v="${u.id}">Remove as ${label}</button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}`;
+@@TRP-REPLACE@@
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}
+    ${canManageLoanUsers() ? (pf !== 'FOR_APPROVAL' ? loanTeamCard('REVIEWER') : '') + (pf !== 'FOR_REVIEW' ? loanTeamCard('APPROVER') : '') : ''}`;
+@@TRP-END@@

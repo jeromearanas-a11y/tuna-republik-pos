@@ -1,0 +1,41 @@
+@@TRP-FIND@@
+const loanCluster = (b) => branchInfo(b).cluster || 'No commissary';
+function loanHead(title, x) {
+@@TRP-REPLACE@@
+const loanCluster = (b) => branchInfo(b).cluster || 'No commissary';
+// who reviewed and who approved a loan (with the date), for the lists
+const loanStepAt = (l, step) => (l.trail ?? []).filter((t) => t.step === step).map((t) => t.at).pop();
+function loanSigns(l) {
+  const r = l.reviewedBy || l.reviewedByName ? 'Reviewed by ' + loanWho(l.reviewedBy, l.reviewedByName) + (l.reviewedAt ? ' · ' + dayKey(l.reviewedAt) : '') : '';
+  const a = l.approvedBy || l.approvedByName ? 'Approved by ' + loanWho(l.approvedBy, l.approvedByName) + (l.approvedAt ? ' · ' + dayKey(l.approvedAt) : '') : '';
+  return r || a ? `<div class="tiny">${[r, a].filter(Boolean).join('<br>')}</div>` : '';
+}
+function loanHead(title, x) {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${l.paidBeforeCents ? `<div class="tiny" style="margin-bottom:6px">Paid before FB Loan: ${peso(l.paidBeforeCents)}</div>` : ''}${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${loanTrail(l)}</td></tr>`;
+@@TRP-REPLACE@@
+  return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${loanSigns(l)}${l.paidBeforeCents ? `<div class="tiny" style="margin-bottom:6px">Paid before FB Loan: ${peso(l.paidBeforeCents)}</div>` : ''}${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${loanTrail(l)}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-REPLACE@@
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${loanSigns(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((p) => !p.voided).map((p) => p.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`; }).join('');
+@@TRP-REPLACE@@
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((p) => !p.voided).map((p) => p.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}${loanSigns(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const listRows = list.map((l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}<div class="tiny">${esc(loanCluster(l.branch))}</div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span></td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+@@TRP-REPLACE@@
+  const listRows = list.map((l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}<div class="tiny">${esc(loanCluster(l.branch))}</div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span>${loanSigns(l)}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Position', 'Purpose', 'Paydays', 'Date', 'Loan', 'Paid', 'Balance', 'Per payday', 'Status', 'Made by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.position ?? '', l.purpose ?? '', l.terms ?? '', l.date, (l.amountCents / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', ((l.perPaydayCents || 0) / 100).toFixed(2), loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+@@TRP-REPLACE@@
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Position', 'Purpose', 'Paydays', 'Date', 'Loan', 'Paid', 'Balance', 'Per payday', 'Status', 'Made by', 'Reviewed by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.position ?? '', l.purpose ?? '', l.terms ?? '', l.date, (l.amountCents / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', ((l.perPaydayCents || 0) / 100).toFixed(2), loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+@@TRP-END@@

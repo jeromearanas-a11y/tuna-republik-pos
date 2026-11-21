@@ -1,0 +1,147 @@
+@@TRP-FIND@@
+.sf-ref{font-size:36px;font-weight:800;letter-spacing:.08em;line-height:1}
+.kiosk-top{position:sticky;top:0;z-index:20;background:var(--page);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--grid);margin-inline:-12px;padding-inline:12px}
+@@TRP-REPLACE@@
+.sf-ref{font-size:36px;font-weight:800;letter-spacing:.08em;line-height:1}
+/* QR ordering: printable QR cards (staff) and the pay-now box (customer) */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.qr-card{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.qr-svg{width:100%;max-width:180px}
+.qr-paybox{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--brand-soft)}
+.qr-paybox img{width:100%;max-width:260px;align-self:center;background:#fff;border-radius:8px}
+.kiosk-top{position:sticky;top:0;z-index:20;background:var(--page);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--grid);margin-inline:-12px;padding-inline:12px}
+@@TRP-END@@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'payqr'];
+@@TRP-END@@
+@@TRP-FIND@@
+    ${o.source === 'ONLINE' ? `<div class="note" style="margin-top:6px">🌐 Online order ${esc(o.onlineRef ?? '')} · customer said they will pay by ${esc(OL_PAY_LABEL[o.payPref] ?? 'cash')}${o.wantedAt ? ' · wanted at ' + esc(o.wantedAt) : ''}${o.onlineNote ? ' · “' + esc(o.onlineNote) + '”' : ''}</div>` : ''}
+@@TRP-REPLACE@@
+    ${o.source === 'ONLINE' ? `<div class="note" style="margin-top:6px">🌐 Online order ${esc(o.onlineRef ?? '')} · ${o.payRef ? 'customer paid by ' + esc(OL_PAY_LABEL[o.payPref] ?? o.payPref) + ' · ref ' + esc(o.payRef) + ' (check it arrived)' : 'customer said they will pay by ' + esc(OL_PAY_LABEL[o.payPref] ?? 'cash')}${o.wantedAt ? ' · wanted at ' + esc(o.wantedAt) : ''}${o.onlineNote ? ' · “' + esc(o.onlineNote) + '”' : ''}</div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+
+// ===== Online Ordering =====
+@@TRP-REPLACE@@
+
+// ===== QR ordering (customer's own phone) and digital payment =====
+// The website page /order?b=<branch> (pick-up / delivery) or /order?b=<branch>&t=<table> (dine-in at that table) lets a
+// customer order from their own phone without signing in. It reaches the shared data only through the database
+// functions pos4_pub_* (online menu, photos, payment QR, place order, order status): prices are taken from the online
+// menu there, and the order waits in Incoming orders until staff accept it, like any other online order.
+// Digital payment: the shop's own QR Ph / GCash / Maya / bank / GrabPay / ShopeePay accounts (Online Ordering ›
+// Digital payment, collection 'payqr': 'ALL' or a branch with its own accounts). The customer pays by scanning or
+// sending money, types the reference no., and staff check it arrived before tapping Payment received · Accept.
+const PAYQR_METHODS = ['QRPH', 'GCASH', 'MAYA', 'BANK', 'GRAB', 'SHOPEE'];
+const qrParams = () => { try { return new URLSearchParams(globalThis.location?.search ?? ''); } catch { return new URLSearchParams(''); } };
+const qrMode = () => /^\/order\/?$/.test(globalThis.location?.pathname ?? '') || qrParams().has('order');
+const qrBranch = () => qrParams().get('b') ?? qrParams().get('order') ?? '';
+const qrTable = () => { const t = qrParams().get('t') ?? ''; return /^\d{1,3}$/.test(t) && +t >= 1 && +t <= 200 ? String(+t) : ''; };
+const QR_SITE = 'https://tuna-republik-pos-app.vercel.app';
+const qrUrl = (b, t) => QR_SITE + '/order?b=' + encodeURIComponent(b) + (t ? '&t=' + t : '');
+const qrPub = (fn, args) => { const c = cloud(); if (!c?.pub) return Promise.reject(new Error('Ordering by QR code works on the Tuna Republik website only.')); return c.pub(fn, args); };
+const qrErr = (e) => { const m = String(e?.message ?? e ?? ''); return /fetch|network|load failed|offline|internet/i.test(m) ? 'No internet connection. Check your mobile data or Wi-Fi, then try again.' : m || 'Something went wrong. Please try again.'; };
+const payqrFor = (b) => (S.payqr?.[b]?.own ? S.payqr[b].methods : S.payqr?.ALL?.methods) ?? {};
+const olPaidOnline = (w) => isDigital(w.payPref) && !!w.payRef;   // a QR customer says they paid already: staff check it arrived
+const olPayPill = (w) => (olPaidOnline(w) ? `<span class="pill warn">Paid by ${esc(OL_PAY_LABEL[w.payPref] ?? w.payPref)} · ref ${esc(w.payRef)} · ${peso(w.totalCents)} · check it arrived</span>` : `<span class="pill">Pays by ${esc(OL_PAY_LABEL[w.payPref] ?? 'cash')}</span>`);
+
+// ---- customer page ----
+const Q = { st: 'idle', err: '', menu: null, photos: {}, cart: [], type: 'PICK_UP', name: '', phone: '', addr: '', when: '', notes: '', pay: 'CASH', payRef: '', cat: 'ALL', q: '', cartOpen: false, busy: false, payImg: {}, track: null, status: null, statusAt: 0 };
+let qrTimer = 0;
+function qrInit() {
+  Q.st = 'loading';
+  try { globalThis.document.title = 'Order · Tuna Republik'; } catch { /* no document */ }
+  try { const t = JSON.parse(dev.get('qrLast', '') || 'null'); if (t && t.id && t.token && t.branch === qrBranch() && Date.now() - t.at < 12 * 3600000) { Q.track = t; qrPoll(); } } catch { /* nothing saved */ }
+  qrLoad();
+}
+async function qrLoad() {
+  Q.st = 'loading';
+  try {
+    const m = await qrPub('pos4_pub_menu', { p_branch: qrBranch() });
+    if (!m?.ok) { Q.st = 'error'; Q.err = m?.error || 'This QR code is not working. Please ask the staff for help.'; return scheduleRender(); }
+    Q.menu = m; Q.st = 'ready'; scheduleRender();
+    qrPub('pos4_pub_photos', {}).then((p) => { Q.photos = p && typeof p === 'object' ? p : {}; const g = $('qr-grid'); if (g) g.innerHTML = qrGrid(); }).catch(() => {});
+  } catch (e) { Q.st = 'error'; Q.err = qrErr(e); scheduleRender(); }
+}
+const qrItems = () => (Q.menu?.items ?? []).filter((x) => !x.soldOut);
+function qrGrid() {
+  const q = Q.q.trim().toLowerCase(), list = qrItems().filter((x) => (Q.cat === 'ALL' || x.category === Q.cat) && (!q || x.name.toLowerCase().includes(q)));
+  if (!list.length) return `<div class="empty" style="grid-column:1/-1">${qrItems().length ? 'No dishes match.' : 'The online menu is empty right now. Please order at the counter.'}</div>`;
+  return list.map((x) => {
+    const p = Q.photos[x.id], ph = typeof p === 'string' && p.startsWith('data:image/') ? p : null, n = Q.cart.find((l) => l.id === x.id)?.qty ?? 0;
+    return `<div class="sf-item">${ph ? `<img src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="sf-ph" aria-hidden="true">${esc(x.name.slice(0, 1))}</div>`}
+      <div class="sf-body"><b>${esc(x.name)}</b><span class="tiny">${esc(x.category)}</span>
+      <div class="row" style="justify-content:space-between;margin-top:auto;padding-top:6px">${x.askPrice ? `<b class="num" style="font-size:13px">About ${peso(x.priceCents)}</b>` : `<b class="num">${peso(x.priceCents)}</b>`}${n ? `<div class="qty"><button data-act="qrQty" data-v="${esc(x.id)}" data-d="-1" aria-label="One less ${esc(x.name)}">−</button><b>${n}</b><button data-act="qrQty" data-v="${esc(x.id)}" data-d="1" aria-label="One more ${esc(x.name)}">+</button></div>` : `<button class="btn sm primary" data-act="qrQty" data-v="${esc(x.id)}" data-d="1" aria-label="Add ${esc(x.name)}">Add</button>`}</div></div></div>`;
+  }).join('');
+}
+function qrPricing() {
+  const m = Q.menu; if (!m || !Q.cart.length) return null;
+  try { return priceCart({ lines: Q.cart.map((l, i) => ({ id: i + 1, unitCents: l.unitCents, qty: l.qty, isVatable: l.isVatable !== false })), discounts: [], config: { vatBps: m.vatBps, serviceChargeBps: m.serviceChargeBps, vatRegistered: m.vatRegistered } }); }
+  catch { return null; }
+}
+function qrQty(id, d) {
+  const x = qrItems().find((i) => i.id === id), l = Q.cart.find((i) => i.id === id);
+  if (l) { l.qty = Math.min(99, l.qty + d); if (l.qty <= 0) Q.cart = Q.cart.filter((i) => i !== l); }
+  else if (d > 0 && x) Q.cart.push({ id, name: x.name, unitCents: x.priceCents, qty: 1, askPrice: !!x.askPrice, isVatable: x.isVatable !== false });
+  if (Q.cart.some((i) => i.askPrice) && Q.pay !== 'CASH') { Q.pay = 'CASH'; Q.payRef = ''; }
+}
+function qrPaySel(k) {
+  if (k !== 'CASH' && !Q.menu?.pay?.[k]) return;
+  Q.pay = k;
+  if (k === 'CASH' || Q.payImg[k] || !Q.menu.pay[k].img) return;
+  qrPub('pos4_pub_payqr', { p_branch: qrBranch(), p_method: k })
+    .then((img) => { if (typeof img === 'string' && img.startsWith('data:image/')) { Q.payImg[k] = img; scheduleRender(); } })
+    .catch(() => toast('Could not load the QR code. Use the account number instead.', true));
+}
+function qrPayBox(k, info, p) {
+  const img = Q.payImg[k], ext = /^data:image\/png/.test(img ?? '') ? 'png' : 'jpg', amt = p ? peso(p.totalCents) : 'the total';
+  return `<div class="qr-paybox"><b>Pay ${amt} by ${esc(METHOD_LABEL[k])}</b>
+    ${info.img ? (img ? `<img src="${esc(img)}" alt="${esc(METHOD_LABEL[k])} QR code of Tuna Republik"><a class="btn sm" href="${esc(img)}" download="tuna-republik-${k.toLowerCase()}-qr.${ext}" style="align-self:center;text-decoration:none;display:inline-flex;align-items:center">Save QR image</a>` : '<div class="tiny">Loading the QR code…</div>') : ''}
+    ${info.name ? `<div>Account name: <b>${esc(info.name)}</b></div>` : ''}${info.bank ? `<div>Bank: <b>${esc(info.bank)}</b></div>` : ''}
+    ${info.number ? `<div class="row" style="gap:8px;align-items:center">Number: <b class="num">${esc(info.number)}</b><button class="btn sm" data-act="qrCopy" data-v="${esc(info.number)}">Copy</button></div>` : ''}
+    <ol class="tiny" style="margin:0;padding-left:18px">${info.img ? '<li>Scan the QR code with your banking or e-wallet app. Ordering on this same phone? Save the QR image (or press and hold it), then in your app choose “Upload QR” or “Scan from gallery”.</li>' : '<li>Send the money to the number above.</li>'}<li>Pay exactly ${amt}.</li><li>Type the reference number from your payment receipt below, then place your order.</li></ol>
+    <div class="field"><label for="qr-payRef">Reference no. of your payment</label><input id="qr-payRef" data-in="qr:payRef" value="${esc(Q.payRef)}" autocomplete="off" autocapitalize="characters" placeholder="${esc(REF_HINT[k] ?? 'Reference no.')}"></div></div>`;
+}
+// ===== Online Ordering =====
+@@TRP-END@@
+@@TRP-FIND@@
+const OL_SRC_LABEL = Object.fromEntries(OL_SOURCES);
+@@TRP-REPLACE@@
+const OL_SRC_LABEL = { ...Object.fromEntries(OL_SOURCES), QR: 'QR code' };   // QR = the customer ordered from their own phone
+@@TRP-END@@
+@@TRP-FIND@@
+const OL_PAY_LABEL = Object.fromEntries(OL_PAY);
+@@TRP-REPLACE@@
+const OL_PAY_LABEL = { ...METHOD_LABEL, ...Object.fromEntries(OL_PAY) };   // QR orders can be paid by any digital method
+@@TRP-END@@
+@@TRP-FIND@@
+  if (o.kstatus === 'READY') return ['good', w.type === 'LOCAL_DELIVERY' ? 'Ready · waiting for the rider' : 'Ready for pick-up', 3];
+@@TRP-REPLACE@@
+  if (o.kstatus === 'READY') return ['good', w.type === 'DINE_IN' ? 'Ready · serve to table ' + (w.table ?? '') : w.type === 'LOCAL_DELIVERY' ? 'Ready · waiting for the rider' : 'Ready for pick-up', 3];
+@@TRP-END@@
+@@TRP-FIND@@
+  return ['good', w.type === 'LOCAL_DELIVERY' ? 'Delivered' : 'Picked up', 4];
+@@TRP-REPLACE@@
+  return ['good', w.type === 'DINE_IN' ? 'Served' : w.type === 'LOCAL_DELIVERY' ? 'Delivered' : 'Picked up', 4];
+@@TRP-END@@
+@@TRP-FIND@@
+  const pend = olPending().length, v = U.ol.view;
+  return `<div class="row" style="margin-bottom:10px"><div class="seg grow" style="grid-template-columns:1fr 1fr"><button data-act="olView" data-v="queue" aria-pressed="${v === 'queue'}">Incoming orders${pend ? ' (' + pend + ')' : ''}</button><button data-act="olView" data-v="new" aria-pressed="${v === 'new'}">Take an online order</button></div>
+      ${isMgr() ? '<button class="btn sm" data-act="kioskOn" title="Turn this device into a customer self-order screen">Kiosk mode</button>' : ''}</div>
+    ${v === 'new' ? storefront(false) : olQueue()}`;
+@@TRP-REPLACE@@
+  const pend = olPending().length, mgr = isMgr(), v = !mgr && ['qr', 'pay'].includes(U.ol.view) ? 'queue' : U.ol.view;
+  const tabs = [['queue', 'Incoming orders' + (pend ? ' (' + pend + ')' : '')], ['new', 'Take an online order'], ...(mgr ? [['qr', 'QR codes'], ['pay', 'Digital payment']] : [])];
+  return `<div class="row" style="margin-bottom:10px"><div class="seg grow" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${tabs.map(([k, l]) => `<button data-act="olView" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
+      ${mgr ? '<button class="btn sm" data-act="kioskOn" title="Turn this device into a customer self-order screen">Kiosk mode</button>' : ''}</div>
+    ${v === 'new' ? storefront(false) : v === 'qr' ? viewQrCodes() : v === 'pay' ? viewPayQr() : olQueue()}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const who = (w) => `<div><b>${esc(w.customerName)}</b> · <a href="tel:${esc(w.customerContact.replace(/[^\d+]/g, ''))}">${esc(w.customerContact)}</a></div>${w.deliveryAddress ? `<div class="tiny">🛵 Deliver to: ${esc(w.deliveryAddress)}</div>` : ''}`;
+@@TRP-REPLACE@@
+  const who = (w) => `<div><b>${esc(w.customerName)}</b>${w.customerContact ? ` · <a href="tel:${esc(w.customerContact.replace(/[^\d+]/g, ''))}">${esc(w.customerContact)}</a>` : ''}</div>${w.deliveryAddress ? `<div class="tiny">🛵 Deliver to: ${esc(w.deliveryAddress)}</div>` : ''}`;
+@@TRP-END@@

@@ -1,0 +1,98 @@
+@@TRP-FIND@@
+  const box = (k, label, line, cnt = 0) => `<button class="card tile loanbox" data-act="loanBox" data-v="${k}" aria-pressed="${on(k)}"${cnt ? ` aria-label="${label}: ${cnt} pending"` : ''}><span class="lb-t">${label}</span><span class="tiny">${line}</span>${cnt ? `<span class="badge lb-n">${cnt}</span>` : ''}</button>`;   // red badge, upper right: loans pending at this step
+@@TRP-REPLACE@@
+  const box = (k, label, line, cnt = 0) => !loanModOk(k) ? '' : `<button class="card tile loanbox" data-act="loanBox" data-v="${k}" aria-pressed="${on(k)}"${cnt ? ` aria-label="${label}: ${cnt} pending"` : ''}><span class="lb-t">${label}</span><span class="tiny">${line}</span>${cnt ? `<span class="badge lb-n">${cnt}</span>` : ''}</button>`;   // red badge, upper right: loans pending at this step
+@@TRP-END@@
+@@TRP-FIND@@
+const loanMayStep = (step) => loanRole() === (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER') || canManageLoanUsers();
+@@TRP-REPLACE@@
+// FB Loan users' Module access (Settings › Users › FB Loan users): the FB Loan boxes each one may open. No list saved = all.
+const LOAN_MODS = { DASH: 'Dashboard', APPLY: 'Application', FOR_REVIEW: 'For Review', FOR_APPROVAL: 'For Approval', REPAY: 'Repayment', REPORTS: 'Reports' };
+const LOAN_MOD_TAB = { DASH: 'loandash', APPLY: 'loans', FOR_REVIEW: 'loanpend', FOR_APPROVAL: 'loanpend', REPAY: 'loanrepay', REPORTS: 'loanrep' };
+const userLoanMods = (u) => (u?.role === 'FBLOAN' && Array.isArray(u.loanMods) ? u.loanMods.filter((k) => LOAN_MODS[k]) : Object.keys(LOAN_MODS));
+const loanModOk = (k) => userLoanMods(ctx.user).includes(k);
+const loanMayStep = (step) => (loanRole() === (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER') || canManageLoanUsers()) && loanModOk(step === 'APPROVE' ? 'FOR_APPROVAL' : 'FOR_REVIEW');
+@@TRP-END@@
+@@TRP-FIND@@
+  const pf = U.lPend === 'FOR_REVIEW' || U.lPend === 'FOR_APPROVAL' ? U.lPend : 'ALL';
+@@TRP-REPLACE@@
+  const pf0 = U.lPend === 'FOR_REVIEW' || U.lPend === 'FOR_APPROVAL' ? U.lPend : 'ALL', pf = !loanModOk('FOR_REVIEW') ? 'FOR_APPROVAL' : !loanModOk('FOR_APPROVAL') ? 'FOR_REVIEW' : pf0;
+@@TRP-END@@
+@@TRP-FIND@@
+  const opt = (v, label, c) => `<button class="chip" data-act="lPend" data-v="${v}" aria-pressed="${pf === v}">${label} (${c})</button>`;
+@@TRP-REPLACE@@
+  const opt = (v, label, c) => (v === 'ALL' ? !(loanModOk('FOR_REVIEW') && loanModOk('FOR_APPROVAL')) : !loanModOk(v)) ? '' : `<button class="chip" data-act="lPend" data-v="${v}" aria-pressed="${pf === v}">${label} (${c})</button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canRepay()) return toast('Repayments are recorded by an FB Loan Maker, Head Office or the Administrator.', true);
+  const l = clone(S.loans[$('rp-loan')?.value ?? '']);
+@@TRP-REPLACE@@
+  if (!canRepay()) return toast('Repayments are recorded by an FB Loan Maker, Head Office or the Administrator.', true);
+  if (!loanModOk('REPAY')) return toast('Your FB Loan access does not include Repayment.', true);
+  const l = clone(S.loans[$('rp-loan')?.value ?? '']);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canMakeLoan()) return toast('Only an FB Loan Maker or Head Office enters new loan applications.', true);
+  const ex = U.lKind === 'EXISTING';
+@@TRP-REPLACE@@
+  if (!canMakeLoan()) return toast('Only an FB Loan Maker or Head Office enters new loan applications.', true);
+  if (!loanModOk('APPLY')) return toast('Your FB Loan access does not include Application.', true);
+  const ex = U.lKind === 'EXISTING';
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}</td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan users yet. Add a Maker, a Reviewer and an Approver.</div>'}
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Module access</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan users yet. Add a Maker, a Reviewer and an Approver.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny">Maker: enters loans and deductions. Reviewer: checks new loans. Approver: approves loans and voids mistakes.</div></div>
+    <div class="field"><label for="fu-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="fu-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-REPLACE@@
+      <div class="tiny">Maker: enters loans and deductions. Reviewer: checks new loans. Approver: approves loans and voids mistakes.</div></div>
+    <div class="field"><label>Module access</label><div class="opts">${Object.entries(LOAN_MODS).map(([k, v]) => `<label class="opt"><input type="checkbox" class="fu-mod" value="${k}" ${userLoanMods(rec).includes(k) ? 'checked' : ''}><span class="grow">${v}</span></label>`).join('')}</div>
+      <div class="tiny">The FB Loan boxes this person can open. A Reviewer needs For Review and an Approver needs For Approval.</div></div>
+    <div class="field"><label for="fu-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="fu-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!LOAN_ROLES[lr]) return toast('Choose the FB Loan role.', true);
+  if (prev && prev.id === ctx.user?.id && lr !== prev.loanRole) return toast('You cannot change your own FB Loan role. Ask another Approver or Head Office.', true);
+@@TRP-REPLACE@@
+  if (!LOAN_ROLES[lr]) return toast('Choose the FB Loan role.', true);
+  const mods = [...(globalThis.document?.querySelectorAll?.('#modal .fu-mod') ?? [])].filter((c) => c.checked).map((c) => c.value).filter((k) => LOAN_MODS[k]);
+  if (!mods.length) return toast('Choose at least one module.', true);
+  if (lr === 'REVIEWER' && !mods.includes('FOR_REVIEW')) return toast('A Reviewer needs the For Review module.', true);
+  if (lr === 'APPROVER' && !mods.includes('FOR_APPROVAL')) return toast('An Approver needs the For Approval module.', true);
+  if (prev && prev.id === ctx.user?.id && lr !== prev.loanRole) return toast('You cannot change your own FB Loan role. Ask another Approver or Head Office.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  delete doc.tabs; delete doc.level;
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+@@TRP-REPLACE@@
+  delete doc.tabs; delete doc.level;
+  if (mods.length === Object.keys(LOAN_MODS).length) delete doc.loanMods; else doc.loanMods = mods;   // all modules: nothing saved
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const pic = MOD_IMG.loans, ok = allowedTabs().includes('loans');
+  const tab = U.applyTab === 'repay' || U.applyTab === 'rep' ? U.applyTab : 'app';   // Application | Repayment | Reports switch
+  const chips = `<div class="subtabs" aria-label="FB Loan Apply screens" style="margin:0 0 12px"><button class="chip" data-act="applyTab" data-v="app" aria-pressed="${tab === 'app'}">Application</button><button class="chip" data-act="applyTab" data-v="repay" aria-pressed="${tab === 'repay'}">Repayment</button><button class="chip" data-act="applyTab" data-v="rep" aria-pressed="${tab === 'rep'}">Reports</button></div>`;
+@@TRP-REPLACE@@
+  const pic = MOD_IMG.loans, at = [['app', 'APPLY', 'Application', 'loans'], ['repay', 'REPAY', 'Repayment', 'loanrepay'], ['rep', 'REPORTS', 'Reports', 'loanrep']].filter((v) => loanModOk(v[1]) && allowedTabs().includes(v[3])), ok = at.length > 0;
+  const tab = at.some((v) => v[0] === U.applyTab) ? U.applyTab : at[0]?.[0] ?? 'app';   // Application | Repayment | Reports switch: the ones this person may open
+  const chips = at.length > 1 ? `<div class="subtabs" aria-label="FB Loan Apply screens" style="margin:0 0 12px">${at.map((v) => `<button class="chip" data-act="applyTab" data-v="${v[0]}" aria-pressed="${tab === v[0]}">${v[2]}</button>`).join('')}</div>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+  if (ctx.can.fbl) return [...LOAN_TABS];   // FB Loan users open only FB Loan, starting on its Dashboard
+@@TRP-REPLACE@@
+  if (ctx.can.fbl) { const m = userLoanMods(ctx.user), t = LOAN_TABS.filter((x) => m.some((k) => LOAN_MOD_TAB[k] === x)); return t.length ? t : ['loandash']; }   // FB Loan users: only FB Loan, and only their modules
+@@TRP-END@@
+@@TRP-FIND@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : v === 'REPAY' ? 'loanrepay' : v === 'REPORTS' ? 'loanrep' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+@@TRP-REPLACE@@
+      const t = v === 'DASH' ? 'loandash' : v === 'APPLY' ? 'loans' : v === 'REPAY' ? 'loanrepay' : v === 'REPORTS' ? 'loanrep' : 'loanpend'; if (!allowedTabs().includes(t) || !loanModOk(v)) break;
+@@TRP-END@@

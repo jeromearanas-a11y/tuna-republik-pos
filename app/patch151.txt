@@ -1,0 +1,75 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', comlist: 'commissary', suppliers: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', comlist: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissaries, above).</div>' : `
+@@TRP-REPLACE@@
+  const form = !hq ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › Commissaries).</div>' : `
+@@TRP-END@@
+@@TRP-FIND@@
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Stock-in › Commissaries.</div></div>'}
+@@TRP-REPLACE@@
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${supplierCard()}${clusterPicker()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+  if (loanMin('com:list')) return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.length})</span></h2>${loanMinBtn('com:list', 'Commissaries')}</div><div class="tiny">${list.length ? list.map((c) => esc(c)).join(' · ') : 'No commissaries yet.'}</div></div>`;
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.length})</span></h2>${loanMinBtn('com:list', 'Commissaries')}</div>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.length})</span></h2></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field" style="margin:0;grid-column:1/-1"><label for="${p}-addr">Address / notes (optional)</label><input id="${p}-addr" maxlength="160" value="${esc(s.address ?? '')}"></div></div>`;
+function supplierCard() {
+@@TRP-REPLACE@@
+    <div class="field" style="margin:0;grid-column:1/-1"><label for="${p}-addr">Address / notes (optional)</label><input id="${p}-addr" maxlength="160" value="${esc(s.address ?? '')}"></div></div>`;
+// Commissary › Commissaries and Commissary › Suppliers: their own screens, next to Ingredients & costing
+function viewComList() { return commissaryCard() || '<div class="card"><div class="tiny">Commissaries are managed for all branches. Switch to all branches to see them.</div></div>'; }
+function viewSuppliers() { return supplierCard() || '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+function supplierCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Suppliers <span class="tiny">(${supplierList().length})</span></h2>${loanMinBtn('com:sup', 'Suppliers')}</div>`;
+  if (loanMin('com:sup')) return `<div class="card list" style="margin-bottom:12px;gap:4px">${head}<div class="tiny">Tuna suppliers: ${supplierList('TUNA').length} · Non-tuna suppliers: ${supplierList('NONTUNA').length}</div></div>`;
+@@TRP-REPLACE@@
+  const head = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Suppliers <span class="tiny">(${supplierList().length})</span></h2></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunarep', 'costing'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunarep: 'List of Commissary', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary') && !t.includes('tunarep')) t.splice(t.indexOf('commissary') + 1, 0, 'tunarep');   // Tuna Republik (tuna stock on hand) follows Commissary
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+@@TRP-REPLACE@@
+  if (t.includes('commissary') && !t.includes('tunarep')) t.splice(t.indexOf('commissary') + 1, 0, 'tunarep');   // Tuna Republik (tuna stock on hand) follows Commissary
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, comlist: viewComList, suppliers: viewSuppliers, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@

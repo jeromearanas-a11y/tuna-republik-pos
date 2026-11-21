@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+.tile{display:flex;flex-direction:column;gap:2px}
+/* Dashboard fills by meaning: blue = sales, orange = costs, red = problems, green = profit, grey/lavender = plain counts, gold = best seller.
+@@TRP-REPLACE@@
+.tile{display:flex;flex-direction:column;gap:2px}
+.loanboxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.loanbox{text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:76px;justify-content:center}
+.loanbox .lb-t{font-size:18px;font-weight:700}
+.loanbox[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand);background:var(--brand-soft)}
+/* Dashboard fills by meaning: blue = sales, orange = costs, red = problems, green = profit, grey/lavender = plain counts, gold = best seller.
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function loanHead(title, x) {
+@@TRP-REPLACE@@
+}
+// Apply / Review / Approval: the three loan steps as big boxes at the top of every FB Loan screen
+function loanStepBoxes(x) {
+  const of = (st) => x.every.filter((l) => loanStatus(l) === st);
+  const on = (k) => (k === 'APPLY' ? U.tab === 'loans' : U.tab === 'loanpend' && U.lPend === k);
+  const sub = (st) => { const w = of(st), m = w.filter((l) => loanMyStep(l)).length; return `${w.length} waiting${m ? ' · ' + m + ' for you' : ''}`; };
+  const box = (k, label, line) => `<button class="card tile loanbox" data-act="loanBox" data-v="${k}" aria-pressed="${on(k)}"><span class="lb-t">${label}</span><span class="tiny">${line}</span></button>`;
+  return `<div class="loanboxes" aria-label="Loan steps">${box('APPLY', 'Apply', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'Review', sub('FOR_REVIEW'))}${box('FOR_APPROVAL', 'Approval', sub('FOR_APPROVAL'))}</div>`;
+}
+function loanHead(title, x) {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">${title}</h2>${x.lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[x.lr]}</span>` : ''}</div>
+@@TRP-REPLACE@@
+  return `${loanStepBoxes(x)}<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">${title}</h2>${x.lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[x.lr]}</span>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'loanPass': return loanDecide(true);
+@@TRP-REPLACE@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+      const t = v === 'APPLY' ? 'loans' : 'loanpend'; if (!allowedTabs().includes(t)) break;
+      if (t === 'loanpend') U.lPend = v === 'FOR_APPROVAL' ? 'FOR_APPROVAL' : 'FOR_REVIEW';
+      U.tab = t; if (!MODULES.find((x) => x.key === U.navMod)?.tabs.includes(t)) U.navMod = moduleOf(t).key; U.modTab[U.navMod] = t; break;
+    }
+    case 'loanPass': return loanDecide(true);
+@@TRP-END@@

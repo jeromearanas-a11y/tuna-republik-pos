@@ -1,0 +1,90 @@
+@@TRP-FIND@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}${box('REPAY', 'Repayment', openN + ' open loan' + (openN === 1 ? '' : 's'))}${box('REPORTS', 'Reports', 'Ledger, disbursements')}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}${box('REPAY', 'Repayment', openN + ' open loan' + (openN === 1 ? '' : 's'))}${box('REPORTS', 'Reports', 'Ledger, disbursements, collections')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewLoanReports() {
+@@TRP-REPLACE@@
+}
+// ---- Collections: repayments split into principal and interest
+const LOAN_COLL_BY = { PAY: 'Each payment', STAFF: 'Staff', BRANCH: 'Branch', DAY: 'Day', MONTH: 'Month' };
+function loanPaySplit(l) {   // every repayment of a loan, oldest first, with its principal / interest share
+  const P = Math.max(0, l.amountCents - (l.paidBeforeCents || 0)), I = l.interestCents || 0, T = P + I;
+  const ps = (l.payments ?? []).filter((q) => !q.voided).slice().sort((a, b) => a.date.localeCompare(b.date) || (a.at ?? 0) - (b.at ?? 0));
+  let cum = 0, cumI = 0;
+  return ps.map((q) => { cum += q.amountCents; const due = T > 0 ? Math.min(I, Math.round(Math.min(cum, T) * I / T)) : 0, int = Math.max(0, Math.min(q.amountCents, due - cumI)); cumI += int; return { q, l, amt: q.amountCents, prin: q.amountCents - int, int }; });
+}
+function loanCollView(x) {
+  const today = dayKey(Date.now()), from = /^\d{4}-\d{2}-\d{2}$/.test(U.lColFrom ?? '') ? U.lColFrom : today.slice(0, 8) + '01', to = /^\d{4}-\d{2}-\d{2}$/.test(U.lColTo ?? '') ? U.lColTo : today;
+  const by = LOAN_COLL_BY[U.lColBy] ? U.lColBy : 'PAY';
+  const rows = x.approved.flatMap(loanPaySplit).filter((r) => r.q.date >= from && r.q.date <= to).sort((a, b) => a.q.date.localeCompare(b.q.date) || a.l.staff.localeCompare(b.l.staff));
+  const keyOf = { STAFF: (r) => [squash(r.l.staff), r.l.staff.trim()], BRANCH: (r) => [r.l.branch, branchName(r.l.branch)], DAY: (r) => [r.q.date, r.q.date], MONTH: (r) => [r.q.date.slice(0, 7), new Date(Number(r.q.date.slice(0, 4)), Number(r.q.date.slice(5, 7)) - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' })] }[by];
+  const m = new Map();
+  if (keyOf) for (const r of rows) { const [k, label] = keyOf(r), o = m.get(k) ?? { key: by === 'STAFF' ? label : k, label, n: 0, amt: 0, prin: 0, int: 0 }; o.n++; o.amt += r.amt; o.prin += r.prin; o.int += r.int; m.set(k, o); }
+  const groups = [...m.values()].sort((a, b) => (by === 'DAY' || by === 'MONTH' ? a.key.localeCompare(b.key) : a.label.localeCompare(b.label)));
+  return { from, to, by, rows, groups };
+}
+function viewLoanReports() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const x = loanCtx(), rp = U.lRep === 'DISB' ? 'DISB' : 'LEDGER';
+@@TRP-REPLACE@@
+  const x = loanCtx(), rp = U.lRep === 'DISB' ? 'DISB' : U.lRep === 'COLL' ? 'COLL' : 'LEDGER';
+@@TRP-END@@
+@@TRP-FIND@@
+    }
+  } else {
+@@TRP-REPLACE@@
+    }
+  } else if (rp === 'COLL') {
+    const c = loanCollView(x), g = c.groups, tot = (k) => c.rows.reduce((t, r) => t + r[k], 0);
+    const dt = (id, chg, v) => `<input type="date" id="${id}" data-chg="${chg}" value="${v}">`;
+    const head = c.by === 'PAY' ? '<th>Date</th><th>Staff</th><th>Branch</th><th>How paid</th>' : `<th>${LOAN_COLL_BY[c.by]}</th><th class="r">Payments</th>`;
+    const money = (r) => `<td class="r"><b>${peso(r.amt)}</b></td><td class="r">${peso(r.prin)}</td><td class="r">${r.int ? peso(r.int) : '–'}</td>`;
+    const lines = c.by === 'PAY'
+      ? c.rows.map((r) => `<tr><td>${r.q.date}</td><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${staffAv(r.l.staff, 28)}<span>${esc(r.l.staff)}</span></div></td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc((REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''))}</td>${money(r)}</tr>`).join('')
+      : g.map((r) => `<tr><td>${c.by === 'STAFF' ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${staffAv(r.key, 28)}<span>${esc(r.label)}</span></div>` : esc(r.label)}</td><td class="r">${r.n}</td>${money(r)}</tr>`).join('');
+    body = `<div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <div class="field" style="margin:0"><label for="lc-from">From</label>${dt('lc-from', 'lColFrom', c.from)}</div><div class="field" style="margin:0"><label for="lc-to">To</label>${dt('lc-to', 'lColTo', c.to)}</div>
+        <div class="field" style="margin:0"><label for="lc-by">List by</label><select id="lc-by" data-chg="lColBy">${Object.entries(LOAN_COLL_BY).map(([k, v]) => `<option value="${k}" ${c.by === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+        <div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="loanRepCsv" data-v="COLL">Save CSV</button></div></div>
+      <div class="tiles" style="margin-bottom:12px">${loanKpi('Collected', peso(tot('amt')), c.from + ' to ' + c.to, 'kpi-blue')}${loanKpi('Principal', peso(tot('prin')), '', 'kpi-blue')}${loanKpi('Interest', peso(tot('int')), '', 'kpi-blue')}${loanKpi('Payments', String(c.rows.length), new Set(c.rows.map((r) => squash(r.l.staff))).size + ' staff', 'kpi-blue')}</div>
+      ${c.rows.length ? `<div class="scroll"><table><thead><tr>${head}<th class="r">Collected</th><th class="r">Principal</th><th class="r">Interest</th></tr></thead><tbody>${lines}</tbody>
+        <tfoot><tr><td colspan="${c.by === 'PAY' ? 4 : 1}"><b>Total</b></td>${c.by === 'PAY' ? '' : `<td class="r"><b>${c.rows.length}</b></td>`}<td class="r"><b>${peso(tot('amt'))}</b></td><td class="r"><b>${peso(tot('prin'))}</b></td><td class="r"><b>${peso(tot('int'))}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No repayments in these dates.</div>'}
+      <div class="tiny" style="margin-top:8px">Repayments on approved loans (cancelled ones left out). Each payment is split between principal and interest in the same proportion as the loan (e.g. ₱10,000 + ₱600 interest: 94.3% principal, 5.7% interest); anything paid beyond what is owed counts as principal. Paid before FB Loan is not a collection here.</div></div>`;
+  } else {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanHead('Reports', x)}<div class="subtabs" aria-label="FB Loan reports" style="margin-bottom:12px">${chip('LEDGER', 'Loan ledger per client')}${chip('DISB', 'Disbursement per month')}</div>${body}`;
+@@TRP-REPLACE@@
+  return `${loanHead('Reports', x)}<div class="subtabs" aria-label="FB Loan reports" style="margin-bottom:12px">${chip('LEDGER', 'Loan ledger per client')}${chip('DISB', 'Disbursement per month')}${chip('COLL', 'Collections')}</div>${body}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'DISB') {
+@@TRP-REPLACE@@
+  if (kind === 'COLL') {
+    const c = loanCollView(x);
+    rows = c.by === 'PAY'
+      ? [['Date', 'Staff', 'Branch', 'How paid', 'Note', 'Collected', 'Principal', 'Interest'], ...c.rows.map((r) => [r.q.date, r.l.staff, branchName(r.l.branch), REPAY_METHODS[r.q.method] ?? 'Payroll deduction', r.q.note ?? '', m2(r.amt), m2(r.prin), m2(r.int)])]
+      : [[LOAN_COLL_BY[c.by], 'Payments', 'Collected', 'Principal', 'Interest'], ...c.groups.map((g) => [g.label, g.n, m2(g.amt), m2(g.prin), m2(g.int)])];
+    rows.push(c.by === 'PAY' ? ['Total', '', '', '', '', m2(c.rows.reduce((t, r) => t + r.amt, 0)), m2(c.rows.reduce((t, r) => t + r.prin, 0)), m2(c.rows.reduce((t, r) => t + r.int, 0))] : ['Total', c.rows.length, m2(c.rows.reduce((t, r) => t + r.amt, 0)), m2(c.rows.reduce((t, r) => t + r.prin, 0)), m2(c.rows.reduce((t, r) => t + r.int, 0))]);
+    name = 'fb-loan-collections-' + c.from + '-to-' + c.to;
+  } else if (kind === 'DISB') {
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lRep': U.lRep = v === 'DISB' ? 'DISB' : 'LEDGER'; break;
+@@TRP-REPLACE@@
+    case 'lRep': U.lRep = v === 'DISB' || v === 'COLL' ? v : 'LEDGER'; break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lColFrom' || t.dataset?.chg === 'lColTo') { U[t.dataset.chg] = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lColBy') { U.lColBy = t.value || 'PAY'; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+@@TRP-END@@

@@ -1,0 +1,54 @@
+@@TRP-FIND@@
+        <td class="r">${e.costPerKgCents != null ? peso(Math.round((e.grams / 1000) * e.costPerKgCents)) + `<div class="tiny">${peso(e.costPerKgCents)}/kg</div>` : '–'}</td><td class="tiny">${esc([e.ref, e.byName].filter(Boolean).join(' · '))}${e.voided ? `<div>voided by ${esc(e.voidedByName || '?')}</div>` : ''}</td>
+        <td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+@@TRP-REPLACE@@
+        <td class="r">${e.costPerKgCents != null ? peso(Math.round((e.grams / 1000) * e.costPerKgCents)) + `<div class="tiny">${peso(e.costPerKgCents)}/kg</div>` : '–'}</td><td class="tiny">${esc([e.ref, e.byName].filter(Boolean).join(' · '))}${e.editedAt ? `<div>edited by ${esc(e.editedByName || '?')}</div>` : ''}${e.voided ? `<div>voided by ${esc(e.voidedByName || '?')}</div>` : ''}</td>
+        <td class="right" style="white-space:nowrap">${hq && !e.voided ? `${e.source === 'SUPPLIER' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`${kg(grams)} of ${item} stocked in to ${to} from ${src === 'COMMISSARY' ? extra.from : extra.supplier}.`);
+}
+@@TRP-REPLACE@@
+  toast(`${kg(grams)} of ${item} stocked in to ${to} from ${src === 'COMMISSARY' ? extra.from : extra.supplier}.`);
+}
+// Edit a supplier stock in (Recent stock in › Edit): supplier, cost per kg, date and reference; weight and item stay as recorded
+function tunaEditModal() {
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || e.source !== 'SUPPLIER') return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit stock in"><h2 style="font-size:18px">Edit stock in · ${esc(e.item)}</h2>
+    <p class="muted" style="margin:0">${kg(e.grams)} to ${esc(e.commissary)}. To change the item or weight, void this stock in and record it again.</p>
+    <div class="field"><label for="te-sup">Supplier</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(e.supplier ?? '')}">${supDatalist('te-sup-list', 'TUNA')}</div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-cost">Cost per kg (₱, optional)</label><input id="te-cost" inputmode="decimal" value="${e.costPerKgCents != null ? (e.costPerKgCents / 100).toFixed(2) : ''}"></div>
+      <div class="field"><label for="te-date">Date received</label><input type="date" id="te-date" value="${esc(e.date ?? '')}"></div></div>
+    <div class="field"><label for="te-ref">DR / invoice / reference no. (optional)</label><input id="te-ref" maxlength="60" value="${esc(e.ref ?? '')}"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="tunaEditSave">Save</button></div></div></div>`;
+}
+function saveTunaEdit() {
+  if (!needHQ()) return;
+  const e = clone(S.tunain?.[U.modal?.id]); if (!e || e.voided || e.source !== 'SUPPLIER') { U.modal = null; return renderModal(true); }
+  const sup = cleanText($('te-sup')?.value, 60), raw = ($('te-cost')?.value ?? '').trim(), cost = raw ? toCents(raw) : null, date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60);
+  if (!sup) return toast('Enter the supplier name.', true);
+  if (raw && !(Number.isFinite(cost) && cost >= 0)) return toast('Enter the cost per kg as a number.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date received.', true);
+  if (sup === e.supplier && cost === (e.costPerKgCents ?? null) && date === e.date && ref === (e.ref ?? '')) { U.modal = null; renderModal(true); return toast('No change.'); }
+  const st = meStamp();
+  Object.assign(e, { supplier: sup, costPerKgCents: cost, date, ref, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+  save('tunain', e.id, e); U.modal = null; renderModal(true); render(true); toast('Stock in updated.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'clientRemove') html = clientRemoveModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'clientRemove') html = clientRemoveModal();
+    else if (m.kind === 'tunaEdit') html = tunaEditModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'batchNext': nextStage(v); break;
+@@TRP-REPLACE@@
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'tunaEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaEdit', id: v });
+    case 'tunaEditSave': return saveTunaEdit();
+    case 'batchNext': nextStage(v); break;
+@@TRP-END@@

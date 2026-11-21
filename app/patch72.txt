@@ -1,0 +1,71 @@
+@@TRP-FIND@@
+// loans waiting for this FB Loan user's step (badge on the FB Loan box and the Pending tab)
+@@TRP-REPLACE@@
+// Review / Approve: the FB Loan Reviewer / Approver, or Head Office / Administrator
+const loanMayStep = (step) => loanRole() === (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER') || canManageLoanUsers();
+// the step this person can take on a loan now: 'REVIEW', 'APPROVE', or null (made it / reviewed it / not their step)
+function loanMyStep(l) {
+  const me = ctx.user?.id, st = loanStatus(l); if (!me || l.voided) return null;
+  if (st === 'FOR_REVIEW' && loanMayStep('REVIEW') && l.madeBy !== me) return 'REVIEW';
+  if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && l.madeBy !== me && l.reviewedBy !== me) return 'APPROVE';
+  return null;
+}
+// loans waiting for this person's step (badge on the FB Loan box and the Pending tab)
+@@TRP-END@@
+@@TRP-FIND@@
+  const lr = loanRole(), me = ctx.user?.id; if (!lr || lr === 'MAKER') return 0;
+  return Object.values(S.loans).filter((l) => !l.voided && (lr === 'REVIEWER' ? loanStatus(l) === 'FOR_REVIEW' && l.madeBy !== me : loanStatus(l) === 'FOR_APPROVAL' && l.madeBy !== me && l.reviewedBy !== me)).length;
+@@TRP-REPLACE@@
+  if (!loanMayStep('REVIEW') && !loanMayStep('APPROVE')) return 0;
+  return Object.values(S.loans).filter((l) => loanMyStep(l)).length;
+@@TRP-END@@
+@@TRP-FIND@@
+  const waiting = x.every.filter((l) => loanStatus(l) === 'FOR_REVIEW' || loanStatus(l) === 'FOR_APPROVAL').sort((a, b) => a.createdAt - b.createdAt);
+@@TRP-REPLACE@@
+  const allWaiting = x.every.filter((l) => loanStatus(l) === 'FOR_REVIEW' || loanStatus(l) === 'FOR_APPROVAL').sort((a, b) => a.createdAt - b.createdAt);
+  const pf = U.lPend === 'FOR_REVIEW' || U.lPend === 'FOR_APPROVAL' ? U.lPend : 'ALL';
+  const waiting = pf === 'ALL' ? allWaiting : allWaiting.filter((l) => loanStatus(l) === pf);
+@@TRP-END@@
+@@TRP-FIND@@
+    const st = loanStatus(l);
+    if (lr === 'REVIEWER' && st === 'FOR_REVIEW') return l.madeBy === me ? '<span class="tiny">You made it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>`;
+    if (lr === 'APPROVER' && st === 'FOR_APPROVAL') return l.madeBy === me || l.reviewedBy === me ? '<span class="tiny">You made or reviewed it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>`;
+    if (canMakeLoan() && l.madeBy === me) return `<button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>`;
+    return '';
+@@TRP-REPLACE@@
+    const st = loanStatus(l), my = loanMyStep(l), cancel = canMakeLoan() && l.madeBy === me ? ` <button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>` : '';
+    if (my === 'REVIEW') return `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>`;
+    if (my === 'APPROVE') return `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>`;
+    if (st === 'FOR_REVIEW' && loanMayStep('REVIEW') && l.madeBy === me) return '<span class="tiny">You made it</span>' + cancel;
+    if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && (l.madeBy === me || l.reviewedBy === me)) return '<span class="tiny">You made or reviewed it</span>' + cancel;
+    return cancel.trim();
+@@TRP-END@@
+@@TRP-FIND@@
+  const n = (st) => waiting.filter((l) => loanStatus(l) === st);
+@@TRP-REPLACE@@
+  const n = (st) => allWaiting.filter((l) => loanStatus(l) === st);
+  const opt = (v, label, c) => `<button class="chip" data-act="lPend" data-v="${v}" aria-pressed="${pf === v}">${label} (${c})</button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('For review', String(n('FOR_REVIEW').length), peso(n('FOR_REVIEW').reduce((t, l) => t + l.amountCents, 0)))}${loanKpi('For approval', String(n('FOR_APPROVAL').length), peso(n('FOR_APPROVAL').reduce((t, l) => t + l.amountCents, 0)))}${lr === 'REVIEWER' || lr === 'APPROVER' ? loanKpi('Waiting for you', String(mine), lr === 'REVIEWER' ? 'to review' : 'to approve') : ''}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Waiting for review and approval</h3>
+      ${waiting.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Per payday</th><th>Status</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : '<div class="tiny">Nothing waiting.</div>'}
+      <div class="tiny" style="margin-top:8px">Maker → Reviewer → Approver. Nobody reviews or approves a loan they made, and an Approver cannot approve a loan they reviewed.</div></div>
+@@TRP-REPLACE@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('For review', String(n('FOR_REVIEW').length), peso(n('FOR_REVIEW').reduce((t, l) => t + l.amountCents, 0)))}${loanKpi('For approval', String(n('FOR_APPROVAL').length), peso(n('FOR_APPROVAL').reduce((t, l) => t + l.amountCents, 0)))}${loanMayStep('REVIEW') || loanMayStep('APPROVE') ? loanKpi('Waiting for you', String(mine), loanMayStep('REVIEW') && loanMayStep('APPROVE') ? 'to review or approve' : loanMayStep('REVIEW') ? 'to review' : 'to approve') : ''}</div>
+    <div class="subtabs" aria-label="Review and approval" style="margin-bottom:12px">${opt('ALL', 'All waiting', allWaiting.length)}${opt('FOR_REVIEW', 'For Review', n('FOR_REVIEW').length)}${opt('FOR_APPROVAL', 'For Approval', n('FOR_APPROVAL').length)}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">${pf === 'FOR_REVIEW' ? 'Waiting for review' : pf === 'FOR_APPROVAL' ? 'Waiting for approval' : 'Waiting for review and approval'}</h3>
+      ${waiting.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Per payday</th><th>Status</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : `<div class="tiny">${pf === 'FOR_REVIEW' ? 'Nothing waiting for review.' : pf === 'FOR_APPROVAL' ? 'Nothing waiting for approval.' : 'Nothing waiting.'}</div>`}
+      <div class="tiny" style="margin-top:8px">Maker → Reviewer → Approver. Head Office / Administrator can review and approve too. Nobody reviews or approves a loan they made, and nobody approves a loan they reviewed.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (lr !== (approve ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (approve ? 'Approver.' : 'Reviewer.'), true);
+@@TRP-REPLACE@@
+  if (!loanMayStep(approve ? 'APPROVE' : 'REVIEW')) return toast('This step is for the FB Loan ' + (approve ? 'Approver' : 'Reviewer') + ' or Head Office.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (loanRole() !== (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver.' : 'Reviewer.'), true); return openModal({ kind: 'loanStep', id: v, step }); }
+@@TRP-REPLACE@@
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (!loanMayStep(step)) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver' : 'Reviewer') + ' or Head Office.', true); return openModal({ kind: 'loanStep', id: v, step }); }
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+@@TRP-END@@

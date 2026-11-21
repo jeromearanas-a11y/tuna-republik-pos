@@ -1,0 +1,78 @@
+@@TRP-FIND@@
+  const batches = batchList(), trs = transferList().sort((a, b) => b.createdAt - a.createdAt), hq = isHQ();
+@@TRP-REPLACE@@
+  const batches = batchList(), trsAll = transferList().sort((a, b) => b.createdAt - a.createdAt), hq = isHQ();
+  const inCl = comBranches(), trs = trsAll.filter((t) => inCl.includes(t.branch));   // batch figures below use trsAll
+@@TRP-END@@
+@@TRP-FIND@@
+  const recvByBranch = BRANCHES.map((br) => ({ br,
+@@TRP-REPLACE@@
+  const recvByBranch = inCl.map((br) => ({ br,
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-REPLACE@@
+  return `${clusterPicker()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock sent to branches</h2><div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+        ${recvByBranch.map((r) => `<tr><td>${r.br}</td><td class="r">${kg(r.got)}</td><td class="r">${kg(r.moving)}</td></tr>`).join('')}</tbody></table></div></div>
+@@TRP-REPLACE@@
+      <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Stock sent to branches</h2><div class="scroll"><table><thead><tr><th>Branch</th><th>Cluster</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+        ${recvByBranch.map((r) => `<tr><td>${esc(branchName(r.br))}</td><td>${esc(branchInfo(r.br).cluster ?? '')}</td><td class="r">${kg(r.got)}</td><td class="r">${kg(r.moving)}</td></tr>`).join('')}</tbody></table></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${batches.length ? batches.map((b) => batchCard(b, trs, hq)).join('') : '<div class="tiny">No batches yet. Receive raw tuna to start production.</div>'}</div>
+@@TRP-REPLACE@@
+      ${batches.length ? batches.map((b) => batchCard(b, trsAll, hq)).join('') : '<div class="tiny">No batches yet. Receive raw tuna to start production.</div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const branchClusters = () => [...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort();
+@@TRP-REPLACE@@
+const branchClusters = () => [...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort();
+// Commissary cluster filter: null = all branches. Only for people who see all branches.
+const comCluster = () => (allBranches() && U.cCluster && branchClusters().includes(U.cCluster) ? U.cCluster : null);
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : BRANCHES; };
+function clusterPicker() {
+  if (!allBranches()) return '';
+  const cl = branchClusters(), cur = comCluster();
+  const note = cur ? 'Showing ' + comBranches().map(branchName).join(', ') : cl.length ? 'Showing all branches' : 'No clusters yet. Give branches a cluster in Settings › Branch › Edit.';
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Cluster</label><select id="c-cluster" data-in="cCluster"><option value="">All clusters</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const xf = Object.values(S.skuxfer).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-REPLACE@@
+  const inCl = comBranches(), xf = Object.values(S.skuxfer).filter((t) => inCl.includes(t.branch)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<tr><td>${esc(skuName(r.sku))}<div class="tiny">${br.map(([b, v]) => `${esc(b)} ${v.level}`).join(' · ')}${r.inTransit ? ` · ${r.inTransit} on the way` : ''}</div></td><td class="r">${r.produced}</td><td class="r">${r.sent}</td><td class="r">${r.onHand}</td><td class="r">${sold}</td><td class="r"><b>${r.onHand + r.inTransit + atBranches}</b></td></tr>`;
+@@TRP-REPLACE@@
+      return `<tr><td>${esc(skuName(r.sku))}<div class="tiny">${br.filter(([b]) => inCl.includes(b)).map(([b, v]) => `${esc(branchName(b))} ${v.level}`).join(' · ')}${r.inTransit ? ` · ${r.inTransit} on the way` : ''}</div></td><td class="r">${r.produced}</td><td class="r">${r.sent}</td><td class="r">${r.onHand}</td><td class="r">${sold}</td><td class="r"><b>${r.onHand + r.inTransit + atBranches}</b></td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const stockBranch = () => (allBranches() ? (U.sBranch ?? ctx.branch) : ctx.branch);
+@@TRP-REPLACE@@
+const stockBranch = () => { if (!allBranches()) return ctx.branch; const list = comBranches(), b = U.sBranch ?? ctx.branch; return list.includes(b) ? b : list[0] ?? b; };
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr);margin-bottom:12px">${tabs.map((t) => `<button data-act="costTab" data-v="${t[0]}" aria-pressed="${U.costTab === t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+@@TRP-REPLACE@@
+  return `${U.costTab === 'counts' || U.costTab === 'stock' ? clusterPicker() : ''}<div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr);margin-bottom:12px">${tabs.map((t) => `<button data-act="costTab" data-v="${t[0]}" aria-pressed="${U.costTab === t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>
+@@TRP-REPLACE@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${comBranches().map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(br))}</span>`}</div></div>
+@@TRP-REPLACE@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${comBranches().map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(br))}</span>`}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'fTo') { U.fTo = val || null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'fTo') { U.fTo = val || null; render(true); return; }
+  if (key === 'cCluster') { U.cCluster = val || null; render(true); return; }
+@@TRP-END@@

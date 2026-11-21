@@ -1,0 +1,232 @@
+      ${[['Net sales (ex-VAT)', peso(a.netCents), 'blue'], ['Discounts', peso(a.discountCents), 'orange'], ['Customers', a.customers, 'lav'], ['Voids', `${a.voids} (${peso(a.voidCents)})`, 'red'], ['Refunds', `${a.refunds} (${peso(a.refundCents)})`, 'red'],
+        ['COGS (food cost)', a.foodCostPct + '%', 'orange'], ['Gross profit', peso(a.grossProfitCents), a.grossProfitCents < 0 ? 'red' : 'green']].map(([l, v, c]) => `<div class="card tile fill fl-${c}"><span class="muted">${l}</span><span class="v">${v}</span></div>`).join('')}
+      <div class="card tile fill fl-green2"><span class="muted">Net profit</span><span class="v">–</span><span class="tiny">Needs a full period. See the Finance tab.</span></div></div>
+    <div class="grid2 dashgrid">
+      <div class="${dcls('hour')}">${dTitle('hour', 'Sales by hour')}${dOpen('hour')}${hourChart(a.byHour)}</div></div>
+      ${trendCard(week)}
+      <div class="${dcls('branch')}">${dTitle('branch', 'Sales by branch')}${dOpen('branch')}${hbarsHTML(Object.entries(a.byBranch).sort((x, y) => y[1] - x[1]), peso)}</div></div>
+      <div class="${dcls('products')}">${dTitle('products', 'Top products')}${dOpen('products')}${hbarsHTML(a.topProducts.map((x) => [x.name, x.qty]), (v) => v + ' sold')}</div></div>
+      <div class="${dcls('category')}">${dTitle('category', 'Sales by category')}${dOpen('category')}${hbarsHTML(a.categories.map((x) => [x.name, x.cents]), peso)}<div class="tiny">Before discounts</div></div></div>
+      <div class="${dcls('payments')}">${dTitle('payments', 'Payment methods')}${dOpen('payments')}${payChart(methods)}</div></div>
+      ${topSoldCard()}</div>`;
+}
+// Dashboard graphs use a light multi-colour set (--m1..--m6) cycled per bar, so no single colour dominates. Values are always written out, so colour carries no meaning on its own.
+const multi = (i) => `var(--m${(i % 6) + 1})`;
+function hourChart(byHour) {
+  const hrs = Object.keys(byHour).map(Number); if (!hrs.length) return '<div class="tiny">No sales.</div>';
+  const lo = Math.min(...hrs, 10), hi = Math.max(...hrs, 21), max = Math.max(...Object.values(byHour));
+  const cells = []; for (let h = lo; h <= hi; h++) cells.push(h);
+  return `<div class="cols" role="img" aria-label="Sales by hour">${cells.map((h, i) => { const v = byHour[h] ?? 0; return `<div class="col" title="${h}:00 · ${peso(v)}">${v === max ? `<span class="cap">${peso(v)}</span>` : ''}<i style="height:${v / max * 130}px;background:${multi(i)}"></i></div>`; }).join('')}</div>
+    <div class="hours">${cells.map((h) => `<span>${h}</span>`).join('')}</div>`;
+}
+function trendCard(week) {
+  const W = 640, H = 220, L = 52, R = 74, T = 14, B = 30, rawMax = Math.max(...week.map((w) => w.cents), 1);
+  const step = Math.pow(10, Math.floor(Math.log10(rawMax))), max = Math.ceil(rawMax / step) * step || 1;
+  const x = (i) => L + i * (W - L - R) / (week.length - 1), y = (v) => T + (1 - v / max) * (H - T - B);
+  const pts = week.map((w, i) => [x(i), y(w.cents)]);
+  const path = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  const ticks = [0, max / 2, max].map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${t >= 1e5 ? Math.round(t / 1e5) / 10 + 'K' : t / 100}</text>`).join('');
+  const last = pts[pts.length - 1];
+  return `<div class="${dcls('trend')}">${dTitle('trend', 'Sales by day · last 7 days')}${dOpen('trend')}<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Daily sales for the last seven days">${ticks}
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--axis)"/> <defs><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="${L}" x2="${W - R}" y1="0" y2="0">${[1, 2, 3, 4, 5, 6].map((n, k) => `<stop offset="${k * 20}%" stop-color="var(--m${n})"/>`).join('')}</linearGradient></defs>
+    <path d="${path} L${last[0]} ${H - B} L${pts[0][0]} ${H - B} Z" fill="url(#tg)" fill-opacity=".22"/>
+    <path d="${path}" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${i === pts.length - 1 ? 5 : 4}" fill="${multi(i)}" stroke="var(--surface)" stroke-width="2"><title>${week[i].day} · ${peso(week[i].cents)}</title></circle>`).join('')}
+    <text x="${last[0] + 10}" y="${last[1] + 4}" font-size="12" font-weight="600" fill="var(--ink)">${peso(week[week.length - 1].cents)}</text>
+    ${week.map((w, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${w.day.slice(5)}</text>`).join('')}</svg></div></div>`;
+}
+function hbarsHTML(rows, fmt) {
+  if (!rows.length) return '<div class="tiny">No data.</div>';
+  const max = Math.max(...rows.map((r) => r[1]), 1);
+  return rows.map(([n, v], i) => `<div class="hrow" title="${esc(n)} · ${esc(fmt(v))}"><span class="n">${esc(n)}</span><div class="hbar"><i style="width:${v / max * 70}%;background:${multi(i)}"></i><b>${esc(fmt(v))}</b></div></div>`).join('');
+}
+function payChart(raw) {
+  // CASH, GCash, Card and Maya keep their own colours; QR Ph, bank, GrabPay, ShopeePay and Other fold into one grey slice.
+  const own = ['CASH', 'GCASH', 'CARD', 'MAYA'], folded = raw.filter(([m]) => !own.includes(m)), foldedCents = folded.reduce((s, m) => s + m[1], 0);
+  const methods = [...raw.filter(([m]) => own.includes(m)), ...(foldedCents ? [['OTHER', foldedCents]] : [])];
+  const digitalCents = raw.filter(([m]) => isDigital(m)).reduce((s, m) => s + m[1], 0);
+  const cols = { CASH: 'var(--m2)', GCASH: 'var(--s2)', CARD: 'var(--s3)', MAYA: 'var(--s4)', OTHER: 'var(--muted)' }, tot = methods.reduce((s, m) => s + m[1], 0) || 1;
+  return `<div class="stackbar" role="img" aria-label="Payment methods share">${methods.map(([m, v]) => `<i style="flex:${v};background:${cols[m]}" title="${METHOD_LABEL[m]} · ${peso(v)}"></i>`).join('')}</div>
+    <ul class="legend">${methods.map(([m, v]) => `<li><span class="sw" style="background:${cols[m]}"></span><span>${m === 'OTHER' ? 'Other (' + folded.map(([k]) => METHOD_LABEL[k]).join(', ') + ')' : METHOD_LABEL[m]}</span><b>${peso(v)}</b><span class="pct">${(v / tot * 100).toFixed(1)}%</span></li>`).join('')}</ul>
+    <div class="tiny" style="margin-top:6px"><b>Digital payments</b> (card, e-wallets, QR Ph, bank): ${peso(digitalCents)} · ${(digitalCents / tot * 100).toFixed(1)}% of payments received</div>`;
+}
+
+// ===== Settings =====
+function settingsModal() {
+  const c = S.config;
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Settings"><h2 style="font-size:18px">Settings</h2>
+    <div class="field"><label>Brand photo</label><div class="row" style="align-items:center"><div id="logo-prev" style="width:56px;height:56px;flex:none">${brandMark().replace('class="logo', 'style="width:56px;height:56px;font-size:20px" class="logo')}</div>
+      <label class="btn" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 16px">Choose photo<input type="file" accept="image/*" data-chg="logo" style="display:none"></label>${c.logo ? '<button class="btn" data-act="logoClear">Remove</button>' : ''}</div>
+      <div class="tiny">Shown beside the name at the top and on the sign-in page. It is shrunk to fit and saved with the settings.</div></div>
+    <div class="note">Tax, service charge and discount rates are set here, not in code. Confirm rates with your accountant and BIR registration.</div>
+    <div class="grid2" style="gap:8px"><div class="field"><label>VAT rate (%)</label><input id="s-vat" inputmode="decimal" value="${c.vatBps / 100}"></div>
+      <div class="field"><label>Service charge (%)</label><input id="s-sc" inputmode="decimal" value="${c.serviceChargeBps / 100}"></div></div>
+    <label class="opt"><input type="checkbox" id="s-vatreg" ${c.vatRegistered ? 'checked' : ''}><span>Branch is VAT-registered</span></label>
+    <div class="grid2" style="gap:8px">${Object.entries(c.discounts).map(([k, d]) => `<div class="field"><label>${esc(d.name)} (${d.kind === 'PERCENT' ? '%' : '₱'})</label><input id="s-d-${k}" inputmode="decimal" value="${d.kind === 'PERCENT' ? d.value / 100 : d.value / 100}"></div>`).join('')}</div>
+    <div class="grid2" style="gap:8px"><div class="field"><label>Kitchen: slow after (min)</label><input id="s-warn" inputmode="numeric" value="${c.warnMin}"></div><div class="field"><label>Kitchen: late after (min)</label><input id="s-late" inputmode="numeric" value="${c.lateMin}"></div></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label>Receipt type</label><select id="s-rtype"><option value="SI" ${c.receiptType === 'SI' ? 'selected' : ''}>Sales invoice</option><option value="OR" ${c.receiptType === 'OR' ? 'selected' : ''}>Official receipt</option></select></div>
+      <div class="field"><label>TIN</label><input id="s-tin" value="${esc(c.receiptTin)}"></div></div>
+    <div class="field"><label>Receipt header</label><input id="s-head" value="${esc(c.receiptHeader)}"></div><div class="field"><label>Receipt footer</label><input id="s-foot" value="${esc(c.receiptFooter)}"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="settingsSave">Save settings</button></div></div></div>`;
+}
+// Brand photo: shrunk in the browser to a small square-ish data URL, so it travels in the settings document (no file hosting needed).
+const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, LOGO_MAX = 150000;
+async function logoFromFile(file, max = 192) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read that image.')); i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const png = c.toDataURL('image/png'); return png.length <= LOGO_MAX ? png : c.toDataURL('image/jpeg', 0.85);   // PNG keeps transparent logos; photos fall back to JPEG
+  } finally { URL.revokeObjectURL(url); }
+}
+function applyLogo(dataUrl) {
+  if (!isMgr()) return toast('A manager role is needed to change the brand photo.', true);
+  if (dataUrl && (!LOGO_RE.test(dataUrl) || dataUrl.length > LOGO_MAX)) return toast('That image is too large or not a supported picture.', true);
+  const c = clone(S.config); c.logo = dataUrl || ''; saveConfig(c);
+  const prev = $('logo-prev'); if (prev) prev.innerHTML = brandMark().replace('class="logo', 'style="width:56px;height:56px;font-size:20px" class="logo');
+  toast(dataUrl ? 'Brand photo saved.' : 'Brand photo removed.'); if (!dataUrl && U.modal?.kind === 'settings') renderModal(true);
+}
+function saveSettings() {
+  const num = (id) => Number(String($(id)?.value ?? '').replace(/,/g, ''));
+  const vat = num('s-vat'), sc = num('s-sc'), warn = num('s-warn'), late = num('s-late');
+  if (![vat, sc, warn, late].every(Number.isFinite) || vat < 0 || vat > 30 || sc < 0 || sc > 30) return toast('VAT and service charge must be between 0 and 30%.', true);
+  if (warn < 1 || late <= warn) return toast('Late time must be greater than slow time.', true);
+  const c = clone(S.config);
+  c.vatBps = Math.round(vat * 100); c.serviceChargeBps = Math.round(sc * 100); c.vatRegistered = !!$('s-vatreg')?.checked; c.warnMin = warn; c.lateMin = late;
+  for (const k of Object.keys(c.discounts)) {
+    const v = num('s-d-' + k); if (!Number.isFinite(v) || v < 0 || (c.discounts[k].kind === 'PERCENT' && v > 100)) return toast('Check the discount values.', true);
+    c.discounts[k].value = Math.round(v * 100);
+  }
+  c.receiptType = $('s-rtype')?.value ?? 'SI'; c.receiptTin = ($('s-tin')?.value ?? '').trim(); c.receiptHeader = ($('s-head')?.value ?? '').trim() || 'Tuna Republik'; c.receiptFooter = ($('s-foot')?.value ?? '').trim();
+  saveConfig(c); U.modal = null; render(true); toast('Settings saved.');
+}
+
+// ===== Menu photos =====
+function viewMenu() {
+  const comm = skuStockNow(), lvByBranch = Object.fromEntries(BRANCHES.map((b) => [b, levelsFor(b)]));
+  const levelText = (id) => {
+    const mine = lvByBranch[ctx.branch][id], c = comm[id];
+    if (!allBranches()) return mine ? `Stock ${ctx.branch}: <b>${mine.level <= 0 ? 'out' : mine.level}</b>` : `Stock ${esc(ctx.branch)}: <b>0</b> <span class="muted">(none recorded${isMgr() ? ' · use Stock entry' : ''})</span>`;
+    const parts = [c ? `Central stock <b>${c.onHand}</b>` : null, ...BRANCHES.map((b) => (lvByBranch[b][id] ? `${esc(b)} <b>${lvByBranch[b][id].level <= 0 ? 'out' : lvByBranch[b][id].level}</b>` : null))].filter(Boolean);
+    return parts.length ? 'Stock: ' + parts.join(' · ') : 'Stock: <b>0</b> <span class="muted">(none recorded · use Stock entry)</span>';
+  };
+  const seeCost = isMgr() || !!ctx.can.acct, canPhoto = isMgr();
+  const rows = [MENU].map((items) => {      // one flat list, no category headings
+    return items.map((x) => {
+      const ph = photoUrl(x.id);
+      return `<div class="mrow">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="thumb">${esc(x.name[0])}</div>`}
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+        <div class="acts row">${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${ASSETS && canPhoto ? `<label class="btn sm filebtn">Take photo<input type="file" accept="image/*" capture="environment" data-chg="photo" data-v="${x.id}" aria-label="Take a photo of ${esc(x.name)}"></label><label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && ASSETS ? `<button class="btn sm danger" data-act="photoRemove" data-v="${x.id}">Remove</button>` : ''}</div></div>`;
+    }).join('');
+  }).join('');
+  const arch = MENU_ARCHIVED.length && isMgr() ? `<h3 style="font-size:14px;color:var(--ink2);margin:18px 0 2px">Archived</h3>` + MENU_ARCHIVED.map((x) => `<div class="mrow"><div class="thumb">${esc(x.name[0])}</div><div><b>${esc(x.name)}</b><div class="tiny">${peso(x.priceCents)} · off the menu, kept on past orders</div></div><div class="acts row">${isMgr() ? `<button class="btn sm" data-act="menuRestore" data-v="${x.id}">Restore</button>` : ''}</div></div>`).join('') : '';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Menu</h2>${isMgr() ? '<button class="btn primary sm" data-act="menuAdd">+ Add item</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload. On a phone, <b>Take photo</b> opens the camera.' : 'The full menu with current prices. A manager edits items.'}</p>
+    ${ASSETS && canPhoto ? `<div class="row" style="margin-bottom:6px"><label class="btn primary filebtn">Upload many photos<input type="file" accept="image/*" multiple data-chg="photobulk" aria-label="Upload many photos"></label><span class="tiny">Name each file after the item, for example “Tuna Meal.jpg”. You review the matches before anything uploads.</span></div>` : ''}
+    ${ASSETS || !canPhoto ? '' : '<div class="note">Photo upload is not available in this view. Open the page with edit access to add photos.</div>'}${rows}${arch}</div>`;
+}
+async function shrinkImage(file, max = 720) {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('encode failed'))), 'image/jpeg', 0.82));
+  } catch {
+    if (file.size <= 5 * 1024 * 1024) return file;
+    throw new Error('Could not read that image. Try a smaller JPEG or PNG.');
+  }
+}
+const isImage = (f) => !!f && (!f.type || f.type.startsWith('image/'));
+async function putPhoto(id, file) {                       // throws on failure
+  const blob = await shrinkImage(file), r = await ASSETS.upload(blob), old = S.menu[id]?.imageId;
+  save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: r.id, updatedAt: Date.now() });
+  if (old) ASSETS.delete(old).catch(() => {});
+}
+function photoGate() {
+  if (!isMgr()) return toast('A manager role is needed to change photos.', true) ?? false;
+  if (!ASSETS) return toast('Photo upload needs edit access to this page.', true) ?? false;
+  return true;
+}
+async function uploadPhoto(id, file) {
+  if (!photoGate()) return;
+  if (!isImage(file)) return toast('Choose an image file.', true);
+  toast('Uploading photo...');
+  try { await putPhoto(id, file); toast('Photo saved.'); }
+  catch (e) { toast('Upload failed: ' + (e?.message ?? e?.code ?? 'unknown error'), true); }
+}
+
+// Bulk upload: pick many files, match them to menu items by file name, review, then upload one by one.
+let BULK = [];
+function startBulk(files) {
+  if (!photoGate()) return;
+  const imgs = [...files].filter(isImage).slice(0, 60);
+  if (!imgs.length) return toast('Choose image files.', true);
+  if (files.length > 60) toast('Only the first 60 photos were used.');
+  BULK = imgs.map((file) => ({ file, name: file.name ?? 'photo', prodId: matchPhotoName(file.name ?? '', MENU) }));
+  openModal({ kind: 'bulk', n: BULK.length });
+}
+function bulkModal() {
+  const opts = (sel) => `<option value="">Skip this photo</option>` + CATEGORIES.map((c) => `<optgroup label="${esc(c)}">${MENU.filter((x) => x.category === c).map((x) => `<option value="${x.id}" ${sel === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+  const counts = {}; BULK.forEach((b) => { if (b.prodId) counts[b.prodId] = (counts[b.prodId] ?? 0) + 1; });
+  const ready = BULK.filter((b) => b.prodId).length, dup = Object.values(counts).some((n) => n > 1);
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Review photos"><h2 style="font-size:18px">Review ${BULK.length} photo${BULK.length === 1 ? '' : 's'}</h2>
+    <p class="muted" style="margin:0">Photos were matched to menu items by file name. Pick an item for any that did not match.</p>
+    ${BULK.map((b, i) => `<div class="field"><label>${b.prodId ? '✓' : '○'} ${esc(b.name)}${b.prodId && counts[b.prodId] > 1 ? ' — another photo has the same item' : ''}</label>
+      <select data-chg="bulkAssign" data-v="${i}" aria-label="Menu item for ${esc(b.name)}">${opts(b.prodId)}</select></div>`).join('')}
+    ${dup ? '<div class="note" style="background:var(--warn-soft)">Two photos are set to the same item. Choose Skip for one of them.</div>' : ''}
+    <div class="row"><button class="btn grow" data-act="bulkCancel">Cancel</button><button class="btn primary grow" data-act="bulkGo" ${ready && !dup ? '' : 'disabled'}>Upload ${ready} photo${ready === 1 ? '' : 's'}</button></div></div></div>`;
+}
+async function bulkUpload() {
+  if (!photoGate()) return;
+  const jobs = BULK.filter((b) => b.prodId), seen = new Set();
+  for (const j of jobs) { if (seen.has(j.prodId)) return toast('Two photos are set to the same item. Skip one.', true); seen.add(j.prodId); }
+  if (!jobs.length) return toast('Match at least one photo to an item.', true);
+  U.modal = null; BULK = []; renderModal(true);
+  let ok = 0; const failed = [];
+  for (const [i, j] of jobs.entries()) {
+    toast(`Uploading ${i + 1} of ${jobs.length}...`);
+    try { await putPhoto(j.prodId, j.file); ok++; } catch { failed.push(j.name); }
+  }
+  toast(`${ok} of ${jobs.length} photos saved.` + (failed.length ? ` Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}` : ''), failed.length > 0);
+}
+function removePhoto(id) {
+  if (!isMgr()) return toast('A manager role is needed to change photos.', true);
+  const old = S.menu[id]?.imageId; if (!old) return;
+  save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: null, updatedAt: Date.now() });
+  ASSETS?.delete(old).catch(() => {}); toast('Photo removed.');
+}
+
+// ===== Finance =====
+const money0 = (c) => (c === 0 ? '–' : peso(c));
+function financeRange() {
+  const today = dayKey(Date.now()), m = monthRange(today);
+  return { from: U.fFrom ?? m.from, to: U.fTo ?? m.to };
+}
+function financeBranch() { return allBranches() ? (U.fBranch === 'ALL' ? null : U.fBranch) : ctx.branch; }
+function financeData() { const { from, to } = financeRange(); return financeDataFor(from, to, financeBranch()); }
+function financeDataFor(from, to, br) {   // shared by the Finance tab and the Reports income statement, so the two can never disagree
+  let agg = aggregatePeriod(allOrders(), from, to, br); const exps = Object.values(S.expenses);
+  const act = actualCogs(ingList(), Object.values(S.counts), Object.values(S.purchases), allOrders(), from, to, br ? [br] : BRANCHES);
+  const useActual = U.cogsBasis === 'ACTUAL' && act.available;
+  if (useActual) agg = { ...agg, cogsCents: act.cogsCents, grossProfitCents: agg.netCents - act.cogsCents, foodCostPct: agg.netCents ? divRound(act.cogsCents * 1000, agg.netCents) / 10 : 0 };
+  return { from, to, br, agg, exps, act, useActual, recipeCogsCents: aggregatePeriod(allOrders(), from, to, br).cogsCents, fin: financials(agg, exps, from, to, br) };
+}
+function viewFinance() {
+  if (!allBranches()) U.fBranch = ctx.branch;
+  const { from, to, br, agg, exps, fin, act, useActual, recipeCogsCents } = financeData();
+  const row = (label, cents, o = {}) => `<tr style="${o.strong ? 'font-weight:700;' : ''}${o.top ? 'border-top:2px solid var(--ink2);' : ''}"><td style="padding-left:${o.sub ? 28 : 10}px;${o.sub ? 'color:var(--ink2);' : ''}">${esc(label)}</td><td class="r" style="${o.neg && cents < 0 ? 'color:var(--alert);' : ''}">${o.minus && cents ? '(' + peso(cents) + ')' : (o.zero ? peso(cents) : money0(cents))}</td></tr>`;
+  const discRows = Object.entries(agg.byDiscount).sort((a, b) => b[1] - a[1]).map(([n, c]) => row(n, c, { sub: true, minus: true })).join('');
+  const expRows = EXPENSE_CATEGORIES.filter((c) => fin.byCategory[c]).map((c) => row(c, fin.byCategory[c], { sub: true, minus: true })).join('');
+  const branches = Object.entries(agg.byBranch).sort((a, b) => b[1] - a[1]);
+  const methods = Object.entries(agg.byMethod).sort((a, b) => b[1] - a[1]);
+  const periodExps = exps.filter((e) => e.date >= from && e.date <= to && (!br || e.branch === br)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">Financial report</h2>
+      <div class="row"><button class="btn sm" data-act="fpreset" data-v="this">This month</button><button class="btn sm" data-act="fpreset" data-v="last">Last month</button><button class="btn sm" data-act="fpreset" data-v="today">Today</button></div></div>
+    <div class="row" style="margin-bottom:12px"><div class="field"><label>From</label><input type="date" data-in="fFrom" value="${from}"></div><div class="field"><label>To</label><input type="date" data-in="fTo" value="${to}"></div>
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option ${br === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>` : `<span class="pill">${esc(ctx.branch)}</span>`}
+      <div class="field"><label>COGS basis</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cogsBasis" data-v="RECIPE" aria-pressed="${!useActual}">Recipe-based</button><button data-act="cogsBasis" data-v="ACTUAL" aria-pressed="${useActual}">Actual (stock)</button></div></div>
+      <button class="btn" data-act="fexport" style="align-self:flex-end">Export CSV</button></div>

@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:8px">Sales here are menu prices (VAT included). Item costs come from Settings › Menu (cost) and the recipes in Commissary › Ingredients & costing.</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:8px">Sales here are menu prices (VAT included). Item costs come from Settings › Menu (cost) and the recipes in Commissary › Ingredients & costing.</div></div>
+    ${foodCostCard()}`;
+}
+// ===== Finance › COGS › Food cost per recipe: today's recipe cost against the menu price, item by item =====
+const FOOD_COST_GUIDE = 35;   // % of the menu price; a common guide for restaurants
+function foodCostCard() {
+  const cm = costMap(), cat = CATEGORIES.includes(U.fcCat) ? U.fcCat : '';
+  const items = MENU.filter((x) => !cat || x.category === cat).map((x) => ({ x, c: cm[x.id], m: itemMargin(x.priceCents, cm[x.id].costCents) }))
+    .sort((a, b) => b.m.foodCostPct - a.m.foodCostPct || a.x.name.localeCompare(b.x.name));
+  const costed = items.filter((r) => r.c.source === 'RECIPE' && r.x.priceCents > 0);
+  const avg = costed.length ? Math.round((costed.reduce((t, r) => t + r.m.foodCostPct, 0) / costed.length) * 10) / 10 : null;
+  const over = costed.filter((r) => r.m.foodCostPct > FOOD_COST_GUIDE).length, noRecipe = items.filter((r) => r.c.source !== 'RECIPE').length;
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const pill = (c) => (c.source === 'RECIPE' ? '<span class="pill good">Recipe</span>' : c.source === 'INCOMPLETE' ? '<span class="pill bad">Recipe incomplete</span>' : '<span class="pill warn">Estimate only</span>');
+  const lines = (x) => {
+    const rl = S.recipes[x.id]?.lines ?? [];
+    if (!rl.length) return '<span class="tiny">No recipe yet: the food cost is the estimate from Settings › Menu.</span>';
+    let total = 0;
+    const rows = rl.map((l) => {
+      const ing = S.ingredients[l.ingredientId];
+      if (!ing) return `<tr><td colspan="4" style="color:var(--alert)">An ingredient in this recipe was removed</td></tr>`;
+      const lc = lineCost(l.qtyMilli, ing.costCents); total += lc;
+      return `<tr><td>${esc(ing.name)}</td><td class="r">${qtyText(l.qtyMilli)} ${esc(ing.unit)}</td><td class="r">${peso(ing.costCents)} / ${esc(ing.unit)}</td><td class="r">${peso(lc)}</td></tr>`;
+    }).join('');
+    return `<table><thead><tr><th>Ingredient</th><th class="r">Quantity</th><th class="r">Ingredient price</th><th class="r">Cost</th></tr></thead><tbody>${rows}<tr style="font-weight:700"><td colspan="3">Recipe cost per plate</td><td class="r">${peso(total)}</td></tr></tbody></table>`;
+  };
+  const rows = items.map(({ x, c, m }) => {
+    const hot = c.source === 'RECIPE' && x.priceCents > 0 && m.foodCostPct > FOOD_COST_GUIDE, open = U.fcOpen === x.id;
+    return `<tr><td><b>${esc(x.name)}</b><div class="tiny">${esc(x.category)}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm" data-act="fcOpen" data-v="${x.id}" aria-expanded="${open}">Ingredients</button>${isMgr() ? `<button class="btn sm" data-act="recipeEdit" data-v="${x.id}">${c.source === 'ESTIMATE' ? 'Add recipe' : 'Edit recipe'}</button>` : ''}</div></td><td class="r">${peso(x.priceCents)}</td><td class="r">${peso(c.costCents)}</td>
+      <td class="r"><b style="${hot ? 'color:var(--alert)' : ''}">${x.priceCents ? m.foodCostPct + '%' : '–'}</b></td><td class="r">${peso(m.grossProfitCents)}</td><td>${pill(c)}</td></tr>
+      ${open ? `<tr><td colspan="6" style="background:var(--surface-2, transparent)">${lines(x)}</td></tr>` : ''}`;
+  }).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Food cost per recipe (today's ingredient prices)</h3>
+      <div class="field" style="margin:0"><label for="fc-cat">Category</label><select id="fc-cat" data-in="fcCat"><option value="">All categories</option>${CATEGORIES.map((k) => `<option value="${esc(k)}" ${cat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
+    <div class="tiles" style="margin-bottom:10px">${kpi('Average food cost', avg == null ? '–' : avg + '%', 'items with a full recipe')}${kpi('Above ' + FOOD_COST_GUIDE + '%', String(over), over === 1 ? 'item' : 'items')}${kpi('Without a full recipe', String(noRecipe), 'cost is an estimate')}</div>
+    ${items.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th class="r">Price</th><th class="r">Recipe cost</th><th class="r">Food cost %</th><th class="r">Gross profit / plate</th><th>Cost from</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="tiny">No menu items in this category.</div>'}
+    <div class="tiny" style="margin-top:8px">Food cost % = recipe cost ÷ menu price (VAT included). Highest first; above ${FOOD_COST_GUIDE}% is shown in red as a guide. Costs follow the ingredient prices in Commissary › Ingredients & costing, so they change when those prices change. This table does not depend on the dates or branch above.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (loanRole() !== (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver.' : 'Reviewer.'), true); return openModal({ kind: 'loanStep', id: v, step }); }
+@@TRP-REPLACE@@
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+    case 'fcOpen': U.fcOpen = U.fcOpen === v ? null : v; break;
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (loanRole() !== (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver.' : 'Reviewer.'), true); return openModal({ kind: 'loanStep', id: v, step }); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lBranch') { U.lBranch = val; render(true); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'lBranch') { U.lBranch = val; render(true); return; }
+  if (key === 'fcCat') { U.fcCat = val; render(true); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-END@@

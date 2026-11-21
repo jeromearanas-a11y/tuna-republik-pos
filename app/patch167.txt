@@ -1,0 +1,76 @@
+@@TRP-FIND@@
+    return `<article class="card ol-card ${st}"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(w.ref)} · ${TYPE_LABEL[w.type]}</b><b class="num">${peso(w.totalCents)}</b></div>
+      <div class="row"><span class="pill ${st === 'OK' ? '' : st === 'WARN' ? 'warn' : 'bad'}">Waiting ${wait} min</span><span class="pill">${esc(OL_SRC_LABEL[w.source] ?? w.source)}</span><span class="pill">Pays by ${esc(OL_PAY_LABEL[w.payPref] ?? 'cash')}</span><span class="tiny">${w.when ? 'Wanted at ' + esc(w.when) : 'ASAP'}</span></div>
+@@TRP-REPLACE@@
+    return `<article class="card ol-card ${st}"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(w.ref)} · ${TYPE_LABEL[w.type]}${w.table ? ' · Table ' + esc(w.table) : ''}</b><b class="num">${peso(w.totalCents)}</b></div>
+      <div class="row"><span class="pill ${st === 'OK' ? '' : st === 'WARN' ? 'warn' : 'bad'}">Waiting ${wait} min</span><span class="pill">${esc(OL_SRC_LABEL[w.source] ?? w.source)}</span>${olPayPill(w)}<span class="tiny">${w.when ? 'Wanted at ' + esc(w.when) : 'ASAP'}</span></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row"><button class="btn primary grow" data-act="olAccept" data-v="${w.id}">Accept &amp; send to kitchen</button><button class="btn danger" data-act="olRejectAsk" data-v="${w.id}">Decline</button></div></article>`;
+@@TRP-REPLACE@@
+      <div class="row" style="flex-wrap:wrap">${olPaidOnline(w) ? `<button class="btn primary grow" data-act="olAcceptPaid" data-v="${w.id}">Payment received · Accept</button><button class="btn" data-act="olAccept" data-v="${w.id}">Accept, check payment later</button>` : `<button class="btn primary grow" data-act="olAccept" data-v="${w.id}">Accept &amp; send to kitchen</button>`}<button class="btn danger" data-act="olRejectAsk" data-v="${w.id}">Decline</button></div></article>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${olSteps(step)}<div class="row"><span class="pill ${cls}">${esc(text)}</span><span class="pill ${o.status === 'PAID' ? 'good' : 'warn'}">${o.status === 'PAID' ? 'Paid' : 'Unpaid · ' + esc(OL_PAY_LABEL[w.payPref] ?? 'Cash')}</span><span class="tiny">${TYPE_LABEL[w.type]}${w.when ? ' · wanted at ' + esc(w.when) : ''}</span></div>
+@@TRP-REPLACE@@
+      ${olSteps(step)}<div class="row"><span class="pill ${cls}">${esc(text)}</span><span class="pill ${o.status === 'PAID' ? 'good' : 'warn'}">${o.status === 'PAID' ? 'Paid' : 'Unpaid · ' + esc(OL_PAY_LABEL[w.payPref] ?? 'Cash') + (w.payRef ? ' ref ' + esc(w.payRef) : '')}</span><span class="tiny">${TYPE_LABEL[w.type]}${w.table ? ' · Table ' + esc(w.table) : ''}${w.when ? ' · wanted at ' + esc(w.when) : ''}</span></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row">${o.kstatus === 'READY' ? `<button class="btn primary" data-act="olHandover" data-v="${o.id}">${w.type === 'LOCAL_DELIVERY' ? 'Out for delivery' : 'Handed to customer'}</button>` : ''}${o.status === 'OPEN' ? `<button class="btn" data-act="omPay" data-v="${o.id}">Take payment</button>` : ''}</div></article>`;
+@@TRP-REPLACE@@
+      <div class="row">${o.kstatus === 'READY' ? `<button class="btn primary" data-act="olHandover" data-v="${o.id}">${w.type === 'LOCAL_DELIVERY' ? 'Out for delivery' : w.type === 'DINE_IN' ? 'Served to table' : 'Handed to customer'}</button>` : ''}${o.status === 'OPEN' ? `<button class="btn" data-act="omPay" data-v="${o.id}">Take payment</button>` : ''}</div></article>`;
+@@TRP-END@@
+@@TRP-FIND@@
+function olAccept(id) {
+@@TRP-REPLACE@@
+function olAccept(id, paid = false) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const now = Date.now(), cm = costMap(), oid = 'o' + uid();
+  const o = {
+@@TRP-REPLACE@@
+  const now = Date.now(), cm = costMap(), oid = 'o' + uid();
+  let pays = null;   // Payment received · Accept: the customer's digital payment, checked by staff, settles the bill now
+  if (paid) {
+    if (!olPaidOnline(w)) return toast('This order has no digital payment to confirm.', true);
+    const st = payState(pricing.totalCents, [{ method: w.payPref, tenderedCents: pricing.totalCents, reference: w.payRef }]);
+    if (st.error || !st.paid) return toast(st.error ?? 'Could not record the payment.', true);
+    pays = st.rows.map((r) => ({ ...r, at: now }));
+  }
+  const o = {
+@@TRP-END@@
+@@TRP-FIND@@
+    id: oid, no: nextOrderNo(), branch: w.branch, type: w.type, table: null, customerName: w.customerName, customerContact: w.customerContact, deliveryAddress: w.deliveryAddress ?? '', guests: 1,
+@@TRP-REPLACE@@
+    id: oid, no: nextOrderNo(), branch: w.branch, type: w.type, table: w.type === 'DINE_IN' && w.table ? String(w.table) : null, customerName: w.customerName, customerContact: w.customerContact ?? '', deliveryAddress: w.deliveryAddress ?? '', guests: 1,
+@@TRP-END@@
+@@TRP-FIND@@
+    source: 'ONLINE', onlineId: w.id, onlineRef: w.ref, onlineNote: w.notes ?? '', payPref: w.payPref, wantedAt: w.when ?? '',
+@@TRP-REPLACE@@
+    source: 'ONLINE', onlineId: w.id, onlineRef: w.ref, onlineNote: w.notes ?? '', payPref: w.payPref, payRef: w.payRef ?? '', wantedAt: w.when ?? '',
+@@TRP-END@@
+@@TRP-FIND@@
+  };
+  save('orders', oid, o);
+@@TRP-REPLACE@@
+  };
+  if (pays) { o.payments = pays; o.status = 'PAID'; o.paidAt = now; o.receiptNo = nextReceiptNo(); o.paidByRole = ctx.role; }
+  save('orders', oid, o);
+@@TRP-END@@
+@@TRP-FIND@@
+  save('online', id, { ...clone(w), status: 'ACCEPTED', acceptedAt: now, acceptedByRole: ctx.role, orderId: oid });
+  toast(`${w.ref} accepted as ${orderLabel(o)} and sent to the kitchen.`);
+@@TRP-REPLACE@@
+  save('online', id, { ...clone(w), status: 'ACCEPTED', acceptedAt: now, acceptedByRole: ctx.role, orderId: oid, ...(pays ? { payConfirmed: true } : {}) });
+  toast(`${w.ref} accepted as ${orderLabel(o)}${pays ? ', paid by ' + (OL_PAY_LABEL[w.payPref] ?? w.payPref) + ',' : ''} and sent to the kitchen.`);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="chips" style="flex-wrap:wrap">${['Dish sold out', 'Outside delivery area', 'Kitchen closing', 'Could not reach customer'].map((r) => `<button class="chip" data-act="olReason" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+@@TRP-REPLACE@@
+    <div class="chips" style="flex-wrap:wrap">${['Dish sold out', 'Outside delivery area', 'Kitchen closing', 'Could not reach customer', 'Payment not received'].map((r) => `<button class="chip" data-act="olReason" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  advanceTicket(id); toast(o.type === 'LOCAL_DELIVERY' ? `${orderLabel(o)} is out for delivery.` : `${orderLabel(o)} handed to the customer.`);
+@@TRP-REPLACE@@
+  advanceTicket(id); toast(o.type === 'LOCAL_DELIVERY' ? `${orderLabel(o)} is out for delivery.` : o.type === 'DINE_IN' ? `${orderLabel(o)} served to table ${o.table ?? ''}.` : `${orderLabel(o)} handed to the customer.`);
+@@TRP-END@@

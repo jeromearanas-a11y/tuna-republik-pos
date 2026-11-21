@@ -1,0 +1,97 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comlist: 'commissary', suppliers: 'commissary' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comlist: 'commissary', suppliers: 'commissary', common: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comlist: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', tunaprod: 'Productions', brorder: 'Branch order', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', tunarep: 'List of Commissary', common: 'Commissary monitoring', tunaprod: 'Productions', brorder: 'Branch order', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewSuppliers() { return allBranches() ? supplierDash() + supplierCard() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-REPLACE@@
+}
+// ===== Commissary › Monitoring: Tuna inventory, Non-Tuna inventory, and the branches under the selected commissary =====
+const MON_RANK = { 'Out of stock': 0, 'Low stock': 1, 'In stock': 2 };
+function monInvCard(line, coms) {
+  return withLine(line, () => {
+    const nt = line === 'NT', lv = tunaStockLv(), prods = nt ? Object.keys(ntCatsObj()).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts();
+    const cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+    const rows = prods.map((p) => { const tot = coms.reduce((t, c) => { const r = lv[c]?.[p.name] ?? { g: 0, q: 0 }; return { g: t.g + r.g, q: t.q + r.q }; }, { g: 0, q: 0 }), [st, cls] = tunaStatus(tot, p); return { p, tot, st, cls }; })
+      .sort((a, b) => MON_RANK[a.st] - MON_RANK[b.st] || a.p.name.localeCompare(b.p.name));
+    const n = (s) => rows.filter((r) => r.st === s).length, g = rows.reduce((t, r) => t + r.tot.g, 0);
+    const tile = (l, v, cls) => `<div class="card tile" style="padding:8px 10px;min-width:0"><span class="muted" style="font-size:12px">${l}</span><span class="v" style="font-size:18px;white-space:nowrap${cls ? ';color:var(--' + cls + ')' : ''}">${v}</span></div>`;
+    const body = rows.map((r) => `<tr><td>${tunaNameCell(r.p)}</td>${nt ? `<td>${esc(ntCatsObj()[ntCat(r.p)])}</td>` : ''}<td class="r"><b>${esc(cnt(r.p, r.tot))}</b></td><td class="r">${r.p.unit === 'pc' ? '–' : kg(r.tot.g)}</td><td><span class="pill ${r.cls}">${r.st}</span></td></tr>`).join('');
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${nt ? 'Non-Tuna inventory' : 'Tuna inventory'}</h2><span class="tiny">${esc(coms.length === 1 ? coms[0] : coms.length + ' commissaries')}</span></div>
+      <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${tile('Products', rows.length)}${tile('Low stock', n('Low stock'), n('Low stock') ? 'warn' : '')}${tile('Out of stock', n('Out of stock'), n('Out of stock') ? 'alert' : '')}${tile('Total weight', kg(g))}</div>
+      ${rows.length ? `<div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Table</th>' : ''}<th class="r">In stock</th><th class="r">Weight</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div>` : `<div class="tiny">No ${nt ? 'non-tuna' : 'tuna'} products yet.</div>`}
+      <div class="tiny">Out of stock and Low stock are listed first.${coms.length > 1 ? ' Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div></div>`;
+  });
+}
+function monBranchCard(coms) {
+  const brs = myBranches().filter((b) => coms.includes(branchInfo(b).cluster)), month = dayKey(Date.now()).slice(0, 7), trs = transferList();
+  if (!brs.length) return `<div class="card list" style="margin-bottom:12px"><h2 style="font-size:16px">Inventory per branch</h2><div class="tiny">No branches under ${esc(coms.length === 1 ? coms[0] : 'these commissaries')} yet. Put a branch under a commissary in Settings › Branch › Edit.</div></div>`;
+  const data = brs.map((b) => {
+    const lv = Object.entries(levelsFor(b)).map(([sku, r]) => ({ sku, name: skuName(sku), level: r.level, st: stockState(r.level) })).sort((x, y) => ({ OUT: 0, LOW: 1, OK: 2 }[x.st] - { OUT: 0, LOW: 1, OK: 2 }[y.st]) || x.name.localeCompare(y.name));
+    const got = trs.filter((t) => t.branch === b && t.status === 'RECEIVED').reduce((s, t) => s + (t.grams || 0), 0), moving = trs.filter((t) => t.branch === b && t.status === 'IN_TRANSIT').reduce((s, t) => s + (t.grams || 0), 0);
+    const bo = Object.values(S.brorder ?? {}).filter((o) => o && !o.voided && o.branch === b), boMonth = bo.filter((o) => String(o.date || '').startsWith(month)).length, last = bo.map((o) => o.date || '').sort().pop() || '';
+    return { b, lv, low: lv.filter((x) => x.st === 'LOW').length, out: lv.filter((x) => x.st === 'OUT').length, got, moving, boMonth, last };
+  });
+  const sum = `<div class="scroll"><table class="stk"><thead><tr><th>Branch</th><th class="r">Items</th><th class="r">Low</th><th class="r">Out</th><th class="r">Tuna received</th><th class="r">In transit</th><th class="r">Orders this month</th><th>Last order</th></tr></thead><tbody>${data.map((d) => `<tr><td style="min-width:110px"><b>${esc(branchName(d.b))}</b>${coms.length > 1 ? `<div class="tiny">${esc(branchInfo(d.b).cluster ?? '')}</div>` : ''}</td><td class="r">${d.lv.length}</td><td class="r">${d.low ? `<span class="pill warn">${d.low}</span>` : '0'}</td><td class="r">${d.out ? `<span class="pill bad">${d.out}</span>` : '0'}</td><td class="r">${d.got ? kg(d.got) : '–'}</td><td class="r">${d.moving ? kg(d.moving) : '–'}</td><td class="r">${d.boMonth}</td><td style="white-space:nowrap">${esc(d.last || '–')}</td></tr>`).join('')}</tbody></table></div>`;
+  const pill = (st) => (st === 'OUT' ? '<span class="pill bad">Out</span>' : st === 'LOW' ? '<span class="pill warn">Low</span>' : '<span class="pill good">OK</span>');
+  const det = data.map((d) => `<details style="border-top:1px solid var(--grid);padding:6px 0"><summary style="cursor:pointer;font-weight:600">${esc(branchName(d.b))} <span class="tiny">· ${d.lv.length} item${d.lv.length === 1 ? '' : 's'}${d.low ? ' · ' + d.low + ' low' : ''}${d.out ? ' · ' + d.out + ' out' : ''}</span></summary>
+      ${d.lv.length ? `<div class="scroll"><table class="stk"><thead><tr><th>Item</th><th class="r">On hand</th><th>Status</th></tr></thead><tbody>${d.lv.map((x) => `<tr><td>${esc(x.name)}</td><td class="r"><b>${x.level}</b></td><td>${pill(x.st)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny" style="padding:4px 0">No stock recorded at this branch yet (Menu › Stock entry, or units sent from Stock Inventory).</div>'}</details>`).join('');
+  return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Inventory per branch</h2><span class="tiny">${esc(coms.length === 1 ? coms[0] : 'all my commissaries')} · ${brs.length} branch${brs.length === 1 ? '' : 'es'}</span></div>
+    ${sum}
+    <div class="tiny">Items = menu items with stock recorded at the branch (Low at 5 or fewer). Tuna received / In transit = tuna sent from production batches. Orders = branch orders to the commissary.</div>
+    <h3 style="font-size:15px;margin:4px 0 0">Stock at each branch</h3>${det}</div>`;
+}
+function viewComMonitor() {
+  const cur = comCluster(), coms = cur ? [cur] : branchClusters();
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div></div>`;
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${monInvCard('TUNA', coms)}${monInvCard('NT', coms)}${monBranchCard(coms)}</div>`;
+}
+function viewSuppliers() { return allBranches() ? supplierDash() + supplierCard() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', tabs: ['commissary', 'common', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', tunaprod: 'Productions', brorder: 'Branch order', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock-in', common: 'Monitoring', tunaprod: 'Productions', brorder: 'Branch order', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const stkLine = () => (U.stkLine === 'NT' && ['commissary', 'tunaprod'].includes(U.tab) ? 'NT' : 'TUNA');
+@@TRP-REPLACE@@
+let STK_FORCE = null;   // Monitoring reads both lines: withLine('NT', fn) runs fn as if the Non-Tuna box were chosen
+const stkLine = () => STK_FORCE ?? (U.stkLine === 'NT' && ['commissary', 'tunaprod'].includes(U.tab) ? 'NT' : 'TUNA');
+const withLine = (line, fn) => { const keep = STK_FORCE; STK_FORCE = line === 'NT' ? 'NT' : 'TUNA'; try { return fn(); } finally { STK_FORCE = keep; } };
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_SUBTABS = ['tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-REPLACE@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('tunaprod') && !t.includes('brorder')) t.splice(t.indexOf('tunaprod') + 1, 0, 'brorder');   // Branch order follows Productions
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-REPLACE@@
+  if (t.includes('tunaprod') && !t.includes('brorder')) t.splice(t.indexOf('tunaprod') + 1, 0, 'brorder');   // Branch order follows Productions
+  if (t.includes('commissary') && !t.includes('common')) t.splice(t.indexOf('commissary') + 1, 0, 'common');   // Monitoring follows Stock-in
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comlist: viewComList, suppliers: viewSuppliers, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@

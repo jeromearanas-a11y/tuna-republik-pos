@@ -1,0 +1,244 @@
+}
+function exportRecords() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const { br, rows, tot } = recordData(), p = (c) => (c / 100).toFixed(2), m = U.recGrain === 'MONTH';
+  const lines = [[m ? 'Month' : 'Date', 'Orders', 'Sales (net of VAT)', 'Food cost', 'Expenses', 'Profit'], ...rows.map((r) => [r.key, r.transactions, p(r.salesCents), p(r.cogsCents), p(r.expensesCents), p(r.profitCents)]), ['Total', tot.transactions, p(tot.salesCents), p(tot.cogsCents), p(tot.expensesCents), p(tot.profitCents)]];
+  DOWNLOADS.save({ filename: `${m ? 'monthly' : 'daily'}-record${br ? '-' + br : ''}.csv`, data: lines.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+
+// ===== Menu arrangement =====
+// Moves one item and stores a position (sort) on each item whose position changed. Everyone's Order screen follows the same order.
+function moveMenuItem(id, d, visibleOnly = false) {
+  if (!isMgr()) return toast('A manager role is needed to arrange the menu.', true);
+  const order = MENU.map((x) => x.id), i = order.indexOf(id); if (i < 0) return;
+  let j = d === 'top' ? (visibleOnly ? order.findIndex((pid) => sellable(MENU.find((x) => x.id === pid))) : 0) : i + Number(d);
+  if (visibleOnly && d !== 'top') {   // the Order screen hides unavailable items, so step over them to the next visible neighbour
+    const step = Number(d); j = i + step;
+    while (j >= 0 && j < order.length && !sellable(MENU.find((x) => x.id === order[j]))) j += step;
+  }
+  if (j < 0 || j >= order.length || j === i) return;
+  order.splice(i, 1); order.splice(j, 0, id);
+  order.forEach((pid, pos) => { const cur = MENU.find((x) => x.id === pid); if (cur.sort !== pos) save('menu', pid, { ...(S.menu[pid] ?? {}), id: pid, sort: pos, updatedAt: Date.now(), byRole: ctx.role }); });
+}
+
+// ===== Dashboard: top sold items =====
+function topRange() {
+  const day = U.dashDay ?? dayKey(Date.now());
+  if (U.topRange === 'WEEK') { const f = new Date(new Date(day + 'T00:00:00Z').getTime() - 6 * 86400000).toISOString().slice(0, 10); return { from: f, to: day, label: 'last 7 days to ' + day }; }
+  if (U.topRange === 'MONTH') { const m = monthRange(day); return { ...m, label: 'month of ' + day.slice(0, 7) }; }
+  if (U.topRange === 'ALL') return { from: '2000-01-01', to: '2999-12-31', label: 'all time' };
+  return { from: day, to: day, label: day };
+}
+function topSoldData() {
+  const r = topRange(), br = !allBranches() ? ctx.branch : (U.dashBranch === 'ALL' ? null : U.dashBranch);
+  return { ...r, br, ...topSold(allOrders(), r.from, r.to, br, U.topBy, 10) };
+}
+// Top sold items as a pie: the six best sellers (by units or by sales, as chosen) plus "Other items" for the rest.
+// Amount, units and percentage are written in the legend, so colours only name the slices. Percentages add up to exactly 100.0%.
+function topPie(d, sales) {
+  const val = (x) => (sales ? x.cents : x.qty), total = sales ? d.totalCents : d.totalQty, top = d.rows.slice(0, 6);
+  const restCents = d.totalCents - top.reduce((t, x) => t + x.cents, 0), restQty = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  const sl = [...top.map((x, i) => ({ name: x.name, cents: x.cents, qty: x.qty, v: val(x), col: multi(i) })), ...(restCents > 0 || restQty > 0 ? [{ name: 'Other items', cents: restCents, qty: restQty, v: sales ? restCents : restQty, col: 'var(--muted)' }] : [])].filter((x) => x.v > 0);
+  const sh = pieShares(sl.map((x) => x.v)); sl.forEach((x, i) => { x.pct = sh[i] / 10; });
+  const R = 80, C = 90; let ang = -Math.PI / 2;
+  const pt = (t) => [(C + R * Math.cos(t)).toFixed(2), (C + R * Math.sin(t)).toFixed(2)];
+  const tip = (x) => `${esc(x.name)} · ${peso(x.cents)} · ${x.qty} sold · ${x.pct}%`;
+  const slices = sl.length === 1 ? `<circle cx="${C}" cy="${C}" r="${R}" fill="${sl[0].col}"><title>${tip(sl[0])}</title></circle>` : sl.map((x) => {
+    const a0 = ang, a1 = ang + (x.v / total) * 2 * Math.PI; ang = a1; const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+    return `<path d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1} Z" fill="${x.col}" stroke="var(--surface)" stroke-width="2"><title>${tip(x)}</title></path>`; }).join('');
+  return `<div class="piewrap"><svg viewBox="0 0 180 180" width="150" height="150" role="img" aria-label="Top sold items by ${sales ? 'sales amount' : 'units sold'}">${slices}</svg>
+    <ul class="legend piel">${sl.map((x) => `<li><span class="sw" style="background:${x.col}"></span><span>${esc(x.name)}</span><b>${peso(x.cents)}</b><span class="pct">${x.pct}%</span><span class="tiny" style="grid-column:2/-1;margin-top:-6px">${x.qty} unit${x.qty === 1 ? '' : 's'} sold</span></li>`).join('')}</ul></div>`;
+}
+function topSoldCard() {
+  const d = topSoldData(), sales = U.topBy === 'SALES', max = d.rows[0] ? (sales ? d.rows[0].cents : d.rows[0].qty) : 1;
+  const seg = (act, cur, opts) => `<div class="seg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([k, l]) => `<button data-act="${act}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
+  return `<div class="${dcls('topsold').replace('card dcard', 'card topbox dcard')}"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h3 style="font-size:15px">Top sold items · ${esc(d.label)}${d.br ? ' · ' + esc(d.br) : ''}</h3>${minBtn('topsold')}</div>
+    ${dOpen('topsold')}<div class="row" style="gap:6px;margin-bottom:8px">${seg('topRange', U.topRange, [['DAY', 'Day'], ['WEEK', '7 days'], ['MONTH', 'Month'], ['ALL', 'All']])}${seg('topBy', U.topBy, [['QTY', 'By units'], ['SALES', 'By sales']])}</div>
+    ${d.rows.length ? `${topPie(d, sales)}
+      <div class="tiny" style="margin-top:6px">${d.totalQty} units · ${peso(d.totalCents)} in sales. Top six ${sales ? 'by sales' : 'by units'}, the rest grouped as Other items; % is of all ${sales ? 'sales' : 'units'} in the period. Sales are menu price × quantity before discounts, from paid orders.</div>
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn primary sm" data-act="topSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Save &amp; Print</button></div>` : `<div class="empty">No paid orders in this period.</div>`}</div></div>`;
+}
+
+// Stacked bar per SKU: where its units are. Segments: sold, left at branches, in transit, central (Stock Inventory).
+function skuBreakdown(r, lvl) {
+  const br = BRANCHES.map((b) => lvl[b][r.sku]).filter(Boolean);
+  const sold = br.reduce((s, v) => s + v.sold, 0), atBranches = br.reduce((s, v) => s + Math.max(0, v.level), 0);
+  return { sku: r.sku, sold, atBranches, inTransit: r.inTransit, central: Math.max(0, r.onHand) };
+}
+function skuChart(rows, lvl) {
+  const parts = rows.map((r) => skuBreakdown(r, lvl)).map((p) => ({ ...p, total: p.sold + p.atBranches + p.inTransit + p.central })).filter((p) => p.total > 0);
+  if (!parts.length) return '';
+  const segs = [['sold', 'Sold', 'var(--s1)'], ['atBranches', 'Left at branches', 'var(--s2)'], ['inTransit', 'In transit', 'var(--s3)'], ['central', 'Central stock', 'var(--s4)']];
+  const max = Math.max(...parts.map((p) => p.total));
+  return `<div class="skubox"><h3 style="font-size:15px">Where the units are</h3>
+    <ul class="legend" style="display:flex;flex-wrap:wrap;gap:6px 16px">${segs.map(([, l, c]) => `<li><span class="sw" style="background:${c}"></span><span>${l}</span></li>`).join('')}</ul>
+    <div role="img" aria-label="Units per SKU split into sold, left at branches, in transit and central stock">${parts.sort((a, b) => b.total - a.total).map((p) => `<div class="hrow" style="margin:6px 0"><span class="n">${esc(skuName(p.sku))}</span>
+      <div class="hbar" style="flex:1"><div class="skubar" style="width:${Math.max(4, p.total / max * 100)}%">${segs.filter(([k]) => p[k] > 0).map(([k, l, c]) => `<i style="flex:${p[k]};background:${c}" title="${esc(skuName(p.sku))} · ${l}: ${p[k]}"></i>`).join('')}</div><b>${p.total}</b></div></div>`).join('')}</div>
+    <div class="tiny">Each bar is all units of that SKU, split by where they are now. The table below has the exact numbers.</div></div>`;
+}
+
+// Save & Print for the Top sold items box: the pie's figures as a CSV (what the legend shows), then print just this box.
+function topSoldCsv() {
+  const d = topSoldData(), sales = U.topBy === 'SALES', top = d.rows.slice(0, 6), val = (x) => (sales ? x.cents : x.qty), total = sales ? d.totalCents : d.totalQty;
+  const restC = d.totalCents - top.reduce((t, x) => t + x.cents, 0), restQ = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  const sl = [...top.map((x) => ({ n: x.name, c: x.cents, q: x.qty, v: val(x) })), ...(restC > 0 || restQ > 0 ? [{ n: 'Other items', c: restC, q: restQ, v: sales ? restC : restQ }] : [])].filter((x) => x.v > 0);
+  const sh = pieShares(sl.map((x) => x.v)), rows = [['Tuna Republik'], ['Top sold items · ' + d.label + (d.br ? ' · ' + d.br : '')], [], ['Item', 'Units sold', 'Sales (PHP)', 'Share of ' + (sales ? 'sales' : 'units') + ' (%)'],
+    ...sl.map((x, i) => [x.n, x.q, pesoNum(x.c), (sh[i] / 10).toFixed(1)]), ['Total', d.totalQty, pesoNum(d.totalCents), total ? '100.0' : '0.0']];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}
+function topSavePrint() {
+  const card = globalThis.document?.querySelector?.('.topbox'); if (!card) return toast('Printing is not available in this view.', true);
+  const d = topSoldData(), print = () => {
+    const doc = globalThis.document, old = doc.getElementById('printone'); old?.remove();
+    const box = doc.createElement('div'); box.id = 'printone';
+    const clone = card.cloneNode(true); clone.querySelectorAll('.noprint, .seg, button').forEach((n) => n.remove()); clone.style.maxWidth = 'none';
+    box.innerHTML = `<b style="font-size:18px">Tuna Republik</b><div class="tiny" style="margin-bottom:8px">Printed ${esc(stampText(Date.now()))}</div>`; box.appendChild(clone); doc.body.appendChild(box);
+    const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+    printNow('one');
+  };
+  if (!DOWNLOADS) return print();
+  Promise.resolve(saveFile(`top-sold-items-${(U.topRange ?? 'DAY').toLowerCase()}-${d.from === '2000-01-01' ? 'all' : d.to}.csv`, topSoldCsv())).then((ok) => { if (!ok) toast('Not saved. Printing anyway.'); print(); });
+}
+
+// ===== Costing: ingredients, recipes, purchases, stock counts, COGS =====
+const ingList = () => Object.values(S.ingredients).sort((a, b) => a.name.localeCompare(b.name));
+const ingMap = () => S.ingredients;
+const costMap = () => itemCosts(MENU, S.recipes, S.ingredients);
+const canStock = () => isMgr() || !!ctx.can.acct || !!ctx.can.inv;
+const stockBranch = () => (allBranches() ? (U.sBranch ?? ctx.branch) : ctx.branch);
+const costTabs = () => [['items', 'Item costs', isMgr() || !!ctx.can.acct], ['ingredients', 'Ingredients', true], ['purchases', 'Purchases', true], ['counts', 'Stock count', true], ['stock', 'Stock & COGS', true]].filter((t) => t[2]);
+const unitOf = (id) => S.ingredients[id]?.unit ?? '';
+const branchField = (id) => (allBranches() ? `<select id="${id}">${BRANCHES.map((b) => `<option ${b === ctx.branch ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<select id="${id}"><option>${esc(ctx.branch)}</option></select>`);
+
+function viewCosting() {
+  const tabs = costTabs(); if (!tabs.some((t) => t[0] === U.costTab)) U.costTab = tabs[0][0];
+  const body = { items: costItems, ingredients: costIngredients, purchases: costPurchases, counts: costCounts, stock: costStock }[U.costTab]();
+  return `<div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr);margin-bottom:12px">${tabs.map((t) => `<button data-act="costTab" data-v="${t[0]}" aria-pressed="${U.costTab === t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+}
+
+// ---- item costs ----
+function costItems() {
+  const cm = costMap(), n = { RECIPE: 0, ESTIMATE: 0, INCOMPLETE: 0 };
+  MENU.forEach((x) => n[cm[x.id].source]++);
+  const rows = CATEGORIES.map((cat) => MENU.filter((x) => x.category === cat).map((x) => {
+    const c = cm[x.id], m = itemMargin(x.priceCents, c.costCents);
+    const pill = c.source === 'RECIPE' ? '<span class="pill good">Recipe</span>' : c.source === 'INCOMPLETE' ? '<span class="pill bad">Recipe incomplete</span>' : '<span class="pill warn">Estimated</span>';
+    return `<tr><td>${esc(x.name)}<div class="tiny">${esc(cat)}</div></td><td class="r">${peso(x.priceCents)}</td><td class="r">${peso(c.costCents)}</td><td class="r">${peso(m.grossProfitCents)}</td><td class="r">${m.foodCostPct}%</td><td>${pill}</td>
+      <td class="right">${isMgr() ? `<button class="btn sm" data-act="recipeEdit" data-v="${x.id}">${c.source === 'ESTIMATE' ? 'Add recipe' : 'Edit recipe'}</button>` : ''}</td></tr>`;
+  }).join('')).join('');
+  return `<div class="card"><h2 style="font-size:18px">Item costs</h2>
+    <p class="muted" style="margin:4px 0 10px">Selling price − food cost = gross profit. Food cost % is on the menu price. Items with a recipe are costed from ingredient prices and update when those prices change. ${n.RECIPE} of ${MENU.length} items have a recipe; the rest use an estimate.</p>
+    <div class="scroll"><table><thead><tr><th>Item</th><th class="r">Price</th><th class="r">Food cost</th><th class="r">Gross profit</th><th class="r">Food cost %</th><th>Source</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function recipeModal() {
+  const m = U.modal, prod = MENU.find((x) => x.id === m.prodId), ings = ingList();
+  if (!ings.length) return `<div class="scrim"><div class="modal"><h2 style="font-size:18px">${esc(prod.name)} recipe</h2><div class="note">Add ingredients first (Ingredients tab), then build the recipe.</div><button class="btn" data-act="closeModal">Close</button></div></div>`;
+  let total = 0;
+  const rows = m.lines.map((l, i) => {
+    const q = toMilli(l.qty), ing = S.ingredients[l.ingredientId]; if (ing && q > 0) total += lineCost(q, ing.costCents);
+    return `<div class="row" style="align-items:flex-end"><div class="field grow"><label>Ingredient</label><select id="r-ing-${i}">${ings.map((g) => `<option value="${g.id}" ${g.id === l.ingredientId ? 'selected' : ''}>${esc(g.name)} (${esc(g.unit)})</option>`).join('')}</select></div>
+      <div class="field" style="width:110px"><label>Qty (${esc(unitOf(l.ingredientId))})</label><input id="r-qty-${i}" inputmode="decimal" value="${esc(l.qty)}"></div><button class="btn sm danger" data-act="recipeRm" data-v="${i}" aria-label="Remove ingredient">✕</button></div>`;
+  }).join('');
+  const mg = itemMargin(prod.priceCents, total);
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Recipe"><h2 style="font-size:18px">${esc(prod.name)} recipe</h2>
+    <div class="tiny">Quantities for one serving, in each ingredient's unit.</div>${rows || '<div class="tiny">No ingredients yet.</div>'}
+    <div class="row"><button class="btn sm" data-act="recipeAdd">+ Add ingredient</button><button class="btn sm" data-act="recipeCalc">Update cost</button></div>
+    <div class="totals num"><div class="r"><span>Food cost</span><b>${peso(total)}</b></div><div class="r"><span>Selling price</span><span>${peso(prod.priceCents)}</span></div><div class="r"><span>Gross profit</span><span>${peso(mg.grossProfitCents)}</span></div><div class="r"><span>Food cost %</span><span>${mg.foodCostPct}%</span></div></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="recipeSave">Save recipe</button></div></div></div>`;
+}
+function readRecipeDom() {
+  U.modal.lines = U.modal.lines.map((l, i) => ({ ingredientId: $('r-ing-' + i)?.value ?? l.ingredientId, qty: $('r-qty-' + i)?.value ?? l.qty }));
+}
+function saveRecipe() {
+  if (!isMgr()) return toast('A manager role is needed to edit recipes.', true);
+  readRecipeDom();
+  const lines = [], seen = new Set();
+  for (const l of U.modal.lines) {
+    const q = toMilli(l.qty);
+    if (!S.ingredients[l.ingredientId]) return toast('Choose an ingredient for every row.', true);
+    if (!(q > 0)) return toast('Enter a quantity above zero for every row.', true);
+    if (seen.has(l.ingredientId)) return toast(`${S.ingredients[l.ingredientId].name} is listed twice. Combine the quantities.`, true);
+    seen.add(l.ingredientId); lines.push({ ingredientId: l.ingredientId, qtyMilli: q });
+  }
+  const before = costMap()[U.modal.prodId].costCents;
+  save('recipes', U.modal.prodId, { id: U.modal.prodId, lines, updatedAt: Date.now(), byRole: ctx.role });
+  const after = itemCosts(MENU, { ...S.recipes, [U.modal.prodId]: { lines } }, S.ingredients)[U.modal.prodId].costCents;
+  toast(lines.length ? `Recipe saved. Food cost ${peso(before)} → ${peso(after)}.` : 'Recipe removed. The item uses its estimated cost again.');
+  U.modal = null; render(true);
+}
+
+// ---- ingredients ----
+function costIngredients() {
+  const ings = ingList();
+  return `<div class="grid2"><div class="card"><h2 style="font-size:16px;margin-bottom:8px">Ingredients</h2>
+    ${ings.length ? `<div class="scroll"><table><thead><tr><th>Ingredient</th><th class="r">Cost / unit</th>${isMgr() ? '<th>New price (₱)</th><th></th>' : ''}</tr></thead><tbody>${ings.map((g) => {
+      const prev = g.history?.length > 1 ? g.history[g.history.length - 2].costCents : null;
+      return `<tr><td>${esc(g.name)}<div class="tiny">per ${esc(g.unit)}${prev != null ? ' · was ' + peso(prev) : ''}</div></td><td class="r">${peso(g.costCents)}</td>
+        ${isMgr() ? `<td><input id="ic-${g.id}" inputmode="decimal" style="width:100px;min-height:36px;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:4px 8px"></td><td><button class="btn sm" data-act="ingPrice" data-v="${g.id}">Save price</button></td>` : ''}</tr>`;
+    }).join('')}</tbody></table></div>` : '<div class="empty">No ingredients yet. Add one, or load the starter set below.</div>'}
+    ${!ings.length && isMgr() ? '<button class="btn" data-act="ingStarter">Load starter ingredients and Tuna Meal recipe</button><div class="tiny" style="margin-top:6px">Placeholder prices that make Tuna Meal cost ₱87.50 on a ₱250 price. Replace them with your real prices.</div>' : ''}</div>
+    ${isMgr() ? `<div class="card list"><h2 style="font-size:16px">Add ingredient</h2><div class="field"><label>Name</label><input id="i-name" placeholder="e.g. Yellowfin tuna loin"></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label>Unit</label><select id="i-unit">${UNITS.map((u) => `<option>${u}</option>`).join('')}</select></div><div class="field"><label>Cost per unit (₱)</label><input id="i-cost" inputmode="decimal"></div></div>
+      <button class="btn primary" data-act="ingAdd">Add ingredient</button><div class="tiny">Changing a price here or recording a purchase re-costs every recipe that uses the ingredient.</div></div>` : '<div class="note">A manager adds ingredients and sets prices.</div>'}</div>`;
+}
+function addIngredient() {
+  if (!isMgr()) return toast('A manager role is needed.', true);
+  const name = ($('i-name')?.value ?? '').trim(), cost = toCents($('i-cost')?.value ?? ''), unit = $('i-unit')?.value;
+  if (!name) return toast('Enter the ingredient name.', true);
+  if (ingList().some((g) => g.name.toLowerCase() === name.toLowerCase())) return toast('That ingredient already exists.', true);
+  if (!Number.isFinite(cost) || cost < 0) return toast('Enter the cost per unit.', true);
+  if (!UNITS.includes(unit)) return toast('Choose a unit.', true);
+  const now = Date.now(), g = { id: 'g' + uid(), name, unit, costCents: cost, history: [{ at: now, costCents: cost, byRole: ctx.role }], createdAt: now };
+  save('ingredients', g.id, g); toast(name + ' added.');
+}
+function setIngredientCost(id, cents, why) {
+  const g = clone(S.ingredients[id]); if (!g || g.costCents === cents) return false;
+  const before = costMap(); g.history = [...(g.history ?? []), { at: Date.now(), costCents: cents, byRole: ctx.role, why }]; g.costCents = cents;
+  S.ingredients[id] = g; const after = costMap(); S.ingredients[id] = S.ingredients[id];
+  const changed = MENU.filter((x) => before[x.id].costCents !== after[x.id].costCents).length;
+  save('ingredients', id, g); return changed;
+}
+function saveIngPrice(id) {
+  if (!isMgr()) return toast('A manager role is needed.', true);
+  const c = toCents($('ic-' + id)?.value ?? ''); if (!Number.isFinite(c) || c < 0) return toast('Enter the new price.', true);
+  const n = setIngredientCost(id, c, 'manual'); if (n === false) return toast('That is already the current price.', true);
+  toast(`${S.ingredients[id].name} price saved. ${n} menu item${n === 1 ? '' : 's'} re-costed.`);
+}
+function loadStarter() {
+  if (!isMgr() || ingList().length) return;
+  const now = Date.now(), mk = (name, unit, c) => ({ id: 'g' + uid() + name[0].toLowerCase(), name, unit, costCents: c, history: [{ at: now, costCents: c, byRole: ctx.role }], createdAt: now });
+  const [tuna, rice, oil, veg] = [mk('Tuna loin', 'kg', 38000), mk('Rice', 'kg', 6000), mk('Cooking oil', 'L', 15000), mk('Vegetables and condiments', 'kg', 14000)];
+  [tuna, rice, oil, veg].forEach((g) => save('ingredients', g.id, g));
+  save('recipes', 'tm1', { id: 'tm1', lines: [{ ingredientId: tuna.id, qtyMilli: 150 }, { ingredientId: rice.id, qtyMilli: 200 }, { ingredientId: oil.id, qtyMilli: 30 }, { ingredientId: veg.id, qtyMilli: 100 }], updatedAt: now, byRole: ctx.role });
+  toast('Starter loaded. Tuna Meal now costs ₱87.50.');
+}
+
+// ---- purchases ----
+function costPurchases() {
+  const ings = ingList(), list = Object.values(S.purchases).filter((p) => allBranches() || p.branch === ctx.branch).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).slice(0, 40);
+  return `<div class="two"><div class="card list"><h2 style="font-size:16px">Record a purchase</h2>
+    ${canStock() && ings.length ? `<div class="field"><label>Date</label><input type="date" id="p-date" value="${dayKey(Date.now())}"></div><div class="field"><label>Branch</label>${branchField('p-br')}</div>
+      <div class="field"><label>Ingredient</label><select id="p-ing">${ings.map((g) => `<option value="${g.id}">${esc(g.name)} (${esc(g.unit)})</option>`).join('')}</select></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label>Quantity</label><input id="p-qty" inputmode="decimal"></div><div class="field"><label>Total paid (₱)</label><input id="p-total" inputmode="decimal"></div></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label>Supplier</label><input id="p-sup"></div><div class="field"><label>Invoice no.</label><input id="p-inv"></div></div>
+      <label class="opt"><input type="checkbox" id="p-upd" checked><span>Update the ingredient price to this purchase's unit cost</span></label>
+      <button class="btn primary" data-act="purAdd">Save purchase</button>` : `<div class="note">${ings.length ? 'A manager, inventory staff or accounting records purchases.' : 'Add ingredients first.'}</div>`}</div>
+    <div class="card"><h2 style="font-size:16px;margin-bottom:8px">Recent purchases</h2>${list.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">Total</th><th></th></tr></thead><tbody>${list.map((p) => `<tr style="${p.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${p.date}<div class="tiny">${esc(p.branch)}${p.invoice ? ' · ' + esc(p.invoice) : ''}</div></td><td>${esc(S.ingredients[p.ingredientId]?.name ?? '?')}<div class="tiny">${esc(p.supplier ?? '')}</div></td><td class="r">${qtyText(p.qtyMilli)} ${esc(unitOf(p.ingredientId))}</td><td class="r">${peso(p.totalCents)}</td><td class="right">${!p.voided && canStock() ? `<button class="btn sm" data-act="purVoid" data-v="${p.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No purchases recorded.</div>'}</div></div>`;
+}
+function addPurchase() {
+  if (!canStock()) return toast('Your role cannot record purchases.', true);
+  const date = $('p-date')?.value ?? '', ing = S.ingredients[$('p-ing')?.value], qty = toMilli($('p-qty')?.value ?? ''), total = toCents($('p-total')?.value ?? ''), br = allBranches() ? $('p-br')?.value : ctx.branch;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the purchase date.', true);
+  if (!ing) return toast('Choose an ingredient.', true);
+  if (!(qty > 0)) return toast('Enter the quantity above zero.', true);
+  if (!Number.isFinite(total) || total <= 0) return toast('Enter the total paid.', true);
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  const p = { id: 'p' + uid(), date, branch: br, ingredientId: ing.id, qtyMilli: qty, totalCents: total, supplier: ($('p-sup')?.value ?? '').trim(), invoice: ($('p-inv')?.value ?? '').trim(), createdAt: Date.now(), byRole: ctx.role, voided: false };
+  save('purchases', p.id, p);
+  let msg = 'Purchase saved.';
+  if ($('p-upd')?.checked) { const n = setIngredientCost(ing.id, unitCostFromPurchase(total, qty), 'purchase ' + p.id); if (n !== false) msg += ` ${ing.name} is now ${peso(unitCostFromPurchase(total, qty))} per ${ing.unit}; ${n} menu item${n === 1 ? '' : 's'} re-costed.`; }
+  toast(msg);
+  ['p-qty', 'p-total', 'p-sup', 'p-inv'].forEach((k) => { if ($(k)) $(k).value = ''; });
+}
+function voidPurchase(id) {
+  if (!canStock()) return toast('Your role cannot void purchases.', true);

@@ -1,0 +1,115 @@
+@@TRP-FIND@@
+const positionOpts = (sel) => `<option value="">Choose…</option>${[...LOAN_POSITIONS, ...(sel && !LOAN_POSITIONS.includes(sel) ? [sel] : [])].map((v) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}`;
+// staff search for the loan form: Settings > Users people and staff from earlier loans (latest loan gives position, branch, date hired)
+@@TRP-REPLACE@@
+const positionOpts = (sel) => `<option value="">Choose…</option>${[...LOAN_POSITIONS, ...(sel && !LOAN_POSITIONS.includes(sel) ? [sel] : [])].map((v) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}`;
+// Staff name in three parts: Family name, First name, Middle name. The full name kept on a loan (staff) stays "First Family",
+// the way names were always written, so a person's old and new loans still group together in the ledger and reports;
+// the parts are kept too (nameLast, nameFirst, nameMiddle). Older loans without parts: the last word is the family name.
+const nameParts = (l) => {
+  if (l?.nameLast || l?.nameFirst) return { last: l.nameLast || '', first: l.nameFirst || '', mid: l.nameMiddle || '' };
+  const w = String(l?.staff ?? l?.name ?? '').trim().split(/\s+/).filter(Boolean);
+  return { last: w.length > 1 ? w[w.length - 1] : '', first: w.length > 1 ? w.slice(0, -1).join(' ') : w[0] || '', mid: '' };
+};
+const staffJoin = (first, last) => cleanText([first, last].filter(Boolean).join(' '));
+const staffFull = (l) => { const p = nameParts(l); return p.last ? p.last + ', ' + [p.first, p.mid].filter(Boolean).join(' ') : l?.staff ?? ''; };   // "Family, First Middle"
+const nameFields = (pre, p = {}, search = false) => `<div class="field" style="grid-column:1/-1"><label>Staff name</label><div style="position:relative"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+  <div><label for="${pre}-nlast" class="tiny">Family name</label><input id="${pre}-nlast" maxlength="40" autocomplete="off" value="${esc(p.last ?? '')}"${search ? ' data-in="lStaffQ" placeholder="Type to search" aria-describedby="l-staff-help"' : ''}></div>
+  <div><label for="${pre}-nfirst" class="tiny">First name</label><input id="${pre}-nfirst" maxlength="40" autocomplete="off" value="${esc(p.first ?? '')}"${search ? ' data-in="lStaffQ"' : ''}></div>
+  <div><label for="${pre}-nmid" class="tiny">Middle name (optional)</label><input id="${pre}-nmid" maxlength="40" autocomplete="off" value="${esc(p.mid ?? '')}"></div></div>
+  ${search ? '<div id="l-staff-sug" class="staffsug" role="listbox" aria-label="Matching staff"></div>' : ''}</div>${search ? '<div id="l-staff-help" class="tiny">Type a family or first name to search, then pick from the list, or fill in a new name.</div>' : ''}</div>`;
+// staff search for the loan form: Settings > Users people and staff from earlier loans (latest loan gives position, branch, date hired)
+@@TRP-END@@
+@@TRP-FIND@@
+    by.set(k, { ...o, branch: l.branch || o.branch || '', position: l.position || o.position || '', hired: l.hiredDate || o.hired || '' });
+@@TRP-REPLACE@@
+    by.set(k, { ...o, branch: l.branch || o.branch || '', position: l.position || o.position || '', hired: l.hiredDate || o.hired || '', ...(l.nameLast || l.nameFirst ? { last: l.nameLast || '', first: l.nameFirst || '', mid: l.nameMiddle || '' } : {}) });
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('l-staff')) $('l-staff').value = d.name;
+@@TRP-REPLACE@@
+  const np = d.last || d.first ? { last: d.last || '', first: d.first || '', mid: d.mid || '' } : nameParts({ staff: d.name });
+  if ($('l-nlast')) $('l-nlast').value = np.last; if ($('l-nfirst')) $('l-nfirst').value = np.first; if ($('l-nmid')) $('l-nmid').value = np.mid;
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Staff name</label><div style="position:relative"><input id="l-staff" maxlength="60" autocomplete="off" data-in="lStaffQ" placeholder="Type to search staff" aria-describedby="l-staff-help"><div id="l-staff-sug" class="staffsug" role="listbox" aria-label="Matching staff"></div></div><div id="l-staff-help" class="tiny">Pick from the list, or type a new name.</div></div>
+@@TRP-REPLACE@@
+        ${nameFields('l', {}, true)}
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-staff">Staff name</label><div style="position:relative"><input id="l-staff" maxlength="60" autocomplete="off" data-in="lStaffQ" placeholder="Type to search staff" aria-describedby="l-staff-help"><div id="l-staff-sug" class="staffsug" role="listbox" aria-label="Matching staff"></div></div><div id="l-staff-help" class="tiny">Pick from the list, or type a new name.</div></div>
+@@TRP-REPLACE@@
+        ${nameFields('l', {}, true)}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${f('le-staff', 'Staff name', l.staff, 'maxlength="80"')}
+@@TRP-REPLACE@@
+    ${nameFields('le', nameParts(l))}
+@@TRP-END@@
+@@TRP-FIND@@
+  const staff = cleanText(g('le-staff')), amt = toCents(g('le-amt')), date = g('le-date'), br = g('le-br'), note = cleanText(g('le-note'), 120);
+@@TRP-REPLACE@@
+  const nLast = cleanText(g('le-nlast'), 40), nFirst = cleanText(g('le-nfirst'), 40), nMid = cleanText(g('le-nmid'), 40), staff = staffJoin(nFirst, nLast), amt = toCents(g('le-amt')), date = g('le-date'), br = g('le-br'), note = cleanText(g('le-note'), 120);
+@@TRP-END@@
+@@TRP-FIND@@
+  const per = ex ? (g('le-per') === '' ? 0 : toCents(g('le-per'))) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil((amt + interest) / terms) : 0);
+  if (!staff) return toast('Enter the staff name.', true);
+  if (!ex && !position) return toast('Enter the position.', true);
+@@TRP-REPLACE@@
+  const per = ex ? (g('le-per') === '' ? 0 : toCents(g('le-per'))) : (Number.isInteger(terms) && terms > 0 && Number.isFinite(amt) ? Math.ceil((amt + interest) / terms) : 0);
+  if (!nLast || !nFirst) return toast('Enter the staff family name and first name.', true);
+  if (!ex && !position) return toast('Enter the position.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const next = { staff, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, purposeType: ptype, ratePct: rate, termMonths: months, interestCents: interest, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+  const LBL = { purposeType: 'purpose', ratePct: 'interest rate', termMonths: 'term (months)', interestCents: 'interest', staff: 'staff', branch: 'branch', date: 'date', amountCents: 'amount', perPaydayCents: 'per payday', note: 'note', paidBeforeCents: 'already paid', position: 'position', purpose: 'purpose', terms: 'paydays', hiredDate: 'date hired', firstDeductDate: 'first deduction' };
+@@TRP-REPLACE@@
+  const next = { staff, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, branch: br, date, amountCents: amt, perPaydayCents: per, note, ...(ex ? { paidBeforeCents: paid } : { position, purpose, purposeType: ptype, ratePct: rate, termMonths: months, interestCents: interest, terms, hiredDate: hired || null, firstDeductDate: first || null }) };
+  const LBL = { nameLast: 'family name', nameFirst: 'first name', nameMiddle: 'middle name', purposeType: 'purpose', ratePct: 'interest rate', termMonths: 'term (months)', interestCents: 'interest', staff: 'staff', branch: 'branch', date: 'date', amountCents: 'amount', perPaydayCents: 'per payday', note: 'note', paidBeforeCents: 'already paid', position: 'position', purpose: 'purpose', terms: 'paydays', hiredDate: 'date hired', firstDeductDate: 'first deduction' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const changed = Object.keys(next).filter((k) => (l[k] ?? null) !== (next[k] ?? null) && !((l[k] ?? '') === '' && (next[k] ?? '') === ''));
+@@TRP-REPLACE@@
+  const w0 = l.nameLast || l.nameFirst ? l : { ...l, nameLast: nameParts(l).last, nameFirst: nameParts(l).first };   // older loans: name parts read from the full name, so an unchanged name is not a change
+  const changed = Object.keys(next).filter((k) => (w0[k] ?? null) !== (next[k] ?? null) && !((w0[k] ?? '') === '' && (next[k] ?? '') === ''));
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;margin-bottom:10px">${staffPicOf(o.name) ? `<img class="sp-av" style="width:48px;height:48px" src="${esc(staffPicOf(o.name))}" alt="${esc(o.name)}">` : ''}<div><b>${esc(o.name)}</b><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))} · as of ${dayKey(Date.now())}</div></div></div>
+@@TRP-REPLACE@@
+    <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;margin-bottom:10px">${staffPicOf(o.name) ? `<img class="sp-av" style="width:48px;height:48px" src="${esc(staffPicOf(o.name))}" alt="${esc(o.name)}">` : ''}<div><b>${esc(last?.nameLast ? staffFull(last) : o.name)}</b><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))} · as of ${dayKey(Date.now())}</div></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const staff = cleanText($('l-staff')?.value), amt = toCents($('l-amt')?.value ?? ''), date = $('l-date')?.value ?? '';
+@@TRP-REPLACE@@
+  const nLast = cleanText($('l-nlast')?.value, 40), nFirst = cleanText($('l-nfirst')?.value, 40), nMid = cleanText($('l-nmid')?.value, 40), staff = staffJoin(nFirst, nLast), amt = toCents($('l-amt')?.value ?? ''), date = $('l-date')?.value ?? '';
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!staff) return toast('Enter the staff name.', true);
+@@TRP-REPLACE@@
+  if (!nLast || !nFirst) return toast('Enter the staff family name and first name.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = { id: 'l' + uid(), staff, branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+@@TRP-REPLACE@@
+  const l = { id: 'l' + uid(), staff, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-ptype', 'l-term', 'l-hired', 'l-first']) if ($(id)) $(id).value = '';
+@@TRP-REPLACE@@
+  for (const id of ['l-nlast', 'l-nfirst', 'l-nmid', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-ptype', 'l-term', 'l-hired', 'l-first']) if ($(id)) $(id).value = '';
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="totals num">${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-REPLACE@@
+    <div class="totals num">${l.nameLast ? row('Name', esc(staffFull(l))) : ''}${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lStaffQ') { loanStaffSug(val); return; }
+@@TRP-REPLACE@@
+  if (key === 'lStaffQ') { loanStaffSug([$('l-nfirst')?.value, $('l-nlast')?.value].filter(Boolean).join(' ')); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('focusout', (e) => { if (e.target?.id === 'l-staff' || e.target?.closest?.('#l-staff-sug')) setTimeout(() => { const a = document.activeElement; if (a?.id !== 'l-staff' && !a?.closest?.('#l-staff-sug')) closeStaffSug(); }, 300); });
+@@TRP-REPLACE@@
+  document.addEventListener('focusout', (e) => { if (['l-nlast', 'l-nfirst'].includes(e.target?.id) || e.target?.closest?.('#l-staff-sug')) setTimeout(() => { const a = document.activeElement; if (!['l-nlast', 'l-nfirst'].includes(a?.id) && !a?.closest?.('#l-staff-sug')) closeStaffSug(); }, 300); });
+@@TRP-END@@

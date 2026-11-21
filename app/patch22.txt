@@ -1,0 +1,117 @@
+@@TRP-FIND@@
+// ---------- dashboard / reports ----------
+@@TRP-REPLACE@@
+// ---------- dashboard / reports ----------
+// A report's branch filter is null (all branches), one branch key, or 'CL:<cluster>' for every branch in that cluster.
+function branchMatch(b, sel) { return !sel || (String(sel).startsWith('CL:') ? branchInfo(b).cluster === String(sel).slice(3) : b === sel); }
+function branchesIn(sel) { return !sel ? BRANCHES : BRANCHES.filter((b) => branchMatch(b, sel)); }
+@@TRP-END@@
+@@TRP-FIND@@
+  const inScope = orders.filter((o) => !branch || o.branch === branch);
+@@TRP-REPLACE@@
+  const inScope = orders.filter((o) => branchMatch(o.branch, branch));
+@@TRP-END@@
+@@TRP-FIND@@
+  const valid = expenses.filter((e) => !e.voided && e.date >= from && e.date <= to && (!branch || e.branch === branch));
+@@TRP-REPLACE@@
+  const valid = expenses.filter((e) => !e.voided && e.date >= from && e.date <= to && (branchMatch(e.branch, branch)));
+@@TRP-END@@
+@@TRP-FIND@@
+  const use = {};
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || (branch && o.branch !== branch)) continue;
+@@TRP-REPLACE@@
+  const use = {};
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || !branchMatch(o.branch, branch)) continue;
+@@TRP-END@@
+@@TRP-FIND@@
+  const exps = expenses.filter((e) => !e.voided && (!branch || e.branch === branch));
+@@TRP-REPLACE@@
+  const exps = expenses.filter((e) => !e.voided && (branchMatch(e.branch, branch)));
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const o of orders) if (o.status === 'PAID' && o.paidAt && (!branch || o.branch === branch)) keys.add(keyOf(dayKey(o.paidAt)));
+@@TRP-REPLACE@@
+  for (const o of orders) if (o.status === 'PAID' && o.paidAt && (branchMatch(o.branch, branch))) keys.add(keyOf(dayKey(o.paidAt)));
+@@TRP-END@@
+@@TRP-FIND@@
+  const m = new Map(); let totalQty = 0, totalCents = 0;
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || (branch && o.branch !== branch)) continue;
+@@TRP-REPLACE@@
+  const m = new Map(); let totalQty = 0, totalCents = 0;
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || !branchMatch(o.branch, branch)) continue;
+@@TRP-END@@
+@@TRP-FIND@@
+  const scope = orders.filter((o) => !branch || o.branch === branch);
+@@TRP-REPLACE@@
+  const scope = orders.filter((o) => branchMatch(o.branch, branch));
+@@TRP-END@@
+@@TRP-FIND@@
+  const shiftRows = shifts.filter((s) => (!branch || s.branch === branch) && inDay(s.openedAt)).map((s) => ({ ...s, ...cashSummary(s, orders) })).sort((a, b) => a.openedAt - b.openedAt);
+@@TRP-REPLACE@@
+  const shiftRows = shifts.filter((s) => (branchMatch(s.branch, branch)) && inDay(s.openedAt)).map((s) => ({ ...s, ...cashSummary(s, orders) })).sort((a, b) => a.openedAt - b.openedAt);
+@@TRP-END@@
+@@TRP-FIND@@
+const branchName = (k) => S.config?.branchNames?.[k] || k;
+@@TRP-REPLACE@@
+const branchName = (k) => (String(k).startsWith('CL:') ? k.slice(3) + ' cluster' : S.config?.branchNames?.[k] || k);
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = orders.filter((o) => o.type === 'LOCAL_DELIVERY' && (!branch || o.branch === branch) && dayKey(o.createdAt) >= from && dayKey(o.createdAt) <= to).sort((a, b) => b.createdAt - a.createdAt);
+@@TRP-REPLACE@@
+  const list = orders.filter((o) => o.type === 'LOCAL_DELIVERY' && (branchMatch(o.branch, branch)) && dayKey(o.createdAt) >= from && dayKey(o.createdAt) <= to).sort((a, b) => b.createdAt - a.createdAt);
+@@TRP-END@@
+@@TRP-FIND@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-REPLACE@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const act = actualCogs(ingList(), Object.values(S.counts), Object.values(S.purchases), allOrders(), from, to, br ? [br] : BRANCHES);
+@@TRP-REPLACE@@
+  const act = actualCogs(ingList(), Object.values(S.counts), Object.values(S.purchases), allOrders(), from, to, branchesIn(br));
+@@TRP-END@@
+@@TRP-FIND@@
+  const periodExps = exps.filter((e) => e.date >= from && e.date <= to && (!br || e.branch === br)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+@@TRP-REPLACE@@
+  const periodExps = exps.filter((e) => e.date >= from && e.date <= to && branchMatch(e.branch, br)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+@@TRP-REPLACE@@
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && (!br || l.branch === br)) };
+@@TRP-REPLACE@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && branchMatch(l.branch, br)) };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+@@TRP-REPLACE@@
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const branchClusters = () => [...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort();
+@@TRP-REPLACE@@
+const branchClusters = () => [...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort();
+const clusterOptions = (sel) => branchClusters().map((c) => `<option value="${esc('CL:' + c)}" ${sel === 'CL:' + c ? 'selected' : ''}>${esc(c)} cluster</option>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    const gran = granArg ?? periodGrans()[0], GL = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' }, orders = allOrders(), brs = br ? [br] : BRANCHES;
+@@TRP-REPLACE@@
+    const gran = granArg ?? periodGrans()[0], GL = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' }, orders = allOrders(), brs = branchesIn(br);
+@@TRP-END@@
+@@TRP-FIND@@
+    const list = Object.values(S.imports ?? {}).filter((x) => dayKey(x.at) >= from && dayKey(x.at) <= to && (!br || x.branch === br)).sort((a, b) => b.at - a.at);
+@@TRP-REPLACE@@
+    const list = Object.values(S.imports ?? {}).filter((x) => dayKey(x.at) >= from && dayKey(x.at) <= to && branchMatch(x.branch, br)).sort((a, b) => b.at - a.at);
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+@@TRP-REPLACE@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${BRANCHES.map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+@@TRP-END@@

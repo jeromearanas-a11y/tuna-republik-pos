@@ -1,0 +1,88 @@
+@@TRP-FIND@@
+    ${xf.length ? `<div class="skubox skuxfer"><h3 style="font-size:15px;margin-bottom:6px">Unit transfers</h3><div class="scroll"><table><thead><tr><th>SKU</th><th>Branch</th><th class="r">Units</th><th>Status</th><th></th></tr></thead><tbody>${xf.map((t) => `<tr><td>${esc(skuName(t.sku))}</td><td>${esc(t.branch)}</td><td class="r">${t.units}</td><td><span class="pill ${{ IN_TRANSIT: 'warn', RECEIVED: 'good', CANCELLED: 'bad' }[t.status]}">${t.status.replace('_', ' ').toLowerCase()}</span></td><td class="right">${recvable(t) ? `<button class="btn sm primary" data-act="skuRecv" data-v="${t.id}">Receive</button> ` : ''}${t.status === 'IN_TRANSIT' && hq ? `<button class="btn sm" data-act="skuCancel" data-v="${t.id}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+@@TRP-REPLACE@@
+    ${xf.length ? `<div class="skubox skuxfer"><h3 style="font-size:15px;margin-bottom:6px">Unit transfers</h3><div class="scroll"><table><thead><tr><th>SKU</th><th>Branch</th><th class="r">Units</th><th>Status</th><th></th></tr></thead><tbody>${xf.map((t) => `<tr><td>${esc(skuName(t.sku))}</td><td>${esc(branchName(t.branch))}</td><td class="r">${t.units}</td><td><span class="pill ${{ IN_TRANSIT: 'warn', RECEIVED: 'good', CANCELLED: 'bad' }[t.status]}">${t.status.replace('_', ' ').toLowerCase()}</span></td><td class="right">${recvable(t) ? `<button class="btn sm primary" data-act="skuRecv" data-v="${t.id}">Receive</button> ` : ''}${t.status === 'IN_TRANSIT' && hq ? `<button class="btn sm" data-act="skuCancel" data-v="${t.id}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-chg="invBranch">${BRANCHES.map((b) => `<option ${b === br ? 'selected' : ''}>${b}</option>`).join('')}</select></div>` : `<div class="tiny">Branch: <b>${esc(br)}</b></div>`}
+@@TRP-REPLACE@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-chg="invBranch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<div class="tiny">Branch: <b>${esc(branchName(br))}</b></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="${dcls('records')}" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h2 style="font-size:16px">${m ? 'Monthly' : 'Daily'} record · sales, expenses, profit${br ? ' · ' + esc(br) : ''}</h2>${minBtn('records')}</div>
+@@TRP-REPLACE@@
+  return `<div class="${dcls('records')}" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h2 style="font-size:16px">${m ? 'Monthly' : 'Daily'} record · sales, expenses, profit${br ? ' · ' + esc(branchName(br)) : ''}</h2>${minBtn('records')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const branchField = (id) => (allBranches() ? `<select id="${id}">${BRANCHES.map((b) => `<option ${b === ctx.branch ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<select id="${id}"><option>${esc(ctx.branch)}</option></select>`);
+@@TRP-REPLACE@@
+const branchField = (id) => (allBranches() ? `<select id="${id}">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="${id}"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option ${b === br ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<span class="pill">${esc(ctx.branch)}</span>`}</div></div>
+@@TRP-REPLACE@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option ${b === br ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<span class="pill">${esc(br)}</span>`}</div></div>
+    <div class="card" style="margin-bottom:12px"><h2 style="font-size:16px;margin-bottom:8px">COGS · ${esc(br)} · ${from} to ${to}</h2>
+@@TRP-REPLACE@@
+      <div class="field"><label>Branch</label>${allBranches() ? `<select data-in="sBranch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(br))}</span>`}</div></div>
+    <div class="card" style="margin-bottom:12px"><h2 style="font-size:16px;margin-bottom:8px">COGS · ${esc(branchName(br))} · ${from} to ${to}</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:4px 0 8px">Staff, their role and their branch. Pick a name in the header to work as that person; the role and branch then follow the record. ${isAdmin() ? 'As Administrator you manage all users, including other Administrators.' : isHQ() ? 'Head Office manages all users except Administrators.' : 'You manage cashiers and kitchen staff of ' + esc(ctx.branch) + '.'}</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:4px 0 8px">Staff, their role and their branch. Pick a name in the header to work as that person; the role and branch then follow the record. ${isAdmin() ? 'As Administrator you manage all users, including other Administrators.' : isHQ() ? 'Head Office manages all users except Administrators.' : 'You manage cashiers and kitchen staff of ' + esc(branchName(ctx.branch)) + '.'}</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${accessLabel(u)}</td><td>${esc(u.branch)}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Branch</label>${isHQ() ? `<select id="u-branch">${BRANCHES.map((b) => `<option ${b === u.branch ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<select id="u-branch"><option>${esc(ctx.branch)}</option></select>`}</div>
+@@TRP-REPLACE@@
+    <div class="field"><label>Branch</label>${isHQ() ? `<select id="u-branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === u.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="u-branch"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(u.branch)}${u.pw ? ' · 🔒' : ''}</span></button>`).join('')}
+@@TRP-REPLACE@@
+      ${list.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(branchName(u.branch))}${u.pw ? ' · 🔒' : ''}</span></button>`).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card list"><b>Orders (spreadsheet)</b><span class="tiny">${n} order${n === 1 ? '' : 's'}${allBranches() ? ', all branches' : ', ' + esc(ctx.branch)}. Opens in Excel or Google Sheets.</span>
+@@TRP-REPLACE@@
+    <div class="card list"><b>Orders (spreadsheet)</b><span class="tiny">${n} order${n === 1 ? '' : 's'}${allBranches() ? ', all branches' : ', ' + esc(branchName(ctx.branch))}. Opens in Excel or Google Sheets.</span>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option ${reportBranch() === b ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<span class="pill">${esc(ctx.branch)}</span>`}</div>
+@@TRP-REPLACE@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const IMPORT_LABEL = { orders: 'Orders', shifts: 'Shifts', batches: 'Batches', transfers: 'Transfers', menu: 'Menu items', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', skuprod: 'Products', skuxfer: 'Stock transfers', skuadj: 'Stock adjustments' };
+@@TRP-REPLACE@@
+const IMPORT_LABEL = { orders: 'Orders', shifts: 'Shifts', batches: 'Batches', transfers: 'Transfers', menu: 'Menu items', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', skuprod: 'Products', skuxfer: 'Stock transfers', skuadj: 'Stock adjustments' };
+IMPORT_LABEL.loans = 'FB Loans';
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance'] },
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'loans'] },
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'users', 'system', 'settings'] },
+@@TRP-REPLACE@@
+  { key: 'admin', label: 'Setup', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'users', 'system', 'settings', 'branch'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System', settings: 'Layout' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users & access', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'FB Loan' };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${card('online', 'Storefront kiosk', `Turn this device into a customer self-order screen for the ${esc(ctx.branch)} branch. Orders land in Online Ordering for staff to accept. Tap “Staff” on the kiosk to leave it${lockedDown() ? ' (needs a staff sign-in)' : ''}.${live ? '' : ' Needs live sync, or kiosk orders stay on that device.'}`, 'kioskOn', 'Start kiosk on this device')}
+@@TRP-REPLACE@@
+      ${card('online', 'Storefront kiosk', `Turn this device into a customer self-order screen for the ${esc(branchName(ctx.branch))} branch. Orders land in Online Ordering for staff to accept. Tap “Staff” on the kiosk to leave it${lockedDown() ? ' (needs a staff sign-in)' : ''}.${live ? '' : ' Needs live sync, or kiosk orders stay on that device.'}`, 'kioskOn', 'Start kiosk on this device')}
+@@TRP-END@@

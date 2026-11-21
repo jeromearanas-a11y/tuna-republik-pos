@@ -1,0 +1,150 @@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same weight). Stock on hand and recent stock in are in Commissary › Tuna Republik.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Stock per commissary and recent stock in are in Commissary › Tuna Republik.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Tuna Republik: tuna stock on hand per commissary and the recent stock in (Edit / Void there)
+@@TRP-REPLACE@@
+// Commissary › Tuna Republik: a stock table per commissary (Add / Edit products, stock counts) and the recent stock in (Edit / Void)
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}</div>`;
+}
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}</div>`;
+}
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+function tunaProdModal() {
+  const m = U.modal, p = m?.id ? tunaProducts().find((x) => x.id === m.id) : null; if (m?.id && !p) return '';
+  const c = p && branchClusters().includes(m.com) ? m.com : null, r = c ? (tunaStockLv()[c]?.[p.name] ?? { g: 0, q: 0 }) : null;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit tuna product' : 'Add tuna product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : 'Add tuna product'}</h2>
+    <div class="field"><label for="tp-name">Product</label><input id="tp-name" maxlength="40" autocomplete="off" value="${esc(p?.name ?? '')}"></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label><select id="tp-unit">${Object.entries(TUNA_UNITS).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="tp-low">Low stock at (in the unit type)</label><input id="tp-low" inputmode="decimal" placeholder="e.g. 5" value="${p?.low ? +p.low : ''}"></div></div>
+    ${r ? `<div style="border-top:1px solid var(--grid);margin-top:6px;padding-top:8px"><h3 style="font-size:15px;margin-bottom:2px">Stock count at ${esc(c)}</h3>
+      <p class="tiny" style="margin:0 0 6px">In stock now: ${p.unit === 'kg' ? '' : esc(tunaQtyText(r.q, p.unit)) + ' · '}${kg(r.g)}. To correct it, enter what was counted; leave blank to keep.</p>
+      <div class="grid2" style="gap:8px">${p.unit === 'kg' ? '' : `<div class="field"><label for="tp-cq">In stock (${esc(TUNA_UNITS[p.unit])}s)</label><input id="tp-cq" inputmode="decimal"></div>`}<div class="field"><label for="tp-cg">Total weight (kg)</label><input id="tp-cg" inputmode="decimal"></div></div>
+      <div class="field"><label for="tp-cn">Reason for the count</label><input id="tp-cn" maxlength="80" placeholder="e.g. month-end count, spoilage"></div></div>` : ''}
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="tunaProdSave">Save</button></div></div></div>`;
+}
+function saveTunaProd() {
+  if (!needHQ()) return;
+  const m = U.modal, list = clone(tunaProductsAll()), p = m?.id ? list.find((x) => x.id === m.id && !x.removed) : null;
+  if (m?.id && !p) { U.modal = null; return renderModal(true); }
+  const name = cleanText($('tp-name')?.value, 40), unit = TUNA_UNITS[$('tp-unit')?.value] ? $('tp-unit').value : 'kg', lowRaw = ($('tp-low')?.value ?? '').trim(), low = lowRaw === '' ? 0 : Number(lowRaw);
+  if (!name) return toast('Enter the product name.', true);
+  if (!Number.isFinite(low) || low < 0 || low > 100000) return toast('Low stock level must be a number, zero or more.', true);
+  const k = clientNameKey(name);
+  if (list.some((x) => !x.removed && x.id !== p?.id && (clientNameKey(x.name) === k || (x.aka ?? []).some((a) => clientNameKey(a) === k)))) return toast(name + ' is already a tuna product.', true);
+  let adj = null; const c = p && branchClusters().includes(m.com) ? m.com : null;
+  if (c) {   // stock count at this commissary
+    const cqRaw = ($('tp-cq')?.value ?? '').trim(), cgRaw = ($('tp-cg')?.value ?? '').trim();
+    if (cqRaw !== '' || cgRaw !== '') {
+      const r = tunaStockLv()[c]?.[p.name] ?? { g: 0, q: 0 }, cg = cgRaw === '' ? r.g : gramsFromKg(cgRaw), cq = cqRaw === '' ? r.q : Number(cqRaw);
+      if (!Number.isFinite(cg) || cg < 0 || cg > 100000000) return toast('Enter the counted weight in kg (zero or more).', true);
+      if (!Number.isFinite(cq) || cq < 0 || cq > 1000000) return toast('Enter the counted quantity (zero or more).', true);
+      const note = cleanText($('tp-cn')?.value, 80); if (!note) return toast('Enter the reason for the stock count.', true);
+      if (cg !== r.g || cq !== r.q) adj = { dg: cg - r.g, dq: +(cq - r.q).toFixed(3), note };
+    }
+  }
+  const st = meStamp();
+  if (p) { if (name !== p.name) p.aka = [...new Set([...(p.aka ?? []), p.name])]; Object.assign(p, { name, unit, low, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name }); }
+  else list.push({ id: 'tp' + uid(), name, unit, low, createdAt: st.at, by: st.by, byName: st.name });
+  const cfg = clone(S.config); cfg.tunaProducts = list; saveConfig(cfg);
+  if (adj) { const e = { id: 'tn' + uid(), item: name, commissary: c, source: 'ADJUST', grams: adj.dg, qty: adj.dq || null, note: adj.note, date: dayKey(st.at), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }; save('tunain', e.id, e); }
+  U.modal = null; renderModal(true); render(true);
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : `${name} added to the tuna products.`);
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  // one line per tuna item: item + weight (+ cost per kg from a supplier); blank lines are skipped
+  const rows = tunaLinesNow().map((ln, i) => ({ n: i + 1, item: ln.item, kgRaw: String(ln.kg ?? '').trim(), costRaw: String(ln.cost ?? '').trim() })).filter((r) => r.item || r.kgRaw || r.costRaw);
+@@TRP-REPLACE@@
+  // one line per product: item + weight (+ quantity for products not counted by kg, + cost per kg from a supplier); blank lines are skipped
+  const rows = tunaLinesNow().map((ln, i) => ({ n: i + 1, item: ln.item, kgRaw: String(ln.kg ?? '').trim(), qtyRaw: String(ln.qty ?? '').trim(), costRaw: String(ln.cost ?? '').trim() })).filter((r) => r.item || r.kgRaw || r.qtyRaw || r.costRaw);
+@@TRP-END@@
+@@TRP-FIND@@
+  const lines = [];
+@@TRP-REPLACE@@
+  const lines = [], items = tunaItems();
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!TUNA_ITEMS.includes(r.item)) return toast(`Line ${r.n}: choose the tuna item.`, true);
+    const grams = gramsFromKg(r.kgRaw);
+@@TRP-REPLACE@@
+    if (!items.includes(r.item)) return toast(`Line ${r.n}: choose the tuna item.`, true);
+    const grams = gramsFromKg(r.kgRaw), unit = tunaUnitOf(r.item);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!(grams > 0) || grams > 100000000) return toast(`Line ${r.n} (${r.item}): enter the weight in kg.`, true);
+    let cost = null;
+@@TRP-REPLACE@@
+    if (!(grams > 0) || grams > 100000000) return toast(`Line ${r.n} (${r.item}): enter the weight in kg.`, true);
+    let qty = null;
+    if (unit !== 'kg') { qty = Number(r.qtyRaw); if (!r.qtyRaw || !(qty > 0) || qty > 1000000) return toast(`Line ${r.n} (${r.item}): enter how many ${TUNA_UNITS[unit]}s.`, true); }
+    let cost = null;
+@@TRP-END@@
+@@TRP-FIND@@
+    lines.push({ item: r.item, grams, cost });
+@@TRP-REPLACE@@
+    lines.push({ item: r.item, grams, qty, cost });
+@@TRP-END@@
+@@TRP-FIND@@
+    const lv = tunaLevels()[from] ?? {}, need = {};
+    for (const l of lines) need[l.item] = (need[l.item] ?? 0) + l.grams;
+    for (const [it, g] of Object.entries(need)) if (g > (lv[it] ?? 0)) return toast(`${from} has only ${kg(lv[it] ?? 0)} of ${it} on hand.`, true);
+@@TRP-REPLACE@@
+    const lv = tunaStockLv()[from] ?? {}, need = {};
+    for (const l of lines) { const n = (need[l.item] ??= { g: 0, q: 0 }); n.g += l.grams; n.q += l.qty ?? 0; }
+    for (const [it, n] of Object.entries(need)) {
+      const h = lv[it] ?? { g: 0, q: 0 };
+      if (n.g > h.g) return toast(`${from} has only ${kg(h.g)} of ${it} on hand.`, true);
+      if (n.q > h.q + 1e-9) return toast(`${from} has only ${tunaQtyText(h.q, tunaUnitOf(it))} of ${it} on hand.`, true);
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+    const e = { id: 'tn' + uid(), item: l.item, commissary: to, source: src, ...extra, ...(src === 'SUPPLIER' ? { costPerKgCents: l.cost } : {}), grams: l.grams, date, ref, ...(group ? { group } : {}), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-REPLACE@@
+    const e = { id: 'tn' + uid(), item: l.item, commissary: to, source: src, ...extra, ...(src === 'SUPPLIER' ? { costPerKgCents: l.cost } : {}), grams: l.grams, qty: l.qty, date, ref, ...(group ? { group } : {}), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-END@@
+@@TRP-FIND@@
+  const after = tunaLevels(tunaEntries().filter((x) => x.id !== id));
+  if ((after[e.commissary]?.[e.item] ?? 0) < 0) return toast(`Part of this ${e.item} already went from ${e.commissary} to another commissary. Void that stock in first.`, true);
+  if (!confirm(`Void ${kg(e.grams)} of ${e.item} stocked in to ${e.commissary}? It stays on record, crossed out.`)) return;
+@@TRP-REPLACE@@
+  const after = tunaStockLv(tunaEntries().filter((x) => x.id !== id)), it = tunaCanon(e.item), bad = [e.commissary, e.from].filter(Boolean).find((c) => (after[c]?.[it]?.g ?? 0) < 0 || (after[c]?.[it]?.q ?? 0) < -1e-9);
+  if (bad) return toast(`Voiding this would leave ${bad} with less than zero ${e.item}. Part of it was already moved or counted; void that first.`, true);
+  if (!confirm(`Void this ${e.source === 'ADJUST' ? 'stock count' : 'stock in'} of ${e.item} at ${e.commissary}? It stays on record, crossed out.`)) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  save('tunain', id, e); toast('Stock in voided.');
+@@TRP-REPLACE@@
+  save('tunain', id, e); toast(e.source === 'ADJUST' ? 'Stock count voided.' : 'Stock in voided.');
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'tunaEdit') html = tunaEditModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'tunaEdit') html = tunaEditModal();
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaEditSave': return saveTunaEdit();
+    case 'batchNext': nextStage(v); break;
+@@TRP-REPLACE@@
+    case 'tunaEditSave': return saveTunaEdit();
+    case 'tunaProdNew': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaProd', id: null });
+    case 'tunaProdEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaProd', id: v, com: d });
+    case 'tunaProdSave': return saveTunaProd();
+    case 'batchNext': nextStage(v); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-END@@

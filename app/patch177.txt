@@ -1,0 +1,140 @@
+@@TRP-FIND@@
+    <div class="field"><label for="cl-br">TR Branch</label><select id="cl-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === d.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="cl-br">TR Branch</label><select id="cl-br">${myBranches().map((b) => `<option value="${esc(b)}" ${b === d.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+// Settings › Users › Commissary access: a user limited to one commissary (user.comLock) sees only it and its branches
+const comLock = () => { const c = ctx.user?.comLock; return c && (commissaryList().includes(c) || BRANCHES.some((b) => branchInfo(b).cluster === c)) ? c : null; };
+const branchClusters = () => (comLock() ? [comLock()] : [...new Set([...commissaryList(), ...[...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort()])]);
+@@TRP-REPLACE@@
+// Settings › Users › Commissary access: a user limited to some commissaries (user.comLocks; older docs user.comLock) sees and uses only them and their branches
+const allClusters = () => [...new Set([...commissaryList(), ...[...new Set(BRANCHES.map((b) => branchInfo(b).cluster).filter(Boolean))].sort()])];
+let comMemo = null;
+const comAllowed = () => {   // null = every commissary; [] = the ticked ones no longer exist (sees none rather than all)
+  const u = ctx.user; if (comMemo && comMemo.u === u && comMemo.l === u?.comLocks && comMemo.s === u?.comLock && comMemo.c === S.config && comMemo.n === BRANCHES.length) return comMemo.v;
+  const raw = Array.isArray(u?.comLocks) ? u.comLocks.filter((x) => typeof x === 'string' && x) : u?.comLock ? [u.comLock] : [], all = allClusters();
+  const v = raw.length ? raw.filter((c) => all.includes(c)) : null; comMemo = { u, l: u?.comLocks, s: u?.comLock, c: S.config, n: BRANCHES.length, v }; return v;
+};
+const comOK = (c) => { const a = comAllowed(); return !a || a.includes(c); };
+// A branch is in scope when it sits under an allowed commissary (people limited to their own branch keep it)
+const comBrOK = (b) => !comAllowed() || (!allBranches() && b === ctx.branch) || comOK(branchInfo(b).cluster);
+const myBranches = () => BRANCHES.filter(comBrOK);
+const comLock = () => { const a = comAllowed(); return a && a.length === 1 ? a[0] : null; };
+const userComs = (u) => (Array.isArray(u?.comLocks) ? u.comLocks : u?.comLock ? [u.comLock] : []);   // what a user doc has ticked
+const userComOpts = (u) => [...new Set([...branchClusters(), ...userComs(u)])];   // keeps ticks the editor cannot see
+const branchClusters = () => { const a = comAllowed(), all = allClusters(); return a ? all.filter((c) => a.includes(c)) : all; };
+@@TRP-END@@
+@@TRP-FIND@@
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : BRANCHES; };
+@@TRP-REPLACE@@
+const comBranches = () => { const c = comCluster(); return c ? BRANCHES.filter((b) => branchInfo(b).cluster === c) : myBranches(); };
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map((c, i) => {
+    const br = BRANCHES.filter((b) => branchInfo(b).cluster === c), editing = can && U.comEdit === c;
+@@TRP-REPLACE@@
+  const rows = list.map((c, i) => {
+    if (!comOK(c)) return '';   // outside this person's Commissary access
+    const br = BRANCHES.filter((b) => branchInfo(b).cluster === c), editing = can && U.comEdit === c;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.length})</span></h2></div>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Commissaries <span class="tiny">(${list.filter(comOK).length})</span></h2></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (i < 0) { U.comEdit = null; return; }
+@@TRP-REPLACE@@
+  if (i < 0 || !comOK(old)) { U.comEdit = null; return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (U.cCluster === old) U.cCluster = name;
+  }
+@@TRP-REPLACE@@
+    if (U.cCluster === old) U.cCluster = name;
+    for (const [id, u] of Object.entries(S.users ?? {})) { const l = userComs(u); if (!l.includes(old)) continue;   // keep their Commissary access on the renamed commissary
+      const nl = [...new Set(l.map((x) => (x === old ? name : x)))], nu = { ...u, comLocks: nl, updatedAt: Date.now() }; delete nu.comLock; if (nl.length === 1) nu.comLock = nl[0]; save('users', id, nu); }
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isHQ()) return toast('Only Head Office can remove commissaries.', true);
+  if (BRANCHES.some((b) => branchInfo(b).cluster === name)) return toast('Move its branches to another commissary first.', true);
+@@TRP-REPLACE@@
+  if (!isHQ()) return toast('Only Head Office can remove commissaries.', true);
+  if (!comOK(name)) return toast('That commissary is outside your Commissary access.', true);
+  if (BRANCHES.some((b) => branchInfo(b).cluster === name)) return toast('Move its branches to another commissary first.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const note = cur ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under ' + cur + ' yet. Put branches under it in Settings › Branch › Edit.') : cl.length ? 'Showing all branches' : 'No commissaries yet.';
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="cCluster"><option value="">All commissaries</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-REPLACE@@
+  const note = cur ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under ' + cur + ' yet. Put branches under it in Settings › Branch › Edit.') : !cl.length ? 'No commissaries yet.' : comAllowed() ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under your commissaries yet.') : 'Showing all branches';
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="cCluster"><option value="">${comAllowed() ? 'All my commissaries' : 'All commissaries'}</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = commissaryList(), other = branchClusters().filter((c) => !list.includes(c));
+@@TRP-REPLACE@@
+  const list = commissaryList().filter((c) => comOK(c) || c === cur), other = branchClusters().filter((c) => !commissaryList().includes(c));
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<select data-in="${key}">${opt('', 'Not set')}${list.map((c, i) => opt(c, i + 1 + '. ' + c)).join('')}${other.length ? `<optgroup label="Other">${other.map((c) => opt(c, c)).join('')}</optgroup>` : ''}</select>`;
+@@TRP-REPLACE@@
+  return `<select data-in="${key}">${opt('', 'Not set')}${list.map((c) => opt(c, commissaryList().indexOf(c) + 1 + '. ' + c)).join('')}${other.length ? `<optgroup label="Other">${other.map((c) => opt(c, c)).join('')}</optgroup>` : ''}</select>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="seg" style="grid-template-columns:repeat(${Math.min(BRANCHES.length, 3)},1fr)">${BRANCHES.map((b) => `<button data-act="branchPick" data-v="${esc(b)}" aria-pressed="${ctx.branch === b}" ${fixed ? 'disabled' : ''}>${esc(branchName(b))}</button>`).join('')}</div>
+@@TRP-REPLACE@@
+      <div class="seg" style="grid-template-columns:repeat(${Math.min(myBranches().length || 1, 3)},1fr)">${myBranches().map((b) => `<button data-act="branchPick" data-v="${esc(b)}" aria-pressed="${ctx.branch === b}" ${fixed ? 'disabled' : ''}>${esc(branchName(b))}</button>`).join('')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = BRANCHES.map((b) => {
+@@TRP-REPLACE@@
+  const rows = myBranches().map((b) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    ${hq && rows.some((r) => r.onHand > 0) ? `<div class="skubox skusend"><h3 style="font-size:15px;margin-bottom:6px">Send units to a branch</h3><div class="grid2" style="gap:8px"><div class="field"><label>SKU</label><select id="sx-sku">${rows.filter((r) => r.onHand > 0).map((r) => `<option value="${r.sku}">${esc(skuName(r.sku))} (${r.onHand})</option>`).join('')}</select></div><div class="field"><label>Branch</label><select id="sx-br">${BRANCHES.map((b) => `<option>${b}</option>`).join('')}</select></div></div>
+@@TRP-REPLACE@@
+    ${hq && rows.some((r) => r.onHand > 0) ? `<div class="skubox skusend"><h3 style="font-size:15px;margin-bottom:6px">Send units to a branch</h3><div class="grid2" style="gap:8px"><div class="field"><label>SKU</label><select id="sx-sku">${rows.filter((r) => r.onHand > 0).map((r) => `<option value="${r.sku}">${esc(skuName(r.sku))} (${r.onHand})</option>`).join('')}</select></div><div class="field"><label>Branch</label><select id="sx-br">${myBranches().map((b) => `<option>${b}</option>`).join('')}</select></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-chg="invBranch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<div class="tiny">Branch: <b>${esc(branchName(br))}</b></div>`}
+@@TRP-REPLACE@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-chg="invBranch">${myBranches().map((b) => `<option value="${esc(b)}" ${b === br ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<div class="tiny">Branch: <b>${esc(branchName(br))}</b></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+const branchField = (id) => (allBranches() ? `<select id="${id}">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="${id}"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`);
+@@TRP-REPLACE@@
+const branchField = (id) => (allBranches() ? `<select id="${id}">${myBranches().map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="${id}"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`);
+@@TRP-END@@
+@@TRP-FIND@@
+const canEditUser = (u) => !!u && canManageUsers() && (isAdmin() || (isHQ() && u.role !== 'ADMIN') || (assignableRoles().includes(u.role) && u.branch === ctx.branch));
+@@TRP-REPLACE@@
+const canEditUser = (u) => !!u && canManageUsers() && (u.id === ctx.user?.id || comBrOK(u.branch)) && (isAdmin() || (isHQ() && u.role !== 'ADMIN') || (assignableRoles().includes(u.role) && u.branch === ctx.branch));
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(S.users).filter((u) => u.role !== 'FBLOAN' && (isHQ() || u.branch === ctx.branch)).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+@@TRP-REPLACE@@
+  const list = Object.values(S.users).filter((u) => u.role !== 'FBLOAN' && (isHQ() || u.branch === ctx.branch) && (u.id === ctx.user?.id || comBrOK(u.branch))).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+@@TRP-END@@
+@@TRP-FIND@@
+    ${isHQ() && roleTabs.includes('commissary') ? `<div class="field"><label for="u-comlock">Commissary access</label><select id="u-comlock"><option value="">All commissaries</option>${branchClusters().map((c) => `<option value="${esc(c)}" ${u.comLock === c ? 'selected' : ''}>${esc(c)} only</option>`).join('')}</select><div class="tiny">Limit this person to one commissary and the branches under it.</div></div>
+@@TRP-REPLACE@@
+    ${isHQ() && !comAllowed() && roleTabs.includes('commissary') ? `<div class="field" id="u-comlock"><label>Commissary access</label><div class="tiny" style="margin-bottom:4px">Tick the commissaries this person can see and use. Only those commissaries and the branches under them are shown to them (Commissary, Dashboard, Reports, Finance and branch lists). Leave all unticked for every commissary.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${userComOpts(u).map((c, i) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" class="u-com" data-com="${esc(c)}" id="u-com-${i}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${userComs(u).includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('') || '<span class="tiny">No commissaries yet.</span>'}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-comlock')) { const cl = $('u-comlock').value, ch = COM_SUBTABS.filter((t) => $('u-comhide-' + t)?.checked); delete doc.comLock; delete doc.comHide; if (cl) doc.comLock = cl; if (ch.length) doc.comHide = ch; }   // Commissary access / Hide in Commissary
+@@TRP-REPLACE@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com), ch = COM_SUBTABS.filter((t) => $('u-comhide-' + t)?.checked); delete doc.comLock; delete doc.comLocks; delete doc.comHide; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } if (ch.length) doc.comHide = ch; }   // Commissary access / Hide in Commissary
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${BRANCHES.map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}${chSelect('repCh', repCh())}</div>
+@@TRP-REPLACE@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${myBranches().map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}${chSelect('repCh', repCh())}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const scopes = allBranches() ? ['ALL', ...BRANCHES] : [ctx.branch];
+@@TRP-REPLACE@@
+  const scopes = allBranches() ? ['ALL', ...myBranches()] : [ctx.branch];
+@@TRP-END@@

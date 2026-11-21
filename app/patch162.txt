@@ -1,0 +1,103 @@
+@@TRP-FIND@@
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && e.source === 'PRODUCTION' && e.group) (by[e.group] ??= []).push(e);
+  return Object.entries(by).map(([g, es]) => ({ g, es, at: Math.min(...es.map((e) => e.createdAt || 0)), com: es[0].commissary, date: es[0].date, ref: es[0].ref, byName: es[0].byName, voided: es.every((e) => e.voided), voidedByName: es.find((e) => e.voided)?.voidedByName })).sort((a, b) => b.at - a.at);
+@@TRP-REPLACE@@
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && e.source === 'PRODUCTION' && e.group && !e.editedOut) (by[e.group] ??= []).push(e);   // editedOut = replaced by an Edit
+  return Object.entries(by).map(([g, es]) => ({ g, es, at: Math.min(...es.map((e) => e.createdAt || 0)), com: es[0].commissary, date: es[0].date, ref: es[0].ref, byName: es[0].byName, voided: es.every((e) => e.voided), voidedByName: es.find((e) => e.voided)?.voidedByName, editedAt: es[0].editedAt, editedByName: es[0].editedByName })).sort((a, b) => b.at - a.at);
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn primary" data-act="prSave">Record production</button>`;
+  const runs = prRuns().filter((r) => !cur || r.com === cur).slice(0, 30);
+  const list = runs.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Commissary</th><th>Tuna used</th><th>Produced</th><th>Ref. / by</th><th></th></tr></thead><tbody>${runs.map((r) => {
+@@TRP-REPLACE@@
+    <div class="row" style="gap:8px"><button class="btn primary" data-act="prSave">${U.prEdit ? 'Save changes' : 'Record production'}</button>${U.prEdit ? '<button class="btn" data-act="prEditCancel">Cancel edit</button>' : ''}</div>`;
+  // Productions per commissary: one card each (or just the one chosen), with totals and its latest runs
+  const allRuns = prRuns(), comsAll = [...new Set([...coms, ...allRuns.map((r) => r.com)])].filter(Boolean), view = comsAll.includes(U.prView) ? U.prView : (cur && comsAll.includes(cur) ? cur : 'ALL');
+  const outsOf = (r) => { const m = {}; for (const e of r.es) { const q = e.grams < 0 ? (e.pax ?? e.pcs ?? 0) : (e.qty ?? 0); if (q) m[e.item] = (m[e.item] ?? 0) + q; } return m; };
+  const unitOf = (it) => (prKind(it) === 'pax' ? 'pax' : tunaUnitOf(it) === 'kg' ? 'pcs' : TUNA_UNITS[tunaUnitOf(it)] + 's');
+  const runRow = (r) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr style="${r.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.com)}</td>
+@@TRP-REPLACE@@
+    return `<tr style="${r.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(r.date)}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="tiny">${esc([r.ref, r.byName].filter(Boolean).join(' · '))}${r.voided ? `<div>voided by ${esc(r.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right">${hq && !r.voided ? `<button class="btn sm" data-act="prVoid" data-v="${esc(r.g)}">Void</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>';
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Record production</h2>
+@@TRP-REPLACE@@
+      <td class="tiny">${esc([r.ref, r.byName].filter(Boolean).join(' · '))}${r.editedAt ? `<div>edited by ${esc(r.editedByName || '?')}</div>` : ''}${r.voided ? `<div>voided by ${esc(r.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right" style="white-space:nowrap">${hq && !r.voided ? `<button class="btn sm" data-act="prEdit" data-v="${esc(r.g)}">Edit</button> <button class="btn sm" data-act="prVoid" data-v="${esc(r.g)}">Void</button>` : ''}</td></tr>`; };
+  const comCard = (c) => {
+    const rs = allRuns.filter((r) => r.com === c), live = rs.filter((r) => !r.voided), used = live.reduce((t, r) => t + r.es.reduce((u, e) => u + (e.grams < 0 ? -e.grams : 0), 0), 0), made = {};
+    for (const r of live) for (const [it, q] of Object.entries(outsOf(r))) made[it] = (made[it] ?? 0) + q;
+    const madeTxt = Object.entries(made).map(([it, q]) => `${esc(it)} <b>${+q.toFixed(2)} ${esc(unitOf(it))}</b>`).join(' · ');
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Productions · ${esc(c)}</h2><span class="tiny">${live.length} production${live.length === 1 ? '' : 's'} · ${kg(used)} tuna used</span></div>
+      ${madeTxt ? `<div class="tiny" style="margin:-2px 0 6px">Made: ${madeTxt}</div>` : ''}
+      ${rs.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Tuna used</th><th>Produced</th><th>Ref. / by</th><th></th></tr></thead><tbody>${rs.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}</div>`; };
+  const list = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px"><h2 style="font-size:18px">Production per commissary</h2>
+      ${comsAll.length > 1 ? `<div class="field" style="margin:0;min-width:180px"><select id="pr-view" data-chg="prView" aria-label="View productions of">${opt('ALL', 'All commissaries', view === 'ALL')}${comsAll.map((c) => opt(c, c, view === c)).join('')}</select></div>` : ''}</div>
+    ${comsAll.length ? (view === 'ALL' ? comsAll : [view]).map(comCard).join('') : '<div class="card"><div class="tiny">No production recorded yet.</div></div>'}`;
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card list" style="margin-bottom:14px${U.prEdit ? ';outline:2px solid var(--accent, #f5a04a)' : ''}"><h2 style="font-size:16px">${U.prEdit ? 'Edit production' : 'Record production'}</h2>${U.prEdit ? '<div class="note">Editing a recorded production. Save changes replaces it; the stock follows.</div>' : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Productions</h2>${list}</div></div>`;
+@@TRP-REPLACE@@
+    ${list}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const lv = tunaStockLv()[com] ?? {}, need = {};
+@@TRP-REPLACE@@
+  const editG = U.prEdit && prRuns().some((r) => r.g === U.prEdit && !r.voided) ? U.prEdit : null, others = editG ? tunaEntries().filter((x) => x.group !== editG) : tunaEntries();
+  const lv = tunaStockLv(others)[com] ?? {}, need = {};
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp(), group = 'pr' + uid(), base = { commissary: com, source: 'PRODUCTION', date, ref, group, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+  for (const l of ins) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.pax != null ? { pax: l.pax } : {}), ...(l.pcs ? { pcs: l.pcs, prices: l.prices, totalCents: l.totalCents, ...(l.priceCents != null ? { priceCents: l.priceCents } : {}) } : {}) }; save('tunain', e.id, e); }
+  for (const l of outs) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: 0, qty: l.q }; save('tunain', e.id, e); }
+@@TRP-REPLACE@@
+  const st = meStamp(), old = editG ? Object.values(S.tunain ?? {}).filter((e) => e && e.group === editG && e.source === 'PRODUCTION' && !e.voided && !e.editedOut) : [];
+  const group = editG ?? 'pr' + uid(), base = { commissary: com, source: 'PRODUCTION', date, ref, group, createdAt: editG ? Math.min(...old.map((e) => e.createdAt || st.at)) : st.at, by: editG ? old[0]?.by ?? st.by : st.by, byName: editG ? old[0]?.byName ?? st.name : st.name, byRole: editG ? old[0]?.byRole ?? ctx.role : ctx.role, voided: false, ...(editG ? { editedAt: st.at, editedBy: st.by, editedByName: st.name } : {}) };
+  const recs = [...ins.map((l) => ({ id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.pax != null ? { pax: l.pax } : {}), ...(l.pcs ? { pcs: l.pcs, prices: l.prices, totalCents: l.totalCents, ...(l.priceCents != null ? { priceCents: l.priceCents } : {}) } : {}) })),
+    ...outs.map((l) => ({ id: 'tn' + uid(), item: l.item, ...base, grams: 0, qty: l.q }))];
+  if (editG) {   // the change may not leave any commissary with less than zero (pcs already moved or counted)
+    const after = tunaStockLv([...others, ...recs]), cs = [...new Set([com, ...old.map((e) => e.commissary)])], its = [...new Set([...old, ...recs].map((e) => tunaCanon(e.item)))];
+    for (const c of cs) for (const it of its) { const r = after[c]?.[it]; if (r && (r.g < 0 || r.q < -1e-9)) return toast(`This change would leave ${c} with less than zero ${it}. Part of it was already moved or counted.`, true); }
+    for (const e0 of old) save('tunain', e0.id, { ...e0, voided: true, editedOut: true, editedOutAt: st.at, editedOutBy: st.by });
+  }
+  for (const e of recs) save('tunain', e.id, e);
+  const wasEdit = !!editG; U.prEdit = null;
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`Production recorded at ${com}: ${[...ins.filter((l) => l.pax != null).map((l) => `${l.pax} pax ${l.item}`), ...ins.filter((l) => l.pcs).map((l) => `${l.pcs} pcs ${l.item}`), ...outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item)].join(', ')}.`);
+@@TRP-REPLACE@@
+  toast(`Production ${wasEdit ? 'updated' : 'recorded'} at ${com}: ${[...ins.filter((l) => l.pax != null).map((l) => `${l.pax} pax ${l.item}`), ...ins.filter((l) => l.pcs).map((l) => `${l.pcs} pcs ${l.item}`), ...outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item)].join(', ')}.`);
+}
+function prEditLoad(g) {
+  if (!needHQ()) return;
+  const r = prRuns().find((x) => x.g === g && !x.voided); if (!r) return;
+  const ins = r.es.filter((e) => e.grams < 0), outs = r.es.filter((e) => !(e.grams < 0));
+  U.prEdit = g; U.prDraft = { com: r.com, date: r.date, ref: r.ref ?? '' };
+  U.prIn = ins.map((e) => ({ item: e.item, kg: String(+(-e.grams / 1000).toFixed(3)), ...(prKind(e.item) === 'pcs' ? { rows: (Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [{}]).map((p) => ({ pcs: p.pcs != null ? String(p.pcs) : '', price: p.priceCents != null ? (p.priceCents / 100).toFixed(2) : '' })) } : {}) }));
+  U.prOut = outs.length ? outs.map((e) => ({ item: e.item, qty: String(e.qty ?? '') })) : [{}];
+  render(true); $('loanscroll')?.scrollTo?.(0, 0); globalThis.scrollTo?.(0, 0);
+  toast('Editing the production of ' + r.date + ' at ' + r.com + '. Change it, then Save changes.');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prVoid': return voidProdRun(v);
+    case 'tunaEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaEdit', id: v });
+@@TRP-REPLACE@@
+    case 'prVoid': return voidProdRun(v);
+    case 'prEdit': return prEditLoad(v);
+    case 'prEditCancel': { U.prEdit = null; U.prDraft = { com: U.prDraft?.com }; U.prIn = null; U.prOut = null; break; }
+    case 'tunaEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaEdit', id: v });
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+    if (t.dataset?.chg === 'prView') { prKeep(); U.prView = t.value; render(true); return; }   // Productions: view one commissary or all
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-END@@

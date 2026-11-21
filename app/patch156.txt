@@ -1,0 +1,88 @@
+@@TRP-FIND@@
+// each product made adds its pieces (qty), so stock on hand everywhere follows. Void puts it all back.
+const prKeep = () => {
+@@TRP-REPLACE@@
+// each product made adds its pieces (qty), so stock on hand everywhere follows. Void puts it all back.
+// Tuna used extras: Tuna Portion shows the pax it makes (1 kg ÷ 120 g per pax); Tuna Panga and Tuna Belly take the actual
+// no. of pcs and the price per pc (line total = pcs × price)
+const PR_PAX_G = 120;
+const prKind = (item) => { const k = clientNameKey(tunaCanon(item || '')); return k === clientNameKey('Tuna Portion') ? 'pax' : [clientNameKey('Tuna Panga'), clientNameKey('Tuna Belly')].includes(k) ? 'pcs' : ''; };
+const prPax = (g) => (g > 0 ? Math.floor(g / PR_PAX_G) : 0);
+const prExtraText = (l) => {
+  const k = prKind(l?.item), g = gramsFromKg(String(l?.kg ?? '').trim()), pr = String(l?.pcs ?? '').trim(), n = Number(pr), vr = String(l?.price ?? '').trim(), c = toCents(vr);
+  if (k === 'pax') return g > 0 ? `= ${prPax(g)} pax (${kg(g)} ÷ ${PR_PAX_G} g)` : `Total pax = kg ÷ ${PR_PAX_G} g`;
+  if (k === 'pcs') return pr && vr && Number.isInteger(n) && n > 0 && Number.isFinite(c) && c >= 0 ? `= ${peso(n * c)}` : '';
+  return '';
+};
+function prExtraRefresh() { prKeep(); document.querySelectorAll('[data-prin]').forEach((r, i) => { const t = r.querySelector('.pr-x'); if (t) t.textContent = prExtraText(U.prIn?.[i]); }); }
+const prKeep = () => {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => ({ item: r.querySelector('.pr-ii')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '' }));
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => ({ item: r.querySelector('.pr-ii')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', pcs: r.querySelector('.pr-ip')?.value ?? '', price: r.querySelector('.pr-iv')?.value ?? '' }));
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ins.map((ln, i) => `<div class="row" data-prin="${i}" style="gap:6px;align-items:center;flex-wrap:nowrap;margin-bottom:8px">
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:-2px 0 6px">Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga and Tuna Belly: enter the actual no. of pcs and the price per pc.</div>
+    ${ins.map((ln, i) => { const k = prKind(ln.item); return `<div class="row" data-prin="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-ii" aria-label="Tuna used, line ${i + 1}">${opt('', 'Choose tuna…', !ln.item)}${used.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)} on hand`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="pr-ik" inputmode="decimal" placeholder="kg used" aria-label="Kilos used, line ${i + 1}" value="${esc(ln.kg ?? '')}"></div>
+      <button class="btn sm" data-act="prDel" data-v="in:${i}" aria-label="Remove tuna line ${i + 1}" ${ins.length === 1 ? 'disabled' : ''}>✕</button></div>`).join('')}
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-ii" data-chg="prItem" aria-label="Tuna used, line ${i + 1}">${opt('', 'Choose tuna…', !ln.item)}${used.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)} on hand`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="pr-ik" inputmode="decimal" placeholder="kg used" data-in="prKg" aria-label="Kilos used, line ${i + 1}" value="${esc(ln.kg ?? '')}"></div>
+      <button class="btn sm" data-act="prDel" data-v="in:${i}" aria-label="Remove tuna line ${i + 1}" ${ins.length === 1 ? 'disabled' : ''}>✕</button>
+      ${k ? `<div style="flex:1 1 100%;display:flex;gap:6px;align-items:center;padding-left:22px;min-width:0">${k === 'pcs' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="pr-ip" inputmode="numeric" placeholder="Actual no. of pcs" data-in="prKg" aria-label="Actual no. of pcs, line ${i + 1}" value="${esc(ln.pcs ?? '')}"></div><span class="tiny" aria-hidden="true">pcs ×</span>
+        <div class="field" style="margin:0;flex:1;min-width:0"><input class="pr-iv" inputmode="decimal" placeholder="Price per pc (₱)" data-in="prKg" aria-label="Price per pc, line ${i + 1}" value="${esc(ln.price ?? '')}"></div><span class="tiny" aria-hidden="true">₱/pc</span>` : ''}
+        <span class="pr-x" style="font-weight:600;white-space:nowrap;${k === 'pcs' ? 'min-width:80px;text-align:right' : ''}">${esc(prExtraText(ln))}</span></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b></div>`).join('') || '–'}</td>
+@@TRP-REPLACE@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b>${e.pax != null ? ` · <b>${e.pax} pax</b>` : ''}${e.pcs ? ` · ${e.pcs} pcs × ${peso(e.priceCents)} = <b>${peso(e.pcs * e.priceCents)}</b>` : ''}</div>`).join('') || '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    ins.push({ item: l.item, g });
+@@TRP-REPLACE@@
+    const k = prKind(l.item), extra = {};
+    if (k === 'pax') extra.pax = prPax(g);
+    if (k === 'pcs') {
+      const pr = String(l.pcs ?? '').trim(), n = Number(pr), vr = String(l.price ?? '').trim(), c = toCents(vr);
+      if (!pr || !Number.isInteger(n) || n < 1 || n > 1000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the actual no. of pcs (a whole number).`, true);
+      if (!vr || !Number.isFinite(c) || c < 0 || c > 100000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the price per pc.`, true);
+      Object.assign(extra, { pcs: n, priceCents: c });
+    }
+    ins.push({ item: l.item, g, ...extra });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!outs.length) return toast('Enter what was produced (product and pcs).', true);
+@@TRP-REPLACE@@
+  if (!outs.length && !ins.some((l) => l.pax != null || l.pcs)) return toast('Enter what was produced (product and pcs).', true);   // Tuna Portion pax / Panga and Belly pcs count as the output
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const l of ins) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null }; save('tunain', e.id, e); }
+@@TRP-REPLACE@@
+  for (const l of ins) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.pax != null ? { pax: l.pax } : {}), ...(l.pcs ? { pcs: l.pcs, priceCents: l.priceCents } : {}) }; save('tunain', e.id, e); }
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`Production recorded at ${com}: ${outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item).join(', ')}.`);
+@@TRP-REPLACE@@
+  toast(`Production recorded at ${com}: ${[...ins.filter((l) => l.pax != null).map((l) => `${l.pax} pax ${l.item}`), ...ins.filter((l) => l.pcs).map((l) => `${l.pcs} pcs ${l.item}`), ...outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item)].join(', ')}.`);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'teBox') { tunaEditTotal(); return; }   // Edit stock in: Total = No. of box x kilos per box
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+@@TRP-REPLACE@@
+  if (key === 'teBox') { tunaEditTotal(); return; }   // Edit stock in: Total = No. of box x kilos per box
+  if (key === 'prKg') { prExtraRefresh(); return; }   // Productions › Tuna used: pax / pcs × price follow as you type
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'prCom') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-END@@

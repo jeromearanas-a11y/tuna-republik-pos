@@ -1,0 +1,332 @@
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Import PDF data"><h2 style="font-size:18px">Import PDF data</h2>
+    <div class="tiny">Reads the text of a menu price list and adds the items you tick to the Menu. Nothing existing is changed.</div>${picker}${m.error ? `<div class="err" role="alert">${esc(m.error)}</div>` : ''}${body}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button>${m.rows && ready.length ? `<button class="btn primary grow" data-act="pdfGo">Add ${ready.length} item${ready.length === 1 ? '' : 's'}</button>` : ''}</div></div></div>`;
+}
+async function pdfRead(file) {
+  if (!file) return;
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { U.modal = { kind: 'pdf', error: 'Choose a PDF file.' }; return renderModal(true); }
+  if (file.size > PDF_MAX_BYTES) { U.modal = { kind: 'pdf', error: 'That PDF is too large (15 MB limit).' }; return renderModal(true); }
+  U.modal = { kind: 'pdf', busy: true }; renderModal(true);
+  try {
+    const lines = await pdfLines(file);
+    if (!lines.length) U.modal = { kind: 'pdf', error: 'No text found. This looks like a scanned picture, which cannot be read here. Use a PDF saved from a document or spreadsheet.' };
+    else U.modal = { kind: 'pdf', fileName: file.name, ...pdfRows(lines) };
+  } catch { U.modal = { kind: 'pdf', error: 'Could not read that PDF. It may be damaged or password-protected, or the PDF reader could not be loaded (it needs an internet connection).' }; }
+  renderModal(true);
+}
+function pdfGo() {
+  if (!isMgr()) return toast('A manager role is needed to edit the menu.', true);
+  const ready = pdfReady(U.modal ?? { rows: [] }); if (!ready.length) return;
+  const have = new Set([...MENU, ...MENU_ARCHIVED].map((x) => menuNameKey(x.name))); let n = 0, base = MENU.length;
+  for (const r of ready) {
+    if (have.has(menuNameKey(r.name))) continue; have.add(menuNameKey(r.name));
+    const id = 'x' + uid() + n; save('menu', id, { id, name: r.name, category: r.cat, priceCents: r.priceCents, costCents: 0, isVatable: true, soldOut: false, custom: true, createdAt: Date.now() + n, sort: base + n, updatedAt: Date.now(), byRole: ctx.role }); n++;
+  }
+  if (n) logImport('PDF', U.modal.fileName, ready.slice(0, n).map((r) => ({ name: r.name, priceCents: r.priceCents, cat: r.cat })));
+  U.modal = null; renderModal(true); toast(`Added ${n} menu item${n === 1 ? '' : 's'} from the PDF. Set each item's food cost in Menu.`);
+}
+
+// Print one report table on its own (the other tables and the controls are hidden for the print only).
+function reportTablePrint(i) {
+  const card = globalThis.document?.querySelector?.(`.rcard[data-rt="${Number(i)}"]`); if (!card) return toast('Printing is not available in this view.', true);
+  card.setAttribute('data-only', '1');
+  const clear = () => card.removeAttribute('data-only');
+  globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('table');
+}
+
+// ===== Shell, rendering and event wiring =====
+let lastModalKey = null, pendingRender = false;
+const allowedTabs = () => effectiveTabs(ctx.can.tabs, ctx.user?.tabs);   // role's modules, narrowed by the user's own access list
+
+function render(force = false) {
+  const a = globalThis.document?.activeElement;
+  // Don't rebuild the page under someone who is typing; catch up when the field loses focus.
+  if (!force && a && a.matches && a.matches('input[data-in],textarea[data-in]') && a.closest && a.closest('#app')) { pendingRender = true; return; }
+  pendingRender = false;
+  if ((lockedDown() && !ctx.user) || U.signInFor) { U.modal = null; $('app').innerHTML = signInView(); renderModal(true); return; }
+  const tabs = allowedTabs();
+  if (!tabs.includes(U.tab)) U.tab = tabs[0];
+  const kBadge = activeTickets().filter((o) => o.kstatus === 'NEW').length;
+  const cBadge = branchOrders().filter((o) => o.status === 'OPEN').length;
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, costing: viewCosting, menu: viewMenu };
+  $('app').innerHTML = `<header class="top"><div class="top-row">
+      <div class="brand">${brandMark()}<div><b>Tuna Republik</b><span class="sync"><span class="dot ${live ? 'on' : ''}"></span>${live ? 'Live sync on' : 'This device only (not shared)'}</span></div></div>
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option ${ctx.branch === b ? 'selected' : ''}>${b}</option>`).join('')}</select>`}
+        <button class="btn sm" data-act="printPage">Print</button>${isMgr() ? '<button class="btn sm" data-act="dataOpen">Save data</button><button class="btn sm" data-act="settings">Settings</button>' : ''}</div></div>
+    </header>
+    <div class="shell">
+    <nav class="tabs" aria-label="Modules">${tabs.map((t) => `<button class="tab" data-act="tab" data-v="${t}" ${U.tab === t ? 'aria-current="page"' : ''}>${tabIcon(t)}${TAB_LABEL[t]}${t === 'kitchen' && kBadge ? `<span class="badge">${kBadge}</span>` : ''}${t === 'cashier' && cBadge ? `<span class="badge">${cBadge}</span>` : ''}</button>`).join('')}</nav>
+    <main>${views[U.tab]()}</main></div>`;
+  const hd = globalThis.document?.querySelector?.('header.top'); if (hd) globalThis.document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
+  renderModal(false);
+}
+function renderModal(force) {
+  const key = JSON.stringify(U.modal);
+  if (!force && key === lastModalKey) return;
+  lastModalKey = key;
+  const m = U.modal; let html = '';
+  if (m) {
+    if (m.kind === 'product') html = productModal(MENU.find((x) => x.id === m.prodId));
+    else if (m.kind === 'note') html = noteModal();
+    else if (m.kind === 'receipt') html = S.orders[m.id] ? receiptModal(S.orders[m.id]) : '';
+    else if (m.kind === 'void' || m.kind === 'refund') html = reasonModal(m.kind);
+    else if (m.kind === 'move') html = moveModal();
+    else if (m.kind === 'close') html = closeModal2();
+    else if (m.kind === 'weights') html = weightsModal();
+    else if (m.kind === 'settings') html = settingsModal();
+    else if (m.kind === 'bulk') html = bulkModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+    else if (m.kind === 'menuItem') html = menuModal();
+    else if (m.kind === 'user') html = userModal();
+    else if (m.kind === 'inv') html = invModal();
+    else if (m.kind === 'data') html = dataModal();
+    else if (m.kind === 'export') html = exportModal();
+    else if (m.kind === 'import') html = importModal();
+    else if (m.kind === 'pdf') html = pdfModal();
+  }
+  $('modal').innerHTML = html;
+  const first = $('modal').querySelector?.('input[type="text"],input:not([type]),input[inputmode]');
+  if (first && first.focus) first.focus();
+}
+const openModal = (m) => { U.modal = m; renderModal(true); };
+
+// ---------- actions ----------
+function act(name, el) {
+  const v = el?.dataset?.v, d = el?.dataset?.d;
+  switch (name) {
+    case 'tab': U.tab = v; U.cartOpen = false; break;
+    case 'cat': U.cat = v; U.q = ''; break;
+    case 'addProd': {
+      const prod = MENU.find((x) => x.id === v);
+      if (!prod || !sellable(prod)) { toast('That item is not available.', true); break; }
+      addToCart(prod, 1, [], ''); addedToast(prod); break;
+    }
+    case 'mqty': U.modal.qty = Math.max(1, Math.min(50, U.modal.qty + Number(d))); U.modal.note = $('m-note')?.value ?? ''; return renderModal(true);
+    case 'modAdd': {
+      const prod = MENU.find((x) => x.id === U.modal.prodId), lid = U.modal.lineId;
+      if (lid) U.cart = U.cart.filter((l) => l.lineId !== lid);      // editing a line: re-add it with the new options (merges with an identical line)
+      addToCart(prod, U.modal.qty, U.modal.mods, ($('m-note')?.value ?? '').trim()); U.modal = null; renderModal(true); if (!lid) addedToast(prod); break;
+    }
+    case 'closeModal': U.modal = null; renderModal(true); break;
+    case 'qty': {
+      const l = U.cart.find((x) => x.lineId === Number(v)); if (!l) break;
+      l.qty += Number(d); if (l.qty <= 0) U.cart = U.cart.filter((x) => x !== l); if (l.qty > 99) l.qty = 99; break;
+    }
+    case 'rm': U.cart = U.cart.filter((x) => x.lineId !== Number(v)); break;
+    case 'editLine': { const l = U.cart.find((x) => x.lineId === Number(v)); if (!l) break; return openModal({ kind: 'product', prodId: l.productId, qty: l.qty, mods: l.mods.map((m) => m.id), note: l.note, lineId: l.lineId }); }
+    case 'noteLine': return openModal({ kind: 'note', lineId: Number(v) });
+    case 'noteSave': { const l = U.cart.find((x) => x.lineId === U.modal.lineId); if (l) { l.note = ($('m-note')?.value ?? '').trim(); l.key += '#' + l.lineId; } U.modal = null; renderModal(true); break; }
+    case 'lineDisc': { const l = U.cart.find((x) => x.lineId === Number(v)); if (l) l.scDisc = l.scDisc === false; break; }
+    case 'clear': if (U.editId) cancelEdit(); else { U.cart = []; U.discSel = {}; } break;
+    case 'editOrder': startEdit(U.sel); break;
+    case 'editCancel': cancelEdit(); toast('Edit cancelled. The order is unchanged.'); break;
+    case 'type': U.type = v; break;
+    case 'cartToggle': U.cartOpen = !U.cartOpen; break;
+    case 'disc': {
+      const dd = S.config.discounts[v];
+      if (dd.requiresApproval && !isMgr()) { toast(dd.name + ' discount needs a manager. Switch the role to Branch Manager to approve.', true); break; }
+      const on = !U.discSel[v]?.on;
+      if (on && dd.vatExempt) for (const k of Object.keys(U.discSel)) if (S.config.discounts[k].vatExempt) U.discSel[k].on = false; // one Senior/PWD discount per sale
+      U.discSel[v] = { ...(U.discSel[v] ?? {}), on }; break;
+    }
+    case 'send': { const ed = !!U.editId; if (createOrder()) toast(ed ? 'Order updated. The kitchen sees the change.' : 'Sent to the kitchen.'); break; }
+    case 'sendPay': { const o = createOrder(); if (o) { U.tab = 'cashier'; U.cashTab = 'open'; U.sel = o.id; U.pay = { rows: [], method: 'CASH', amt: '', ref: '' }; } break; }
+    case 'cashTab': U.cashTab = v; U.sel = null; break;
+    case 'selOrder': U.sel = v; U.pay = { rows: [], method: 'CASH', amt: '', ref: '' }; break;
+    case 'method': U.pay.method = v; break;
+    case 'quick': U.pay.amt = pesoNum(Number(v)); break;
+    case 'addPay': U.pay.amt = $('pay-amt')?.value ?? U.pay.amt; addPayment(S.orders[U.sel]); break;
+    case 'rmPay': U.pay.rows.splice(Number(v), 1); break;
+    case 'completePay': return completePayment(S.orders[U.sel]);
+    case 'showReceipt': return openModal({ kind: 'receipt', id: U.sel });
+    case 'saveReceipt': { const o = S.orders[U.modal.id]; DOWNLOADS?.save({ filename: `receipt-${o.receiptNo ?? o.no}.txt`, data: buildReceipt(o) }).catch(() => {}); return; }
+    case 'voidAsk': return openModal({ kind: 'void' });
+    case 'refundAsk': return openModal({ kind: 'refund' });
+    case 'voidDo': return voidOrRefund('void');
+    case 'refundDo': return voidOrRefund('refund');
+    case 'openDrawer': {
+      const c = toCents($('open-cash')?.value ?? ''); if (!Number.isFinite(c) || c < 0) return toast('Enter the opening cash.', true);
+      if (openShift()) return toast('A drawer is already open for this branch.', true);
+      const id = 's' + uid(); save('shifts', id, { id, branch: ctx.branch, openedAt: Date.now(), openedByRole: ctx.role, openingCents: c, moves: [] }); break;
+    }
+    case 'moveAsk': return openModal({ kind: 'move', type: v });
+    case 'moveDo': {
+      const c = toCents($('m-amt')?.value ?? ''), reason = ($('m-reason')?.value ?? '').trim(), sh = openShift();
+      if (!sh) return toast('Open the drawer first.', true); if (!Number.isFinite(c) || c <= 0) return toast('Enter an amount.', true); if (!reason) return toast('Enter a reason.', true);
+      const s2 = clone(sh); s2.moves.push({ type: U.modal.type, cents: c, reason, at: Date.now(), byRole: ctx.role }); save('shifts', s2.id, s2); U.modal = null; renderModal(true); break;
+    }
+    case 'closeAsk': return openModal({ kind: 'close' });
+    case 'closeDo': {
+      const c = toCents($('m-actual')?.value ?? ''), sh = openShift(); if (!sh) return;
+      if (!Number.isFinite(c) || c < 0) return toast('Enter the cash you counted.', true);
+      const s2 = clone(sh); s2.closedAt = Date.now(); s2.actualCents = c; s2.closedByRole = ctx.role;
+      const sum = cashSummary(s2, allOrders()); s2.expectedCents = sum.expectedCents; s2.varianceCents = sum.varianceCents;
+      save('shifts', s2.id, s2); U.modal = null; renderModal(true);
+      toast(sum.varianceCents === 0 ? 'Drawer closed. No variance.' : `Drawer closed. ${sum.varianceCents > 0 ? 'Over' : 'Short'} by ${peso(Math.abs(sum.varianceCents))}.`); break;
+    }
+    case 'kadv': advanceTicket(v); break;
+    case 'recvBatch': receiveBatch(); break;
+    case 'batchNext': nextStage(v); break;
+    case 'weights': return openModal({ kind: 'weights', id: v });
+    case 'weightsSave': return saveWeights();
+    case 'allocate': allocate(v); break;
+    case 'trRecv': setTransfer(v, 'RECEIVED'); break;
+    case 'trCancel': setTransfer(v, 'CANCELLED'); break;
+    case 'photoRemove': removePhoto(v); break;
+    case 'fpreset': { const t0 = dayKey(Date.now()); if (v === 'today') { U.fFrom = t0; U.fTo = t0; } else { const m = monthRange(t0, v === 'last' ? -1 : 0); U.fFrom = m.from; U.fTo = m.to; } break; }
+    case 'fexport': return exportFinance();
+    case 'expAdd': addExpense(); break;
+    case 'expVoid': voidExpense(v); break;
+    case 'bulkCancel': BULK = []; U.modal = null; renderModal(true); break;
+    case 'bulkGo': return bulkUpload();
+    case 'costTab': U.costTab = v; break;
+    case 'recipeEdit': { const lines = (S.recipes[v]?.lines ?? []).map((l) => ({ ingredientId: l.ingredientId, qty: qtyText(l.qtyMilli) })); return openModal({ kind: 'recipe', prodId: v, lines: lines.length ? lines : [{ ingredientId: ingList()[0]?.id ?? '', qty: '' }] }); }
+    case 'recipeAdd': readRecipeDom(); U.modal.lines.push({ ingredientId: ingList()[0]?.id ?? '', qty: '' }); return renderModal(true);
+    case 'recipeRm': readRecipeDom(); U.modal.lines.splice(Number(v), 1); return renderModal(true);
+    case 'recipeCalc': readRecipeDom(); return renderModal(true);
+    case 'recipeSave': return saveRecipe();
+    case 'ingAdd': addIngredient(); break;
+    case 'ingPrice': saveIngPrice(v); break;
+    case 'ingStarter': loadStarter(); break;
+    case 'purAdd': addPurchase(); break;
+    case 'purVoid': voidPurchase(v); break;
+    case 'cntSave': saveCount(); break;
+    case 'userAdd': if (!canManageUsers()) return toast('A manager role is needed to manage users.', true); return openModal({ kind: 'user', id: null });
+    case 'userEdit': if (!canEditUser(S.users[v])) return toast('You cannot edit that user.', true); return openModal({ kind: 'user', id: v });
+    case 'userSave': return saveUser();
+    case 'userToggle': toggleUser(v); break;
+    case 'skuAdd': addSkuEntry(); break;
+    case 'skuVoid': voidSkuEntry(v); break;
+    case 'skuSend': sendSku(); break;
+    case 'skuRecv': setSkuTransfer(v, 'RECEIVED'); break;
+    case 'skuCancel': setSkuTransfer(v, 'CANCELLED'); break;
+    case 'invEntry': if (!isMgr()) return toast('A manager role is needed for stock entries.', true); return openModal({ kind: 'inv', prodId: v, branch: ctx.branch });
+    case 'invSave': saveInventory(); return renderModal(true);
+    case 'recGrain': U.recGrain = v; break;
+    case 'recExport': return exportRecords();
+    case 'menuMove': moveMenuItem(v, d, !!el?.dataset?.vis); break;
+    case 'arrangeToggle': if (!isMgr()) return toast('A manager role is needed to arrange the menu.', true); U.arrange = !U.arrange; U.q = ''; break;
+    case 'omView': U.orderView = v; break;
+    case 'omFilter': U.omFilter = v; break;
+    case 'omEdit': startEdit(v); break;
+    case 'omPay': { const o = S.orders[v]; if (!o || o.branch !== ctx.branch) break; U.tab = 'cashier'; U.cashTab = 'open'; U.sel = v; U.pay = { rows: [], method: 'CASH', amt: '', ref: '' }; break; }
+    case 'omVoid': if (!isMgr()) return toast('A manager role is needed.', true); U.sel = v; return openModal({ kind: 'void' });
+    case 'omRefund': if (!isMgr()) return toast('A manager role is needed.', true); U.sel = v; return openModal({ kind: 'refund' });
+    case 'omReceipt': U.sel = v; return openModal({ kind: 'receipt', id: v });
+    case 'topRange': U.topRange = v; break;
+    case 'topBy': U.topBy = v; break;
+    case 'signIn': return startSignIn(v);
+    case 'signInGo': return signInGo();
+    case 'signInCancel': U.signInFor = null; render(true); return;
+    case 'menuAdd': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: null });
+    case 'menuEdit': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: v });
+    case 'menuSave': return saveMenuItem();
+    case 'menuArchive': { const id = U.modal.prodId; U.modal = null; renderModal(true); setArchived(id, true); break; }
+    case 'menuRestore': setArchived(v, false); break;
+    case 'cogsBasis': U.cogsBasis = v; break;
+    case 'settings': return openModal({ kind: 'settings' });
+    case 'logoClear': return applyLogo('');
+    case 'repKind': {
+      U.repKind = v;
+      if (v === 'PERIOD' && U.repFrom == null && U.repTo == null) { const t = dayKey(Date.now()); U.repTo = t; U.repFrom = dayKey(Date.parse(t + 'T00:00:00Z') - 29 * 86400000); }   // a single day would show one row: start with the last 30 days (still editable)
+      break;
+    }
+    case 'repGranToggle': {   // tick/untick a period; the last ticked one stays on
+      const on = periodGrans(), next = on.includes(v) ? on.filter((k) => k !== v) : [...on, v]; if (next.length) U.repGrans = next; break;
+    }
+    case 'repRange': { const t = dayKey(Date.now()), m = monthRange(t); U.repFrom = v === 'month' ? m.from : t; U.repTo = v === 'month' ? m.to > t ? t : m.to : t; break; }
+    case 'repPrint': return printNow('page');
+    case 'repTblPrint': return reportTablePrint(v);
+    case 'repTblSave': return reportSave(Number(v));
+    case 'dashToggle': dashToggle(v); break;
+    case 'dashCheck': dashCheckToggle(v?.dataset?.v ?? v); break;
+    case 'dashMode': dashSetMode(v); break;
+    case 'dashAll': dashAll(v === 'min'); break;
+    case 'topSavePrint': return topSavePrint();
+    case 'repSavePrint': {   // save the report on screen as a file, then open the print dialog (printing goes ahead even if the save is declined)
+      if (!DOWNLOADS) return printNow('page');
+      Promise.resolve(reportSave()).then((ok) => { if (!ok) toast('Not saved. Printing anyway.'); printNow('page'); }); return;
+    }
+    case 'importOpen': if (!isHQ()) return toast('Only Head Office can import data.', true); return openModal({ kind: 'import' });
+    case 'importGo': return importGo();
+    case 'pdfOpen': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'pdf' });
+    case 'pdfGo': return pdfGo();
+    case 'repExportOpen': return openModal({ kind: 'export' });
+    case 'repXlsx': U.modal = null; renderModal(true); return reportXlsx();
+    case 'repSave': if (U.modal?.kind === 'export') { U.modal = null; renderModal(true); } return reportSave();
+    case 'printPage': return printNow('page');
+    case 'printReceipt': return printNow('receipt');
+    case 'dataOpen': if (!isMgr()) return toast('A manager role is needed to save data.', true); return openModal({ kind: 'data' });
+    case 'saveOrders': return saveFile(`orders-${isHQ() || allBranches() ? 'all' : ctx.branch}-${fileDay()}.csv`, ordersCsv());
+    case 'saveBackup': if (!isHQ()) return toast('Only Head Office can save a full backup.', true); return saveFile(`tuna-republik-backup-${fileDay()}.json`, backupJson());
+    case 'settingsSave': return saveSettings();
+  }
+  render(true);
+}
+
+// ---------- inputs (update state quietly; never rebuild the field being typed in) ----------
+function onInput(key, val) {
+  if (key === 'omQ') { U.omQ = val; const l = $('om-list'); if (l) l.innerHTML = omRows(omOrders().list); return; }
+  if (key === 'omDay') { U.omDay = val || null; render(true); return; }
+  if (key === 'q') { U.q = val; const g = $('products'); if (g) g.innerHTML = productGrid(visibleMenu(val)); return; }
+  if (key === 'siPw') return;   // typing a password: only keeps the page from re-rendering under the cursor
+  if (key === 'user') { if (!val) { dev.set('uid', ''); U.sel = null; U.signInFor = null; render(true); return; } return startSignIn(val); }
+  if (key === 'role') { dev.set('role', val); render(true); return; }
+  if (key === 'branch') { dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'dashDay') { U.dashDay = val || null; render(true); return; }
+  if (key === 'dashFrom') { U.dashFrom = val || null; render(true); return; }
+  if (key === 'dashTo') { U.dashTo = val || null; render(true); return; }
+  if (key === 'dashBranch') { U.dashBranch = val; render(true); return; }
+  if (key === 'repFrom') { U.repFrom = val || null; render(true); return; }
+  if (key === 'repTo') { U.repTo = val || null; render(true); return; }
+  if (key === 'repBranch') { U.repBranch = val; render(true); return; }
+  if (key === 'fFrom') { U.fFrom = val || null; render(true); return; }
+  if (key === 'fTo') { U.fTo = val || null; render(true); return; }
+  if (key === 'sBranch') { U.sBranch = val; render(true); return; }
+  if (key === 'fBranch') { U.fBranch = val; render(true); return; }
+  if (key === 'actual') { updateVariance(); return; }
+  if (key === 'payAmt') { U.pay.amt = val; return; }
+  if (key === 'payRef') { U.pay.ref = val; return; }
+  if (key.startsWith('dname:')) { const c = key.slice(6); U.discSel[c] = { ...(U.discSel[c] ?? {}), name: val }; return; }
+  if (key.startsWith('did:')) { const c = key.slice(4); U.discSel[c] = { ...(U.discSel[c] ?? {}), id: val }; return; }
+  if (['cname', 'cphone', 'addr', 'guests', 'table'].includes(key)) U[key] = val;
+}
+
+function init() {
+  document.addEventListener('click', (e) => { const el = e.target.closest?.('[data-act]'); if (el && el.type !== 'checkbox') act(el.dataset.act, el); });
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset?.chg === 'photobulk') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startBulk(fs); return; }
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', branch: $('u-branch')?.value, role: t.value }; renderModal(true); return; }
+    if (t.dataset?.chg === 'dashCheck') { act('dashCheck', t); return; }
+    if (t.dataset?.chg === 'repGranToggle') { act('repGranToggle', t); return; }
+    if (t.dataset?.chg === 'pdfFile') { const f = t.files?.[0]; t.value = ''; if (isMgr()) pdfRead(f); return; }
+    if (t.dataset?.chg === 'pdfOn' || t.dataset?.chg === 'pdfCat') {
+      const r = U.modal?.rows?.[Number(t.dataset.v)]; if (!r) return;
+      if (t.dataset.chg === 'pdfOn') r.on = !!t.checked; else { r.cat = t.value; if (t.value) r.on = true; }
+      const sc = $('modal').querySelector?.('.modal'), top = sc?.scrollTop ?? 0, bx = sc?.querySelector?.('div[style*="overflow:auto"]'), bt = bx?.scrollTop ?? 0;
+      renderModal(true); const n = $('modal').querySelector?.('.modal'); if (n) { n.scrollTop = top; const b2 = n.querySelector?.('div[style*="overflow:auto"]'); if (b2) b2.scrollTop = bt; } return;
+    }
+    if (t.dataset?.chg === 'importFile') { const f = t.files?.[0]; t.value = ''; if (isHQ()) importRead(f); return; }
+    if (t.dataset?.chg === 'logo') { const f = t.files?.[0]; t.value = ''; if (!f) return; if (!isImage(f)) return toast('Choose an image file.', true); logoFromFile(f).then(applyLogo).catch((e) => toast(e?.message ?? 'Could not read that image.', true)); return; }
+    if (t.dataset?.chg === 'invBranch') { U.modal.branch = t.value; renderModal(true); return; }
+    if (t.dataset?.chg === 'photo') { const f = t.files?.[0]; if (f) uploadPhoto(t.dataset.v, f); t.value = ''; return; }
+    if (t.matches?.('input[type="checkbox"][data-act="modToggle"]')) {
+      const id = t.dataset.v, m = U.modal.mods; U.modal.mods = t.checked ? [...m, id] : m.filter((x) => x !== id); U.modal.note = $('m-note')?.value ?? ''; renderModal(true);
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target?.id === 'si-pw') { e.preventDefault(); signInGo(); } });
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) onInput(k, e.target.value); });
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+  setInterval(() => { if (U.tab === 'kitchen') render(false); }, 30000);
+  render(true);
+  connectStore();
+}
+if (globalThis.__TR_TEST__ !== true) init();
+
+</script>
+
+</body></html>

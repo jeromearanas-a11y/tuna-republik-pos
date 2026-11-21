@@ -1,0 +1,84 @@
+@@TRP-FIND@@
+const photoUrl = (prodId) => (S.menu[prodId]?.imageId ? '/_blob/' + S.menu[prodId].imageId : null);
+@@TRP-REPLACE@@
+const photoUrl = (prodId) => (S.menu[prodId]?.imageId ? '/_blob/' + S.menu[prodId].imageId : S.menu[prodId]?.imageData ?? null);
+@@TRP-END@@
+@@TRP-FIND@@
+  const seeCost = isMgr() || !!ctx.can.acct, canPhoto = isMgr();
+@@TRP-REPLACE@@
+  const seeCost = isMgr() || !!ctx.can.acct, canPhoto = canEditMenu();
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="acts row">${canEditMenu() ? `<button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${ASSETS && canPhoto ? `<label class="btn sm filebtn">Take photo<input type="file" accept="image/*" capture="environment" data-chg="photo" data-v="${x.id}" aria-label="Take a photo of ${esc(x.name)}"></label><label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && ASSETS ? `<button class="btn sm danger" data-act="photoRemove" data-v="${x.id}">Remove</button>` : ''}</div></div>`;
+@@TRP-REPLACE@@
+        <div class="acts row">${canEditMenu() ? `<button class="btn sm" data-act="menuEdit" data-v="${x.id}">Edit</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="-1" aria-label="Move ${esc(x.name)} up" ${MENU[0] === x ? 'disabled' : ''}>↑</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="1" aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x ? 'disabled' : ''}>↓</button><button class="btn sm" data-act="menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the top" ${MENU[0] === x ? 'disabled' : ''}>Top</button><button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>` : ''}${canStorePhoto() && canPhoto ? `<label class="btn sm filebtn">Take photo<input type="file" accept="image/*" capture="environment" data-chg="photo" data-v="${x.id}" aria-label="Take a photo of ${esc(x.name)}"></label><label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${ph && canPhoto && canStorePhoto() ? `<button class="btn sm danger" data-act="photoRemove" data-v="${x.id}">Remove</button>` : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload. On a phone, <b>Take photo</b> opens the camera.' : (canEditMenu() ? 'Tap <b>Edit</b> to change an item\'s name, price, category or availability. Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds, archives and arranges items.' : 'The full menu with current prices. A manager edits items.')}</p>
+    ${ASSETS && canPhoto ? `<div class="row" style="margin-bottom:6px"><label class="btn primary filebtn">Upload many photos<input type="file" accept="image/*" multiple data-chg="photobulk" aria-label="Upload many photos"></label><span class="tiny">Name each file after the item, for example “Tuna Meal.jpg”. You review the matches before anything uploads.</span></div>` : ''}
+    ${ASSETS || !canPhoto ? '' : '<div class="note">Photo upload is not available in this view. Open the page with edit access to add photos.</div>'}${rows}${arch}</div>`;
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:4px 0 8px">${isMgr() ? 'Edit names, prices and availability, and use ↑ ↓ Top to arrange the order items appear on the Order screen. Price changes apply to new orders only; past sales keep the price they were sold at. Photos show on the Order screen buttons and in the item dialog. Images are resized to fit before upload. On a phone, <b>Take photo</b> opens the camera.' : (canEditMenu() ? 'Tap <b>Edit</b> to change an item’s name, price, category or availability, and <b>Add photo</b> to give it a picture (on a phone, <b>Take photo</b> opens the camera). Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds, archives and arranges items.' : 'The full menu with current prices. A manager edits items.')}</p>
+    ${canStorePhoto() && canPhoto ? `<div class="row" style="margin-bottom:6px"><label class="btn primary filebtn">Upload many photos<input type="file" accept="image/*" multiple data-chg="photobulk" aria-label="Upload many photos"></label><span class="tiny">Name each file after the item, for example “Tuna Meal.jpg”. You review the matches before anything uploads.</span></div>` : ''}
+    ${canStorePhoto() || !canPhoto ? '' : '<div class="note">Photo upload is not available in this view. Open the page with edit access to add photos.</div>'}${rows}${arch}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const isImage = (f) => !!f && (!f.type || f.type.startsWith('image/'));
+@@TRP-REPLACE@@
+const isImage = (f) => !!f && (!f.type || f.type.startsWith('image/'));
+// Where photos go: the page's file store when there is one; on a stand-alone device (the website, no live sync) a small
+// copy is kept with the menu item on that device instead. A live page without the file store cannot take photos.
+const canStorePhoto = () => !!ASSETS || !live;
+const blobToDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read the image.')); r.readAsDataURL(b); });
+@@TRP-END@@
+@@TRP-FIND@@
+  const blob = await shrinkImage(file), r = await ASSETS.upload(blob), old = S.menu[id]?.imageId;
+  save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: r.id, updatedAt: Date.now() });
+  if (old) ASSETS.delete(old).catch(() => {});
+@@TRP-REPLACE@@
+  const old = S.menu[id]?.imageId;
+  if (ASSETS) {
+    const blob = await shrinkImage(file), r = await ASSETS.upload(blob);
+    save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: r.id, imageData: null, updatedAt: Date.now() });
+    if (old) ASSETS.delete(old).catch(() => {});
+    return;
+  }
+  const blob = await shrinkImage(file, 360);
+  if (blob.size > 300 * 1024) throw new Error('That image is too large. Try a smaller JPEG or PNG.');
+  save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: null, imageData: await blobToDataUrl(blob), updatedAt: Date.now() });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isMgr()) return toast('A manager role is needed to change photos.', true) ?? false;
+  if (!ASSETS) return toast('Photo upload needs edit access to this page.', true) ?? false;
+@@TRP-REPLACE@@
+  if (!canEditMenu()) return toast('Your role cannot change menu photos.', true) ?? false;
+  if (!canStorePhoto()) return toast('Photo upload needs edit access to this page.', true) ?? false;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isMgr()) return toast('A manager role is needed to change photos.', true);
+  const old = S.menu[id]?.imageId; if (!old) return;
+  save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: null, updatedAt: Date.now() });
+  ASSETS?.delete(old).catch(() => {}); toast('Photo removed.');
+@@TRP-REPLACE@@
+  if (!canEditMenu()) return toast('Your role cannot change menu photos.', true);
+  const old = S.menu[id]?.imageId; if (!old && !S.menu[id]?.imageData) return;
+  save('menu', id, { ...(S.menu[id] ?? {}), id, imageId: null, imageData: null, updatedAt: Date.now() });
+  if (old) ASSETS?.delete(old).catch(() => {});
+  toast('Photo removed.');
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'order', label: 'Local Ordering', icon: 'order', tabs: ['order'] },
+@@TRP-REPLACE@@
+  { key: 'order', label: 'Local Ordering', icon: 'order', tabs: ['order'] },
+  { key: 'online', label: 'Online Ordering', icon: 'online', tabs: ['online'] },
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'cashier', label: 'Cashier', icon: 'cashier', tabs: ['cashier', 'online'] },   // online orders are settled at the cashier
+@@TRP-REPLACE@@
+  { key: 'cashier', label: 'Cashier', icon: 'cashier', tabs: ['cashier'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', admin: 'Setup' };
+@@TRP-REPLACE@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', admin: 'Setup' };
+@@TRP-END@@

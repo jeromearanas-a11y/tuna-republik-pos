@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs', 'loans'] },
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'loans', 'cogs'] },
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf('finance') + 1, 0, 'cogs');   // COGS follows Finance
+@@TRP-REPLACE@@
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf(t.includes('loans') ? 'loans' : 'finance') + 1, 0, 'cogs');   // COGS after Finance and FB Loan
+@@TRP-END@@

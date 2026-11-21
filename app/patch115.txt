@@ -1,0 +1,214 @@
+@@TRP-FIND@@
+.loanboxes ~ .tiles .tile .v{font-size:16px}
+.staffsug{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:2px;background:var(--surface);border:1px solid var(--axis);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:280px;overflow:auto}
+@@TRP-REPLACE@@
+.loanboxes ~ .tiles .tile .v{font-size:16px}
+.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.sp-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--grid);border-radius:12px;background:var(--surface)}
+.sp-card img,.sp-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--brand-soft)}
+.sp-av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:var(--brand-soft)}
+.sp-drop{border:2px dashed var(--axis);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.staffsug{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:2px;background:var(--surface);border:1px solid var(--axis);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:280px;overflow:auto}
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Photos', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics'];
+@@TRP-END@@
+@@TRP-FIND@@
+  box.innerHTML = U.lStaffHits.map((d, i) => `<button type="button" data-act="lStaffPick" data-v="${i}"><b>${esc(d.name)}</b><div class="tiny">${esc([d.position, d.branch ? branchName(d.branch) : ''].filter(Boolean).join(' · ') || 'No earlier loan')}</div></button>`).join('');
+@@TRP-REPLACE@@
+  box.innerHTML = U.lStaffHits.map((d, i) => `<button type="button" data-act="lStaffPick" data-v="${i}" style="display:flex;gap:10px;align-items:center">${staffPicOf(d.name) ? `<img class="sp-av" src="${esc(staffPicOf(d.name))}" alt="">` : ''}<span><b>${esc(d.name)}</b><div class="tiny">${esc([d.position, d.branch ? branchName(d.branch) : ''].filter(Boolean).join(' · ') || 'No earlier loan')}</div></span></button>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const blank = () => ({ n: 0, lent: 0, paid: 0, bal: 0, open: 0, off: 0, pend: 0, pendAmt: 0 });
+@@TRP-REPLACE@@
+  const blank = () => ({ n: 0, lent: 0, int: 0, paid: 0, bal: 0, open: 0, off: 0, pend: 0, pendAmt: 0 });
+@@TRP-END@@
+@@TRP-FIND@@
+    t.n++; t.lent += l.amountCents; t.paid += loanPaid(l); t.bal += loanBalance(l); if (k === 'OUT') t.open++; else t.off++;
+@@TRP-REPLACE@@
+    t.n++; t.lent += l.amountCents; t.int += l.interestCents || 0; t.paid += loanPaid(l); t.bal += loanBalance(l); if (k === 'OUT') t.open++; else t.off++;
+@@TRP-END@@
+@@TRP-FIND@@
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td><td class="r">${t.open} · ${t.off}</td><td class="r">${t.pend}${t.pend ? `<div class="tiny">${money0(t.pendAmt)}</div>` : ''}</td>`;
+@@TRP-REPLACE@@
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${t.int ? money0(t.int) : '–'}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td><td class="r">${t.open} · ${t.off}</td><td class="r">${t.pend}${t.pend ? `<div class="tiny">${money0(t.pendAmt)}</div>` : ''}</td>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Lent</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+@@TRP-REPLACE@@
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">Loans, Lent, Paid and Outstanding count approved loans. Pending = waiting for review or approval. Rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch.</div></div>
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Loans, Principal, Interest, Paid and Outstanding count approved loans. Pending = waiting for review or approval. Rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin:4px 0 10px"><div><h3 style="font-size:16px">Loan ledger · ${esc(o.name)}</h3><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))}${x.br ? '' : ''} · as of ${dayKey(Date.now())}</div></div>
+@@TRP-REPLACE@@
+        <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin:4px 0 10px"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${staffPicOf(o.name) ? `<img class="sp-av" style="width:56px;height:56px" src="${esc(staffPicOf(o.name))}" alt="${esc(o.name)}">` : ''}<div><h3 style="font-size:16px">Loan ledger · ${esc(o.name)}</h3><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))}${x.br ? '' : ''} · as of ${dayKey(Date.now())}</div></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewBranch() {
+@@TRP-REPLACE@@
+}
+// ===== Settings › Staff Photos =====
+const staffPicKey = (n) => 'sp_' + squash(n);
+const staffPicOf = (n) => { const d = n ? S.staffpics?.[staffPicKey(n)] : null; return d && !d.removed ? (d.imageId ? '/_blob/' + d.imageId : d.imageData ?? null) : null; };
+const canStaffPics = () => isMgr() || isHQ();
+// file name -> staff name: Juan_Dela_Cruz.jpg / juan-dela-cruz.png -> Juan Dela Cruz (names typed in one case get capitals)
+function staffNameFromFile(fn) {
+  let n = String(fn ?? '').replace(/^.*[\\/]/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (n && (n === n.toLowerCase() || n === n.toUpperCase())) n = n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  return n.slice(0, 60);
+}
+async function putStaffPic(name, file) {   // throws on failure
+  const id = staffPicKey(name), prev = S.staffpics[id], st = meStamp();
+  let img;
+  if (ASSETS) { const r = await ASSETS.upload(await shrinkImage(file, 480)); img = { imageId: r.id, imageData: null }; }
+  else { const b = await shrinkImage(file, 240); if (b.size > 150 * 1024) throw new Error('image too large'); img = { imageId: null, imageData: await blobToDataUrl(b) }; }
+  save('staffpics', id, { id, name: name.trim(), fileName: String(file.name ?? '').slice(0, 80), ...img, removed: false, createdAt: prev?.createdAt ?? Date.now(), updatedAt: Date.now(), by: st.by, byName: st.name });
+  if (ASSETS && prev?.imageId && prev.imageId !== img.imageId) ASSETS.delete(prev.imageId).catch(() => {});
+}
+let SPBULK = [];
+function staffPicGate() {
+  if (!canStaffPics()) return toast('Staff photos are managed by a manager, Head Office or the Administrator.', true) ?? false;
+  if (!canStorePhoto()) return toast('Photo upload needs edit access to this page.', true) ?? false;
+  return true;
+}
+function startStaffPics(files) {
+  if (!staffPicGate()) return;
+  const imgs = [...files].filter((f) => isImage(f) && f.type !== 'image/svg+xml' && !/^\./.test(f.name ?? '')).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  if (!imgs.length) return toast('No photos found. Choose JPEG or PNG photos.', true);
+  if (imgs.length > 200) toast('Only the first 200 photos were used.');
+  for (const b of SPBULK) if (b.url) URL.revokeObjectURL(b.url);
+  SPBULK = imgs.slice(0, 200).map((file) => ({ file, name: staffNameFromFile(file.name), url: globalThis.URL?.createObjectURL ? URL.createObjectURL(file) : '' }));
+  openModal({ kind: 'staffBulk' });
+}
+function staffBulkModal() {
+  const known = new Set(loanStaffDir().map((d) => squash(d.name))), keys = SPBULK.map((b) => squash(b.name));
+  const dupe = (i) => keys[i] && keys.indexOf(keys[i]) !== i;
+  const ready = SPBULK.filter((b, i) => squash(b.name) && !dupe(i)).length;
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Review staff photos"><h2 style="font-size:18px">Review ${SPBULK.length} staff photo${SPBULK.length === 1 ? '' : 's'}</h2>
+    <p class="muted" style="margin:0">Names come from the file names. Fix a name if needed, or Skip a photo. A staff member who already has a photo gets the new one.</p>
+    <div class="list" style="gap:8px;max-height:56vh;overflow:auto">${SPBULK.map((b, i) => { const k = keys[i], has = k && S.staffpics[staffPicKey(b.name)] && !S.staffpics[staffPicKey(b.name)].removed; return `<div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${b.url ? `<img class="sp-av" style="width:52px;height:52px;border-radius:10px" src="${esc(b.url)}" alt="">` : ''}
+      <div class="field" style="margin:0;flex:1;min-width:0"><label class="tiny" for="spn-${i}">${esc(b.file.name ?? '')}${!k ? ' · type a name' : dupe(i) ? ' · same name as another photo' : has ? ' · replaces the current photo' : known.has(k) ? ' · matches a staff member' : ' · new name'}</label><input id="spn-${i}" data-in="spName" data-v="${i}" value="${esc(b.name)}" maxlength="60"></div>
+      <button class="btn sm" data-act="spSkip" data-v="${i}">Skip</button></div>`; }).join('')}</div>
+    <div class="row"><button class="btn grow" data-act="spCancel">Cancel</button><button class="btn primary grow" data-act="spGo" ${ready ? '' : 'disabled'}>Upload ${ready} photo${ready === 1 ? '' : 's'}</button></div></div></div>`;
+}
+async function staffBulkUpload() {
+  if (!staffPicGate()) return;
+  const seen = new Set(), jobs = SPBULK.filter((b) => { const k = squash(b.name); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+  if (!jobs.length) return toast('Give each photo a staff name.', true);
+  const urls = SPBULK.map((b) => b.url); SPBULK = []; U.modal = null; renderModal(true);
+  let ok = 0; const failed = [];
+  for (const [i, j] of jobs.entries()) {
+    toast(`Uploading ${i + 1} of ${jobs.length}...`);
+    try { await putStaffPic(j.name, j.file); ok++; } catch { failed.push(j.name); }
+  }
+  for (const u of urls) if (u) URL.revokeObjectURL(u);
+  toast(`${ok} of ${jobs.length} staff photos saved.` + (failed.length ? ` Failed: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}` : ''), failed.length > 0);
+}
+async function replaceStaffPic(id, file) {
+  const d = S.staffpics[id]; if (!d || !staffPicGate()) return;
+  if (!isImage(file)) return toast('Choose an image file.', true);
+  toast('Uploading photo...');
+  try { await putStaffPic(d.name, file); toast('Photo saved for ' + d.name + '.'); } catch (e) { toast('Upload failed: ' + (e?.message ?? 'unknown error'), true); }
+}
+function removeStaffPic(id) {
+  const d = S.staffpics[id]; if (!d || !canStaffPics()) return;
+  if (!confirm('Remove the photo of ' + d.name + '?')) return;
+  if (ASSETS && d.imageId) ASSETS.delete(d.imageId).catch(() => {});
+  save('staffpics', id, { ...d, imageId: null, imageData: null, removed: true, updatedAt: Date.now() });
+  toast('Photo removed.');
+}
+function viewStaffPics() {
+  const can = canStaffPics(), q = String(U.spQ ?? '').trim().toLowerCase();
+  const all = Object.values(S.staffpics ?? {}).filter((d) => !d.removed && (d.imageId || d.imageData)).sort((a, b) => a.name.localeCompare(b.name));
+  const list = q ? all.filter((d) => d.name.toLowerCase().includes(q)) : all;
+  const box = can ? `<div class="card" style="margin-bottom:12px"><div class="sp-drop"><div class="row" style="gap:10px">${tabIcon('admin')}<b style="font-size:16px">Upload staff photos</b></div>
+      <div class="tiny" style="color:var(--ink2)">Name each photo file after the staff member, e.g. <b>Juan_Dela_Cruz.jpg</b>. Choose a whole folder, or pick several photos. You can check and fix the names before they upload.</div>
+      <div class="row" style="gap:8px"><label class="btn primary filebtn">Choose folder<input type="file" accept="image/*" multiple webkitdirectory directory data-chg="spFolder" aria-label="Choose a folder of staff photos"></label><label class="btn filebtn">Choose photos<input type="file" accept="image/*" multiple data-chg="spFolder" aria-label="Choose staff photos"></label></div>
+      ${canStorePhoto() ? '' : '<div class="note">Photo upload needs edit access to this page.</div>'}</div></div>` : '<div class="note" style="margin-bottom:12px">Staff photos are added by a manager, Head Office or the Administrator.</div>';
+  const cards = list.map((d) => { const src = d.imageId ? '/_blob/' + d.imageId : d.imageData; return `<div class="sp-card"><img src="${esc(src)}" alt="${esc(d.name)}" loading="lazy"><b style="font-size:13px;line-height:1.2;overflow-wrap:anywhere">${esc(d.name)}</b>
+      ${can ? `<div class="row" style="gap:6px"><label class="btn sm filebtn">Replace<input type="file" accept="image/*" data-chg="spReplace" data-v="${esc(d.id)}" aria-label="Replace photo of ${esc(d.name)}"></label><button class="btn sm" data-act="spRemove" data-v="${esc(d.id)}">Remove</button></div>` : ''}</div>`; }).join('');
+  return `${box}<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px"><h3 style="font-size:15px">Staff photos (${all.length})</h3>
+      <div class="field" style="margin:0;min-width:200px"><label for="sp-q">Search</label><input id="sp-q" data-in="spQ" value="${esc(U.spQ ?? '')}" placeholder="Staff name" autocomplete="off"></div></div>
+    <div id="sp-grid">${list.length ? `<div class="sp-grid">${cards}</div>` : `<div class="tiny">${all.length ? 'No staff photo matches.' : 'No staff photos yet.'}</div>`}</div></div>`;
+}
+function viewBranch() {
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'admin', label: 'Settings', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users'] },
+@@TRP-REPLACE@@
+  { key: 'admin', label: 'Settings', icon: 'admin', primary: 'users', partialLabel: 'Settings', partialIcon: 'system', tabs: ['menu', 'system', 'settings', 'branch', 'users', 'staffpics'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Photos', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+  return t;
+@@TRP-REPLACE@@
+  if (!t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+  if ((isMgr() || isHQ()) && !t.includes('staffpics')) t.push('staffpics');   // Settings › Staff Photos: managers, Head Office, Administrator
+  return t;
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'bulk') html = bulkModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'bulk') html = bulkModal();
+    else if (m.kind === 'staffBulk') html = staffBulkModal();
+    else if (m.kind === 'recipe') html = recipeModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'bulkGo': return bulkUpload();
+    case 'costTab': U.costTab = v; break;
+@@TRP-REPLACE@@
+    case 'bulkGo': return bulkUpload();
+    case 'spCancel': for (const b of SPBULK) if (b.url) URL.revokeObjectURL(b.url); SPBULK = []; U.modal = null; renderModal(true); break;
+    case 'spGo': return staffBulkUpload();
+    case 'spSkip': { const b = SPBULK.splice(Number(v), 1)[0]; if (b?.url) URL.revokeObjectURL(b.url); if (!SPBULK.length) { U.modal = null; } renderModal(true); break; }
+    case 'spRemove': return removeStaffPic(v);
+    case 'costTab': U.costTab = v; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lStaffQ') { loanStaffSug(val); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'lStaffQ') { loanStaffSug(val); return; }
+  if (key === 'spQ') { U.spQ = val; const g = $('sp-grid'); if (g) { const h = document.createElement('div'); h.innerHTML = viewStaffPics(); const n = h.querySelector('#sp-grid'); if (n) g.innerHTML = n.innerHTML; } return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanCsv') { const f = t.files?.[0]; t.value = ''; readLoanCsv(f); return; }
+    if (t.dataset?.chg === 'photobulk') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startBulk(fs); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanCsv') { const f = t.files?.[0]; t.value = ''; readLoanCsv(f); return; }
+    if (t.dataset?.chg === 'spFolder') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startStaffPics(fs); return; }
+    if (t.dataset?.chg === 'spReplace') { const f = t.files?.[0]; t.value = ''; if (f) replaceStaffPic(t.dataset.v, f); return; }
+    if (t.dataset?.chg === 'photobulk') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startBulk(fs); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k === 'spName') { const b = SPBULK[Number(e.target.dataset.v)]; if (b) b.name = e.target.value; return; } if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+@@TRP-END@@

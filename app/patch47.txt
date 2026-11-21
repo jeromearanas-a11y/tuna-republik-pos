@@ -1,0 +1,117 @@
+@@TRP-FIND@@
+  return `<select data-in="user" aria-label="Signed in as"><option value="">${lockedDown() ? 'Sign out' : 'Demo mode'}</option>${list.map((u) => `<option value="${u.id}" ${ctx.user?.id === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(ROLES[u.role].label)}</option>`).join('')}</select>`;
+@@TRP-REPLACE@@
+  return `<select data-in="user" aria-label="Signed in as"><option value="">${lockedDown() ? 'Sign out' : 'Demo mode'}</option><option value="*">Sign in with username…</option>${list.map((u) => `<option value="${u.id}" ${ctx.user?.id === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(ROLES[u.role].label)}</option>`).join('')}</select>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  saveConfig(c); syncRoles(); render(true); toast(label + ' role deleted.');
+}
+@@TRP-REPLACE@@
+  saveConfig(c); syncRoles(); render(true); toast(label + ' role deleted.');
+}
+// Login usernames: lower case, 3-20 letters, numbers, dot, dash or underscore. Older records get a suggestion from the name.
+const USERNAME_RX = /^[a-z0-9._-]{3,20}$/;
+const suggestUsername = (name) => String(name ?? '').trim().split(/ +/)[0].toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 20);
+const findByUsername = (n) => activeUsers().find((u) => (u.username ?? '') === n) ?? null;
+@@TRP-END@@
+@@TRP-FIND@@
+  const hasPw = !!rec.pw, needsPw = !!ROLES[u.role].manage;
+@@TRP-REPLACE@@
+  const hasPw = !!rec.pw;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Full name</label><input id="u-name" value="${esc(u.name)}"></div>
+@@TRP-REPLACE@@
+    <div class="field"><label>Full name</label><input id="u-name" value="${esc(u.name)}"></div>
+    <div class="field"><label for="u-user">Login username</label><input id="u-user" value="${esc(u.username ?? (m.id ? suggestUsername(rec.name) : ''))}" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. ana"><div class="tiny">3 to 20 letters or numbers, no spaces. Used with the password to sign in.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>${hasPw ? 'New password' : 'Password'}${needsPw ? ' (required for this role)' : ' (optional)'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+    <div class="field"><label>Repeat password</label><input id="u-pw2" type="password" autocomplete="new-password"></div>
+    ${hasPw && !needsPw ? '<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-pwclear" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Remove this person\'s password</label>' : ''}
+@@TRP-REPLACE@@
+    <div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+    <div class="field"><label for="u-pw2">Repeat password</label><input id="u-pw2" type="password" autocomplete="new-password"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!name) return toast('Enter the full name.', true);
+@@TRP-REPLACE@@
+  if (!name) return toast('Enter the full name.', true);
+  const username = ($('u-user')?.value ?? '').trim().toLowerCase();
+  if (!USERNAME_RX.test(username)) return toast('Enter a login username: 3 to 20 letters or numbers, no spaces.', true);
+  if (Object.values(S.users).some((u) => u.id !== id && (u.username ?? '') === username)) return toast('Another user already has that username.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!pw && (clear || !prev?.pw) && ROLES[role].manage) return toast('Set a password: this role can void, refund and see finances.', true);
+@@TRP-REPLACE@@
+  if (!pw && (clear || !prev?.pw)) return toast('Set a login password (at least ' + PW_MIN + ' characters).', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const nid = id ?? 'u' + uid(), doc = { ...(prev ?? { active: true, createdAt: Date.now() }), id: nid, name, role, branch, updatedAt: Date.now(), byRole: ctx.role };
+@@TRP-REPLACE@@
+  const nid = id ?? 'u' + uid(), doc = { ...(prev ?? { active: true, createdAt: Date.now() }), id: nid, name, username, role, branch, updatedAt: Date.now(), byRole: ctx.role };
+@@TRP-END@@
+@@TRP-FIND@@
+function startSignIn(id) {
+@@TRP-REPLACE@@
+function startSignIn(id) {
+  if (id === '*') { U.signInFor = '*'; return render(true); }   // username + password form
+@@TRP-END@@
+@@TRP-FIND@@
+  const u = S.users[U.signInFor]; if (!u || !u.active) { U.signInFor = null; return render(true); }
+@@TRP-REPLACE@@
+  const byName = !U.signInFor || U.signInFor === '*';   // the username + password form
+@@TRP-END@@
+@@TRP-FIND@@
+  const ok = await pwVerify(u.pw, $('si-pw')?.value ?? '');
+  if (!ok) { U.pwFails = (U.pwFails ?? 0) + 1; if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; return toast('Too many wrong passwords. Wait 30 seconds.', true); } return toast('Wrong password.', true); }
+@@TRP-REPLACE@@
+  let u;
+  if (byName) {
+    const n = ($('si-user')?.value ?? '').trim().toLowerCase();
+    if (!n) return toast('Enter your username.', true);
+    u = findByUsername(n);
+  } else {
+    u = S.users[U.signInFor]; if (!u || !u.active) { U.signInFor = null; return render(true); }
+  }
+  const pw = $('si-pw')?.value ?? '';
+  const ok = !!u && (u.pw ? await pwVerify(u.pw, pw) : !pw);   // an older record without a password signs in with none
+  if (!ok) { U.pwFails = (U.pwFails ?? 0) + 1; if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; return toast('Too many wrong passwords. Wait 30 seconds.', true); } return toast(byName ? 'Wrong username or password.' : 'Wrong password.', true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = activeUsers(), who = U.signInFor ? S.users[U.signInFor] : null;
+@@TRP-REPLACE@@
+  const list = activeUsers(), who = U.signInFor && U.signInFor !== '*' ? S.users[U.signInFor] : null, open = list.filter((u) => !u.pw);
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${head}<main><div class="card list" style="max-width:480px;margin:24px auto"><h2 style="font-size:18px">Sign in</h2><p class="muted" style="margin:0">Choose your name. Your role, branch and modules come from your user record.</p>
+      ${list.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(branchName(u.branch))}${u.pw ? ' · 🔒' : ''}</span></button>`).join('')}
+      <div class="note">Names with a lock ask for a password. This is a till-level check, not server security.</div></div></main>`;
+@@TRP-REPLACE@@
+  return `${head}<main><div class="card list" style="max-width:480px;margin:24px auto"><h2 style="font-size:18px">Sign in</h2><p class="muted" style="margin:0">Enter your username and password. Your role, branch and modules come from your user record.</p>
+      <div class="field"><label for="si-user">Username</label><input id="si-user" data-in="siUser" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></div>
+      <div class="field"><label for="si-pw">Password</label><input id="si-pw" type="password" data-in="siPw" autocomplete="current-password"></div>
+      <div class="row">${U.signInFor === '*' ? '<button class="btn grow" data-act="signInCancel">Back</button>' : ''}<button class="btn primary grow" data-act="signInGo">Sign in</button></div>
+      ${open.length ? `<p class="muted" style="margin:8px 0 0">No password yet? Choose your name:</p>${open.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(branchName(u.branch))}</span></button>`).join('')}` : ''}
+      <div class="note">A till-level check, not server security. Ask a manager to set your username and password in Setup › Users.</div></div></main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'siPw') return;   // typing a password: only keeps the page from re-rendering under the cursor
+@@TRP-REPLACE@@
+  if (key === 'siPw' || key === 'siUser') return;   // typing a username or password: only keeps the page from re-rendering under the cursor
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target?.id === 'si-pw') { e.preventDefault(); signInGo(); } });
+@@TRP-REPLACE@@
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target?.id === 'si-pw' || e.target?.id === 'si-user')) { e.preventDefault(); signInGo(); } });
+@@TRP-END@@

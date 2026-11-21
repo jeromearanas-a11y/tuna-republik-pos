@@ -1,0 +1,363 @@
+@@TRP-FIND@@
+  ACCOUNTING: { label: 'Accounting', tabs: ['dashboard', 'reports', 'finance', 'loans', 'costing', 'menu'], manage: false, acct: true },
+};
+@@TRP-REPLACE@@
+  ACCOUNTING: { label: 'Accounting', tabs: ['dashboard', 'reports', 'finance', 'loans', 'costing', 'menu'], manage: false, acct: true },
+  FBLOAN: { label: 'FB Loan', tabs: ['loans'], manage: false, fbl: true },   // FB Loan's own users (Maker, Reviewer, Approver)
+};
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const cleanText = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+function loanScope() {
+@@TRP-REPLACE@@
+const cleanText = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+// FB Loan users: their own sign-ins (role FBLOAN) that open only FB Loan, each a Maker, Reviewer or Approver.
+// New loans go Maker -> Reviewer -> Approver; only approved loans count and take deductions.
+const LOAN_ROLES = { MAKER: 'Maker', REVIEWER: 'Reviewer', APPROVER: 'Approver' };
+const LOAN_STATUS = { FOR_REVIEW: 'For review', FOR_APPROVAL: 'For approval', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+const LOAN_STEP = { MADE: 'Submitted', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+const loanRole = () => (ctx.can.fbl && LOAN_ROLES[ctx.user?.loanRole] ? ctx.user.loanRole : null);
+const loanAll = () => allBranches() || !!ctx.can.fbl;   // FB Loan users work for every branch
+const loanStatus = (l) => l.status ?? 'APPROVED';      // loans from before the approval steps count as approved
+const canManageLoanUsers = () => isHQ() || loanRole() === 'APPROVER';
+const fbUsers = () => Object.values(S.users).filter((u) => u.role === 'FBLOAN');
+const meStamp = () => ({ by: ctx.user?.id ?? null, name: ctx.user?.name ?? ROLES[ctx.role]?.label ?? '', at: Date.now() });
+function loanScope() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const br = allBranches() ? (U.lBranch && U.lBranch !== 'ALL' ? U.lBranch : null) : ctx.branch;
+@@TRP-REPLACE@@
+  const br = loanAll() ? (U.lBranch && U.lBranch !== 'ALL' ? U.lBranch : null) : ctx.branch;
+@@TRP-END@@
+@@TRP-FIND@@
+  const { br, list } = loanScope(), can = canExpense(), month = dayKey(Date.now()).slice(0, 7);
+@@TRP-REPLACE@@
+  const { br, list: every } = loanScope(), lr = loanRole(), me = ctx.user?.id ?? null, month = dayKey(Date.now()).slice(0, 7);
+  const list = every.filter((l) => loanStatus(l) === 'APPROVED');
+  const waiting = every.filter((l) => loanStatus(l) === 'FOR_REVIEW' || loanStatus(l) === 'FOR_APPROVAL').sort((a, b) => a.createdAt - b.createdAt);
+  const closed = every.filter((l) => loanStatus(l) === 'REJECTED' || loanStatus(l) === 'CANCELLED').sort((a, b) => (b.decidedAt ?? b.createdAt) - (a.decidedAt ?? a.createdAt)).slice(0, 20);
+  const canDeduct = lr === 'MAKER', canVoid = lr === 'APPROVER';
+@@TRP-END@@
+@@TRP-FIND@@
+  const names = [...new Set([...Object.values(S.users).filter((u) => u.active).map((u) => u.name), ...Object.values(S.loans).map((l) => l.staff)])].filter(Boolean).sort();
+@@TRP-REPLACE@@
+  const names = [...new Set([...Object.values(S.users).filter((u) => u.active && u.role !== 'FBLOAN').map((u) => u.name), ...Object.values(S.loans).map((l) => l.staff)])].filter(Boolean).sort();
+@@TRP-END@@
+@@TRP-FIND@@
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const hist = (l) => {
+@@TRP-REPLACE@@
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const who = (id, fallback) => esc(S.users[id]?.name ?? fallback ?? '-');
+  const trail = (l) => ((l.trail ?? []).length ? `<div class="tiny" style="margin-top:6px">${l.trail.map((t) => `${esc(LOAN_STEP[t.step] ?? t.step)} by ${esc(t.name || '?')} · ${dayKey(t.at)}${t.note ? ' · "' + esc(t.note) + '"' : ''}`).join('<br>')}</div>` : '');
+  const hist = (l) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && can ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}</td></tr>`;
+@@TRP-REPLACE@@
+    return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${trail(l)}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap">${can ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button>${can && !(l.payments ?? []).some((x) => !x.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`).join('');
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap">${canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button>${canVoid && !(l.payments ?? []).some((x) => !x.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">FB Loan · salary loans</h2>
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+    <div class="tiles" style="margin-bottom:12px">${kpi('Still owed', peso(owed), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${kpi('Next payday', peso(nextPayday), 'Planned deductions')}${kpi('Deducted this month', peso(thisMonth))}${kpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">New loan</h3>
+      ${can ? `<datalist id="loan-staff">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><div class="grid2" style="gap:8px;margin-bottom:10px">
+@@TRP-REPLACE@@
+  const stepBtn = (l) => {
+    const st = loanStatus(l);
+    if (lr === 'REVIEWER' && st === 'FOR_REVIEW') return l.madeBy === me ? '<span class="tiny">You made it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>`;
+    if (lr === 'APPROVER' && st === 'FOR_APPROVAL') return l.madeBy === me || l.reviewedBy === me ? '<span class="tiny">You made or reviewed it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>`;
+    if (lr === 'MAKER' && l.madeBy === me) return `<button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>`;
+    return '';
+  };
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${who(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + who(l.reviewedBy, l.reviewedByName) : ''}</div></td><td class="right" style="white-space:nowrap">${stepBtn(l)}</td></tr>`).join('');
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td></tr>`; }).join('');
+  const newCard = lr === 'MAKER' ? `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">New loan</h3>
+      <datalist id="loan-staff">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><div class="grid2" style="gap:8px;margin-bottom:10px">
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Date given</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Date of loan</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Branch</label>${allBranches() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Branch</label>${loanAll() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <button class="btn primary" data-act="loanAdd">Add loan</button>` : '<div class="note">Loans and salary deductions are recorded by a manager or accounting.</div>'}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Open loans</h3>
+@@TRP-REPLACE@@
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it. It counts, and takes deductions, only once approved.</div></div>`
+    : `<div class="note" style="margin-bottom:12px">${lr === 'REVIEWER' ? 'You review new loans that a Maker submits: open one under Waiting, then mark it reviewed or reject it.' : lr === 'APPROVER' ? 'You approve reviewed loans, void mistakes and manage FB Loan users (FB Loan › Users).' : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in FB Loan › Users.' : '') + ' Here you can see the loans.'}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">FB Loan · salary loans</h2>${lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[lr]}</span>` : ''}</div>
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+    <div class="tiles" style="margin-bottom:12px">${kpi('Still owed', peso(owed), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${kpi('Waiting', String(waiting.length), 'for review or approval')}${kpi('Next payday', peso(nextPayday), 'Planned deductions')}${kpi('Deducted this month', peso(thisMonth))}${kpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Waiting for review and approval</h3>
+      ${waiting.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Per payday</th><th>Status</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : '<div class="tiny">Nothing waiting.</div>'}</div>
+    ${newCard}
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Open loans (approved)</h3>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${done.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Paid off</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th>Last deduction</th><th></th></tr></thead><tbody>${doneRows}</tbody></table></div></div>` : ''}
+@@TRP-REPLACE@@
+    ${done.length ? `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Paid off</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th>Last deduction</th><th></th></tr></thead><tbody>${doneRows}</tbody></table></div></div>` : ''}
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canExpense()) return toast('A manager or accounting role is needed to record loans.', true);
+@@TRP-REPLACE@@
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker enters new loans.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = perRaw === '' ? 0 : toCents(perRaw), br = allBranches() ? $('l-br')?.value : ctx.branch;
+@@TRP-REPLACE@@
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = perRaw === '' ? 0 : toCents(perRaw), br = loanAll() ? $('l-br')?.value : ctx.branch;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date the loan was given.', true);
+@@TRP-REPLACE@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = { id: 'l' + uid(), staff, branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: Date.now(), byRole: ctx.role, voided: false };
+  save('loans', l.id, l); toast('Loan of ' + peso(amt) + ' recorded for ' + staff + '.');
+@@TRP-REPLACE@@
+  const st = meStamp();
+  const l = { id: 'l' + uid(), staff, branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+    status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+  save('loans', l.id, l); toast('Loan of ' + peso(amt) + ' for ' + staff + ' sent for review.');
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note']) if ($(id)) $(id).value = '';
+}
+@@TRP-REPLACE@@
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note']) if ($(id)) $(id).value = '';
+}
+// Reviewer / Approver step: pass it on (reviewed, approved) or reject it with a reason.
+function loanStepModal() {
+  const l = S.loans[U.modal?.id]; if (!l) return '';
+  const approve = U.modal.step === 'APPROVE', row = (k, v) => `<div class="r"><span>${k}</span><span>${v}</span></div>`;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${approve ? 'Approve loan' : 'Review loan'}"><h2 style="font-size:18px">${approve ? 'Approve' : 'Review'} loan · ${esc(l.staff)}</h2>
+    <div class="totals num">${row('Branch', esc(branchName(l.branch)))}${row('Date of loan', l.date)}${row('Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${row('Deduct per payday', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+    <div class="field"><label for="ls-note">Comment (needed to reject)</label><input id="ls-note" maxlength="160" autocomplete="off"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button><button class="btn danger grow" data-act="loanReject">Reject</button><button class="btn primary grow" data-act="loanPass">${approve ? 'Approve' : 'Reviewed: send for approval'}</button></div></div></div>`;
+}
+function loanDecide(pass) {
+  const m = U.modal, l = clone(S.loans[m?.id]), lr = loanRole(), me = ctx.user?.id;
+  if (!l || !me) return;
+  const approve = m.step === 'APPROVE', st = loanStatus(l), note = cleanText($('ls-note')?.value, 160);
+  if (lr !== (approve ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (approve ? 'Approver.' : 'Reviewer.'), true);
+  if (st !== (approve ? 'FOR_APPROVAL' : 'FOR_REVIEW')) { U.modal = null; renderModal(true); return toast('Someone else has already handled this loan.', true); }
+  if (l.madeBy === me || (approve && l.reviewedBy === me)) return toast(approve ? 'You cannot approve a loan you made or reviewed.' : 'You cannot review a loan you made.', true);
+  if (!pass && !note) return toast('Write the reason for rejecting.', true);
+  const stamp = meStamp();
+  l.trail = [...(l.trail ?? []), { step: pass ? (approve ? 'APPROVED' : 'REVIEWED') : 'REJECTED', ...stamp, ...(note ? { note } : {}) }];
+  if (!pass) { l.status = 'REJECTED'; l.decidedAt = stamp.at; }
+  else if (approve) { l.status = 'APPROVED'; l.approvedBy = me; l.approvedByName = stamp.name; l.approvedAt = stamp.at; l.decidedAt = stamp.at; }
+  else { l.status = 'FOR_APPROVAL'; l.reviewedBy = me; l.reviewedByName = stamp.name; l.reviewedAt = stamp.at; }
+  save('loans', l.id, l); U.modal = null; renderModal(true);
+  toast(!pass ? 'Loan rejected. It stays on record.' : approve ? 'Loan approved. It now counts and can take deductions.' : 'Reviewed. Sent to the Approver.');
+}
+function cancelLoan(id) {
+  const l = clone(S.loans[id]), me = ctx.user?.id; if (!l) return;
+  if (loanRole() !== 'MAKER' || !me || l.madeBy !== me) return toast('Only the Maker who entered this loan can cancel it.', true);
+  if (loanStatus(l) !== 'FOR_REVIEW' && loanStatus(l) !== 'FOR_APPROVAL') return toast('Only a loan that is still waiting can be cancelled.', true);
+  if (!confirm('Cancel the loan for ' + l.staff + '?')) return;
+  const st = meStamp(); l.status = 'CANCELLED'; l.decidedAt = st.at; l.trail = [...(l.trail ?? []), { step: 'CANCELLED', ...st }];
+  save('loans', id, l); toast('Loan cancelled. It stays on record.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+function loanEditable(l) {
+  if (!canExpense()) { toast('A manager or accounting role is needed.', true); return false; }
+  if (!l || l.voided) return false;
+  if (!allBranches() && l.branch !== ctx.branch) { toast('That loan belongs to another branch.', true); return false; }
+@@TRP-REPLACE@@
+// Approved loans only. Makers record deductions; Approvers void mistakes.
+function loanEditable(l, need) {
+  if (loanRole() !== need) { toast('Only an FB Loan ' + LOAN_ROLES[need] + ' can do this.', true); return false; }
+  if (!l || l.voided || loanStatus(l) !== 'APPROVED') return false;
+  if (!loanAll() && l.branch !== ctx.branch) { toast('That loan belongs to another branch.', true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = clone(S.loans[U.modal?.id]); if (!loanEditable(l)) return;
+@@TRP-REPLACE@@
+  const l = clone(S.loans[U.modal?.id]); if (!loanEditable(l, 'MAKER')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  l.payments = [...(l.payments ?? []), { id: 'p' + uid(), date, amountCents: amt, note: cleanText($('lp-note')?.value, 120), at: Date.now(), byRole: ctx.role }];
+@@TRP-REPLACE@@
+  const st = meStamp();
+  l.payments = [...(l.payments ?? []), { id: 'p' + uid(), date, amountCents: amt, note: cleanText($('lp-note')?.value, 120), at: st.at, byRole: ctx.role, by: st.by, byName: st.name }];
+@@TRP-END@@
+@@TRP-FIND@@
+function voidLoan(id) {
+  const l = clone(S.loans[id]); if (!loanEditable(l)) return;
+  if ((l.payments ?? []).some((x) => !x.voided)) return toast('Void its deductions first.', true);
+@@TRP-REPLACE@@
+function voidLoan(id) {
+  const l = clone(S.loans[id]); if (!loanEditable(l, 'APPROVER')) return;
+  if ((l.payments ?? []).some((x) => !x.voided)) return toast('Void its deductions first.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  l.voided = true; l.voidedAt = Date.now(); l.voidedByRole = ctx.role; save('loans', id, l); toast('Loan voided. It stays on record for the audit trail.');
+@@TRP-REPLACE@@
+  const st = meStamp();
+  l.voided = true; l.voidedAt = st.at; l.voidedByRole = ctx.role; l.voidedBy = st.by; l.voidedByName = st.name; save('loans', id, l); toast('Loan voided. It stays on record for the audit trail.');
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = clone(S.loans[id]); if (!loanEditable(l)) return;
+@@TRP-REPLACE@@
+  const l = clone(S.loans[id]); if (!loanEditable(l, 'APPROVER')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  x.voided = true; x.voidedAt = Date.now(); x.voidedByRole = ctx.role; save('loans', id, l); toast('Deduction voided. The balance is back to ' + peso(loanBalance(l)) + '.');
+@@TRP-REPLACE@@
+  const st = meStamp();
+  x.voided = true; x.voidedAt = st.at; x.voidedByRole = ctx.role; x.voidedBy = st.by; x.voidedByName = st.name; save('loans', id, l); toast('Deduction voided. The balance is back to ' + peso(loanBalance(l)) + '.');
+}
+
+// ===== FB Loan › Users: FB Loan's own sign-ins. They open only FB Loan; Head Office and Approvers manage them. =====
+const activeApprovers = () => fbUsers().filter((u) => u.active && u.loanRole === 'APPROVER');
+function viewLoanUsers() {
+  const can = canManageLoanUsers(), me = ctx.user?.id, list = fbUsers().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">FB Loan users</h2>${can ? '<button class="btn primary sm" data-act="fbUserAdd">+ Add user</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">These people sign in with their own username and password (Sign in with username…) and see only FB Loan. <b>Maker</b> enters new loans and salary deductions. <b>Reviewer</b> checks new loans. <b>Approver</b> approves them, voids mistakes and manages these users. Nobody reviews or approves a loan they made, and an Approver cannot approve a loan they reviewed.</p>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan users yet. Add a Maker, a Reviewer and an Approver.</div>'}
+    <div class="note" style="margin-top:8px">Passwords are saved as salted hashes and checked on this page: a till-level check, not server security.</div></div>`;
+}
+function fbUserModal() {
+  const id = U.modal?.id, rec = id ? S.users[id] : { name: '', username: '', loanRole: 'MAKER' }, hasPw = !!rec?.pw;
+  if (!rec) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${id ? 'Edit FB Loan user' : 'Add FB Loan user'}"><h2 style="font-size:18px">${id ? 'Edit ' + esc(rec.name) : 'Add FB Loan user'}</h2>
+    <div class="field"><label for="fu-name">Full name</label><input id="fu-name" value="${esc(rec.name)}" maxlength="60"></div>
+    <div class="field"><label for="fu-user">Login username</label><input id="fu-user" value="${esc(rec.username ?? '')}" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. ana"><div class="tiny">3 to 20 letters or numbers, no spaces.</div></div>
+    <div class="field"><label for="fu-role">FB Loan role</label><select id="fu-role">${Object.entries(LOAN_ROLES).map(([k, v]) => `<option value="${k}" ${rec.loanRole === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <div class="tiny">Maker: enters loans and deductions. Reviewer: checks new loans. Approver: approves loans, voids mistakes, manages FB Loan users.</div></div>
+    <div class="field"><label for="fu-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="fu-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+    <div class="field"><label for="fu-pw2">Repeat password</label><input id="fu-pw2" type="password" autocomplete="new-password"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="fbUserSave">Save</button></div></div></div>`;
+}
+async function saveFbUser() {
+  if (!canManageLoanUsers()) return toast('Only Head Office or an FB Loan Approver manages FB Loan users.', true);
+  const id = U.modal?.id ?? null, prev = id ? S.users[id] : null;
+  if (id && prev?.role !== 'FBLOAN') return toast('That is not an FB Loan user.', true);
+  const name = cleanText($('fu-name')?.value, 60), username = ($('fu-user')?.value ?? '').trim().toLowerCase(), lr = $('fu-role')?.value;
+  if (!name) return toast('Enter the full name.', true);
+  if (!USERNAME_RX.test(username)) return toast('Enter a login username: 3 to 20 letters or numbers, no spaces.', true);
+  if (Object.values(S.users).some((u) => u.id !== id && (u.username ?? '') === username)) return toast('Another user already has that username.', true);
+  if (Object.values(S.users).some((u) => u.id !== id && u.name.toLowerCase() === name.toLowerCase())) return toast('Another user already has that name.', true);
+  if (!LOAN_ROLES[lr]) return toast('Choose the FB Loan role.', true);
+  if (prev && prev.id === ctx.user?.id && lr !== prev.loanRole) return toast('You cannot change your own FB Loan role. Ask another Approver or Head Office.', true);
+  if (prev?.active && prev.loanRole === 'APPROVER' && lr !== 'APPROVER' && !isHQ() && activeApprovers().length < 2) return toast('Keep at least one active Approver.', true);
+  const pw = $('fu-pw')?.value ?? '', pw2 = $('fu-pw2')?.value ?? '';
+  if (pw || pw2) { if (pw.length < PW_MIN) return toast('The password needs at least ' + PW_MIN + ' characters.', true); if (pw !== pw2) return toast('The two passwords do not match.', true); if (!globalThis.crypto?.subtle) return toast('Passwords need a secure (https) page, so this one cannot be set here.', true); }
+  if (!pw && !prev?.pw) return toast('Set a login password (at least ' + PW_MIN + ' characters).', true);
+  const pwRec = pw ? await pwCreate(pw) : prev.pw;
+  const nid = id ?? 'u' + uid(), doc = { ...(prev ?? { active: true, createdAt: Date.now() }), id: nid, name, username, role: 'FBLOAN', loanRole: lr, branch: prev?.branch ?? BRANCHES[0], pw: pwRec, updatedAt: Date.now(), byRole: ctx.role };
+  delete doc.tabs; delete doc.level;
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+}
+function toggleFbUser(id) {
+  const u = S.users[id]; if (!canManageLoanUsers() || u?.role !== 'FBLOAN') return toast('You cannot change that user.', true);
+  if (u.id === ctx.user?.id) return toast('You cannot deactivate yourself.', true);
+  if (u.active && u.loanRole === 'APPROVER' && !isHQ() && activeApprovers().length < 2) return toast('Keep at least one active Approver.', true);
+  save('users', id, { ...u, active: !u.active, updatedAt: Date.now(), byRole: ctx.role });
+  toast(u.active ? u.name + ' deactivated. They can no longer sign in.' : u.name + ' reactivated.');
+@@TRP-END@@
+@@TRP-FIND@@
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN') : ['CASHIER', 'KITCHEN', ...customRoleKeys().filter((k) => (isMgr() || !ROLES[k].manage) && !ROLES[k].hq)]);
+@@TRP-REPLACE@@
+const assignableRoles = () => (isAdmin() ? ROLE_KEYS.filter((r) => r !== 'FBLOAN') : isHQ() ? ROLE_KEYS.filter((r) => r !== 'ADMIN' && r !== 'FBLOAN') : ['CASHIER', 'KITCHEN', ...customRoleKeys().filter((k) => (isMgr() || !ROLES[k].manage) && !ROLES[k].hq)]);
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = activeUsers(); if (!list.length) return '';
+@@TRP-REPLACE@@
+  if (ctx.can.fbl && ctx.user) return `<select data-in="user" aria-label="Signed in as"><option value="">Sign out</option><option value="${ctx.user.id}" selected>${esc(ctx.user.name)} · FB Loan ${esc(LOAN_ROLES[ctx.user.loanRole] ?? '')}</option></select>`;
+  if (!activeUsers().length) return '';
+  const list = activeUsers().filter((u) => u.role !== 'FBLOAN');   // FB Loan users sign in with their username
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(S.users).filter((u) => isHQ() || u.branch === ctx.branch).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+@@TRP-REPLACE@@
+  const list = Object.values(S.users).filter((u) => u.role !== 'FBLOAN' && (isHQ() || u.branch === ctx.branch)).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+@@TRP-END@@
+@@TRP-FIND@@
+  const builtIn = BUILTIN_ROLES.map((k) => ROLES[k].label).join(', ');
+@@TRP-REPLACE@@
+  const builtIn = BUILTIN_ROLES.filter((k) => !ROLES[k].fbl).map((k) => ROLES[k].label).join(', ');
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs'] },
+  // Settings: the full module for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs'] },
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans', 'loanusers'] },   // Loans + FB Loan's own Users (Maker, Reviewer, Approver)
+  // Settings: the full module for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'FB Loan', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'Loans', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const t = [...effectiveTabs(ctx.can.tabs, ctx.user?.tabs)].filter((x) => x !== 'loans');   // FB Loan is switched off (records are kept)
+@@TRP-REPLACE@@
+  if (ctx.can.fbl) return ['loans', ...(loanRole() === 'APPROVER' ? ['loanusers'] : [])];   // FB Loan users open only FB Loan
+  const t = [...effectiveTabs(ctx.can.tabs, ctx.user?.tabs)].filter((x) => x !== 'loans');   // POS roles: FB Loan only through Head Office
+  if (isHQ()) t.push('loans', 'loanusers');   // Head Office sees the loans and manages FB Loan users
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+@@TRP-REPLACE@@
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'loanPay') html = loanPayModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'loanPay') html = loanPayModal();
+    else if (m.kind === 'loanStep') html = loanStepModal();
+    else if (m.kind === 'fbUser') html = fbUserModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanPay': if (!canExpense()) return toast('A manager or accounting role is needed to record deductions.', true); return openModal({ kind: 'loanPay', id: v });
+@@TRP-REPLACE@@
+    case 'loanPay': if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker records deductions.', true); return openModal({ kind: 'loanPay', id: v });
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+    case 'branchPick':
+@@TRP-REPLACE@@
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (loanRole() !== (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver.' : 'Reviewer.'), true); return openModal({ kind: 'loanStep', id: v, step }); }
+    case 'loanPass': return loanDecide(true);
+    case 'loanReject': return loanDecide(false);
+    case 'loanCancel': cancelLoan(v); break;
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office or an FB Loan Approver manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+    case 'fbUserEdit': if (!canManageLoanUsers() || S.users[v]?.role !== 'FBLOAN') return toast('You cannot edit that user.', true); return openModal({ kind: 'fbUser', id: v });
+    case 'fbUserSave': return saveFbUser();
+    case 'fbUserToggle': toggleFbUser(v); break;
+    case 'branchPick':
+@@TRP-END@@

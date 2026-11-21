@@ -1,0 +1,69 @@
+@@TRP-FIND@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(ctx.branch)} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(ctx.branch)} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${tab ? 'Tablet' : 'Desktop'}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card" style="margin-top:12px"><b>This device</b><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${tab ? 'Tablet' : 'Desktop'}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<header class="kiosk-top"><div class="brand">${brandMark()}<div><b>Tuna Republik</b><span class="tiny">${esc(ctx.branch)} branch</span></div></div>
+@@TRP-REPLACE@@
+  return `<header class="kiosk-top"><div class="brand">${brandMark()}<div><b>Tuna Republik</b><span class="tiny">${esc(branchName(ctx.branch))} branch</span></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+@@TRP-REPLACE@@
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+  if (!t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+@@TRP-END@@
+@@TRP-FIND@@
+  pendingRender = false;
+@@TRP-REPLACE@@
+  pendingRender = false; syncBranches();
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans };
+@@TRP-END@@
+@@TRP-FIND@@
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option ${ctx.branch === b ? 'selected' : ''}>${b}</option>`).join('')}</select>`}
+@@TRP-REPLACE@@
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'olReject') html = olRejectModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'olReject') html = olRejectModal();
+    else if (m.kind === 'loanPay') html = loanPayModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'expAdd': addExpense(); break;
+@@TRP-REPLACE@@
+    case 'expAdd': addExpense(); break;
+    case 'loanAdd': addLoan(); break;
+    case 'loanPay': if (!canExpense()) return toast('A manager or accounting role is needed to record deductions.', true); return openModal({ kind: 'loanPay', id: v });
+    case 'loanPaySave': return saveLoanPay();
+    case 'loanVoid': voidLoan(v); break;
+    case 'loanPayVoid': voidLoanPay(v, d); break;
+    case 'loanHist': U.loanOpen = U.loanOpen === v ? null : v; break;
+    case 'branchPick':
+      if (ctx.user) return toast('This branch comes from the signed-in staff record.', true);
+      if (BRANCHES.includes(v)) { dev.set('branch', v); U.sel = null; toast('This device now works for ' + branchName(v) + '.'); }
+      break;
+    case 'branchRename': if (!isMgr()) return toast('A manager role is needed to rename branches.', true); U.brEdit = v; U.brName = branchName(v); break;
+    case 'branchRenameCancel': U.brEdit = null; break;
+    case 'branchRenameSave': renameBranch(v); break;
+    case 'branchAdd': addBranch(); break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'fBranch') { U.fBranch = val; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'fBranch') { U.fBranch = val; render(true); return; }
+  if (key === 'lBranch') { U.lBranch = val; render(true); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+  if (key === 'brName') { U.brName = val; return; }
+@@TRP-END@@

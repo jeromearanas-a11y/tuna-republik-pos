@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+  if (d.hired && $('l-hired') && !$('l-hired').value) $('l-hired').value = d.hired;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-hired">Date hired (optional)</label><input type="date" id="l-hired"></div>
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ex ? '' : f('le-hired', 'Date hired (optional)', l.hiredDate, 'type="date"')}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  const position = ex ? '' : cleanText(g('le-pos'), 60), purpose = ex ? '' : cleanText(g('le-purpose'), 120), hired = ex ? '' : g('le-hired'), first = ex ? '' : g('le-first');
+@@TRP-REPLACE@@
+  const position = ex ? '' : cleanText(g('le-pos'), 60), purpose = ex ? '' : cleanText(g('le-purpose'), 120), hired = ex ? '' : (l.hiredDate || ''), first = ex ? '' : g('le-first');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="totals num">${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${l.hiredDate ? row('Date hired', l.hiredDate) : ''}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-REPLACE@@
+    <div class="totals num">${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-END@@

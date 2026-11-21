@@ -1,0 +1,73 @@
+@@TRP-FIND@@
+const loanAddDays = (k, n) => { const d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const loanOrd = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+@@TRP-REPLACE@@
+const loanAddDays = (k, n) => { const d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const loanLgSel = (cyc) => cyc.find((c) => c.l.id === U.lLgOpen) ?? cyc.filter((c) => c.pBal + c.iBal > 0).pop() ?? cyc[cyc.length - 1] ?? null;
+const loanOrd = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+@@TRP-END@@
+@@TRP-FIND@@
+  const T = (f) => cyc.reduce((t, c) => t + f(c), 0), pc = (v) => (v ? peso(v) : '–');
+@@TRP-REPLACE@@
+  const T = (f) => cyc.reduce((t, c) => t + f(c), 0), pc = (v) => (v ? peso(v) : '–'), selC = loanLgSel(cyc);
+@@TRP-END@@
+@@TRP-FIND@@
+    const { l, s } = c, open = U.lLgOpen === l.id;
+@@TRP-REPLACE@@
+    const { l, s } = c, open = c === selC;
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${s.n ? `<button class="btn sm" data-act="lLgSched" data-v="${l.id}" aria-expanded="${open}">${open ? '▾' : '▸'} Schedule</button>` : ''}</td></tr>`;
+    if (!open || !s.n) return row;
+    const am = loanAmort(c);
+    return row + `<tr><td colspan="14"><div class="scroll"><table><thead><tr><th>Week</th><th>Payday</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th>Status</th></tr></thead><tbody>${am.map((a) => `<tr><td>${a.k}</td><td>${a.due}</td><td class="r">${peso(a.dp)}</td><td class="r">${pc(a.di)}</td><td class="r"><b>${peso(a.dp + a.di)}</b></td><td class="r">${pc(a.gp)}</td><td class="r">${pc(a.gi)}</td><td><span class="pill ${a.st === 'Paid' ? 'good' : a.st === 'Part paid' ? 'warn' : ''}">${a.st}</span></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2"><b>${loanOrd(c.cyc)} cycle · ${s.n} weeks</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.dp, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.di, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.dp + a.di, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.gp, 0))}</b></td><td class="r"><b>${peso(am.reduce((t, a) => t + a.gi, 0))}</b></td><td></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin-top:4px">Paydays start ${l.firstDeductDate ? 'on the first deduction date' : 'a week after release'}.${c.pb ? ' The schedule covers what was left after the amount paid before FB Loan.' : ''}</div></td></tr>`;
+@@TRP-REPLACE@@
+      <td>${s.n ? `<button class="btn sm" data-act="lLgSched" data-v="${l.id}" aria-pressed="${open}">${open ? 'Showing' : 'Schedule'}</button>` : ''}</td></tr>`;
+    return row;
+@@TRP-END@@
+@@TRP-FIND@@
+  };
+  const cycTable = cyc.length ? `<h3 style="font-size:14px;margin:4px 0 6px">Loan cycles</h3><div class="scroll"><table><thead><tr><th>Cycle</th><th>Released</th><th>Purpose</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Loan term</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Weekly total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th class="r">Principal balance</th><th class="r">Interest balance</th><th></th></tr></thead><tbody>${cyc.map(cycRow).join('')}</tbody>
+@@TRP-REPLACE@@
+  };
+  const amTable = (() => {   // Amortization schedule: one loan cycle, week by week, principal + interest and what is left
+    if (!selC) return '';
+    const { l, s } = selC, chips = cyc.length > 1 ? `<div class="subtabs" aria-label="Loan cycle" style="margin:0 0 8px">${cyc.map((c) => `<button class="chip" data-act="lLgSched" data-v="${c.l.id}" aria-pressed="${c === selC}">${loanOrd(c.cyc)} cycle</button>`).join('')}</div>` : '';
+    const head = `<h3 style="font-size:14px;margin:14px 0 6px">Amortization schedule · ${loanOrd(selC.cyc)} cycle</h3>${chips}`;
+    if (!s.n) return head + `<div class="tiny">This loan has no loan term or deduction per payday, so there is no weekly schedule.</div>`;
+    const am = loanAmort(selC), sum = (f) => am.reduce((t, a) => t + f(a), 0);
+    let rp = s.P, ri = selC.I;
+    const rows = am.map((a) => { rp -= a.dp; ri -= a.di; return `<tr><td>${a.k}</td><td style="white-space:nowrap">${a.due}</td><td class="r">${peso(a.dp)}</td><td class="r">${pc(a.di)}</td><td class="r"><b>${peso(a.dp + a.di)}</b></td><td class="r">${peso(Math.max(0, rp))}</td><td class="r">${pc(Math.max(0, ri))}</td><td class="r"><b>${peso(Math.max(0, rp + ri))}</b></td><td class="r">${pc(a.gp + a.gi)}</td><td><span class="pill ${a.st === 'Paid' ? 'good' : a.st === 'Part paid' ? 'warn' : ''}">${a.st}</span></td></tr>`; }).join('');
+    const open0 = `<tr><td>0</td><td style="white-space:nowrap">${loanRelDay(l)}</td><td colspan="3" class="tiny">${l.existing ? 'Existing loan' : 'Loan released'}${selC.pb ? ' · ' + peso(selC.pb) + ' paid before FB Loan' : ''}</td><td class="r">${peso(s.P)}</td><td class="r">${pc(selC.I)}</td><td class="r"><b>${peso(s.P + selC.I)}</b></td><td></td><td></td></tr>`;
+    return head + `<div class="tiny" style="margin-bottom:6px">Principal ${peso(s.P)} ÷ ${s.n} weeks = ${peso(s.wkP)}${selC.I ? ` · interest ${peso(selC.P)} × ${l.ratePct ?? ''}% × ${l.termMonths ?? ''} ÷ ${s.n} = ${peso(s.wkI)}` : ''} · principal + interest ${peso(s.wkP + s.wkI)} a week</div>
+      <div class="scroll"><table><thead><tr><th>Week</th><th>Payday</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Principal + Interest</th><th class="r">Principal balance</th><th class="r">Interest balance</th><th class="r">Balance</th><th class="r">Paid</th><th>Status</th></tr></thead><tbody>${open0}${rows}</tbody>
+      <tfoot><tr><td colspan="2"><b>Total · ${s.n} weeks</b></td><td class="r"><b>${peso(sum((a) => a.dp))}</b></td><td class="r"><b>${peso(sum((a) => a.di))}</b></td><td class="r"><b>${peso(sum((a) => a.dp + a.di))}</b></td><td></td><td></td><td></td><td class="r"><b>${peso(sum((a) => a.gp + a.gi))}</b></td><td></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin-top:4px">Paydays start ${l.firstDeductDate ? 'on the first deduction date' : 'a week after release'}; the last week takes the rounding so the totals match the loan. Balances are what is left on schedule; Paid and Status show the repayments made.${selC.pb ? ' The schedule covers what was left after the amount paid before FB Loan.' : ''}</div>`;
+  })();
+  const cycTable = cyc.length ? `<h3 style="font-size:14px;margin:4px 0 6px">Loan cycles</h3><div class="scroll"><table><thead><tr><th>Cycle</th><th>Released</th><th>Purpose</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Loan term</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Weekly total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th class="r">Principal balance</th><th class="r">Interest balance</th><th></th></tr></thead><tbody>${cyc.map(cycRow).join('')}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${tiles}${cycTable}${lgTable}
+@@TRP-REPLACE@@
+    ${tiles}${cycTable}${amTable}${lgTable}
+@@TRP-END@@
+@@TRP-FIND@@
+  const m2 = (c) => (c / 100).toFixed(2), cyc = loanCycles(o.loans), ev = loanLedgerPI(cyc);
+@@TRP-REPLACE@@
+  const m2 = (c) => (c / 100).toFixed(2), cyc = loanCycles(o.loans), ev = loanLedgerPI(cyc), selC = loanLgSel(cyc), am = selC ? loanAmort(selC) : [];
+  let rp = selC?.s.P ?? 0, ri = selC?.I ?? 0;
+  const amRows = am.length ? [[], ['Amortization schedule', loanOrd(selC.cyc) + ' cycle', loanRelDay(selC.l)], ['Week', 'Payday', 'Principal', 'Interest', 'Principal + Interest', 'Principal balance', 'Interest balance', 'Balance', 'Paid', 'Status'],
+    ...am.map((a) => { rp -= a.dp; ri -= a.di; return [a.k, a.due, m2(a.dp), m2(a.di), m2(a.dp + a.di), m2(Math.max(0, rp)), m2(Math.max(0, ri)), m2(Math.max(0, rp + ri)), m2(a.gp + a.gi), a.st]; })] : [];
+@@TRP-END@@
+@@TRP-FIND@@
+    ...ev.map((e) => [e.d, loanOrd(e.cy), e.part, e.pc ? m2(e.pc) : '', e.pp ? m2(e.pp) : '', m2(e.pb), e.ic ? m2(e.ic) : '', e.ip ? m2(e.ip) : '', m2(e.ib), m2(e.pb + e.ib)])];
+@@TRP-REPLACE@@
+    ...ev.map((e) => [e.d, loanOrd(e.cy), e.part, e.pc ? m2(e.pc) : '', e.pp ? m2(e.pp) : '', m2(e.pb), e.ic ? m2(e.ic) : '', e.ip ? m2(e.ip) : '', m2(e.ib), m2(e.pb + e.ib)]), ...amRows];
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lLgSched': U.lLgOpen = U.lLgOpen === v ? null : v; break;   // Application › Loan ledger: one cycle's weekly schedule
+@@TRP-REPLACE@@
+    case 'lLgSched': U.lLgOpen = v; break;   // Application › Loan ledger: which cycle's amortization schedule shows
+@@TRP-END@@

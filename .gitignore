@@ -1,0 +1,17 @@
+# macOS / editors
+.DS_Store
+*.swp
+# local build output (python3 scripts/build_full.py)
+dist/
+__pycache__/
+# never commit credentials or local env files
+.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+# database dumps live in the separate backup repository, never here
+*.dump
+*.sql.gz
+db-backups/

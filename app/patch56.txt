@@ -1,0 +1,37 @@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0 0 4px">Each commissary supplies its own branches. Put a branch under a commissary in Settings › Branch › Edit › Cluster.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0 0 4px">Each commissary supplies its own branches. Put a branch under a commissary in Settings › Branch › Edit › Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+const clusterOptions = (sel) => branchClusters().map((c) => `<option value="${esc('CL:' + c)}" ${sel === 'CL:' + c ? 'selected' : ''}>${esc(c)} cluster</option>`).join('');
+@@TRP-REPLACE@@
+const clusterOptions = (sel) => branchClusters().map((c) => `<option value="${esc('CL:' + c)}" ${sel === 'CL:' + c ? 'selected' : ''}>${esc(c)} cluster</option>`).join('');
+// Commissary dropdown for a branch: Not set, the numbered commissaries, then any other cluster in use.
+function commissarySelect(key, cur) {
+  const list = commissaryList(), other = branchClusters().filter((c) => !list.includes(c));
+  if (cur && !list.includes(cur) && !other.includes(cur)) other.push(cur);
+  const opt = (v, l) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<select data-in="${key}">${opt('', 'Not set')}${list.map((c, i) => opt(c, i + 1 + '. ' + c)).join('')}${other.length ? `<optgroup label="Other">${other.map((c) => opt(c, c)).join('')}</optgroup>` : ''}</select>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Cluster (optional)</label><input data-in="brCluster" value="${esc(U.brCluster ?? info.cluster ?? '')}" maxlength="40" list="branch-clusters" autocomplete="off" placeholder="e.g. Metro Manila"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Commissary (supplies this branch)</label>${commissarySelect('brCluster', U.brCluster ?? info.cluster ?? '')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${info.cluster ? ` <span class="pill">${esc(info.cluster)}</span>` : ''}${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${contact ? `<div class="tiny">${contact}</div>` : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+@@TRP-REPLACE@@
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${info.cluster ? ` <span class="pill">${commissaryList().includes(info.cluster) ? 'Commissary: ' : ''}${esc(info.cluster)}</span>` : ''}${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${contact ? `<div class="tiny">${contact}</div>` : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end"><div class="field grow"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow"><label>Cluster</label><input data-in="brNewCluster" value="${esc(U.brNewCluster ?? '')}" maxlength="40" list="branch-clusters" autocomplete="off" placeholder="e.g. Mindanao"></div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-REPLACE@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${rows}${add}${mgr ? clusterList() : ''}</div></div>`;
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${rows}${add}</div></div>`;
+@@TRP-END@@

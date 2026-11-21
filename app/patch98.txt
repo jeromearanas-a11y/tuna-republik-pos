@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+function loanMins() { try { const a = JSON.parse(dev.get('loanMin', '[]')); return Array.isArray(a) ? a : []; } catch { return []; } }
+const loanMin = (k) => loanMins().includes(k);
+function loanMinToggle(k) { const a = loanMins(), i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); dev.set('loanMin', JSON.stringify(a)); }
+@@TRP-REPLACE@@
+// Minimized is the default: a section shows only after Show is pressed on this device (tr.loanMin2 = {key: minimized?})
+function loanMins() { try { const o = JSON.parse(dev.get('loanMin2', '{}')); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } }
+const loanMin = (k) => loanMins()[k] !== false;
+function loanMinToggle(k) { const o = loanMins(); o[k] = !loanMin(k); dev.set('loanMin2', JSON.stringify(o)); }
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">Latest activity</h3>
+      ${acts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Step</th><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>By</th></tr></thead><tbody>${acts.map((a) => `<tr><td>${dayKey(a.at)}</td><td><span class="pill ${pill(a.step)}">${esc(LOAN_STEP[a.step] ?? a.step)}</span></td><td>${esc(a.l.staff)}${exTag(a.l)}</td><td>${esc(branchName(a.l.branch))}</td><td class="r">${peso(a.l.amountCents)}</td><td>${esc(a.name || '-')}${a.note ? `<div class="tiny">"${esc(a.note)}"</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No loan activity yet.</div>'}</div>
+@@TRP-REPLACE@@
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:${loanMin('act') ? 0 : 8}px"><h3 style="font-size:15px">Latest activity</h3>${loanMinBtn('act', 'Latest activity')}</div>
+      ${loanMin('act') ? `<div class="tiny" style="margin-top:4px">${acts.length ? `Minimized · latest: ${dayKey(acts[0].at)} · ${esc(LOAN_STEP[acts[0].step] ?? acts[0].step)} · ${esc(acts[0].l.staff)}${acts[0].name ? ' by ' + esc(acts[0].name) : ''}` : 'No loan activity yet.'}</div>` : acts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Step</th><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>By</th></tr></thead><tbody>${acts.map((a) => `<tr><td>${dayKey(a.at)}</td><td><span class="pill ${pill(a.step)}">${esc(LOAN_STEP[a.step] ?? a.step)}</span></td><td>${esc(a.l.staff)}${exTag(a.l)}</td><td>${esc(branchName(a.l.branch))}</td><td class="r">${peso(a.l.amountCents)}</td><td>${esc(a.name || '-')}${a.note ? `<div class="tiny">"${esc(a.note)}"</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No loan activity yet.</div>'}</div>
+@@TRP-END@@

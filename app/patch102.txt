@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+  return `${commissaryCard()}${clusterPicker()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${commissaryCard()}${clusterPicker()}<div style="margin-bottom:14px">${skuSection(hq)}</div><div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+    </div></div>`;
+@@TRP-REPLACE@@
+    </div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ent.length ? `<div class="skubox skuent"><h3 style="font-size:15px;margin-bottom:6px">Recent entries</h3><div class="scroll"><table><thead><tr><th>Date</th><th>SKU</th><th class="r">Units</th><th></th></tr></thead><tbody>${ent.map((e) => `<tr style="${e.voided ? 'opacity:.55' : ''}"><td>${esc(e.date)}</td><td>${esc(skuName(e.sku))}${e.note ? `<div class="tiny">${esc(e.note)}</div>` : ''}</td><td class="r">${e.units}${e.voided ? ' · voided' : ''}</td><td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="skuVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div></div>`;
+@@TRP-REPLACE@@
+    ${ent.length ? `<div class="skubox skuent"><h3 style="font-size:15px;margin-bottom:6px">Recent entries</h3><div class="scroll"><table><thead><tr><th>Date</th><th>SKU</th><th class="r">Units</th><th></th></tr></thead><tbody>${ent.map((e) => `<tr style="${e.voided ? 'opacity:.55' : ''}"><td>${esc(e.date)}</td><td>${esc(skuName(e.sku))}${e.note ? `<div class="tiny">${esc(e.note)}</div>` : ''}</td><td class="r">${e.units}${e.voided ? ' · voided' : ''}</td><td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="skuVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
+@@TRP-END@@

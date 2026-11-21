@@ -1,0 +1,84 @@
+@@TRP-FIND@@
+      ${rs.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Tuna used</th><th>Produced</th><th>Ref. / by</th><th></th></tr></thead><tbody>${rs.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}</div>`; };
+@@TRP-REPLACE@@
+      ${rs.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Produced</th><th>Ref. / by</th><th></th></tr></thead><tbody>${rs.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}</div>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card list" style="margin-bottom:14px${U.prEdit ? ';outline:2px solid var(--accent, #f5a04a)' : ''}"><h2 style="font-size:16px">${U.prEdit ? 'Edit production' : 'Record production'}</h2>${U.prEdit ? '<div class="note">Editing a recorded production. Save changes replaces it; the stock follows.</div>' : ''}
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${stkBoxes()}<div class="card list" style="margin-bottom:14px${U.prEdit ? ';outline:2px solid var(--accent, #f5a04a)' : ''}"><h2 style="font-size:16px">${U.prEdit ? 'Edit production' : 'Record production'}</h2>${U.prEdit ? '<div class="note">Editing a recorded production. Save changes replaces it; the stock follows.</div>' : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!l.item || tunaUnitOf(l.item) !== 'kg') return toast(`Tuna used, line ${i + 1}: choose the tuna.`, true);
+@@TRP-REPLACE@@
+    if (!l.item || tunaUnitOf(l.item) !== 'kg') return toast(`${stkNT() ? 'Items used' : 'Tuna used'}, line ${i + 1}: choose the ${stkNT() ? 'item (counted in kg)' : 'tuna'}.`, true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ins.length) return toast('Enter the tuna used (item and kilos).', true);
+@@TRP-REPLACE@@
+  if (!ins.length) return toast(stkNT() ? 'Enter the items used (item and kilos).' : 'Enter the tuna used (item and kilos).', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const group = editG ?? 'pr' + uid(), base = { commissary: com, source: 'PRODUCTION', date, ref, group, createdAt: editG ? Math.min(...old.map((e) => e.createdAt || st.at)) : st.at, by: editG ? old[0]?.by ?? st.by : st.by, byName: editG ? old[0]?.byName ?? st.name : st.name, byRole: editG ? old[0]?.byRole ?? ctx.role : ctx.role, voided: false, ...(editG ? { editedAt: st.at, editedBy: st.by, editedByName: st.name } : {}) };
+@@TRP-REPLACE@@
+  const group = editG ?? 'pr' + uid(), base = { ...stkTag(), commissary: com, source: 'PRODUCTION', date, ref, group, createdAt: editG ? Math.min(...old.map((e) => e.createdAt || st.at)) : st.at, by: editG ? old[0]?.by ?? st.by : st.by, byName: editG ? old[0]?.byName ?? st.name : st.name, byRole: editG ? old[0]?.byRole ?? ctx.role : ctx.role, voided: false, ...(editG ? { editedAt: st.at, editedBy: st.by, editedByName: st.name } : {}) };
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+@@TRP-REPLACE@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${stkBoxes()}${tunaStockSection()}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${stkBoxes()}${tunaStockSection()}${skuPendingSection(hq)}<div class="two"><div class="list">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="${dcls('payments')}">${dTitle('payments', 'Payment methods')}${dOpen('payments')}${payChart(methods)}</div></div>
+      ${topSoldCard()}</div>`;
+@@TRP-REPLACE@@
+      <div class="${dcls('payments')}">${dTitle('payments', 'Payment methods')}${dOpen('payments')}${payChart(methods)}</div></div>
+      ${gcashBranchCard(orders, rng, br)}
+      ${topSoldCard()}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <label class="opt"><input type="checkbox" data-chg="olPayOk" ${U.ol.payOk ? 'checked' : ''}><span>I checked that ${amt} arrived in our ${esc(METHOD_LABEL[k])} account</span></label></div>`;
+}
+@@TRP-REPLACE@@
+      <label class="opt"><input type="checkbox" data-chg="olPayOk" ${U.ol.payOk ? 'checked' : ''}><span>I checked that ${amt} arrived in our ${esc(METHOD_LABEL[k])} account</span></label></div>`;
+}
+
+// ===== Commissary stock lines: Tuna and Non-Tuna =====
+// Stock-in and Productions run for two separate stock lines. Tuna = config.tunaProducts and stock records without a line;
+// Non-Tuna = config.ntProducts and records saved with line 'NT' (rice, oil, sauces, packaging …). The two never mix:
+// each line has its own products, stock per commissary, stock in and productions. Branch order and List of Commissary
+// stay on Tuna. The line in use is picked in the Tuna / Non-Tuna boxes at the top of Stock-in and Productions.
+const stkLine = () => (U.stkLine === 'NT' && ['commissary', 'tunaprod'].includes(U.tab) ? 'NT' : 'TUNA');
+const stkNT = () => stkLine() === 'NT';
+const lineOf = (e) => (e?.line === 'NT' ? 'NT' : 'TUNA');
+const stkTag = () => (stkNT() ? { line: 'NT' } : {});
+function stkBoxes() {
+  const tabs = allowedTabs(), cur = stkLine(), here = U.tab;
+  const box = (line, label, icon, note) => `<div class="stkbox ${cur === line ? 'on' : ''}"><div><b>${icon} ${label}</b> <span class="tiny">${note}</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${[['commissary', 'Stock-in'], ['tunaprod', 'Productions']].filter(([t]) => tabs.includes(t)).map(([t, l]) => `<button class="chip" data-act="stkGo" data-v="${line}:${t}" aria-pressed="${cur === line && here === t}">${l}</button>`).join('')}</div></div>`;
+  return `<div class="stkboxes" aria-label="Commissary stock">${box('TUNA', 'Tuna', '🐟', 'tuna products')}${box('NT', 'Non-Tuna', '📦', 'rice, oil, sauces, packaging …')}</div>`;
+}
+// Dashboard: GCash payments per branch for the period shown (paid orders, same rules as the other Dashboard figures)
+function gcashBranchCard(orders, rng, br) {
+  const inDay = (ts) => { const d = dayKey(ts); return d >= rng.from && d <= rng.to; }, by = {};
+  for (const o of orders) if (o.status === 'PAID' && o.paidAt && inDay(o.paidAt) && branchMatch(o.branch, br)) for (const p of o.payments ?? []) if (p.method === 'GCASH') { const r = (by[o.branch] ??= { c: 0, n: 0 }); r.c += p.amountCents ?? 0; r.n++; }
+  const rows = branchesIn(br).map((b) => ({ b, ...(by[b] ?? { c: 0, n: 0 }) })).sort((x, y) => y.c - x.c || branchName(x.b).localeCompare(branchName(y.b)));
+  const tot = rows.reduce((t, r) => ({ c: t.c + r.c, n: t.n + r.n }), { c: 0, n: 0 });
+  return `<div class="${dcls('gcash')}">${dTitle('gcash', 'GCash payments per branch')}${dOpen('gcash')}
+    <div class="scroll"><table><thead><tr><th>Branch</th><th class="r">GCash payments</th><th class="r">GCash total</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(branchName(r.b))}</td><td class="r">${r.n}</td><td class="r">${peso(r.c)}</td></tr>`).join('')}</tbody>
+    ${rows.length > 1 ? `<tfoot><tr style="font-weight:700"><td>All branches</td><td class="r">${tot.n}</td><td class="r">${peso(tot.c)}</td></tr></tfoot>` : ''}</table></div>
+    <div class="tiny">${rng.from === rng.to ? rng.from : rng.from + ' to ' + rng.to} · paid orders</div></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'cashTab': U.cashTab = v; U.sel = null; break;
+    case 'cashCh': U.cashCh = v === 'ONLINE' ? 'ONLINE' : 'LOCAL'; U.sel = null; break;
+@@TRP-REPLACE@@
+    case 'cashTab': U.cashTab = v; U.sel = null; break;
+    case 'stkGo': {   // Commissary › Tuna / Non-Tuna boxes
+      const [ln, t] = String(v).split(':'); if (!allowedTabs().includes(t)) break;
+      const nl = ln === 'NT' ? 'NT' : 'TUNA'; if ((U.stkLine === 'NT' ? 'NT' : 'TUNA') !== nl) { U.tnDraft = null; U.tnLines = null; U.prIn = null; U.prOut = null; U.prEdit = null; U.prDraft = { com: U.prDraft?.com }; }
+      U.stkLine = nl; U.tab = t; if (U.modTab && U.navMod) U.modTab[U.navMod] = t; break;
+    }
+    case 'cashCh': U.cashCh = v === 'ONLINE' ? 'ONLINE' : 'LOCAL'; U.sel = null; break;
+@@TRP-END@@

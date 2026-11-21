@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+  const pic = MOD_IMG.loans, at = [['app', 'APPLY', 'Application', 'loans'], ['repay', 'REPAY', 'Repayment', 'loanrepay'], ['rep', 'REPORTS', 'Reports', 'loanrep']].filter((v) => loanModOk(v[1]) && allowedTabs().includes(v[3])), ok = at.length > 0;
+  const tab = at.some((v) => v[0] === U.applyTab) ? U.applyTab : at[0]?.[0] ?? 'app';   // Application | Repayment | Reports switch: the ones this person may open
+@@TRP-REPLACE@@
+  const pic = MOD_IMG.loans, at = [['dash', 'DASH', 'Dashboard', 'loandash'], ['app', 'APPLY', 'Application', 'loans'], ['repay', 'REPAY', 'Repayment', 'loanrepay'], ['rep', 'REPORTS', 'Reports', 'loanrep']].filter((v) => loanModOk(v[1]) && allowedTabs().includes(v[3])), ok = at.length > 0;
+  const tab = at.some((v) => v[0] === U.applyTab) ? U.applyTab : at.some((v) => v[0] === 'app') ? 'app' : at[0]?.[0] ?? 'app';   // Dashboard | Application | Repayment | Reports switch: the ones this person may open (Application first opened)
+@@TRP-END@@
+@@TRP-FIND@@
+  const body = ok ? chips + (tab === 'repay' ? viewLoanRepay() : tab === 'rep' ? viewLoanReports() : viewLoans() + `<div style="margin-top:16px">${viewLoanSum(true)}</div>`) : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+@@TRP-REPLACE@@
+  const body = ok ? chips + (tab === 'dash' ? viewLoanDash() : tab === 'repay' ? viewLoanRepay() : tab === 'rep' ? viewLoanReports() : viewLoans() + `<div style="margin-top:16px">${viewLoanSum(true)}</div>`) : `<div class="card empty">${ctx.user ? 'This sign-in has no FB Loan access. Sign in as an FB Loan Maker, Head Office or the Administrator.' : 'Sign in as an FB Loan Maker, Head Office or the Administrator to apply for a loan.'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'applyTab': U.applyTab = v === 'repay' || v === 'rep' ? v : 'app'; break;   // /apply page: Application | Repayment
+@@TRP-REPLACE@@
+    case 'applyTab': U.applyTab = v === 'repay' || v === 'rep' || v === 'dash' ? v : 'app'; break;   // /apply page: Application | Repayment
+@@TRP-END@@

@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+.tablet body{font-size:16px}
+.tablet .shell{grid-template-columns:112px minmax(0,1fr);gap:14px}
+.tablet .tabs .tab{flex-direction:column;justify-content:center;gap:6px;min-height:80px;padding:8px 4px;white-space:normal;text-align:center;font-size:12.5px;line-height:1.15;position:relative}
+@@TRP-REPLACE@@
+.tablet body{font-size:16px}
+.tablet .shell{grid-template-columns:188px minmax(0,1fr);gap:14px}
+.tablet .tabs .tab{flex-direction:row;justify-content:flex-start;gap:10px;min-height:60px;padding:8px 10px;white-space:normal;text-align:left;font-size:14px;line-height:1.2;position:relative}
+@@TRP-END@@
+@@TRP-FIND@@
+.tablet .tabs .tab .ico svg{width:24px;height:24px}
+.tablet .tabs .badge{position:absolute;top:6px;right:8px;margin:0}
+@@TRP-REPLACE@@
+.tablet .tabs .tab .ico svg{width:24px;height:24px}
+.tablet .tabs .badge{margin-left:auto}
+@@TRP-END@@
+@@TRP-FIND@@
+.tablet .item{padding:16px}
+@media (max-width:900px){.tablet .tabs .tab{min-height:64px;min-width:84px;padding:6px 8px}}
+@@TRP-REPLACE@@
+.tablet .item{padding:16px}
+@media (max-width:900px){.tablet .tabs .tab{min-height:56px;white-space:nowrap;padding:6px 12px}}
+@@TRP-END@@
+@@TRP-FIND@@
+/* dashboard launcher: one tile per screen, with a live count */
+.launch{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-bottom:14px}
+.launch button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:104px;padding:14px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);text-align:left}
+@@TRP-REPLACE@@
+/* dashboard launcher: one tile per screen, with a live count */
+.launch{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.launch button{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:76px;padding:12px 14px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);text-align:left}
+.launch .lt{display:flex;flex-direction:column;gap:2px;min-width:0}
+@@TRP-END@@
+@@TRP-FIND@@
+.launch .tiny{color:var(--ink2)}
+.launch .ico{width:36px;height:36px;border-radius:10px}.launch .ico svg{width:22px;height:22px}
+.tablet .launch button{min-height:120px}
+@@TRP-REPLACE@@
+.launch .tiny{color:var(--ink2)}
+.launch .ico{width:40px;height:40px;border-radius:11px}.launch .ico svg{width:22px;height:22px}
+.tablet .launch button{min-height:84px}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!tiles.length) return '';
+  return `<div class="launch noprint" aria-label="Open a screen">${tiles.map(([tab, icon, name, sub, hot]) => `<button data-act="go" data-v="${tab}" class="${hot ? 'hot' : ''}">${tabIcon(icon)}<b>${esc(name)}</b><span class="tiny">${esc(sub)}</span></button>`).join('')}</div>`;
+@@TRP-REPLACE@@
+  if (!tiles.length) return '';
+  return `<div class="launch noprint" aria-label="Open a screen">${tiles.map(([tab, icon, name, sub, hot]) => `<button data-act="go" data-v="${tab}" class="${hot ? 'hot' : ''}">${tabIcon(icon)}<span class="lt"><b>${esc(name)}</b><span class="tiny">${esc(sub)}</span></span></button>`).join('')}</div>`;
+@@TRP-END@@

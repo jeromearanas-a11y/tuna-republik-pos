@@ -1,0 +1,75 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && branchMatch(l.branch, br)) };
+}
+@@TRP-REPLACE@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && branchMatch(l.branch, br)) };
+}
+// ===== Finance › COGS: cost of goods sold per branch and per menu item =====
+function viewCogs() {
+  if (!allBranches()) U.fBranch = ctx.branch;
+  const { from, to } = financeRange(), br = financeBranch(), all = financeDataFor(from, to, br);
+  const pct = (a, b) => (b ? Math.round((a * 1000) / b) / 10 + '%' : '–');
+  const perBranch = branchesIn(br).map((b) => {
+    const d = financeDataFor(from, to, b);
+    return { b, net: d.agg.netCents, recipe: d.recipeCogsCents, actual: d.act.available ? d.act.cogsCents : null, cogs: d.agg.cogsCents, gp: d.agg.grossProfitCents };
+  }).filter((r) => r.net || r.recipe || r.actual);
+  const inDay = (ts) => !!ts && dayKey(ts) >= from && dayKey(ts) <= to, items = {};
+  for (const o of allOrders()) {
+    if (o.status !== 'PAID' || !inDay(o.paidAt) || !branchMatch(o.branch, br)) continue;
+    for (const i of o.items) { const m = (items[i.name] ??= { qty: 0, sales: 0, cogs: 0 }); m.qty += i.qty; m.sales += i.unitCents * i.qty; m.cogs += (i.costCents ?? 0) * i.qty; }
+  }
+  const itemRows = Object.entries(items).sort((a, b) => b[1].cogs - a[1].cogs);
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const basis = all.useActual ? 'Actual (stock counts)' : 'Recipe-based';
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">Cost of goods sold</h2>
+      <div class="row"><button class="btn sm" data-act="fpreset" data-v="this">This month</button><button class="btn sm" data-act="fpreset" data-v="last">Last month</button><button class="btn sm" data-act="fpreset" data-v="today">Today</button></div></div>
+    <div class="row" style="margin-bottom:12px"><div class="field"><label>From</label><input type="date" data-in="fFrom" value="${from}"></div><div class="field"><label>To</label><input type="date" data-in="fTo" value="${to}"></div>
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="fBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}
+      <div class="field"><label>COGS basis</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cogsBasis" data-v="RECIPE" aria-pressed="${!all.useActual}">Recipe-based</button><button data-act="cogsBasis" data-v="ACTUAL" aria-pressed="${all.useActual}">Actual (stock)</button></div></div></div>
+    ${U.cogsBasis === 'ACTUAL' && !all.act.available ? '<div class="note" style="background:var(--warn-soft);margin-bottom:12px">Actual COGS is not available for this period, so recipe-based COGS is shown. It needs a stock count before the start date and one inside the period (Commissary › Ingredients & costing › Stock count).</div>' : ''}
+    ${from > to ? '<div class="note" style="background:var(--warn-soft);margin-bottom:12px">The start date is after the end date.</div>' : ''}
+    <div class="tiles" style="margin-bottom:12px">${kpi('COGS', peso(all.agg.cogsCents), basis)}${kpi('Net sales (ex-VAT)', peso(all.agg.netCents), all.agg.transactions + ' transactions')}${kpi('Food cost', pct(all.agg.cogsCents, all.agg.netCents), 'COGS ÷ net sales')}${kpi('Gross profit', peso(all.agg.grossProfitCents), 'Net sales − COGS')}
+      ${all.act.available ? kpi('Actual vs recipe', (all.act.cogsCents - all.recipeCogsCents > 0 ? '+' : '') + peso(all.act.cogsCents - all.recipeCogsCents), 'Waste, spoilage, over-portioning') : ''}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">COGS per branch · ${from} to ${to}</h3>
+      ${perBranch.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Net sales</th><th class="r">Recipe COGS</th><th class="r">Actual COGS</th><th class="r">Food cost</th><th class="r">Gross profit</th></tr></thead><tbody>
+        ${perBranch.map((r) => `<tr><td>${esc(branchName(r.b))}</td><td class="r">${money0(r.net)}</td><td class="r">${money0(r.recipe)}</td><td class="r">${r.actual == null ? '<span class="muted">needs counts</span>' : money0(r.actual)}</td><td class="r">${pct(r.cogs, r.net)}</td><td class="r">${money0(r.gp)}</td></tr>`).join('')}
+        <tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total</td><td class="r">${money0(all.agg.netCents)}</td><td class="r">${money0(all.recipeCogsCents)}</td><td class="r">${all.act.available ? money0(all.act.cogsCents) : '–'}</td><td class="r">${pct(all.agg.cogsCents, all.agg.netCents)}</td><td class="r">${money0(all.agg.grossProfitCents)}</td></tr></tbody></table></div>`
+      : '<div class="tiny">No paid sales in this period.</div>'}</div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">COGS per menu item (recipe cost at the time of sale)</h3>
+      ${itemRows.length ? `<div class="scroll"><table><thead><tr><th>Item</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">COGS</th><th class="r">Cost % of price</th></tr></thead><tbody>
+        ${itemRows.map(([n, m]) => `<tr><td>${esc(n)}</td><td class="r">${m.qty}</td><td class="r">${money0(m.sales)}</td><td class="r">${money0(m.cogs)}</td><td class="r">${pct(m.cogs, m.sales)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="tiny">No items sold in this period.</div>'}
+      <div class="tiny" style="margin-top:8px">Sales here are menu prices (VAT included). Item costs come from Settings › Menu (cost) and the recipes in Commissary › Ingredients & costing.</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'loans'] },
+@@TRP-REPLACE@@
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs', 'loans'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'FB Loan' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'FB Loan', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (isMgr() && !t.includes('system')) t.push('system');
+@@TRP-REPLACE@@
+  if (isMgr() && !t.includes('system')) t.push('system');
+  if (t.includes('finance') && !t.includes('cogs')) t.splice(t.indexOf('finance') + 1, 0, 'cogs');   // COGS follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans };
+@@TRP-END@@

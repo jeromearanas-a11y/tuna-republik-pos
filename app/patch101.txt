@@ -1,0 +1,60 @@
+@@TRP-FIND@@
+.loanbox{flex:0 1 136px;min-width:92px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:40px;justify-content:center;padding:5px 9px;gap:0}
+.loanbox .lb-t{font-size:14px;font-weight:700;line-height:1.2;padding-right:16px}
+@@TRP-REPLACE@@
+.loanbox{flex:0 1 136px;min-width:92px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:40px;justify-content:center;padding:5px 9px;gap:0}
+.loanscroll{overflow-y:auto;overscroll-behavior:contain;min-height:180px;padding:0 4px 8px 0}
+@media (max-width:620px){.loanscroll{max-height:none!important;overflow:visible}}
+.loanbox .lb-t{font-size:14px;font-weight:700;line-height:1.2;padding-right:16px}
+@@TRP-END@@
+@@TRP-FIND@@
+.toastmsg.err{background:var(--alert)}
+@media print{
+@@TRP-REPLACE@@
+.toastmsg.err{background:var(--alert)}
+@media print{.loanscroll{max-height:none!important;overflow:visible!important}}
+@media print{
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:${loanMin('act') ? 0 : 8}px"><h3 style="font-size:15px">Latest activity</h3>${loanMinBtn('act', 'Latest activity')}</div>
+@@TRP-REPLACE@@
+    <div class="loanscroll" id="loanscroll"><div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:${loanMin('act') ? 0 : 8}px"><h3 style="font-size:15px">Latest activity</h3>${loanMinBtn('act', 'Latest activity')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${loanResetCard()}`;
+@@TRP-REPLACE@@
+    ${loanResetCard()}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanusers: viewLoanUsers };
+  $('app').innerHTML = `<header class="top"><div class="top-row">
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanusers: viewLoanUsers };
+  const lsTop = globalThis.document?.getElementById?.('loanscroll')?.scrollTop ?? 0;   // FB Loan Dashboard scroll panel: keep its place
+  $('app').innerHTML = `<header class="top"><div class="top-row">
+@@TRP-END@@
+@@TRP-FIND@@
+  const hd = globalThis.document?.querySelector?.('header.top'); if (hd) globalThis.document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
+  renderModal(false);
+@@TRP-REPLACE@@
+  const hd = globalThis.document?.querySelector?.('header.top'); if (hd) globalThis.document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
+  fitLoanScroll(lsTop);
+  renderModal(false);
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function renderModal(force) {
+@@TRP-REPLACE@@
+}
+// FB Loan Dashboard: the scroll panel (Latest activity and below) fills the window under the boxes and tiles
+function fitLoanScroll(keep) {
+  const e = globalThis.document?.getElementById?.('loanscroll'); if (!e) return;
+  const top = e.getBoundingClientRect().top + (globalThis.scrollY || 0);
+  let h = Math.max(180, Math.floor((globalThis.innerHeight || 800) - top - 12)); e.style.maxHeight = h + 'px';
+  const extra = (globalThis.document.documentElement.scrollHeight || 0) - (globalThis.innerHeight || 0);   // page padding below the panel
+  if (extra > 0 && h > 180) { h = Math.max(180, h - extra); e.style.maxHeight = h + 'px'; }
+  if (keep) e.scrollTop = keep;
+}
+globalThis.addEventListener?.('resize', () => fitLoanScroll());
+function renderModal(force) {
+@@TRP-END@@

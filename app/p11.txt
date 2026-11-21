@@ -1,0 +1,195 @@
+function reportRange() { const t = dayKey(Date.now()); let from = U.repFrom ?? t, to = U.repTo ?? t; if (from > to) [from, to] = [to, from]; return { from, to }; }
+const reportBranch = () => (allBranches() ? (U.repBranch && U.repBranch !== 'ALL' ? U.repBranch : null) : ctx.branch);
+function reportTable(kind = U.repKind ?? 'SALES', granArg) {
+  if (kind === 'IMPORTS' && !isMgr()) kind = 'SALES';   // the review is management-level; a stale selection falls back
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(allOrders(), Object.values(S.shifts), from, to, br), a = r.sales;
+  const scope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}`;
+  if (kind === 'SALES') {
+    const rows = [['Transactions', a.transactions], ['Customers', a.customers], ['Gross sales (VAT included)', money(a.grossCents)], ['Discounts', money(-a.discountCents)],
+      ...Object.entries(a.byDiscount).sort((x, y) => y[1] - x[1]).map(([n, c]) => ['    ' + n, money(-c)]),
+      ['Service charge collected', money(a.serviceChargeCents)], ['Total sales (what customers paid)', money(a.totalCents)], ['Output VAT', money(a.vatCents)], ['Net sales (ex-VAT)', money(a.netCents)],
+      ['Cost of goods sold (recipe basis)', money(a.cogsCents)], ['Gross profit', money(a.grossProfitCents)], ['Food cost %', a.foodCostPct + '%'], ['Average transaction', money(a.averageCents)],
+      ['Voided orders', `${a.voids} (${peso(a.voidCents)})`], ['Refunded orders', `${a.refunds} (${peso(a.refundCents)})`]];
+    const byBr = Object.entries(a.byBranch).sort((x, y) => y[1] - x[1]);
+    if (byBr.length > 1) { rows.push(['', ''], ['By branch', '']); byBr.forEach(([b, c]) => rows.push(['    ' + b + ' (' + a.branchTx[b] + ' sales)', money(c)])); }
+    return { title: 'Sales summary', scope, head: ['Line', 'Amount'], num: [1], rows, note: 'Paid orders, counted on the day they were paid. Gross sales are menu prices before discounts. Total sales = gross − discounts + service charge.' };
+  }
+  if (kind === 'ITEMS') {
+    return { title: 'Items sold', scope, head: ['#', 'Item', 'Qty', 'Sales', 'Share'], num: [0, 2, 3, 4], rows: r.items.rows.map((x) => [x.rank, x.name, x.qty, money(x.cents), x.sharePct + '%']),
+      foot: ['', 'Total', r.items.totalQty, money(r.items.totalCents), ''], note: 'Sales are menu price × quantity before discounts, from paid orders.' };
+  }
+  if (kind === 'PAYMENTS') {
+    const by = {}; r.payments.forEach((p) => { by[p.method] = (by[p.method] ?? 0) + p.amountCents; });
+    const rows = [...Object.entries(by).sort((x, y) => y[1] - x[1]).map(([m, c]) => [(METHOD_LABEL[m] ?? m) + (isDigital(m) ? ' (digital)' : ''), '', money(c)]), ['Digital payments, total', '', money(r.digitalCents)], ['', '', ''], ['Payment lines', '', '']];
+    r.payments.forEach((p) => rows.push([{ ts: p.at, tail: ' · ' + orderLabel({ no: p.orderNo }) + (br ? '' : ' · ' + p.branch) }, (METHOD_LABEL[p.method] ?? p.method) + (p.reference ? ' · ' + p.reference : ''), money(p.amountCents)]));
+    return { title: 'Payments', scope, head: ['Method / payment', 'Reference', 'Amount'], num: [2], rows, foot: ['Total received', '', money(r.paymentsCents)], note: 'Amounts applied to bills (cash change given back is not counted). The total equals Total sales in the Sales summary.' };
+  }
+  if (kind === 'SHIFTS') {
+    return { title: 'Cash drawer', scope, head: ['Branch', 'Opened', 'Closed', 'Opening', 'Cash sales', 'In', 'Out', 'Expected', 'Counted', 'Variance', 'Digital sales'], num: [3, 4, 5, 6, 7, 8, 9, 10],
+      rows: r.shifts.map((s) => [s.branch, timeCell(s.openedAt), s.closedAt ? timeCell(s.closedAt) : 'Open', money(s.openingCents), money(s.cashSales), money(s.cashIn), money(s.cashOut), money(s.expectedCents), s.actualCents == null ? '–' : money(s.actualCents), s.varianceCents == null ? '–' : money(s.varianceCents), money(s.digitalSales)]),
+      note: 'Expected cash = opening + cash sales + cash in − cash out. Variance = counted − expected. Shifts are listed by the day they were opened.' };
+  }
+  if (kind === 'INCOME') {
+    const { agg, fin, useActual, recipeCogsCents, act } = financeDataFor(from, to, br), pctOf = (c) => (agg.netCents > 0 ? divRound(c * 1000, agg.netCents) / 10 + '%' : '–'), L = (label, c, o = {}) => [(o.sub ? '    ' : '') + label, o.neg ? money(-c) : money(c), o.nopct ? '' : pctOf(o.neg ? -c : c)];
+    const rows = [L('Gross sales (VAT included)', agg.grossCents), L('Less: discounts', agg.discountCents, { neg: true }),
+      ...Object.entries(agg.byDiscount).sort((x, y) => y[1] - x[1]).map(([n, c]) => L(n, c, { sub: true, neg: true })),
+      L('Sales after discounts', fin.afterDiscountsCents), L('Less: output VAT', agg.vatCents, { neg: true }), L('Net sales', agg.netCents), L('Less: cost of goods sold', agg.cogsCents, { neg: true }), L('Gross profit', agg.grossProfitCents),
+      L('Less: operating expenses', fin.expensesCents, { neg: true }),
+      ...EXPENSE_CATEGORIES.filter((c) => fin.byCategory[c]).map((c) => L(c, fin.byCategory[c], { sub: true, neg: true }))];
+    return { title: 'Income statement', scope, head: ['Line', 'Amount', '% of net sales'], num: [1, 2], rows, foot: ['Net profit', money(fin.netProfitCents), agg.netCents > 0 ? fin.netMarginPct + '%' : '–'],
+      note: (useActual ? `COGS is actual: beginning inventory + purchases − ending inventory (recipe-based would be ${peso(recipeCogsCents)}).` : "COGS uses each item's recipe cost at the time of sale.") + ` Net sales exclude VAT. Service charge collected (${peso(agg.serviceChargeCents)}) is not counted as sales. Expenses are those entered in Finance for the same dates and branch. Net profit = gross profit − operating expenses, before income tax.` };
+  }
+  if (kind === 'PERIOD') {
+    const gran = granArg ?? periodGrans()[0], GL = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' }, orders = allOrders(), brs = br ? [br] : BRANCHES;
+    const buckets = periodBuckets(from, to, gran), cut = buckets.length >= PERIOD_MAX_BUCKETS;
+    const rows = [], tot = { tx: 0, gross: 0, disc: 0, total: 0, net: 0, gp: 0 };
+    for (const b of buckets) for (const x of brs) {
+      const a = aggregatePeriod(orders, b.from, b.to, x); if (!a.transactions) continue;
+      rows.push([b.label, x, a.transactions, money(a.grossCents), money(-a.discountCents), money(a.totalCents), money(a.netCents), money(a.grossProfitCents)]);
+      tot.tx += a.transactions; tot.gross += a.grossCents; tot.disc += a.discountCents; tot.total += a.totalCents; tot.net += a.netCents; tot.gp += a.grossProfitCents;
+    }
+    return { title: GL[gran] + ' sales by branch', scope, head: ['Period', 'Branch', 'Transactions', 'Gross sales', 'Discounts', 'Total sales', 'Net sales', 'Gross profit'], num: [2, 3, 4, 5, 6, 7], rows,
+      foot: ['Total', '', tot.tx, money(tot.gross), money(-tot.disc), money(tot.total), money(tot.net), money(tot.gp)],
+      note: 'One line per period and branch (periods with no sales are left out). Weeks start on Monday. A period cut by the date range shows only the days inside it. Total sales = gross − discounts + service charge; the total line equals the Sales summary for the whole range.' + (cut ? ` Only the first ${PERIOD_MAX_BUCKETS} periods are shown; choose a shorter range.` : '') };
+  }
+  if (kind === 'IMPORTS') {
+    const list = Object.values(S.imports ?? {}).filter((x) => dayKey(x.at) >= from && dayKey(x.at) <= to && (!br || x.branch === br)).sort((a, b) => b.at - a.at);
+    const detail = (x) => { const n = x.items.map((i) => i.name + (Number.isInteger(i.priceCents) ? ' ' + peso(i.priceCents) : '')); return n.slice(0, 5).join('; ') + (x.count > 5 ? ` (+${x.count - 5} more)` : ''); };
+    return { title: 'Data review', scope, head: ['When', 'Source', 'File', 'By', 'Branch', 'Records', 'Added'], num: [5],
+      rows: list.map((x) => [timeCell(x.at), x.source, x.file, (x.by === ROLES[x.role]?.label ? x.by : `${x.by} (${ROLES[x.role]?.label ?? x.role})`), x.branch, x.count, detail(x)]), foot: ['Total', '', '', '', '', list.reduce((s, x) => s + x.count, 0), ''],
+      note: 'Every import (PDF price lists and backups) in the period: who added what, and when. Records added are kept; the review shows only what was added by imports.' };
+  }
+  return { title: 'Voids and refunds', scope, head: ['When', 'Order', 'Branch', 'Type', 'Amount', 'Reason'], num: [4],
+    rows: r.exceptions.map((x) => [timeCell(x.at), orderLabel({ no: x.orderNo }), x.branch, x.status === 'VOIDED' ? 'Void' : 'Refund', money(x.totalCents), x.reason]), foot: ['Total', '', '', '', money(r.exceptions.reduce((s, x) => s + x.totalCents, 0)), ''], note: 'Orders voided or refunded in the period, with the reason entered by the manager.' };
+}
+const cellText = (v, csv) => { if (v && typeof v === 'object') return 'ts' in v ? (csv ? dayKey(v.ts) + ' ' + clock(v.ts) : dayKey(v.ts).slice(5) + ' ' + clock(v.ts)) + (v.tail ?? '') : (csv ? pesoNum(v.c) : peso(v.c)); return String(v ?? ''); };
+function reportCsv(t) {
+  const rows = [['Tuna Republik'], [t.title], [t.scope], [], t.head, ...t.rows.map((r) => r.map((c) => cellText(c, true))), ...(t.foot ? [t.foot.map((c) => cellText(c, true))] : [])];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}
+// Bottom checkboxes for Sales by period: each ticked period adds its own table above. At least one stays ticked.
+const periodBoxes = () => `<fieldset class="card noprint" style="margin-top:12px;border:1px solid var(--ring)"><legend style="padding:0 6px;font-weight:700">Show periods</legend>
+  <div class="row" style="gap:18px;flex-wrap:wrap">${GRANS.map(([k, v]) => `<label style="display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" style="width:22px;height:22px" data-chg="repGranToggle" data-v="${k}" ${periodGrans().includes(k) ? 'checked' : ''}>${v}</label>`).join('')}</div>
+  <div class="tiny">Tick one or more. Each gets its own table for the dates and branch above.</div></fieldset>`;
+// Digital payment summary graph: one horizontal bar per digital method, in that method's colour (same colours as the Cashier buttons).
+// Colour only names the method; the name, amount, count and share are written on every bar, so nothing depends on colour or on hovering.
+function digitalChart() {
+  const r = reportData(allOrders(), Object.values(S.shifts), reportRange().from, reportRange().to, reportBranch()), d = digitalBreakdown(r.payments), max = d.rows[0]?.cents ?? 0;
+  const boxes = d.rows.map((x) => { const col = (PAY_ICON[x.method] ?? PAY_ICON.OTHER)[0];
+    return `<div class="dbox" style="border-top-color:${col}" title="${esc(METHOD_LABEL[x.method] ?? x.method)}: ${peso(x.cents)} from ${x.count} payment${x.count === 1 ? '' : 's'}, ${x.sharePct}% of all payments">
+      <div class="dname">${payTile(x.method)}<span>${esc(METHOD_LABEL[x.method] ?? x.method)}</span></div>
+      <b class="dnum">${peso(x.cents)}</b>
+      <div class="dtrack"><div class="dfill" style="width:${max ? Math.max(1, Math.round((x.cents / max) * 100)) : 0}%;background:${col}"></div></div>
+      <span class="tiny">${x.count} pmt${x.count === 1 ? '' : 's'} · ${x.sharePct}%</span></div>`; }).join('');
+  return `<div class="card" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Digital payment summary</h3>
+    <div class="tiny" style="margin-bottom:8px">${esc(reportTable('PAYMENTS').scope)}</div>
+    ${d.rows.length ? `<div class="row" style="gap:18px;margin-bottom:10px"><div><div class="tiny">Digital payments</div><b style="font-size:22px">${peso(d.digitalCents)}</b></div><div><div class="tiny">Share of all payments</div><b style="font-size:22px">${d.digitalPct}%</b></div></div>
+      <div class="dgrid" role="img" aria-label="Digital payments by method, one box per method">${boxes}</div>
+      <div class="tiny" style="margin-top:8px">Each box shows one method (pmts = number of payments, % = share of everything received); its bar compares it with the biggest method. Cash is included in the share. The table below lists every payment.</div>` : '<div class="empty">No digital payments in this period.</div>'}</div>`;
+}
+function viewReports() {
+  if (!allBranches()) U.repBranch = ctx.branch;
+  const kind = U.repKind === 'IMPORTS' && !isMgr() ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+  const tableCard = (t, ti) => { const tr = (cells, tag = 'td', style = '') => `<tr style="${style}">${cells.map((c, i) => `<${tag}${numCls(t, i)}${c && typeof c === 'object' ? ' style="white-space:nowrap"' : ''}>${esc(cellText(c))}</${tag}>`).join('')}</tr>`;
+    return `<div class="card rcard" data-rt="${ti}" style="margin-top:12px"><div class="printonly" style="margin-bottom:8px"><b style="font-size:18px">Tuna Republik</b><div>${esc(t.title)} · ${esc(t.scope)}</div><div class="tiny">Printed ${esc(stampText(Date.now()))}</div></div>
+      <h3 class="noprint" style="font-size:16px;margin-bottom:2px">${esc(t.title)}</h3><div class="tiny noprint" style="margin-bottom:8px">${esc(t.scope)}</div>
+      ${t.rows.length ? `<div class="scroll"><table><thead><tr>${t.head.map((h, i) => `<th${numCls(t, i)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => tr(r)).join('')}</tbody>${t.foot ? `<tfoot>${tr(t.foot, 'td', 'font-weight:700;border-top:2px solid var(--ink2)')}</tfoot>` : ''}</table></div>` : '<div class="empty">Nothing to report for this period.</div>'}
+      <div class="tiny" style="margin-top:8px">${esc(t.note)}</div>
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+      <div class="row"><button class="btn primary sm" data-act="repPrint">Print</button><button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div></div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="repRange" data-v="today">Today</button><button class="btn sm" data-act="repRange" data-v="month">This month</button>
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option ${reportBranch() === b ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<span class="pill">${esc(ctx.branch)}</span>`}</div>
+    <div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px">${reportList().map(([k, v]) => `<button data-act="repKind" data-v="${k}" aria-pressed="${kind === k}">${v}</button>`).join('')}</div></div>
+    ${kind === 'PAYMENTS' ? digitalChart() : ''}${ts.map((t, i) => tableCard(t, i)).join('')}
+    ${kind === 'PERIOD' ? periodBoxes() : ''}`;
+}
+// Export data: coloured icons so the choices read at a glance (green = Excel, blue = CSV, orange = the export button).
+const EXPORT_ICON = {
+  xlsx: ['#107c41', '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'],
+  csv: ['#2a6fdb', '<path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'],
+  import: ['#7a3fc4', '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 20h14"/>'],
+  pdf: ['#d32f2f', '<path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5M9.5 17v-4h1.5a1.2 1.2 0 010 2.4H9.5M14 13v4"/>'],
+  print: ['#475569', '<path d="M7 9V3h10v6M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v7H7z"/>'],
+  file: ['#0f8b8d', '<path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5M10 14h6M10 17h4"/>'],
+  saveprint: ['#0369a1', '<path d="M7 9V4h10v5M7 17H5a1 1 0 01-1-1v-5a2 2 0 012-2h12a2 2 0 012 2v5a1 1 0 01-1 1h-2"/><path d="M8 14h8v6H8z"/>'],
+  export: ['#d9611a', '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>'],
+};
+const exportTile = (k, cls = '') => `<span class="ico ${cls}" style="background:${EXPORT_ICON[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${EXPORT_ICON[k][1]}</svg></span>`;
+function exportModal() {
+  const t = reportTable(), off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export data"><h2 style="font-size:18px">Export data</h2><div class="tiny">${esc(t.scope)}. Nothing is changed or deleted in the POS.</div>
+    <button class="expopt" data-act="repXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Every report, one sheet each (one per ticked period for Sales by period). Money is saved as numbers you can add up.</span></span></button>
+    <button class="expopt" data-act="repSave"${off}>${exportTile('csv')}<span><b>Current report (.csv)</b><span class="tiny">${esc(t.title)}, as a plain table for any spreadsheet.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+const xlsxCell = (v, bold) => { if (v && typeof v === 'object') return 'ts' in v ? cellText(v, true) : { n: v.c / 100 }; if (typeof v === 'number') return v; return v === '' || v == null ? '' : (bold ? { b: String(v) } : String(v)); };
+function reportXlsx() {
+  const { from, to } = reportRange(), br = reportBranch();
+  const sheets = reportList().flatMap(([k]) => reportTables(k)).map((t) => {
+    return { name: t.title, rows: [[{ b: 'Tuna Republik' }], [{ b: t.title }], [t.scope], [], t.head.map((h) => ({ b: h })), ...t.rows.map((r) => r.map((c) => xlsxCell(c))), ...(t.foot ? [t.foot.map((c) => xlsxCell(c, true))] : [])] }; });
+  saveFile(`report-all-${from}${to === from ? '' : '-to-' + to}${br ? '-' + br : ''}.xlsx`, xlsxBuild(sheets));
+}
+function reportSave(only) {   // only: index of one table (its own Save button); otherwise every table of the current report
+  const { from, to } = reportRange(), br = reportBranch(), all = reportTables(), pick = Number.isInteger(only) && all[only] ? [all[only]] : all;
+  const name = pick.length === 1 && all.length > 1 ? pick[0].title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : (U.repKind ?? 'SALES').toLowerCase();
+  return saveFile(`report-${name}-${from}${to === from ? '' : '-to-' + to}${br ? '-' + br : ''}.csv`, pick.map(reportCsv).join('\n\n'));
+}
+
+// Import data (Head Office): pick a backup file, see exactly what would be added, then confirm. Merge-only; see planImport.
+const IMPORT_LABEL = { orders: 'Orders', shifts: 'Shifts', batches: 'Batches', transfers: 'Transfers', menu: 'Menu items', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', skuprod: 'Products', skuxfer: 'Stock transfers', skuadj: 'Stock adjustments' };
+function importModal() {
+  const p = U.modal.plan, err = U.modal.error;
+  const picker = `<label class="expopt" style="cursor:pointer">${exportTile('file')}<span><b>${p ? 'Choose a different file' : 'Choose backup file (.json)'}</b><span class="tiny">A file made by Save data, then Save backup.</span></span><input type="file" accept=".json,application/json" data-chg="importFile" style="display:none"></label>`;
+  const rows = p ? IMPORT_COLLECTIONS.filter((c) => p.counts[c].add || p.counts[c].skip || p.counts[c].invalid).map((c) => `<tr><td>${IMPORT_LABEL[c]}</td><td class="r">${p.counts[c].add}</td><td class="r">${p.counts[c].skip}</td><td class="r">${p.counts[c].invalid}</td></tr>`).join('') : '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Import data"><h2 style="font-size:18px">Import data</h2>
+    <div class="tiny">Adds records that are missing here. Anything already in the POS is kept as is, nothing is deleted. Users and settings are not imported.</div>
+    ${picker}${err ? `<div class="err" role="alert">${esc(err)}</div>` : ''}
+    ${p ? (p.total || p.invalid ? `<table><thead><tr><th>Records</th><th class="r">Add</th><th class="r">Already here</th><th class="r">Skipped</th></tr></thead><tbody>${rows}</tbody></table>${p.invalid ? '<div class="tiny">Skipped records were damaged or incomplete.</div>' : ''}` : '') + (p.total ? '' : '<div class="tiny">Nothing new to add from this file.</div>') : ''}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button>${p && p.total ? `<button class="btn primary grow" data-act="importGo">Add ${p.total} record${p.total === 1 ? '' : 's'}</button>` : ''}</div></div></div>`;
+}
+function importRead(file) {
+  if (!file) return;
+  if (file.size > IMPORT_MAX_BYTES) { U.modal = { kind: 'import', error: 'That file is too large to import.' }; return renderModal(true); }
+  file.text().then((t) => { const r = planImport(t, S); U.modal = r.ok ? { kind: 'import', plan: r, fileName: file.name } : { kind: 'import', error: r.error }; renderModal(true); })
+    .catch(() => { U.modal = { kind: 'import', error: 'Could not read that file.' }; renderModal(true); });
+}
+function importGo() {
+  const p = U.modal?.plan; if (!p || !isHQ()) return;
+  let n = 0; const items = []; for (const c of IMPORT_COLLECTIONS) for (const [id, d] of Object.entries(p.adds[c])) { if (!Object.prototype.hasOwnProperty.call(S[c], id)) { save(c, id, d); n++; items.push({ name: IMPORT_LABEL[c] + (d.name ? ': ' + d.name : ''), priceCents: Number.isInteger(d.priceCents) ? d.priceCents : undefined }); } }
+  if (n) logImport('Backup', U.modal.fileName, items.slice(0, 300).map((i) => (i.priceCents === undefined ? { name: i.name } : i)));
+  U.modal = null; renderModal(true); toast(`Imported ${n} record${n === 1 ? '' : 's'}.`);
+}
+
+// Import PDF data: a menu price list. The PDF reader is loaded on demand (it is large and only needed here).
+// Scanned PDFs are pictures with no text, so they cannot be read; the person is told rather than shown a guess.
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const PDF_MAX_BYTES = 15 * 1024 * 1024, PDF_MAX_PAGES = 30, PDF_MAX_ROWS = 300;
+let pdfLib = null;
+async function loadPdfLib() {
+  if (pdfLib) return pdfLib;
+  const lib = await import(/* @vite-ignore */ PDFJS + 'pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return (pdfLib = lib);
+}
+async function pdfLines(file) {
+  const lib = await loadPdfLib(), doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+  for (let n = 1; n <= Math.min(doc.numPages, PDF_MAX_PAGES); n++) {
+    const tc = await (await doc.getPage(n)).getTextContent();
+    out.push(...groupPdfLines(tc.items.map((i) => ({ str: i.str, x: i.transform?.[4], y: i.transform?.[5] }))));
+  }
+  return out;
+}
+const menuNameKey = (n) => n.toLowerCase().replace(/\s+/g, ' ');
+function pdfRows(lines) {
+  const have = new Set([...MENU, ...MENU_ARCHIVED].map((x) => menuNameKey(x.name))), seen = new Set(), p = parseMenuLines(lines, CATEGORIES);
+  const rows = p.rows.slice(0, PDF_MAX_ROWS).map((r) => { const k = menuNameKey(r.name), dup = have.has(k) || seen.has(k); seen.add(k); return { ...r, dup, on: !dup }; });
+  return { rows, ignored: p.ignored, capped: p.rows.length > PDF_MAX_ROWS };
+}
+const pdfReady = (m) => m.rows.filter((r) => r.on && !r.dup && CATEGORIES.includes(r.cat));
+function pdfModal() {
+  const m = U.modal, ready = m.rows ? pdfReady(m) : [];
+  const picker = `<label class="expopt" style="cursor:pointer">${exportTile('pdf')}<span><b>${m.rows ? 'Choose a different PDF' : m.busy ? 'Reading the PDF…' : 'Choose PDF file (.pdf)'}</b><span class="tiny">A menu price list: item names with prices, up to ${PDF_MAX_PAGES} pages.</span></span><input type="file" accept=".pdf,application/pdf" data-chg="pdfFile" style="display:none"></label>`;
+  const body = m.rows ? (m.rows.length ? `<div class="tiny">Tick the items to add. Every item needs a category. Items already on the menu are skipped.${m.ignored ? ` ${m.ignored} line${m.ignored === 1 ? '' : 's'} without a price ${m.ignored === 1 ? 'was' : 'were'} ignored.` : ''}${m.capped ? ` Only the first ${PDF_MAX_ROWS} items are shown.` : ''}</div>
+    <div style="max-height:46vh;overflow:auto"><table><thead><tr><th></th><th>Item</th><th class="r">Price</th><th>Category</th></tr></thead><tbody>${m.rows.map((r, i) => `<tr><td><input type="checkbox" style="width:20px;height:20px" data-chg="pdfOn" data-v="${i}" ${r.on && !r.dup ? 'checked' : ''} ${r.dup ? 'disabled' : ''} aria-label="Add ${esc(r.name)}"></td><td>${esc(r.name)}${r.dup ? '<br><span class="tiny">Already on the menu</span>' : ''}</td><td class="r">${peso(r.priceCents)}</td><td><select data-chg="pdfCat" data-v="${i}" aria-label="Category for ${esc(r.name)}" ${r.dup ? 'disabled' : ''}><option value="">Choose…</option>${CATEGORIES.map((c) => `<option ${r.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No item with a price was found in that PDF.</div>') : '';

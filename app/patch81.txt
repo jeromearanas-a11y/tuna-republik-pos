@@ -1,0 +1,87 @@
+@@TRP-FIND@@
+const LOAN_STEP = { MADE: 'Submitted', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+@@TRP-REPLACE@@
+const LOAN_STEP = { MADE: 'Submitted', ASSIGNED: 'Assigned', REVIEWED: 'Reviewed', APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const free = isAdmin();   // the Administrator may review / approve loans they entered or reviewed
+  if (st === 'FOR_REVIEW' && loanMayStep('REVIEW') && (free || l.madeBy !== me)) return 'REVIEW';
+@@TRP-REPLACE@@
+  const free = isAdmin();   // the Administrator may review / approve loans they entered or reviewed
+  const asg = loanAssignee(l); if (asg && asg !== me && !free) return null;   // assigned to someone else
+  if (st === 'FOR_REVIEW' && loanMayStep('REVIEW') && (free || l.madeBy !== me)) return 'REVIEW';
+@@TRP-END@@
+@@TRP-FIND@@
+  if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && (free || (l.madeBy !== me && l.reviewedBy !== me))) return 'APPROVE';
+  return null;
+}
+// loans waiting for this person's step (badge on the FB Loan box and the Pending tab)
+@@TRP-REPLACE@@
+  if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && (free || (l.madeBy !== me && l.reviewedBy !== me))) return 'APPROVE';
+  return null;
+}
+// who was chosen for the loan's current step (Reviewer while for review, Approver while for approval); null = anyone
+const loanAssignee = (l) => { const st = loanStatus(l); return (st === 'FOR_REVIEW' ? l.assignReviewer : st === 'FOR_APPROVAL' ? l.assignApprover : null) || null; };
+const loanUserName = (id) => S.users[id]?.username || S.users[id]?.name || 'removed user';
+// people who can be chosen for the loan's current step: active Reviewers / Approvers, not the maker (nor the reviewer)
+function loanAssignable(l) {
+  const st = loanStatus(l);
+  if (st === 'FOR_REVIEW') return loanTeam('REVIEWER').filter((u) => u.active && u.id !== l.madeBy);
+  if (st === 'FOR_APPROVAL') return loanTeam('APPROVER').filter((u) => u.active && u.id !== l.madeBy && u.id !== l.reviewedBy);
+  return [];
+}
+function assignLoan(id, uid) {
+  const l = clone(S.loans[id]); if (!l) return;
+  if (!canManageLoanUsers()) return toast('Only Head Office chooses who reviews and approves.', true);
+  const st = loanStatus(l); if (st !== 'FOR_REVIEW' && st !== 'FOR_APPROVAL') return toast('This loan is no longer waiting.', true);
+  const k = st === 'FOR_REVIEW' ? 'assignReviewer' : 'assignApprover', role = st === 'FOR_REVIEW' ? 'Reviewer' : 'Approver';
+  if (uid && !loanAssignable(l).some((u) => u.id === uid)) return toast('Choose one of the ' + role + 's.', true);
+  if ((l[k] || '') === (uid || '')) return;
+  if (uid) l[k] = uid; else delete l[k];
+  const stp = meStamp(); l.trail = [...(l.trail ?? []), { step: 'ASSIGNED', ...stp, note: role + ': ' + (uid ? loanUserName(uid) : 'any ' + role) }];
+  save('loans', id, l); toast(uid ? l.staff + ': ' + role + ' is ' + loanUserName(uid) + '.' : l.staff + ': any ' + role + ' can do it.');
+}
+// loans waiting for this person's step (badge on the FB Loan box and the Pending tab)
+@@TRP-END@@
+@@TRP-FIND@@
+    if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && (l.madeBy === me || l.reviewedBy === me)) return '<span class="tiny">You made or reviewed it</span>' + cancel;
+    return cancel.trim();
+@@TRP-REPLACE@@
+    if (st === 'FOR_APPROVAL' && loanMayStep('APPROVE') && (l.madeBy === me || l.reviewedBy === me)) return '<span class="tiny">You made or reviewed it</span>' + cancel;
+    { const asg = loanAssignee(l); if (asg && asg !== me && loanMayStep(st === 'FOR_REVIEW' ? 'REVIEW' : 'APPROVE')) return `<span class="tiny">Assigned to ${esc(loanUserName(asg))}</span>${cancel}`; }
+    return cancel.trim();
+@@TRP-END@@
+@@TRP-FIND@@
+    return cancel.trim();
+  };
+@@TRP-REPLACE@@
+    return cancel.trim();
+  };
+  const assignCell = (l) => {
+    const st = loanStatus(l), role = st === 'FOR_REVIEW' ? 'Reviewer' : 'Approver', who = loanAssignee(l);
+    if (!canManageLoanUsers()) return who ? `<div class="tiny">${role}: <b>${esc(loanUserName(who))}</b></div>` : '';
+    const opts = loanAssignable(l);
+    return `<div class="field" style="margin:6px 0 0;min-width:150px"><label class="tiny" for="as-${l.id}">${role}</label><select id="as-${l.id}" data-chg="loanAssign" data-v="${l.id}"><option value="">Any ${role}</option>${opts.map((u) => `<option value="${u.id}" ${who === u.id ? 'selected' : ''}>${esc(u.username || u.name)}</option>`).join('')}${who && !opts.some((u) => u.id === who) ? `<option value="${who}" selected>${esc(loanUserName(who))}</option>` : ''}</select></div>`;
+  };
+@@TRP-END@@
+@@TRP-FIND@@
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${loanWho(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + loanWho(l.reviewedBy, l.reviewedByName) : ''}</div></td><td class="right" style="white-space:nowrap">${stepBtn(l)} ${filesBtn(l)}</td></tr>`).join('');
+@@TRP-REPLACE@@
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${loanWho(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + loanWho(l.reviewedBy, l.reviewedByName) : ''}</div>${assignCell(l)}</td><td class="right" style="white-space:nowrap">${stepBtn(l)} ${filesBtn(l)}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isAdmin() && (l.madeBy === me || (approve && l.reviewedBy === me))) return toast(approve ? 'You cannot approve a loan you made or reviewed.' : 'You cannot review a loan you made.', true);
+  if (!pass && !note) return toast('Write the reason for rejecting.', true);
+@@TRP-REPLACE@@
+  if (!isAdmin() && (l.madeBy === me || (approve && l.reviewedBy === me))) return toast(approve ? 'You cannot approve a loan you made or reviewed.' : 'You cannot review a loan you made.', true);
+  { const asg = loanAssignee(l); if (asg && asg !== me && !isAdmin()) return toast('This loan is assigned to ' + loanUserName(asg) + '.', true); }
+  if (!pass && !note) return toast('Write the reason for rejecting.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'loanCsv') { const f = t.files?.[0]; t.value = ''; readLoanCsv(f); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'loanAssign') { t.blur(); assignLoan(t.dataset.v, t.value); return; }
+    if (t.dataset?.chg === 'loanCsv') { const f = t.files?.[0]; t.value = ''; readLoanCsv(f); return; }
+@@TRP-END@@

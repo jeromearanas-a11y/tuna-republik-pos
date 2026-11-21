@@ -1,0 +1,35 @@
+@@TRP-FIND@@
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them.</div>
+@@TRP-REPLACE@@
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them. For Head Office and managers, unticking FB Loan hides FB Loan, and unticking both Menu and Users hides Settings.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'];
+const allowedTabs = () => {
+@@TRP-REPLACE@@
+const LOAN_TABS = ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'];
+// A narrowed module list (Settings › Users › Module access) also governs FB Loan for Head Office, and Settings for
+// Head Office / managers: untick FB Loan to hide FB Loan; untick both Menu and Users to hide Settings.
+const userNarrowed = () => Array.isArray(ctx.user?.tabs) && ctx.user.tabs.length > 0;
+const noSettings = () => isMgr() && userNarrowed() && !ctx.user.tabs.some((x) => x === 'users' || x === 'menu');
+const allowedTabs = () => {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (isHQ() || loanRole()) t.push(...LOAN_TABS);   // Head Office, and anyone given an FB Loan role, see FB Loan
+  if (isMgr() && !t.includes('system')) t.push('system');
+@@TRP-REPLACE@@
+  if (loanRole() || (isHQ() && (!userNarrowed() || ctx.user.tabs.includes('loans')))) t.push(...LOAN_TABS);   // Head Office (unless FB Loan was unticked for them), and anyone given an FB Loan role, see FB Loan
+  if (isMgr() && !noSettings() && !t.includes('system')) t.push('system');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone
+  if (!t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+@@TRP-REPLACE@@
+  if (!noSettings() && !t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone (unless taken away above)
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+@@TRP-END@@
+@@TRP-FIND@@
+        <button class="btn sm" data-act="printPage">Print</button>${isMgr() ? '<button class="btn sm" data-act="dataOpen">Save data</button><button class="btn sm" data-act="settings">Settings</button>' : ''}</div></div>
+@@TRP-REPLACE@@
+        <button class="btn sm" data-act="printPage">Print</button>${isMgr() ? '<button class="btn sm" data-act="dataOpen">Save data</button>' + (noSettings() ? '' : '<button class="btn sm" data-act="settings">Settings</button>') : ''}</div></div>
+@@TRP-END@@

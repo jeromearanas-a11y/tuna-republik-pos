@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+const prPax = (g) => (g > 0 ? Math.floor(g / PR_PAX_G) : 0);
+const prExtraText = (l) => {
+@@TRP-REPLACE@@
+const prPax = (g) => (g > 0 ? Math.floor(g / PR_PAX_G) : 0);
+// Tuna Panga / Tuna Belly prices are itemized: one or more rows of No. of pcs × price per pc (pieces at different prices)
+const prRows = (l) => (Array.isArray(l?.rows) && l.rows.length ? l.rows : [{ pcs: l?.pcs ?? '', price: l?.price ?? '' }]);
+const prRowOk = (rw) => { const pr = String(rw?.pcs ?? '').trim(), n = Number(pr), vr = String(rw?.price ?? '').trim(), c = toCents(vr); return pr && vr && Number.isInteger(n) && n > 0 && Number.isFinite(c) && c >= 0 ? { n, c } : null; };
+const prExtraText = (l) => {
+@@TRP-END@@
+@@TRP-FIND@@
+  const k = prKind(l?.item), g = gramsFromKg(String(l?.kg ?? '').trim()), pr = String(l?.pcs ?? '').trim(), n = Number(pr), vr = String(l?.price ?? '').trim(), c = toCents(vr);
+@@TRP-REPLACE@@
+  const k = prKind(l?.item), g = gramsFromKg(String(l?.kg ?? '').trim());
+@@TRP-END@@
+@@TRP-FIND@@
+  if (k === 'pcs') return pr && vr && Number.isInteger(n) && n > 0 && Number.isFinite(c) && c >= 0 ? `= ${peso(n * c)}` : '';
+@@TRP-REPLACE@@
+  if (k === 'pcs') { const ok = prRows(l).map(prRowOk).filter(Boolean), n = ok.reduce((t, r) => t + r.n, 0), c = ok.reduce((t, r) => t + r.n * r.c, 0); return n ? `Total ${n} pcs · ${peso(c)}` : ''; }
+@@TRP-END@@
+@@TRP-FIND@@
+};
+function prExtraRefresh() { prKeep(); document.querySelectorAll('[data-prin]').forEach((r, i) => { const t = r.querySelector('.pr-x'); if (t) t.textContent = prExtraText(U.prIn?.[i]); }); }
+@@TRP-REPLACE@@
+};
+const prPriceText = (e) => { const ps = Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [], t = e.totalCents ?? ps.reduce((a, p) => a + p.pcs * p.priceCents, 0); return ps.length ? ` · ${e.pcs} pcs: ${ps.map((p) => `${p.pcs} × ${peso(p.priceCents)}`).join(', ')} = <b>${peso(t)}</b>` : ''; };
+function prExtraRefresh() { prKeep(); document.querySelectorAll('[data-prin]').forEach((r, i) => { const t = r.querySelector('.pr-x'); if (t) t.textContent = prExtraText(U.prIn?.[i]); }); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => ({ item: r.querySelector('.pr-ii')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', pcs: r.querySelector('.pr-ip')?.value ?? '', price: r.querySelector('.pr-iv')?.value ?? '' }));
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => { const rows = [...r.querySelectorAll('[data-prrow]')].map((x) => ({ pcs: x.querySelector('.pr-ip')?.value ?? '', price: x.querySelector('.pr-iv')?.value ?? '' })); return { item: r.querySelector('.pr-ii')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', ...(rows.length ? { rows } : {}) }; });
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:-2px 0 6px">Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga and Tuna Belly: enter the actual no. of pcs and the price per pc.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:-2px 0 6px">Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga and Tuna Belly: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${k ? `<div style="flex:1 1 100%;display:flex;gap:6px;align-items:center;padding-left:22px;min-width:0">${k === 'pcs' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="pr-ip" inputmode="numeric" placeholder="Actual no. of pcs" data-in="prKg" aria-label="Actual no. of pcs, line ${i + 1}" value="${esc(ln.pcs ?? '')}"></div><span class="tiny" aria-hidden="true">pcs ×</span>
+        <div class="field" style="margin:0;flex:1;min-width:0"><input class="pr-iv" inputmode="decimal" placeholder="Price per pc (₱)" data-in="prKg" aria-label="Price per pc, line ${i + 1}" value="${esc(ln.price ?? '')}"></div><span class="tiny" aria-hidden="true">₱/pc</span>` : ''}
+        <span class="pr-x" style="font-weight:600;white-space:nowrap;${k === 'pcs' ? 'min-width:80px;text-align:right' : ''}">${esc(prExtraText(ln))}</span></div>` : ''}</div>`; }).join('')}
+@@TRP-REPLACE@@
+      ${k === 'pcs' ? `<div style="flex:1 1 100%;padding-left:22px;min-width:0">
+        ${prRows(ln).map((rw, j, all) => `<div data-prrow="${j}" style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+          <div class="field" style="margin:0;flex:1;min-width:0"><input class="pr-ip" inputmode="numeric" placeholder="No. of pcs" data-in="prKg" aria-label="No. of pcs, line ${i + 1}, price ${j + 1}" value="${esc(rw.pcs ?? '')}"></div><span class="tiny" aria-hidden="true">pcs ×</span>
+          <div class="field" style="margin:0;flex:1;min-width:0"><input class="pr-iv" inputmode="decimal" placeholder="Price per pc (₱)" data-in="prKg" aria-label="Price per pc, line ${i + 1}, price ${j + 1}" value="${esc(rw.price ?? '')}"></div><span class="tiny" aria-hidden="true">₱/pc</span>
+          <button class="btn sm" data-act="prRowDel" data-v="${i}:${j}" aria-label="Remove price ${j + 1}, line ${i + 1}" ${all.length === 1 ? 'disabled' : ''}>✕</button></div>`).join('')}
+        <div class="row" style="gap:8px;align-items:center;justify-content:space-between"><button class="btn sm" data-act="prRowAdd" data-v="${i}">+ Add price</button><span class="pr-x" style="font-weight:600;white-space:nowrap">${esc(prExtraText(ln))}</span></div></div>`
+        : k === 'pax' ? `<div style="flex:1 1 100%;padding-left:22px;min-width:0"><span class="pr-x" style="font-weight:600;white-space:nowrap">${esc(prExtraText(ln))}</span></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b>${e.pax != null ? ` · <b>${e.pax} pax</b>` : ''}${e.pcs ? ` · ${e.pcs} pcs × ${peso(e.priceCents)} = <b>${peso(e.pcs * e.priceCents)}</b>` : ''}</div>`).join('') || '–'}</td>
+@@TRP-REPLACE@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b>${e.pax != null ? ` · <b>${e.pax} pax</b>` : ''}${e.pcs ? prPriceText(e) : ''}</div>`).join('') || '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      const pr = String(l.pcs ?? '').trim(), n = Number(pr), vr = String(l.price ?? '').trim(), c = toCents(vr);
+      if (!pr || !Number.isInteger(n) || n < 1 || n > 1000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the actual no. of pcs (a whole number).`, true);
+      if (!vr || !Number.isFinite(c) || c < 0 || c > 100000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the price per pc.`, true);
+      Object.assign(extra, { pcs: n, priceCents: c });
+@@TRP-REPLACE@@
+      const prices = [];
+      for (const [j, rw] of prRows(l).entries()) {
+        const pr = String(rw.pcs ?? '').trim(), n = Number(pr), vr = String(rw.price ?? '').trim(), c = toCents(vr); if (!pr && !vr) continue;
+        if (!pr || !Number.isInteger(n) || n < 1 || n > 1000000) return toast(`Tuna used, line ${i + 1} (${l.item}), price ${j + 1}: enter the actual no. of pcs (a whole number).`, true);
+        if (!vr || !Number.isFinite(c) || c < 0 || c > 100000000) return toast(`Tuna used, line ${i + 1} (${l.item}), price ${j + 1}: enter the price per pc.`, true);
+        prices.push({ pcs: n, priceCents: c });
+      }
+      if (!prices.length) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the actual no. of pcs and the price per pc.`, true);
+      Object.assign(extra, { pcs: prices.reduce((t, p) => t + p.pcs, 0), prices, totalCents: prices.reduce((t, p) => t + p.pcs * p.priceCents, 0), ...(prices.length === 1 ? { priceCents: prices[0].priceCents } : {}) });
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const l of ins) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.pax != null ? { pax: l.pax } : {}), ...(l.pcs ? { pcs: l.pcs, priceCents: l.priceCents } : {}) }; save('tunain', e.id, e); }
+@@TRP-REPLACE@@
+  for (const l of ins) { const e = { id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.pax != null ? { pax: l.pax } : {}), ...(l.pcs ? { pcs: l.pcs, prices: l.prices, totalCents: l.totalCents, ...(l.priceCents != null ? { priceCents: l.priceCents } : {}) } : {}) }; save('tunain', e.id, e); }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prDel': { prKeep(); const [sd, n] = String(v).split(':'), k = sd === 'out' ? 'prOut' : 'prIn', ls = U[k] ?? []; U[k] = ls.length > 1 ? ls.filter((_, j) => j !== Number(n)) : [{}]; break; }
+    case 'prSave': return tunaProduce();
+@@TRP-REPLACE@@
+    case 'prDel': { prKeep(); const [sd, n] = String(v).split(':'), k = sd === 'out' ? 'prOut' : 'prIn', ls = U[k] ?? []; U[k] = ls.length > 1 ? ls.filter((_, j) => j !== Number(n)) : [{}]; break; }
+    case 'prRowAdd': { prKeep(); const l = U.prIn?.[Number(v)]; if (!l) return; const rows = prRows(l); if (rows.length >= 30) return toast('Up to 30 prices per line.', true); l.rows = [...rows, {}]; break; }
+    case 'prRowDel': { prKeep(); const [a, b] = String(v).split(':').map(Number), l = U.prIn?.[a]; if (!l) return; const rows = prRows(l); l.rows = rows.length > 1 ? rows.filter((_, j) => j !== b) : [{}]; break; }
+    case 'prSave': return tunaProduce();
+@@TRP-END@@

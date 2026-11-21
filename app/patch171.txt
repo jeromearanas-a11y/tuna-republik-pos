@@ -1,0 +1,149 @@
+@@TRP-FIND@@
+function nextReceiptNo() {
+  return String(branchOrders().reduce((m, o) => Math.max(m, Number(o.receiptNo ?? 0)), 0) + 1).padStart(8, '0');
+@@TRP-REPLACE@@
+function nextReceiptNo(order) {   // online orders: their own series OL-00000001 …; walk-in: 00000001 …
+  if (isOnlineOrder(order)) return 'OL-' + String(branchOrders().reduce((m, o) => { const x = /^OL-(\d+)$/.exec(String(o.receiptNo ?? '')); return x ? Math.max(m, Number(x[1])) : m; }, 0) + 1).padStart(8, '0');
+  return String(branchOrders().reduce((m, o) => { const n = Number(o.receiptNo ?? 0); return Number.isFinite(n) ? Math.max(m, n) : m; }, 0) + 1).padStart(8, '0');
+@@TRP-END@@
+@@TRP-FIND@@
+  const mine = branchOrders().sort((a, b) => b.createdAt - a.createdAt);
+@@TRP-REPLACE@@
+  const ch = cashCh(), every = branchOrders(), openOf = (c) => every.filter((o) => o.status === 'OPEN' && isOnlineOrder(o) === (c === 'ONLINE')).length;
+  const mine = every.filter((o) => isOnlineOrder(o) === (ch === 'ONLINE')).sort((a, b) => b.createdAt - a.createdAt);   // Walk-in and Online bills are kept apart
+@@TRP-END@@
+@@TRP-FIND@@
+      ${drawerCard()}
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cashTab" data-v="open" aria-pressed="${U.cashTab === 'open'}">Open bills (${open.length})</button><button data-act="cashTab" data-v="done" aria-pressed="${U.cashTab === 'done'}">Today's closed (${done.length})</button></div>
+@@TRP-REPLACE@@
+      ${drawerCard()}
+      ${onlineOnly() ? '' : `<div class="seg" style="grid-template-columns:1fr 1fr" aria-label="Bills"><button data-act="cashCh" data-v="LOCAL" aria-pressed="${ch === 'LOCAL'}">Walk-in${openOf('LOCAL') ? ' (' + openOf('LOCAL') + ')' : ''}</button><button data-act="cashCh" data-v="ONLINE" aria-pressed="${ch === 'ONLINE'}">🌐 Online${openOf('ONLINE') ? ' (' + openOf('ONLINE') + ')' : ''}</button></div>`}
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="cashTab" data-v="open" aria-pressed="${U.cashTab === 'open'}">Open bills (${open.length})</button><button data-act="cashTab" data-v="done" aria-pressed="${U.cashTab === 'done'}">Today's closed (${done.length})</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  n.payments = st.rows.map((r) => ({ ...r, at: now })); n.status = 'PAID'; n.paidAt = now; n.receiptNo = nextReceiptNo();
+@@TRP-REPLACE@@
+  n.payments = st.rows.map((r) => ({ ...r, at: now })); n.status = 'PAID'; n.paidAt = now; n.receiptNo = nextReceiptNo(n);
+@@TRP-END@@
+@@TRP-FIND@@
+  const mode = U.dashMode ?? 'DAILY', rng = dashRange(day, mode), orders = allOrders(), a = aggregatePeriod(orders, rng.from, rng.to, br), week = dailyTotals(orders, rng.to, 7, br);
+@@TRP-REPLACE@@
+  const mode = U.dashMode ?? 'DAILY', rng = dashRange(day, mode), ch = dashCh(), orders = chOrders(allOrders(), ch), a = aggregatePeriod(orders, rng.from, rng.to, br), week = dailyTotals(orders, rng.to, 7, br);
+@@TRP-END@@
+@@TRP-FIND@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-REPLACE@@
+    ${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="skyfill"><div class="muted">Total sales</div><div class="hero-fig">${peso(a.totalCents)}</div><div class="tiny">${delta == null ? 'No sales in the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days') : (delta >= 0 ? '▲ +' : '▼ ') + delta.toFixed(1) + '% vs the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days')}</div></div>
+@@TRP-REPLACE@@
+      <div class="skyfill"><div class="muted">${ch === 'ONLINE' ? 'Online sales' : ch === 'LOCAL' ? 'Walk-in sales' : 'Total sales'}</div><div class="hero-fig">${peso(a.totalCents)}</div>${ch === 'ALL' ? (() => { const on = aggregatePeriod(chOrders(orders, 'ONLINE'), rng.from, rng.to, br), wi = aggregatePeriod(chOrders(orders, 'LOCAL'), rng.from, rng.to, br); return `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>`; })() : ''}<div class="tiny">${delta == null ? 'No sales in the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days') : (delta >= 0 ? '▲ +' : '▼ ') + delta.toFixed(1) + '% vs the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = ['Day', 'Time', 'Order', 'Branch', 'Type', 'Table', 'Customer', 'Delivery address', 'Status', 'Items', 'Total (PHP)', 'Payments', 'Receipt no.'];
+  const rows = exportableOrders().map((o) => [dayKey(o.createdAt), clock(o.createdAt), orderLabel(o), o.branch, TYPE_LABEL[o.type] ?? o.type, o.table ?? '', o.customerName ?? '', o.deliveryAddress ?? '', o.status,
+@@TRP-REPLACE@@
+  const head = ['Day', 'Time', 'Order', 'Channel', 'Branch', 'Type', 'Table', 'Customer', 'Delivery address', 'Status', 'Items', 'Total (PHP)', 'Payments', 'Receipt no.'];
+  const rows = exportableOrders().map((o) => [dayKey(o.createdAt), clock(o.createdAt), orderLabel(o), isOnlineOrder(o) ? 'Online' : 'Walk-in', o.branch, TYPE_LABEL[o.type] ?? o.type, o.table ?? '', o.customerName ?? '', o.deliveryAddress ?? '', o.status,
+@@TRP-END@@
+@@TRP-FIND@@
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(allOrders(), Object.values(S.shifts), from, to, br), a = r.sales;
+  const scope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}`;
+@@TRP-REPLACE@@
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(chOrders(allOrders(), repCh()), Object.values(S.shifts), from, to, br), a = r.sales;
+  const scope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    const gran = granArg ?? periodGrans()[0], GL = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' }, orders = allOrders(), brs = branchesIn(br);
+@@TRP-REPLACE@@
+    const gran = granArg ?? periodGrans()[0], GL = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', YEARLY: 'Yearly' }, orders = chOrders(allOrders(), repCh()), brs = branchesIn(br);
+@@TRP-END@@
+@@TRP-FIND@@
+  const r = reportData(allOrders(), Object.values(S.shifts), reportRange().from, reportRange().to, reportBranch()), d = digitalBreakdown(r.payments), max = d.rows[0]?.cents ?? 0;
+@@TRP-REPLACE@@
+  const r = reportData(chOrders(allOrders(), repCh()), Object.values(S.shifts), reportRange().from, reportRange().to, reportBranch()), d = digitalBreakdown(r.payments), max = d.rows[0]?.cents ?? 0;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${BRANCHES.map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+@@TRP-REPLACE@@
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${BRANCHES.map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}${chSelect('repCh', repCh())}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${mgr ? '<button class="btn sm" data-act="kioskOn" title="Turn this device into a customer self-order screen">Kiosk mode</button>' : ''}</div>
+@@TRP-REPLACE@@
+      ${cloud() ? '<a class="btn sm" href="./online" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate Online Orders page">Online POS ↗</a>' : ''}${mgr ? '<button class="btn sm" data-act="kioskOn" title="Turn this device into a customer self-order screen">Kiosk mode</button>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (pays) { o.payments = pays; o.status = 'PAID'; o.paidAt = now; o.receiptNo = nextReceiptNo(); o.paidByRole = ctx.role; }
+@@TRP-REPLACE@@
+  if (pays) { o.payments = pays; o.status = 'PAID'; o.paidAt = now; o.receiptNo = nextReceiptNo(o); o.paidByRole = ctx.role; }
+@@TRP-END@@
+@@TRP-FIND@@
+
+function kioskView() {
+@@TRP-REPLACE@@
+
+// ===== Online Orders POS (website /online) and sales channels =====
+// Online orders (source 'ONLINE': phone, Messenger, website, kiosk or QR) are a channel of their own: their own page for the
+// staff who handle them, their own receipt series (OL-00000001 …), their own cashier list and their own sales totals.
+// Walk-in = everything rung up on Local Ordering.
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+const CH_LABEL = { ALL: 'All sales', LOCAL: 'Walk-in only', ONLINE: 'Online only' };
+const chOrders = (orders, ch) => (ch === 'ONLINE' ? orders.filter(isOnlineOrder) : ch === 'LOCAL' ? orders.filter((o) => !isOnlineOrder(o)) : orders);
+const dashCh = () => (onlineOnly() ? 'ONLINE' : CH_LABEL[U.dashCh] ? U.dashCh : 'ALL');
+const repCh = () => (CH_LABEL[U.repCh] ? U.repCh : 'ALL');
+const cashCh = () => (onlineOnly() || U.cashCh === 'ONLINE' ? 'ONLINE' : 'LOCAL');
+const chSelect = (key, cur) => `<select data-in="${key}" aria-label="Sales channel">${Object.entries(CH_LABEL).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+function onlineView() {
+  const tabs = allowedTabs(), ok = tabs.includes('online'), mgr = isMgr(), pend = ok ? olPending().length : 0;
+  const openOnline = branchOrders().filter((o) => o.status === 'OPEN' && isOnlineOrder(o)).length;
+  const views = ok ? [['queue', 'Incoming orders' + (pend ? ' (' + pend + ')' : '')], ['new', 'Take an order'], ...(tabs.includes('cashier') ? [['cash', 'Online cashier' + (openOnline ? ' (' + openOnline + ')' : '')]] : []),
+    ...(tabs.includes('dashboard') ? [['sales', 'Online sales']] : []), ...(mgr ? [['qr', 'QR codes'], ['pay', 'Digital payment']] : [])] : [];
+  const v = views.some(([k]) => k === U.olPage) ? U.olPage : 'queue';
+  const chips = views.length > 1 ? `<div class="subtabs" aria-label="Online Orders screens" style="margin:0 0 12px">${views.map(([k, l]) => `<button class="chip" data-act="olPage" data-v="${k}" aria-pressed="${v === k}">${esc(l)}</button>`).join('')}</div>` : '';
+  const body = !ok ? `<div class="card empty">${ctx.user ? 'This sign-in has no Online Ordering access. Ask a manager to add it in Settings › Users.' : 'Sign in to handle online orders.'}</div>`
+    : v === 'new' ? storefront(false) : v === 'cash' ? viewCashier() : v === 'sales' ? viewDashboardMain() : v === 'qr' ? viewQrCodes() : v === 'pay' ? viewPayQr() : olQueue();
+  return `<header class="top"><div class="top-row">
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · Online Orders</b>${syncLabel()}</div></div>
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Full POS</a></div></div>
+    </header>
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${MOD_IMG.online[0]}" alt="${MOD_IMG.online[1]}"><h1>Online Orders · ${esc(branchName(ctx.branch))}</h1></div></div>${chips}${body}</main></div>`;
+}
+
+function kioskView() {
+@@TRP-END@@
+@@TRP-FIND@@
+  if ((lockedDown() && !ctx.user) || U.signInFor) { U.modal = null; $('app').innerHTML = signInView(); renderModal(true); return; }
+  if (applyOnly()) {   // separate FB Loan Apply screen: no module menu, no other POS screens
+@@TRP-REPLACE@@
+  if ((lockedDown() && !ctx.user) || U.signInFor) { U.modal = null; $('app').innerHTML = signInView(); renderModal(true); return; }
+  if (onlineOnly()) {   // separate Online Orders page (website /online): only online-order screens
+    $('app').innerHTML = safeView(onlineView); olNotify(allowedTabs());
+    const h = globalThis.document?.querySelector?.('header.top'); if (h) globalThis.document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+    renderModal(false); return;
+  }
+  if (applyOnly()) {   // separate FB Loan Apply screen: no module menu, no other POS screens
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'selOrder': U.sel = v; U.pay = { rows: [], method: 'CASH', amt: '', ref: '' }; break;
+@@TRP-REPLACE@@
+    case 'cashCh': U.cashCh = v === 'ONLINE' ? 'ONLINE' : 'LOCAL'; U.sel = null; break;
+    case 'olPage': U.olPage = v; U.ol.cartOpen = false; break;
+    case 'selOrder': { const so = S.orders[v]; U.sel = v; U.pay = { rows: [], method: isDigital(so?.payPref) && so?.payRef ? so.payPref : 'CASH', amt: '', ref: isDigital(so?.payPref) ? so?.payRef ?? '' : '' }; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'omPay': { const o = S.orders[v]; if (!o || o.branch !== ctx.branch) break; U.tab = 'cashier'; U.cashTab = 'open'; U.sel = v; U.pay = { rows: [], method: isDigital(o.payPref) && o.payRef ? o.payPref : 'CASH', amt: '', ref: isDigital(o.payPref) ? o.payRef ?? '' : '' }; break; }
+@@TRP-REPLACE@@
+    case 'omPay': { const o = S.orders[v]; if (!o || o.branch !== ctx.branch) break; if (onlineOnly()) U.olPage = 'cash'; else { U.tab = 'cashier'; U.cashCh = 'ONLINE'; } U.cashTab = 'open'; U.sel = v; U.pay = { rows: [], method: isDigital(o.payPref) && o.payRef ? o.payPref : 'CASH', amt: '', ref: isDigital(o.payPref) ? o.payRef ?? '' : '' }; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'repBranch') { U.repBranch = val; render(true); return; }
+  if (key === 'fFrom') { U.fFrom = val || null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'repBranch') { U.repBranch = val; render(true); return; }
+  if (key === 'repCh' || key === 'dashCh') { U[key] = CH_LABEL[val] ? val : 'ALL'; render(true); return; }   // sales channel: all / walk-in / online
+  if (key === 'fFrom') { U.fFrom = val || null; render(true); return; }
+@@TRP-END@@

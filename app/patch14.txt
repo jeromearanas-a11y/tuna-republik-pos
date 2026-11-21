@@ -1,0 +1,128 @@
+@@TRP-FIND@@
+.ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.tab .ico svg{width:18px;height:18px;stroke:#fff;stroke-width:2}
+.ico svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@@TRP-REPLACE@@
+.ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.tab .ico svg{width:20px;height:20px;stroke:#fff;stroke-width:2}
+.ico svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@@TRP-END@@
+@@TRP-FIND@@
+.expopt .ico{width:40px;height:40px;border-radius:10px}.expopt .ico svg{width:24px;height:24px}
+@@TRP-REPLACE@@
+.expopt .ico{width:34px;height:34px;border-radius:9px}.expopt .ico svg{width:20px;height:20px}
+@@TRP-END@@
+@@TRP-FIND@@
+.mrow .thumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700}
+@@TRP-REPLACE@@
+.mrow .thumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700}
+/* a photo fills its box edge to edge (cropped from the centre), whatever its shape */
+.mrow img.thumb{display:block;object-fit:cover;object-position:center;overflow:hidden}
+@@TRP-END@@
+@@TRP-FIND@@
+.tablet .tabs .tab .ico{width:40px;height:40px;border-radius:11px}
+.tablet .tabs .tab .ico svg{width:24px;height:24px}
+@@TRP-REPLACE@@
+.tablet .tabs .tab .ico{width:34px;height:34px;border-radius:9px}
+.tablet .tabs .tab .ico svg{width:20px;height:20px}
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order' };
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const IMPORT_COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'skuprod', 'skuxfer', 'skuadj'];
+@@TRP-REPLACE@@
+const IMPORT_COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'skuprod', 'skuxfer', 'skuadj', 'loans'];
+@@TRP-END@@
+@@TRP-FIND@@
+const validRec = { orders: (d) => Number.isInteger(d?.pricing?.totalCents) && Array.isArray(d.items) && typeof d.branch === 'string', menu: (d) => typeof d.name === 'string' && d.name && Number.isInteger(d.priceCents) && d.priceCents >= 0 };
+@@TRP-REPLACE@@
+const validRec = { orders: (d) => Number.isInteger(d?.pricing?.totalCents) && Array.isArray(d.items) && typeof d.branch === 'string', menu: (d) => typeof d.name === 'string' && d.name && Number.isInteger(d.priceCents) && d.priceCents >= 0 };
+validRec.loans = (d) => typeof d.staff === 'string' && !!d.staff && Number.isInteger(d.amountCents) && typeof d.branch === 'string';
+@@TRP-END@@
+@@TRP-FIND@@
+const BRANCHES = ['Main', 'Makati', 'Cebu'];
+@@TRP-REPLACE@@
+// Branches: the three built-in ones plus any a manager adds in Settings › Branch. A branch's key (stored on orders, stock,
+// expenses and staff) never changes; renaming only changes the name shown (config.branchNames), so past records stay linked.
+const BASE_BRANCHES = ['Main', 'Makati', 'Cebu'];
+const BRANCHES = [...BASE_BRANCHES];
+const branchName = (k) => S.config?.branchNames?.[k] || k;
+function syncBranches() {
+  const extra = (S.config?.branchExtra ?? []).filter((k) => typeof k === 'string' && k.trim() && !BASE_BRANCHES.includes(k));
+  const next = [...BASE_BRANCHES, ...new Set(extra)];
+  if (next.join('\n') !== BRANCHES.join('\n')) BRANCHES.splice(0, BRANCHES.length, ...next);
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu'], manage: false },
+@@TRP-REPLACE@@
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'loans', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'loans', 'menu'], manage: false },
+@@TRP-END@@
+@@TRP-FIND@@
+  MANAGER: { label: 'Branch Manager', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true },
+  HEAD_OFFICE: { label: 'Head Office', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true },
+  ACCOUNTING: { label: 'Accounting', tabs: ['dashboard', 'reports', 'finance', 'costing', 'menu'], manage: false, acct: true },
+@@TRP-REPLACE@@
+  MANAGER: { label: 'Branch Manager', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'loans', 'costing', 'menu', 'users'], manage: true },
+  HEAD_OFFICE: { label: 'Head Office', tabs: ['dashboard', 'order', 'online', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'loans', 'costing', 'menu', 'users'], manage: true, hq: true },
+  ACCOUNTING: { label: 'Accounting', tabs: ['dashboard', 'reports', 'finance', 'loans', 'costing', 'menu'], manage: false, acct: true },
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan' };
+@@TRP-END@@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans'];
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row"><button class="btn grow" data-act="send" ${t ? '' : 'disabled'}>${U.editId ? 'Update order' : 'Send to kitchen'}</button><button class="btn primary grow" data-act="sendPay" ${t ? '' : 'disabled'}>${U.editId ? 'Update &amp; pay' : 'Send &amp; pay'}</button></div>
+@@TRP-REPLACE@@
+    <div class="row"><button class="btn primary grow" data-act="send" ${t ? '' : 'disabled'}>${U.editId ? 'Update order' : 'Send to kitchen'}</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = `<div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:16px">To prepare now</b><span class="tiny">New and preparing orders · ${esc(ctx.branch)}</span></div>`;
+@@TRP-REPLACE@@
+  const head = `<div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:16px">To prepare now</b><span class="tiny">New and preparing orders · ${esc(branchName(ctx.branch))}</span></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="font-size:18px">Kitchen · ${esc(ctx.branch)}</h2>
+@@TRP-REPLACE@@
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="font-size:18px">Kitchen · ${esc(branchName(ctx.branch))}</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${hq && s.remainingGrams > 0 ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${BRANCHES.map((x) => `<option>${x}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${hq && s.remainingGrams > 0 ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${BRANCHES.map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<tr><td>${esc(t.batchLabel)}</td><td>${esc(t.branch)}</td><td class="r">${kg(t.grams)}</td><td><span class="pill ${cls}">${t.status.replace('_', ' ').toLowerCase()}</span></td>
+@@TRP-REPLACE@@
+  return `<tr><td>${esc(t.batchLabel)}</td><td>${esc(branchName(t.branch))}</td><td class="r">${kg(t.grams)}</td><td><span class="pill ${cls}">${t.status.replace('_', ' ').toLowerCase()}</span></td>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(orderLabel(o))}</b><div class="tiny">${esc(o.branch)} · ${clock(o.createdAt)}${waiting ? ` · ${el} min` : ''}</div></td><td>${esc(o.customerName || '-')}<div class="tiny">${esc(o.customerContact || '')}</div></td><td>${esc(o.deliveryAddress || '-')}</td><td>${st}${o.status === 'OPEN' ? ' <span class="pill warn">Unpaid</span>' : ''}</td><td class="r">${peso(o.pricing.totalCents)}</td></tr>`; }).join('');
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(orderLabel(o))}</b><div class="tiny">${esc(branchName(o.branch))} · ${clock(o.createdAt)}${waiting ? ` · ${el} min` : ''}</div></td><td>${esc(o.customerName || '-')}<div class="tiny">${esc(o.customerContact || '')}</div></td><td>${esc(o.deliveryAddress || '-')}</td><td>${st}${o.status === 'OPEN' ? ' <span class="pill warn">Unpaid</span>' : ''}</td><td class="r">${peso(o.pricing.totalCents)}</td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option ${br === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>` : `<span class="pill">${esc(ctx.branch)}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-REPLACE@@
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!allBranches()) return mine ? `Stock ${ctx.branch}: <b>${mine.level <= 0 ? 'out' : mine.level}</b>` : `Stock ${esc(ctx.branch)}: <b>0</b> <span class="muted">(none recorded${isMgr() ? ' · use Stock entry' : ''})</span>`;
+    const parts = [c ? `Central stock <b>${c.onHand}</b>` : null, ...BRANCHES.map((b) => (lvByBranch[b][id] ? `${esc(b)} <b>${lvByBranch[b][id].level <= 0 ? 'out' : lvByBranch[b][id].level}</b>` : null))].filter(Boolean);
+@@TRP-REPLACE@@
+    if (!allBranches()) return mine ? `Stock ${esc(branchName(ctx.branch))}: <b>${mine.level <= 0 ? 'out' : mine.level}</b>` : `Stock ${esc(branchName(ctx.branch))}: <b>0</b> <span class="muted">(none recorded${isMgr() ? ' · use Stock entry' : ''})</span>`;
+    const parts = [c ? `Central stock <b>${c.onHand}</b>` : null, ...BRANCHES.map((b) => (lvByBranch[b][id] ? `${esc(branchName(b))} <b>${lvByBranch[b][id].level <= 0 ? 'out' : lvByBranch[b][id].level}</b>` : null))].filter(Boolean);
+@@TRP-END@@

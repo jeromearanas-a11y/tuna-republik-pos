@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+const USER_LEVELS = ['Trainee', 'Staff', 'Senior', 'Supervisor'];
+const userLevels = () => [...new Set([...USER_LEVELS, ...Object.values(S.users).map((u) => u.level).filter(Boolean)])];
+@@TRP-REPLACE@@
+const USER_LEVELS = ['Manager', 'Cashier', 'Kitchen Supervisor', 'Order Taker', 'Staff/Crew'];
+// the five levels, plus this person's own level if it was set before the list changed (so it is not lost on save)
+const userLevels = (cur) => (cur && !USER_LEVELS.includes(cur) ? [...USER_LEVELS, cur] : USER_LEVELS);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Level (optional)</label><input id="u-level" list="user-levels" value="${esc(u.level ?? '')}" maxlength="30" autocomplete="off" placeholder="e.g. Staff"><datalist id="user-levels">${userLevels().map((l) => `<option value="${esc(l)}">`).join('')}</datalist></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="u-level">Level</label><select id="u-level"><option value="">Not set</option>${userLevels(u.level).map((l) => `<option value="${esc(l)}" ${(u.level ?? '') === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+@@TRP-END@@

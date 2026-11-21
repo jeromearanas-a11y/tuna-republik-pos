@@ -1,0 +1,416 @@
+    const applied = Math.min(p.tenderedCents, due);
+    if (p.tenderedCents > due && p.method !== 'CASH') throw new Error(`${p.method} payment cannot exceed the amount due`);
+    const changeCents = p.tenderedCents - applied;
+    rows.push({ method: p.method, amountCents: applied, tenderedCents: p.tenderedCents, changeCents, reference: p.reference ?? null });
+    change += changeCents; due -= applied;
+  }
+  return { rows, remainingCents: due, changeCents: change, paid: due === 0 };
+}
+
+// ---------- dates (Philippines) ----------
+const TZ = 'Asia/Manila';
+const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
+const hourFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' });
+const dayKey = (ts) => dayFmt.format(new Date(ts));
+const hourOf = (ts) => Number(hourFmt.format(new Date(ts)));
+
+// ---------- kitchen ----------
+const KSTAGES = ['NEW', 'PREPARING', 'READY', 'SERVED', 'COMPLETED'];
+// Next kitchen status when the cook/server taps. SERVED + PAID closes the ticket as COMPLETED.
+function advanceKitchen(order) {
+  const i = KSTAGES.indexOf(order.kstatus);
+  if (i < 0 || order.kstatus === 'COMPLETED' || order.status === 'VOIDED' || order.status === 'REFUNDED') return order.kstatus;
+  let next = KSTAGES[i + 1];
+  if (next === 'COMPLETED' && order.status !== 'PAID') return order.kstatus; // must be paid first
+  return next;
+}
+function afterPayment(order) { return order.kstatus === 'SERVED' ? 'COMPLETED' : order.kstatus; }
+// Delay state from minutes elapsed since the order was sent.
+function delayState(elapsedMin, warnMin, lateMin) {
+  return elapsedMin >= lateMin ? 'LATE' : elapsedMin >= warnMin ? 'WARN' : 'OK';
+}
+
+// ---------- cash drawer ----------
+// shift: {branch, openedAt, closedAt?, openingCents, moves:[{type:'IN'|'OUT', cents}]}
+function cashSummary(shift, orders) {
+  const end = shift.closedAt ?? Infinity;
+  let cashSales = 0, cardSales = 0, gcashSales = 0, mayaSales = 0, otherSales = 0, digitalSales = 0;
+  for (const o of orders) {
+    if (o.branch !== shift.branch || o.status !== 'PAID') continue;
+    for (const p of o.payments ?? []) {
+      if (p.at < shift.openedAt || p.at > end) continue;
+      if (p.method === 'CASH') cashSales += p.amountCents;
+      else if (p.method === 'CARD') cardSales += p.amountCents;
+      else if (p.method === 'GCASH') gcashSales += p.amountCents;
+      else if (p.method === 'MAYA') mayaSales += p.amountCents;
+      else if (!isDigital(p.method)) otherSales += p.amountCents;   // QR Ph, bank, GrabPay, ShopeePay count only in digitalSales
+      if (isDigital(p.method)) digitalSales += p.amountCents;
+    }
+  }
+  const cashIn = (shift.moves ?? []).filter((m) => m.type === 'IN').reduce((s, m) => s + m.cents, 0);
+  const cashOut = (shift.moves ?? []).filter((m) => m.type === 'OUT').reduce((s, m) => s + m.cents, 0);
+  const expectedCents = shift.openingCents + cashSales + cashIn - cashOut;
+  const varianceCents = shift.actualCents == null ? null : shift.actualCents - expectedCents;
+  return { cashSales, cardSales, gcashSales, mayaSales, otherSales, digitalSales, cashIn, cashOut, expectedCents, varianceCents };
+}
+
+// ---------- commissary ----------
+const PSTAGES = ['RECEIVED', 'PROCESSING', 'PORTIONED', 'BLAST_FROZEN', 'VACUUM_PACKED', 'FINISHED'];
+const gramsFromKg = (kg) => Math.round(Number(kg) * 1000);
+// batch: {rawGrams, finishedGrams|null, rawCostPerKgCents, otherCostCents}
+function batchStats(batch, transfers = []) {
+  const raw = batch.rawGrams, fin = batch.finishedGrams;
+  const rawCost = divRound(raw * batch.rawCostPerKgCents, 1000);
+  const totalCost = rawCost + (batch.otherCostCents ?? 0);
+  const has = fin != null;
+  const allocated = transfers.filter((t) => t.batchId === batch.id && t.status !== 'CANCELLED').reduce((s, t) => s + t.grams, 0);
+  return {
+    rawCostCents: rawCost, totalCostCents: totalCost,
+    lossGrams: has ? raw - fin : null,
+    yieldPct: has ? divRound(fin * 1000, raw) / 10 : null,
+    costPerFinishedKgCents: has && fin > 0 ? divRound(totalCost * 1000, fin) : null,
+    allocatedGrams: allocated,
+    remainingGrams: has ? fin - allocated : 0,
+  };
+}
+function checkFinished(batch) {
+  if (batch.finishedGrams == null) return 'Enter the finished weight first.';
+  if (batch.finishedGrams <= 0) return 'Finished weight must be more than zero.';
+  if (batch.finishedGrams > batch.rawGrams) return 'Finished weight cannot be more than the raw weight.';
+  return null;
+}
+function checkTransfer(batch, transfers, grams) {
+  if (batch.stage !== 'FINISHED') return 'Only finished batches can be allocated.';
+  if (!Number.isInteger(grams) || grams <= 0) return 'Enter a weight above zero.';
+  const rem = batchStats(batch, transfers).remainingGrams;
+  if (grams > rem) return `Only ${(rem / 1000).toFixed(2)} kg left in this batch.`;
+  return null;
+}
+
+// ---------- dashboard / reports ----------
+// Aggregates PAID orders whose payment date (Manila) falls in [from, to] (YYYY-MM-DD, inclusive).
+function aggregatePeriod(orders, from, to, branch = null) {
+  const inDay = (ts) => !!ts && dayKey(ts) >= from && dayKey(ts) <= to;
+  const inScope = orders.filter((o) => !branch || o.branch === branch);
+  const paid = inScope.filter((o) => o.status === 'PAID' && inDay(o.paidAt));
+  const sum = (f) => paid.reduce((s, o) => s + f(o), 0);
+  const totalCents = sum((o) => o.pricing.totalCents);
+  const netCents = sum((o) => o.pricing.vatableSalesCents + o.pricing.vatExemptSalesCents);
+  const cogsCents = sum((o) => o.items.reduce((s, i) => s + (i.costCents ?? 0) * i.qty, 0));
+  const inc = (m, k, v) => { m[k] = (m[k] ?? 0) + v; };
+  const byHour = {}, byProduct = {}, byCategory = {}, byBranch = {}, branchTx = {}, byMethod = {}, byDiscount = {};
+  for (const o of paid) {
+    inc(byHour, hourOf(o.paidAt), o.pricing.totalCents);
+    inc(byBranch, o.branch, o.pricing.totalCents); inc(branchTx, o.branch, 1);
+    for (const d of o.discounts ?? []) inc(byDiscount, d.name, d.amountCents);
+    for (const i of o.items) {
+      byProduct[i.name] = byProduct[i.name] ?? { qty: 0, cents: 0 };
+      byProduct[i.name].qty += i.qty; byProduct[i.name].cents += i.unitCents * i.qty;
+      inc(byCategory, i.category, i.unitCents * i.qty);
+    }
+    for (const p of o.payments) inc(byMethod, p.method, p.amountCents);
+  }
+  const voids = inScope.filter((o) => o.status === 'VOIDED' && inDay(o.voidedAt));
+  const refunds = inScope.filter((o) => o.status === 'REFUNDED' && inDay(o.refundedAt));
+  const tx = paid.length;
+  const top = (m, f) => Object.entries(m).sort((a, b) => f(b[1]) - f(a[1]));
+  return {
+    from, to, day: from, transactions: tx, totalCents, netCents, cogsCents,
+    grossCents: sum((o) => o.pricing.grossCents),
+    discountCents: sum((o) => o.pricing.discountCents),
+    vatCents: sum((o) => o.pricing.vatCents),
+    serviceChargeCents: sum((o) => o.pricing.serviceChargeCents),
+    averageCents: tx ? divRound(totalCents, tx) : 0,
+    grossProfitCents: netCents - cogsCents,
+    foodCostPct: netCents ? divRound(cogsCents * 1000, netCents) / 10 : 0,
+    customers: sum((o) => o.guests ?? 1),
+    voids: voids.length, voidCents: voids.reduce((s, o) => s + o.pricing.totalCents, 0),
+    refunds: refunds.length, refundCents: refunds.reduce((s, o) => s + o.pricing.totalCents, 0),
+    byHour, byBranch, branchTx, byMethod, byDiscount,
+    topProducts: top(byProduct, (v) => v.qty).slice(0, 6).map(([name, v]) => ({ name, ...v })),
+    categories: top(byCategory, (v) => v).map(([name, cents]) => ({ name, cents })),
+  };
+}
+const aggregateDay = (orders, day, branch = null) => aggregatePeriod(orders, day, day, branch);
+
+const EXPENSE_CATEGORIES = ['Labor', 'Rent', 'Utilities', 'Supplies', 'Marketing', 'Repairs', 'Other'];
+const pct1 = (n, d) => (d > 0 ? divRound(n * 1000, d) / 10 : 0);
+// Income statement for a period. expenses: [{branch, date, category, amountCents, voided?}]. Voided entries are ignored.
+// Net profit = net sales (ex-VAT) - COGS - all expenses (labor included). Service charge is reported, not counted as revenue.
+function financials(agg, expenses, from, to, branch = null) {
+  const valid = expenses.filter((e) => !e.voided && e.date >= from && e.date <= to && (!branch || e.branch === branch));
+  const byCategory = {};
+  for (const e of valid) byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amountCents;
+  const expensesCents = valid.reduce((s, e) => s + e.amountCents, 0);
+  const laborCents = byCategory.Labor ?? 0;
+  const netProfitCents = agg.grossProfitCents - expensesCents;
+  return {
+    expensesCents, byCategory, laborCents, netProfitCents,
+    afterDiscountsCents: agg.grossCents - agg.discountCents,
+    foodCostPct: pct1(agg.cogsCents, agg.netCents), laborPct: pct1(laborCents, agg.netCents),
+    primePct: pct1(agg.cogsCents + laborCents, agg.netCents), netMarginPct: agg.netCents > 0 ? pct1(netProfitCents, agg.netCents) : 0,
+  };
+}
+// First and last day of the month `offset` months from the month of `ref` (YYYY-MM-DD).
+function monthRange(ref, offset = 0) {
+  const [y, m] = ref.split('-').map(Number);
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  return { from: iso(Date.UTC(y, m - 1 + offset, 1)), to: iso(Date.UTC(y, m + offset, 0)) };
+}
+// Total sales per day for the last n days ending at `endDay` (YYYY-MM-DD).
+function dailyTotals(orders, endDay, n = 7, branch = null) {
+  const out = [];
+  const end = new Date(endDay + 'T00:00:00Z');
+  for (let k = n - 1; k >= 0; k--) {
+    const d = new Date(end.getTime() - k * 86400000).toISOString().slice(0, 10);
+    out.push({ day: d, cents: aggregateDay(orders, d, branch).totalCents });
+  }
+  return out;
+}
+
+// ---------- menu photos ----------
+const squash = (s) => String(s).toLowerCase().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^a-z0-9]/g, '');
+// Match an image file name to a menu item. Exact name or id first; otherwise the longest item name contained in the
+// file name. Two equally good candidates means no match (the cashier picks).
+function matchPhotoName(fileName, items) {
+  const f = squash(fileName);
+  if (!f) return null;
+  const exact = items.filter((i) => squash(i.name) === f || String(i.id).toLowerCase() === f);
+  if (exact.length === 1) return exact[0].id;
+  if (exact.length > 1) return null;
+  const hits = items.filter((i) => squash(i.name).length >= 4 && f.includes(squash(i.name)));
+  if (!hits.length) return null;
+  const best = Math.max(...hits.map((i) => squash(i.name).length));
+  const top = hits.filter((i) => squash(i.name).length === best);
+  return top.length === 1 ? top[0].id : null;
+}
+
+// ---------- ingredients, recipes, inventory and COGS ----------
+const UNITS = ['kg', 'g', 'L', 'ml', 'pc', 'pack'];
+// Quantities are integer thousandths of the ingredient's unit (0.150 kg = 150). Ingredient cost is centavos per unit.
+const toMilli = (v) => Math.round(Number(String(v).replace(/,/g, '')) * 1000);
+const qtyText = (milli) => (milli / 1000).toFixed(3).replace(/\.?0+$/, '') || '0';
+const lineCost = (qtyMilli, costCents) => divRound(qtyMilli * costCents, 1000);
+
+function recipeCost(lines, ingById) {
+  let costCents = 0; const missing = [];
+  for (const l of lines) { const ing = ingById[l.ingredientId]; if (!ing) { missing.push(l.ingredientId); continue; } costCents += lineCost(l.qtyMilli, ing.costCents); }
+  return { costCents, missing };
+}
+// Cost per menu item: from its recipe when it has one (updates when ingredient prices change), else the estimate on the menu.
+function itemCosts(menu, recipes, ingById) {
+  const out = {};
+  for (const m of menu) {
+    const r = recipes[m.id];
+    if (r && r.lines?.length) { const c = recipeCost(r.lines, ingById); out[m.id] = { costCents: c.costCents, source: c.missing.length ? 'INCOMPLETE' : 'RECIPE', missing: c.missing }; }
+    else out[m.id] = { costCents: m.costCents, source: 'ESTIMATE', missing: [] };
+  }
+  return out;
+}
+const itemMargin = (priceCents, costCents) => ({ grossProfitCents: priceCents - costCents, foodCostPct: priceCents > 0 ? divRound(costCents * 1000, priceCents) / 10 : 0 });
+const unitCostFromPurchase = (totalCents, qtyMilli) => divRound(totalCents * 1000, qtyMilli);
+
+// Ingredient quantities used by PAID sales in [from,to] (from the recipe copied onto each sold item at the time of sale).
+function ingredientUsage(orders, from, to, branch = null) {
+  const use = {};
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || (branch && o.branch !== branch)) continue;
+    const d = dayKey(o.paidAt); if (d < from || d > to) continue;
+    for (const i of o.items) for (const l of i.recipe ?? []) use[l.ingredientId] = (use[l.ingredientId] ?? 0) + l.qtyMilli * i.qty;
+  }
+  return use;
+}
+const latest = (arr) => arr.reduce((b, c) => (!b || c.date > b.date || (c.date === b.date && c.createdAt > b.createdAt) ? c : b), null);
+// Stock roll-forward for one branch: Beginning + Purchases - Sales consumption = Expected ending, compared with the physical count.
+function stockReport(ings, counts, purchases, orders, from, to, branch) {
+  const usage = ingredientUsage(orders, from, to, branch);
+  const rows = [];
+  for (const ing of ings) {
+    const cs = counts.filter((c) => c.branch === branch && c.ingredientId === ing.id);
+    const ps = purchases.filter((p) => !p.voided && p.branch === branch && p.ingredientId === ing.id && p.date >= from && p.date <= to);
+    const used = usage[ing.id] ?? 0;
+    if (!cs.length && !ps.length && !used) continue;
+    const beg = latest(cs.filter((c) => c.date < from)), end = latest(cs.filter((c) => c.date >= from && c.date <= to));
+    const purchasedQty = ps.reduce((s, p) => s + p.qtyMilli, 0), purchasedCents = ps.reduce((s, p) => s + p.totalCents, 0);
+    const expected = beg ? beg.qtyMilli + purchasedQty - used : null;
+    const val = (c) => (c ? lineCost(c.qtyMilli, c.unitCostCents) : null);
+    rows.push({
+      ingredientId: ing.id, name: ing.name, unit: ing.unit, begQty: beg?.qtyMilli ?? null, purchasedQty, usedQty: used, expectedQty: expected, endQty: end?.qtyMilli ?? null,
+      varianceQty: expected != null && end ? end.qtyMilli - expected : null,
+      varianceCents: expected != null && end ? lineCost(end.qtyMilli - expected, end.unitCostCents) : null,
+      begCents: val(beg), endCents: val(end), purchasedCents,
+      missing: !beg ? 'beginning count' : !end ? 'ending count' : null,
+    });
+  }
+  return rows;
+}
+// Actual COGS = Beginning inventory + Purchases - Ending inventory, summed over branches. Not available while any counted item lacks a count.
+function actualCogs(ings, counts, purchases, orders, from, to, branches) {
+  let beginning = 0, purch = 0, ending = 0; const missing = []; let any = false;
+  for (const b of branches) {
+    const rows = stockReport(ings, counts, purchases, orders, from, to, b);
+    if (!rows.length) missing.push(`${b}: no stock counts or purchases`);   // an untracked branch must not silently count as zero cost
+    for (const r of rows) {
+      any = true; purch += r.purchasedCents;
+      if (r.missing) { missing.push(`${b}: ${r.name} (${r.missing})`); continue; }
+      beginning += r.begCents; ending += r.endCents;
+    }
+  }
+  return { available: any && !missing.length, beginningCents: beginning, purchasesCents: purch, endingCents: ending, cogsCents: beginning + purch - ending, missing };
+}
+
+// ---------- commissary: finished goods per unit SKU ----------
+// entries: {sku, units, voided}; xfers: {sku, branch, units, status: IN_TRANSIT|RECEIVED|CANCELLED}. Units are whole numbers.
+function skuStock(entries, xfers) {
+  const out = {};
+  const row = (sku) => (out[sku] ??= { sku, produced: 0, sent: 0, onHand: 0, inTransit: 0, byBranch: {} });
+  for (const e of entries) if (!e.voided) row(e.sku).produced += e.units;
+  for (const t of xfers) {
+    if (t.status === 'CANCELLED') continue;
+    const r = row(t.sku); r.sent += t.units;
+    const b = (r.byBranch[t.branch] ??= { received: 0, inTransit: 0 });
+    if (t.status === 'RECEIVED') b.received += t.units; else { b.inTransit += t.units; r.inTransit += t.units; }
+  }
+  for (const r of Object.values(out)) r.onHand = r.produced - r.sent;
+  return out;
+}
+const isUnits = (n) => Number.isInteger(n) && n > 0 && n <= 100000;
+function checkSkuTransfer(onHand, units) {
+  if (!isUnits(units)) return 'Enter a whole number of units above zero.';
+  if (units > onHand) return `Only ${onHand} unit${onHand === 1 ? '' : 's'} on hand in Stock Inventory.`;
+  return null;
+}
+
+// Units on hand at a branch: units received from Stock Inventory plus manual entries, minus units sold. For supplied SKUs all
+// sales at the branch count; for SKUs tracked only by manual entries, sales count from the first entry.
+// Voided orders do not count as sold. SKUs never received at the branch are untracked (no entry).
+function branchSkuLevels(xfers, orders, branch, adjs = []) {
+  const out = {};
+  for (const t of xfers) {
+    if (t.branch !== branch || t.status !== 'RECEIVED') continue;
+    const r = (out[t.sku] ??= { received: 0, sold: 0, level: 0, since: Infinity });
+    r.received += t.units; r.since = 0;   // stock supplied from Stock Inventory: every sale at the branch counts against it
+  }
+  // Manual entries (opening stock, local purchases, waste, counts) carry a signed unit change.
+  for (const a of adjs) {
+    if (a.branch !== branch || a.voided) continue;
+    const r = (out[a.sku] ??= { received: 0, sold: 0, level: 0, since: Infinity });
+    r.adjusted = (r.adjusted ?? 0) + a.delta; r.since = Math.min(r.since, a.createdAt);
+  }
+  for (const o of orders) {
+    if (o.branch !== branch || o.status === 'VOIDED') continue;
+    for (const i of o.items) { const r = out[i.productId]; if (r && o.createdAt >= r.since) r.sold += i.qty; }
+  }
+  for (const r of Object.values(out)) r.level = r.received + (r.adjusted ?? 0) - r.sold;
+  return out;
+}
+const stockState = (level, low = 5) => (level <= 0 ? 'OUT' : level <= low ? 'LOW' : 'OK');
+
+// Signed unit change for a manual inventory entry. ADD/WASTE take a quantity; COUNT takes the counted quantity and
+// adjusts from the level shown at that moment.
+function inventoryDelta(type, units, level) {
+  if (type === 'ADD') return isUnits(units) ? units : null;
+  if (type === 'WASTE') return isUnits(units) && units <= level ? -units : null;
+  if (type === 'COUNT') return Number.isInteger(units) && units >= 0 && units <= 100000 ? units - level : null;
+  return null;
+}
+
+// ---------- daily / monthly record: sales, expenses, profit ----------
+// Sales = net sales (VAT excluded, after discounts). Profit = sales - cost of goods sold - operating expenses (voided expenses ignored).
+// Only periods with activity (a paid order or an expense) get a row. grain: 'DAY' or 'MONTH'. Newest first.
+function periodRecords(orders, expenses, branch, grain = 'DAY') {
+  const keyOf = (day) => (grain === 'MONTH' ? day.slice(0, 7) : day);
+  const exps = expenses.filter((e) => !e.voided && (!branch || e.branch === branch));
+  const keys = new Set();
+  for (const o of orders) if (o.status === 'PAID' && o.paidAt && (!branch || o.branch === branch)) keys.add(keyOf(dayKey(o.paidAt)));
+  for (const e of exps) keys.add(keyOf(e.date));
+  return [...keys].sort().reverse().map((key) => {
+    const r = grain === 'MONTH' ? monthRange(key + '-01') : { from: key, to: key };
+    const a = aggregatePeriod(orders, r.from, r.to, branch);
+    const expensesCents = exps.filter((e) => e.date >= r.from && e.date <= r.to).reduce((s, e) => s + e.amountCents, 0);
+    return { key, transactions: a.transactions, salesCents: a.netCents, cogsCents: a.cogsCents, expensesCents, profitCents: a.netCents - a.cogsCents - expensesCents };
+  });
+}
+
+// ---------- top sold items ----------
+// Ranks items on PAID orders paid in [from,to] by units sold (or by sales value). Sales value = price x qty before discounts and VAT removal.
+// Ties break by sales value, then name, so the order is stable.
+function topSold(orders, from, to, branch = null, by = 'QTY', limit = 10) {
+  const m = new Map(); let totalQty = 0, totalCents = 0;
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || (branch && o.branch !== branch)) continue;
+    const d = dayKey(o.paidAt); if (d < from || d > to) continue;
+    for (const i of o.items) {
+      const r = m.get(i.name) ?? { name: i.name, qty: 0, cents: 0 };
+      r.qty += i.qty; r.cents += i.unitCents * i.qty; m.set(i.name, r); totalQty += i.qty; totalCents += i.unitCents * i.qty;
+    }
+  }
+  const key = by === 'SALES' ? (r) => r.cents : (r) => r.qty;
+  const rows = [...m.values()].sort((a, b) => key(b) - key(a) || b.cents - a.cents || a.name.localeCompare(b.name));
+  return { totalQty, totalCents, rows: rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r, sharePct: (by === 'SALES' ? totalCents : totalQty) ? divRound(key(r) * 1000, by === 'SALES' ? totalCents : totalQty) / 10 : 0 })) };
+}
+
+// ===== Passwords and module access (pure; used by User maintenance) =====
+// Passwords are never stored: only a salted PBKDF2-SHA256 hash. Why PBKDF2: it ships in every browser (WebCrypto), so no
+// library is needed, and the per-user random salt stops identical passwords from showing identical hashes.
+const PW_MIN = 6, PW_ITER = 120000;
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const fromHex = (h) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
+async function pwDerive(password, saltHex, iter = PW_ITER, cryptoApi = globalThis.crypto) {
+  const key = await cryptoApi.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  return toHex(await cryptoApi.subtle.deriveBits({ name: 'PBKDF2', salt: fromHex(saltHex), iterations: iter, hash: 'SHA-256' }, key, 256));
+}
+async function pwCreate(password, cryptoApi = globalThis.crypto) {
+  const salt = toHex(cryptoApi.getRandomValues(new Uint8Array(16)));
+  return { salt, iter: PW_ITER, hash: await pwDerive(password, salt, PW_ITER, cryptoApi) };
+}
+async function pwVerify(record, password, cryptoApi = globalThis.crypto) {
+  if (!record?.hash) return false;
+  const h = await pwDerive(password, record.salt, record.iter, cryptoApi);
+  let diff = h.length ^ record.hash.length; for (let i = 0; i < h.length; i++) diff |= h.charCodeAt(i) ^ (record.hash.charCodeAt(i) || 0);   // compare every character, no early exit
+  return diff === 0;
+}
+// A user's modules = the role's modules, narrowed by that user's own list. A list can only remove modules, never add them.
+function effectiveTabs(roleTabs, custom) {
+  if (!Array.isArray(custom) || !custom.length) return roleTabs;
+  const t = roleTabs.filter((x) => custom.includes(x));
+  return t.length ? t : roleTabs;
+}
+
+// ===== Kitchen summary =====
+// What the kitchen still has to make: every item on NEW and PREPARING orders, added up per dish, with how many orders it
+// is spread over, how much of it is already being prepared, and the add-ons and notes that change how it is made.
+function prepSummary(tickets, now) {
+  const rows = new Map(); let ordersNew = 0, ordersPreparing = 0, totalItems = 0, oldestMs = 0;
+  for (const o of tickets) {
+    if (o.kstatus !== 'NEW' && o.kstatus !== 'PREPARING') continue;
+    if (o.kstatus === 'NEW') ordersNew++; else ordersPreparing++;
+    oldestMs = Math.max(oldestMs, now - (o.kTimes?.NEW ?? o.createdAt));
+    for (const i of o.items) {
+      const r = rows.get(i.name) ?? { name: i.name, qty: 0, orders: new Set(), newQty: 0, preparingQty: 0, mods: new Map(), notes: new Map() };
+      r.qty += i.qty; r.orders.add(o.id); totalItems += i.qty;
+      if (o.kstatus === 'NEW') r.newQty += i.qty; else r.preparingQty += i.qty;
+      for (const m of i.mods ?? []) r.mods.set(m.name, (r.mods.get(m.name) ?? 0) + i.qty);
+      if (i.note) r.notes.set(i.note, (r.notes.get(i.note) ?? 0) + i.qty);
+      rows.set(i.name, r);
+    }
+  }
+  const byQty = (m) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return { ordersNew, ordersPreparing, orders: ordersNew + ordersPreparing, totalItems, dishes: rows.size, oldestMs,
+    rows: [...rows.values()].map((r) => ({ name: r.name, qty: r.qty, orders: r.orders.size, newQty: r.newQty, preparingQty: r.preparingQty, mods: byQty(r.mods), notes: byQty(r.notes) }))
+      .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)) };
+}
+
+// ===== Reports =====
+// One pass over the same records the Dashboard and Finance use, so a report can never disagree with them: sales come from
+// aggregatePeriod (paid orders, by the day they were paid), and the payment lines add up to its total exactly.
+function reportData(orders, shifts, from, to, branch = null) {
+  const inDay = (ts) => !!ts && dayKey(ts) >= from && dayKey(ts) <= to;
+  const scope = orders.filter((o) => !branch || o.branch === branch);
+  const sales = aggregatePeriod(orders, from, to, branch);
+  const items = topSold(orders, from, to, branch, 'QTY', Infinity);
+  const payments = [];
+  for (const o of scope) if (o.status === 'PAID' && inDay(o.paidAt)) for (const p of o.payments ?? []) payments.push({ at: p.at ?? o.paidAt, orderNo: o.no, branch: o.branch, method: p.method, amountCents: p.amountCents, reference: p.reference ?? '' });
+  payments.sort((a, b) => a.at - b.at || a.orderNo - b.orderNo);
+  const exceptions = scope.filter((o) => (o.status === 'VOIDED' && inDay(o.voidedAt)) || (o.status === 'REFUNDED' && inDay(o.refundedAt)))
+    .map((o) => ({ at: o.status === 'VOIDED' ? o.voidedAt : o.refundedAt, orderNo: o.no, branch: o.branch, status: o.status, totalCents: o.pricing.totalCents, reason: (o.status === 'VOIDED' ? o.voidReason : o.refundReason) ?? '' }))

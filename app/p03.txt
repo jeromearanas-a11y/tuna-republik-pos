@@ -1,0 +1,267 @@
+    .sort((a, b) => a.at - b.at);
+  const shiftRows = shifts.filter((s) => (!branch || s.branch === branch) && inDay(s.openedAt)).map((s) => ({ ...s, ...cashSummary(s, orders) })).sort((a, b) => a.openedAt - b.openedAt);
+  const digitalCents = payments.filter((p) => isDigital(p.method)).reduce((s, p) => s + p.amountCents, 0);
+  return { from, to, branch, sales, items, payments, paymentsCents: payments.reduce((s, p) => s + p.amountCents, 0), digitalCents, exceptions, shifts: shiftRows };
+}
+
+// ===== Excel export (.xlsx) =====
+// An .xlsx file is a zip of small XML files. We write one with no library: entries are stored (not compressed), which every
+// spreadsheet program reads, and keeps this code short enough to check by eye. Money goes in as real numbers so Excel can sum it.
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes) { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function zipStore(files) {   // files: [{name, data: Uint8Array}] -> Uint8Array (a valid zip, entries stored)
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const local = Uint8Array.from([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0)]);
+    parts.push(local, name, f.data);
+    central.push(Uint8Array.from([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += local.length + name.length + size;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = Uint8Array.from([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((s, p) => s + p.length, 0)); let at = 0;
+  for (const p of all) { out.set(p, at); at += p.length; }
+  return out;
+}
+const xmlEsc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const colName = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
+const sheetName = (name, used = []) => { let base = String(name).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 31) || 'Sheet'; let n = base, i = 2; while (used.includes(n.toLowerCase())) n = base.slice(0, 28) + ' ' + i++; return n; };
+// sheets: [{ name, rows: [[cell]] }]; a cell is a string, a finite number, { n } (money, 2 decimals) or { b } (bold text).
+function xlsxBuild(sheets) {
+  const enc = new TextEncoder(), names = []; for (const s of sheets) names.push(sheetName(s.name, names.map((x) => x.toLowerCase())));
+  const sheetXml = (s) => {
+    const widths = []; s.rows.forEach((r) => r.forEach((c, i) => { const len = c && typeof c === 'object' ? ('n' in c ? Number(c.n).toFixed(2).length : String(c.b ?? '').length) : String(c ?? '').length; widths[i] = Math.min(60, Math.max(widths[i] ?? 8, len + 2)); }));
+    const rows = s.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => {
+      const ref = colName(ci) + (ri + 1);
+      if (c == null || c === '') return '';
+      if (typeof c === 'number' && Number.isFinite(c)) return `<c r="${ref}"><v>${c}</v></c>`;
+      if (typeof c === 'object' && 'n' in c) return Number.isFinite(c.n) ? `<c r="${ref}" s="1"><v>${c.n}</v></c>` : '';
+      const bold = typeof c === 'object' && 'b' in c;
+      return `<c r="${ref}" t="inlineStr"${bold ? ' s="2"' : ''}><is><t xml:space="preserve">${xmlEsc(bold ? c.b : c)}</t></is></c>`;
+    }).join('')}</row>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`;
+  };
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xmlEsc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
+  ];
+  return zipStore(files.map(([name, xml]) => ({ name, data: enc.encode(xml) })));
+}
+
+// ---- Import: restore records from a "Full backup" file ----
+// Merge-only on purpose: a record whose id already exists is left alone, so an import can never overwrite or delete live data.
+// Users and settings are not imported (they carry sign-in hashes and the shared look of the app); restore those by hand.
+const IMPORT_COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'skuprod', 'skuxfer', 'skuadj'];
+const IMPORT_MAX_BYTES = 20 * 1024 * 1024;
+const isRec = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const validRec = { orders: (d) => Number.isInteger(d?.pricing?.totalCents) && Array.isArray(d.items) && typeof d.branch === 'string', menu: (d) => typeof d.name === 'string' && d.name && Number.isInteger(d.priceCents) && d.priceCents >= 0 };
+function planImport(text, existing = {}) {
+  if (typeof text !== 'string' || text.length > IMPORT_MAX_BYTES) return { ok: false, error: 'That file is too large to import.' };
+  let j; try { j = JSON.parse(text); } catch { return { ok: false, error: 'That is not a valid backup file (it could not be read as JSON).' }; }
+  if (!isRec(j) || j.app !== 'Tuna Republik' || !isRec(j.collections)) return { ok: false, error: 'That file is not a Tuna Republik backup. Use a file from Save data, then Save backup.' };
+  const adds = {}, counts = {}; let total = 0, invalid = 0;
+  for (const c of IMPORT_COLLECTIONS) {
+    const src = j.collections[c], have = existing[c] ?? {}; counts[c] = { add: 0, skip: 0, invalid: 0 }; adds[c] = {};
+    if (!isRec(src)) continue;
+    for (const [id, d] of Object.entries(src)) {
+      if (id === '__proto__' || id === 'constructor' || id === 'prototype' || id.includes('/')) { counts[c].invalid++; invalid++; continue; }
+      if (!isRec(d) || (validRec[c] && !validRec[c](d))) { counts[c].invalid++; invalid++; continue; }
+      if (Object.prototype.hasOwnProperty.call(have, id)) { counts[c].skip++; continue; }
+      adds[c][id] = d; counts[c].add++; total++;
+    }
+  }
+  return { ok: true, adds, counts, total, invalid, savedAt: typeof j.savedAt === 'string' ? j.savedAt : '' };
+}
+
+// ---- Import PDF: menu price list ----
+// groupPdfLines: text fragments from a PDF page ({str, x, y}) -> reading-order lines (same baseline within `tol`, left to right).
+function groupPdfLines(items, tol = 3) {
+  const its = items.filter((i) => typeof i.str === 'string' && i.str.trim() && Number.isFinite(i.x) && Number.isFinite(i.y)).sort((a, b) => b.y - a.y || a.x - b.x);
+  const rows = [];
+  for (const it of its) { const r = rows.find((q) => Math.abs(q.y - it.y) <= tol); if (r) r.parts.push(it); else rows.push({ y: it.y, parts: [it] }); }
+  return rows.sort((a, b) => b.y - a.y).map((r) => r.parts.sort((a, b) => a.x - b.x).map((p) => p.str.trim()).join(' ').replace(/\s+/g, ' ').trim());
+}
+// Price at the end of a line: 350, 1,250.50, ₱350, PHP 350.00, P350. Exact centavos from the text, never floating point.
+const PRICE_END = /(?:₱|php\.?|p)?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(?:pesos|php)?\s*$/i;
+const NOT_AN_ITEM = /^(page|pg\.?|tel|telephone|phone|mobile|contact|date|total|subtotal|vat|tin|no\.?)\b/i;   // headers, footers and totals that end in a number
+const MENU_PRICE_MAX_CENTS = 10000000;   // ₱100,000
+// parseMenuLines: lines -> candidate menu items. A line that is just a category name sets the category for the lines after it;
+// items before any heading get cat '' and the reviewer must choose one. Lines with no price are ignored (and counted).
+function parseMenuLines(lines, categories) {
+  const rows = [], byLower = new Map(categories.map((c) => [c.toLowerCase(), c])); let cat = '', ignored = 0;
+  for (const raw of lines) {
+    const line = raw.trim(); if (!line) continue;
+    const head = byLower.get(line.replace(/[:\-–—\s]+$/, '').toLowerCase()); if (head) { cat = head; continue; }
+    const m = PRICE_END.exec(line); if (!m) { ignored++; continue; }
+    const name = line.slice(0, m.index).replace(/[\s.\-–—_:·•₱]+$/, '').replace(/^[\s•·\-–—*]+/, '').replace(/\s+/g, ' ');
+    const cents = Number(m[1].replace(/,/g, '')) * 100 + Number(((m[2] ?? '') + '00').slice(0, 2));
+    if (name.length < 2 || name.length > 60 || NOT_AN_ITEM.test(name) || !/\p{L}/u.test(name) || !(cents > 0) || cents > MENU_PRICE_MAX_CENTS) { ignored++; continue; }
+    rows.push({ name, priceCents: cents, cat });
+  }
+  return { rows, ignored };
+}
+
+// ---- Sales by period ----
+// periodBuckets: split the day range [from, to] into days / Monday-start weeks / calendar months / calendar years.
+// The first and last bucket are clipped to the range, so the buckets always tile the range exactly (no day counted twice or missed).
+const PERIOD_MAX_BUCKETS = 400;
+function periodBuckets(from, to, gran) {
+  if (!(from <= to)) return [];
+  const iso = (t) => new Date(t).toISOString().slice(0, 10), ms = (d) => Date.parse(d + 'T00:00:00Z'), DAY = 86400000;
+  const out = []; let cur = from;
+  while (cur <= to && out.length < PERIOD_MAX_BUCKETS) {
+    const [y, m] = cur.split('-').map(Number); let end, key, label;
+    if (gran === 'DAILY') { end = cur; key = cur; label = cur; }
+    else if (gran === 'WEEKLY') { const dow = (new Date(ms(cur)).getUTCDay() + 6) % 7; end = iso(ms(cur) + (6 - dow) * DAY); key = iso(ms(cur) - dow * DAY); label = 'Week of ' + key; }
+    else if (gran === 'MONTHLY') { end = iso(Date.UTC(y, m, 0)); key = cur.slice(0, 7); label = key; }
+    else { end = y + '-12-31'; key = String(y); label = key; }
+    if (end > to) end = to;
+    out.push({ key, label, from: cur, to: end }); cur = iso(ms(end) + DAY);
+  }
+  return out;
+}
+
+// periodToDate: the Daily / Weekly (Monday start) / Monthly / Annual ranges that END on the chosen day, for the Dashboard's period totals.
+function periodToDate(day) {
+  const ms = Date.parse(day + 'T00:00:00Z'), dow = (new Date(ms).getUTCDay() + 6) % 7;
+  return { DAILY: { from: day, to: day }, WEEKLY: { from: new Date(ms - dow * 86400000).toISOString().slice(0, 10), to: day }, MONTHLY: { from: day.slice(0, 8) + '01', to: day }, YEARLY: { from: day.slice(0, 5) + '01-01', to: day } };
+}
+
+// previousRange: the range of the same number of days that ends the day before `from` (used for "vs previous period").
+function previousRange(from, to) {
+  const DAY = 86400000, iso = (t) => new Date(t).toISOString().slice(0, 10), a = Date.parse(from + 'T00:00:00Z'), b = Date.parse(to + 'T00:00:00Z'), n = Math.round((b - a) / DAY) + 1;
+  return { from: iso(a - n * DAY), to: iso(a - DAY), days: n };
+}
+
+// ---- Digital payment summary (for the Reports graph) ----
+// One row per digital method that was used, biggest first; share is of ALL payments received (cash included), in tenths of a percent.
+function digitalBreakdown(payments) {
+  const by = {}, total = payments.reduce((s, p) => s + p.amountCents, 0);
+  for (const p of payments) if (isDigital(p.method)) { const r = (by[p.method] ??= { method: p.method, cents: 0, count: 0 }); r.cents += p.amountCents; r.count++; }
+  const rows = Object.values(by).sort((a, b) => b.cents - a.cents || DIGITAL_METHODS.indexOf(a.method) - DIGITAL_METHODS.indexOf(b.method)).map((r) => ({ ...r, sharePct: total ? divRound(r.cents * 1000, total) / 10 : 0 }));
+  const digitalCents = rows.reduce((s, r) => s + r.cents, 0);
+  return { rows, digitalCents, totalCents: total, digitalPct: total ? divRound(digitalCents * 1000, total) / 10 : 0 };
+}
+
+// ---- Pie chart shares ----
+// pieShares: non-negative integer amounts -> shares in tenths of a percent that add up to exactly 1000 (largest-remainder rounding),
+// so the percentages printed beside a pie always total 100.0%.
+function pieShares(values) {
+  const total = values.reduce((s, v) => s + v, 0); if (total <= 0) return values.map(() => 0);
+  const base = values.map((v) => Math.floor((v * 1000) / total)), rem = values.map((v, i) => ((v * 1000) % total) / total);
+  let left = 1000 - base.reduce((s, v) => s + v, 0);
+  for (const i of rem.map((r, i) => [r, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[1])) { if (left <= 0) break; base[i]++; left--; }
+  return base;
+}
+
+// ===== App core: configuration, shared store (db capability with local fallback), helpers =====
+const BRANCHES = ['Main', 'Makati', 'Cebu'];
+const CATEGORIES = ['Tuna Meals', 'Tuna Belly', 'Kinilaw', 'Grilled', 'Fried', 'Rice Meals', 'Appetizers', 'Drinks', 'Coffee', 'Desserts', 'Bundles'];
+// Menu is configuration. Prices and costs below are starting values; costs follow the recipe-costing example (Tuna Meal 250 / 87.50).
+const p = (id, category, name, price, cost) => ({ id, category, name, priceCents: Math.round(price * 100), costCents: Math.round(cost * 100), isVatable: true });
+const BASE_MENU = [
+  p('tm1', 'Tuna Meals', 'Tuna Meal', 250, 87.5), p('tm2', 'Tuna Meals', 'Tuna Sisig', 230, 80), p('tm3', 'Tuna Meals', 'Tuna Steak Meal', 290, 110),
+  p('tb1', 'Tuna Belly', 'Grilled Tuna Belly', 320, 120), p('tb2', 'Tuna Belly', 'Fried Tuna Belly', 310, 115),
+  p('kn1', 'Kinilaw', 'Tuna Kinilaw', 280, 95), p('kn2', 'Kinilaw', 'Kinilaw Sampler', 340, 125),
+  p('gr1', 'Grilled', 'Grilled Panga', 360, 140), p('gr2', 'Grilled', 'Grilled Tuna Jaw', 380, 150),
+  p('fr1', 'Fried', 'Fried Tuna Nuggets', 190, 60), p('fr2', 'Fried', 'Crispy Tuna Tail', 330, 130),
+  p('rm1', 'Rice Meals', 'Plain Rice', 35, 8), p('rm2', 'Rice Meals', 'Garlic Rice', 45, 10), p('rm3', 'Rice Meals', 'Sinigang na Tuna', 270, 95),
+  p('ap1', 'Appetizers', 'Tuna Lumpia', 150, 45), p('ap2', 'Appetizers', 'Fish Skin Chicharon', 120, 30),
+  p('dr1', 'Drinks', 'Iced Tea', 65, 12), p('dr2', 'Drinks', 'Calamansi Juice', 75, 15), p('dr3', 'Drinks', 'Bottled Water', 40, 10),
+  p('cf1', 'Coffee', 'Americano', 90, 18), p('cf2', 'Coffee', 'Iced Latte', 120, 30),
+  p('ds1', 'Desserts', 'Halo-Halo', 140, 40), p('ds2', 'Desserts', 'Leche Flan', 95, 25),
+  p('bd1', 'Bundles', 'Duo Set', 520, 190), p('bd2', 'Bundles', 'Barkada Set (4)', 980, 350),
+];
+const mod = (id, name, price) => ({ id, name, priceCents: Math.round(price * 100) });
+const MODS = {
+  meal: [mod('m1', 'Garlic rice upgrade', 15), mod('m2', 'Extra rice', 35), mod('m3', 'Add egg', 20), mod('m4', 'Extra spicy', 0), mod('m5', 'No onions', 0)],
+  grill: [mod('m3', 'Add egg', 20), mod('m6', 'Extra sauce', 10), mod('m4', 'Extra spicy', 0)],
+  drink: [mod('m7', 'Less sugar', 0), mod('m8', 'No ice', 0)],
+  coffee: [mod('m9', 'Extra shot', 30), mod('m7', 'Less sugar', 0)],
+};
+const MOD_GROUP = { 'Tuna Meals': 'meal', 'Tuna Belly': 'grill', Grilled: 'grill', Fried: 'grill', Kinilaw: 'meal', Drinks: 'drink', Coffee: 'coffee' };
+const modsFor = (prod) => MODS[MOD_GROUP[prod.category]] ?? [];
+
+const ROLES = {
+  ADMIN: { label: 'Administrator', tabs: ['dashboard', 'order', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true, admin: true },
+  CASHIER: { label: 'Cashier', tabs: ['order', 'kitchen', 'cashier', 'reports', 'menu'], manage: false },
+  KITCHEN: { label: 'Kitchen', tabs: ['kitchen', 'menu'], manage: false },
+  MANAGER: { label: 'Branch Manager', tabs: ['dashboard', 'order', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true },
+  HEAD_OFFICE: { label: 'Head Office', tabs: ['dashboard', 'order', 'kitchen', 'cashier', 'reports', 'commissary', 'finance', 'costing', 'menu', 'users'], manage: true, hq: true },
+  ACCOUNTING: { label: 'Accounting', tabs: ['dashboard', 'reports', 'finance', 'costing', 'menu'], manage: false, acct: true },
+};
+// Menu icons: small line drawings in one colour (they take the text colour, so they follow light/dark mode and the active tab).
+const ICON_PATHS = {
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  order: '<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 11h6M9 15h6M9 18h3"/>',
+  kitchen: '<path d="M4 11h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M2 11h2M20 11h2M8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/>',
+  cashier: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.7"/><path d="M6 9.5h.01M18 14.5h.01"/>',
+  reports: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 18v-3M12 18v-5M15 18v-2"/>',
+  commissary: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5L12 12l8-4.5M12 12v9"/>',
+  finance: '<path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/>',
+  costing: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>',
+  menu: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
+};
+// Each module's icon sits on a coloured tile (white outline glyph). The colours are fixed, not themed, and dark enough for a
+// white glyph to keep 3:1 contrast or better in both light and dark mode.
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', finance: '#6d3fc0', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e' };
+const tabIcon = (t) => (ICON_PATHS[t] ? `<span class="ico" style="background:${TAB_COLOR[t] ?? '#52514e'}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${ICON_PATHS[t]}</svg></span>` : '');
+const TAB_LABEL = { order: 'Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Stock Inventory', reports: 'Reports', dashboard: 'Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users' };
+
+const DEFAULT_CFG = {
+  vatBps: 1200, vatRegistered: true, serviceChargeBps: 0, warnMin: 10, lateMin: 15,
+  logo: '',   // brand photo as a small data URL, shared through the settings document
+  receiptType: 'SI', receiptHeader: 'Tuna Republik', receiptTin: '', receiptFooter: 'Thank you for dining with us!',
+  discounts: {
+    SENIOR: { name: 'Senior Citizen', kind: 'PERCENT', value: 2000, vatExempt: true, requiresId: true },
+    PWD: { name: 'PWD', kind: 'PERCENT', value: 2000, vatExempt: true, requiresId: true },
+    COMPANY: { name: 'Tuna Republik staff', kind: 'PERCENT', value: 1000, vatExempt: false, requiresApproval: true },
+    PROMO: { name: 'Promo', kind: 'PERCENT', value: 1000, vatExempt: false },
+  },
+};
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const pesoNum = (cents) => (cents / 100).toFixed(2);
+const toCents = (v) => { const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
+const clock = (ts) => new Date(ts).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit' });
+const stamp = (ts) => new Date(ts).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
+const kg = (g) => (g / 1000).toFixed(2) + ' kg';
+const mins = (ms) => Math.max(0, Math.floor(ms / 60000));
+
+// ---------- device settings (per browser only) ----------
+const dev = {
+  get(k, d) { try { return localStorage.getItem('tr.' + k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('tr.' + k, v); } catch { /* storage unavailable */ } },
+};
+
+// ---------- shared state ----------
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports'];
+let DB = null, DOWNLOADS = null, ASSETS = null, live = false;
+// The live menu = starting items + manager edits (stored in the shared 'menu' collection, keyed by item id) + items added by managers.
+// MENU is rebuilt in place so every screen sees the current prices; archived items leave the menu but stay in old orders.
+const MENU = [], MENU_ARCHIVED = [];
+// The brand mark (re-checked on every draw, because the settings document is shared and could hold anything): the uploaded photo when there is one, otherwise the TR badge.
+const brandMark = () => (typeof S.config.logo === 'string' && LOGO_RE.test(S.config.logo) && S.config.logo.length <= LOGO_MAX ? `<div class="logo has-img" aria-hidden="true"><img src="${S.config.logo}" alt=""></div>` : '<div class="logo" aria-hidden="true">TR</div>');
+const EDITABLE = ['name', 'category', 'priceCents', 'costCents', 'isVatable', 'soldOut', 'archived', 'sort'];
+function rebuildMenu() {
+  const out = [], arch = [];
+  const apply = (base, doc) => { const x = { ...base }; if (doc) for (const k of EDITABLE) if (doc[k] !== undefined) x[k] = doc[k]; return x; };
+  for (const b of BASE_MENU) (apply(b, S.menu[b.id]).archived ? arch : out).push(apply(b, S.menu[b.id]));
+  for (const d of Object.values(S.menu).filter((m) => m.custom).sort((a, b) => a.createdAt - b.createdAt)) (apply({ id: d.id, isVatable: true }, d).archived ? arch : out).push(apply({ id: d.id, isVatable: true }, d));
+  // Display order: a manager-set position ('sort') wins; items never arranged keep their natural position.
+  out.forEach((x, i) => { x.rank = x.sort ?? i; x.nat = i; }); out.sort((a, b) => a.rank - b.rank || a.nat - b.nat);
+  MENU.length = 0; MENU.push(...out); MENU_ARCHIVED.length = 0; MENU_ARCHIVED.push(...arch);
+}
+const sellable = (x) => !x.soldOut;

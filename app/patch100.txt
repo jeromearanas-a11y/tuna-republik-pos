@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Apply', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanboxes" aria-label="FB Loan screens">${box('DASH', 'Dashboard', 'Totals, open loans, listing')}${box('APPLY', 'Application', canMakeLoan() ? 'New loan application' : 'Entered by a Maker')}${box('FOR_REVIEW', 'For Review', sub('FOR_REVIEW'), of('FOR_REVIEW').length)}${box('FOR_APPROVAL', 'For Approval', sub('FOR_APPROVAL'), of('FOR_APPROVAL').length)}</div>`;
+@@TRP-END@@

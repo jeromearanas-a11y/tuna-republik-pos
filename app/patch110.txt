@@ -1,0 +1,48 @@
+@@TRP-FIND@@
+  const mine = loanActionable();
+  return `${loanHead('Pending for approval', x)}
+@@TRP-REPLACE@@
+  const mine = loanActionable();
+  const allStep = pf === 'FOR_REVIEW' ? 'REVIEW' : pf === 'FOR_APPROVAL' ? 'APPROVE' : null, allN = allStep ? waiting.filter((l) => loanMyStep(l) === allStep).length : 0;
+  const allBtn = allN ? `<button class="btn sm primary" data-act="loanPassAll" data-v="${allStep}">Approve all (${allN})</button>` : '';
+  return `${loanHead('Pending for approval', x)}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">${pf === 'FOR_REVIEW' ? 'Waiting for review' : pf === 'FOR_APPROVAL' ? 'Waiting for approval' : 'Waiting for review and approval'}</h3>
+@@TRP-REPLACE@@
+    <div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><h3 style="font-size:15px;margin:0">${pf === 'FOR_REVIEW' ? 'Waiting for review' : pf === 'FOR_APPROVAL' ? 'Waiting for approval' : 'Waiting for review and approval'}</h3>${allBtn}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(!pass ? 'Loan rejected. It stays on record.' : approve ? 'Loan approved. It now counts and can take deductions.' : 'Reviewed. Sent to the Approver.');
+}
+@@TRP-REPLACE@@
+  toast(!pass ? 'Loan rejected. It stays on record.' : approve ? 'Loan approved. It now counts and can take deductions.' : 'Reviewed. Sent to the Approver.');
+}
+// Approve all: pass every loan waiting at this step that this person may act on
+function loanPassAll(step) {
+  const approve = step === 'APPROVE', me = ctx.user?.id; if (!me) return;
+  if (!loanMayStep(step)) return toast('This step is for the FB Loan ' + (approve ? 'Approver' : 'Reviewer') + ' or Head Office.', true);
+  const list = loanCtx().every.filter((l) => loanMyStep(l) === step);
+  if (!list.length) return toast(approve ? 'No loans you can approve.' : 'No loans you can review.', true);
+  const tot = list.reduce((t, l) => t + l.amountCents, 0);
+  if (!confirm(approve ? 'Approve all ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' (' + peso(tot) + ')? They will count and can take deductions.' : 'Approve all ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' for review (' + peso(tot) + ')? They are marked reviewed and go to For Approval.')) return;
+  let n = 0;
+  for (const l0 of list) {
+    const l = clone(S.loans[l0.id]); if (!l || loanMyStep(l) !== step) continue;
+    const stamp = meStamp();
+    l.trail = [...(l.trail ?? []), { step: approve ? 'APPROVED' : 'REVIEWED', ...stamp, note: 'Approve all' }];
+    if (approve) { l.status = 'APPROVED'; l.approvedBy = me; l.approvedByName = stamp.name; l.approvedAt = stamp.at; l.decidedAt = stamp.at; }
+    else { l.status = 'FOR_APPROVAL'; l.reviewedBy = me; l.reviewedByName = stamp.name; l.reviewedAt = stamp.at; }
+    save('loans', l.id, l); n++;
+  }
+  toast(approve ? n + ' loan' + (n === 1 ? '' : 's') + ' approved.' : n + ' loan' + (n === 1 ? '' : 's') + ' reviewed and sent for approval.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanPass': return loanDecide(true);
+    case 'loanReject': return loanDecide(false);
+@@TRP-REPLACE@@
+    case 'loanPass': return loanDecide(true);
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+    case 'loanReject': return loanDecide(false);
+@@TRP-END@@

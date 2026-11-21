@@ -1,0 +1,101 @@
+@@TRP-FIND@@
+  const paidRaw = ex ? ($('l-paid')?.value ?? '').trim() : '', paid = paidRaw === '' ? 0 : toCents(paidRaw);
+  if (!nLast || !nFirst) return toast('Enter the staff family name and first name.', true);
+  if (!ex && !position) return toast('Enter the position.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+@@TRP-REPLACE@@
+  const paidRaw = ex ? ($('l-paid')?.value ?? '').trim() : '', paid = paidRaw === '' ? 0 : toCents(paidRaw);
+  if (!nLast || !nFirst) return toast('Enter the staff family name and first name.', true);
+  const cl = ex ? null : clientById(U.lClient);
+  if (!ex && !cl && !Object.values(S.loans).some((x) => !x.voided && String(x.staff ?? '').trim().toLowerCase() === staff.toLowerCase())) {
+    CL_PHOTO = null; openModal({ kind: 'client', id: null, pre: { last: nLast, first: nFirst, mid: nMid, branch: br } });
+    return toast('New customer: create the Client Profile first.', true);
+  }
+  if (!ex && !position) return toast('Enter the position.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = { id: 'l' + uid(), staff, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+@@TRP-REPLACE@@
+  const l = { id: 'l' + uid(), staff, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, ...(cl ? { clientId: cl.id } : {}), branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const id of ['l-nlast', 'l-nfirst', 'l-nmid', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-ptype', 'l-term', 'l-hired', 'l-first']) if ($(id)) $(id).value = '';
+  loanCalc();
+@@TRP-REPLACE@@
+  for (const id of ['l-nlast', 'l-nfirst', 'l-nmid', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files', 'l-pos', 'l-purpose', 'l-ptype', 'l-term', 'l-hired', 'l-first']) if ($(id)) $(id).value = '';
+  U.lDraft = null;
+  loanCalc();
+@@TRP-END@@
+@@TRP-FIND@@
+  loanCalc();
+  if (docs.length) attachLoanFiles(l.id, docs);
+@@TRP-REPLACE@@
+  loanCalc();
+  if (U.lClient) { U.lClient = null; render(true); }
+  if (docs.length) attachLoanFiles(l.id, docs);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="totals num">${l.nameLast ? row('Name', esc(staffFull(l))) : ''}${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-REPLACE@@
+    <div class="totals num">${l.nameLast ? row('Name', esc(staffFull(l))) : ''}${clientById(l.clientId) ? row('Contact No.', esc(clientById(l.clientId).phone || '–')) + row('Home address', esc(clientById(l.clientId).address || '–')) : ''}${l.position ? row('Position', esc(l.position)) : ''}${row('Branch', esc(branchName(l.branch)))}${loanPurposeText(l) ? row('Purpose', esc(loanPurposeText(l))) : ''}${row(l.app ? 'Date of application' : 'Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${l.interestCents ? row('Interest', peso(l.interestCents)) + row('Total to pay', '<b>' + peso(loanDue(l)) + '</b>') : ''}${l.termMonths ? row('Loan term', l.termMonths + ' month' + (l.termMonths === 1 ? '' : 's')) : ''}${row('Weekly amortization', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.terms ? row('Number of weekly paydays', String(l.terms)) : ''}${l.firstDeductDate ? row('First deduction', l.firstDeductDate) : ''}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const staffPicOf = (n) => staffImg(staffByName(n));
+@@TRP-REPLACE@@
+const staffPicOf = (n) => staffImg(staffByName(n)) ?? clientImg(clientByName(n));
+@@TRP-END@@
+@@TRP-FIND@@
+    renderModal(false); return;
+@@TRP-REPLACE@@
+    loanDraftApply(); renderModal(false); return;
+@@TRP-END@@
+@@TRP-FIND@@
+  fitLoanScroll(lsTop);
+  renderModal(false);
+@@TRP-REPLACE@@
+  fitLoanScroll(lsTop);
+  loanDraftApply();
+  renderModal(false);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'olmItem') html = olmModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'olmItem') html = olmModal();
+    else if (m.kind === 'client') html = clientModal();
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanLgCsv': return exportLoanLedgerApp();
+    case 'loanLgPrint': return loanLgPrint(LG_SEC[v] ? v : 'all');
+@@TRP-REPLACE@@
+    case 'loanLgCsv': return exportLoanLedgerApp();
+    case 'clientNew': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; const g = (id) => ($(id)?.value ?? '').trim(); return openModal({ kind: 'client', id: null, pre: { last: g('l-nlast'), first: g('l-nfirst'), mid: g('l-nmid'), branch: g('l-br') } }); }
+    case 'clientEdit': if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); CL_PHOTO = null; return openModal({ kind: 'client', id: v });
+    case 'clientClear': return keepLoanForm(() => { U.lClient = null; render(true); });
+    case 'clientSave': return saveClient();
+    case 'loanLgPrint': return loanLgPrint(LG_SEC[v] ? v : 'all');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; break;
+@@TRP-REPLACE@@
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; U.lDraft = null; U.lClient = null; break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'lLgStaff') { U.lLgStaff = t.value || null; U.lLgOpen = null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'lRepStaff') { U.lRepStaff = t.value || null; render(true); return; }
+    if (t.dataset?.chg === 'clPhoto') { const f = t.files?.[0]; if (!f) return; if (!isImage(f)) { t.value = ''; return toast('Choose a picture file (JPEG or PNG).', true); } CL_PHOTO = f; const pv = $('cl-prev'); if (pv) pv.outerHTML = `<img id="cl-prev" src="${URL.createObjectURL(f)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px">`; return; }
+    if (t.dataset?.chg === 'lLgStaff') { U.lLgStaff = t.value || null; U.lLgOpen = null; render(true); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); });
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+@@TRP-REPLACE@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); });
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('change', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+@@TRP-END@@

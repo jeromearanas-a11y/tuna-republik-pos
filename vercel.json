@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "installCommand": "echo skip",
+  "buildCommand": "mkdir -p dist && cp -R index.html app sw.js dist/",
+  "outputDirectory": "dist",
+  "redirects": [{ "source": "/apply/", "destination": "/apply", "permanent": false }, { "source": "/order/", "destination": "/order", "permanent": false }, { "source": "/online/", "destination": "/online", "permanent": false }, { "source": "/commissary/", "destination": "/commissary", "permanent": false }],
+  "rewrites": [{ "source": "/apply", "destination": "/index.html" }, { "source": "/order", "destination": "/index.html" }, { "source": "/online", "destination": "/index.html" }, { "source": "/commissary", "destination": "/index.html" }]
+}

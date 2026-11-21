@@ -1,0 +1,257 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary stock', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewLoans() {
+@@TRP-REPLACE@@
+}
+// ---- FB Loan screens: New Loan, Outstanding Portfolio, Pending for Approval, Loan Listing Summary ----
+function loanCtx() {
+  const { br, list: every } = loanScope(), lr = loanRole();
+  return { br, every, lr, me: ctx.user?.id ?? null, approved: every.filter((l) => loanStatus(l) === 'APPROVED'), canDeduct: lr === 'MAKER', canVoid: lr === 'APPROVER' };
+}
+const loanKpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+const loanWho = (id, fallback) => esc(S.users[id]?.name ?? fallback ?? '-');
+const loanCluster = (b) => branchInfo(b).cluster || 'No commissary';
+function loanHead(title, x) {
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">${title}</h2>${x.lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[x.lr]}</span>` : ''}</div>
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>All branches</option>${clusterOptions(x.br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+}
+const loanTrail = (l) => ((l.trail ?? []).length ? `<div class="tiny" style="margin-top:6px">${l.trail.map((t) => `${esc(LOAN_STEP[t.step] ?? t.step)} by ${esc(t.name || '?')} · ${dayKey(t.at)}${t.note ? ' · "' + esc(t.note) + '"' : ''}`).join('<br>')}</div>` : '');
+function loanHistRow(l, canVoid) {
+  const ps = (l.payments ?? []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${l.paidBeforeCents ? `<div class="tiny" style="margin-bottom:6px">Paid before FB Loan: ${peso(l.paidBeforeCents)}</div>` : ''}${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${loanTrail(l)}</td></tr>`;
+}
+// loans waiting for this FB Loan user's step (badge on the FB Loan box and the Pending tab)
+function loanActionable() {
+  const lr = loanRole(), me = ctx.user?.id; if (!lr || lr === 'MAKER') return 0;
+  return Object.values(S.loans).filter((l) => !l.voided && (lr === 'REVIEWER' ? loanStatus(l) === 'FOR_REVIEW' && l.madeBy !== me : loanStatus(l) === 'FOR_APPROVAL' && l.madeBy !== me && l.reviewedBy !== me)).length;
+}
+// 1. New Loan
+function viewLoans() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const { br, list: every } = loanScope(), lr = loanRole(), me = ctx.user?.id ?? null, month = dayKey(Date.now()).slice(0, 7);
+  const list = every.filter((l) => loanStatus(l) === 'APPROVED');
+  const waiting = every.filter((l) => loanStatus(l) === 'FOR_REVIEW' || loanStatus(l) === 'FOR_APPROVAL').sort((a, b) => a.createdAt - b.createdAt);
+  const closed = every.filter((l) => loanStatus(l) === 'REJECTED' || loanStatus(l) === 'CANCELLED').sort((a, b) => (b.decidedAt ?? b.createdAt) - (a.decidedAt ?? a.createdAt)).slice(0, 20);
+  const canDeduct = lr === 'MAKER', canVoid = lr === 'APPROVER';
+  const open = list.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+  const done = list.filter((l) => loanBalance(l) === 0).sort((a, b) => b.date.localeCompare(a.date));
+  const owed = open.reduce((t, l) => t + loanBalance(l), 0);
+  const thisMonth = list.reduce((t, l) => t + (l.payments ?? []).filter((x) => !x.voided && x.date.startsWith(month)).reduce((u, x) => u + x.amountCents, 0), 0);
+  const nextPayday = open.reduce((t, l) => t + Math.min(l.perPaydayCents || 0, loanBalance(l)), 0);
+@@TRP-REPLACE@@
+  const x = loanCtx(), lr = x.lr, ex = U.lKind === 'EXISTING', c = U.loanCsv;
+@@TRP-END@@
+@@TRP-FIND@@
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const who = (id, fallback) => esc(S.users[id]?.name ?? fallback ?? '-');
+  const trail = (l) => ((l.trail ?? []).length ? `<div class="tiny" style="margin-top:6px">${l.trail.map((t) => `${esc(LOAN_STEP[t.step] ?? t.step)} by ${esc(t.name || '?')} · ${dayKey(t.at)}${t.note ? ' · "' + esc(t.note) + '"' : ''}`).join('<br>')}</div>` : '');
+  const hist = (l) => {
+    const ps = (l.payments ?? []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+    return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${l.paidBeforeCents ? `<div class="tiny" style="margin-bottom:6px">Paid before FB Loan: ${peso(l.paidBeforeCents)}</div>` : ''}${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${trail(l)}</td></tr>`;
+  };
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td class="right" style="white-space:nowrap">${canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}${canVoid && !(l.payments ?? []).some((x) => !x.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((x) => !x.voided).map((x) => x.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`; }).join('');
+  const stepBtn = (l) => {
+    const st = loanStatus(l);
+    if (lr === 'REVIEWER' && st === 'FOR_REVIEW') return l.madeBy === me ? '<span class="tiny">You made it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>`;
+    if (lr === 'APPROVER' && st === 'FOR_APPROVAL') return l.madeBy === me || l.reviewedBy === me ? '<span class="tiny">You made or reviewed it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>`;
+    if (lr === 'MAKER' && l.madeBy === me) return `<button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>`;
+    return '';
+  };
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${who(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + who(l.reviewedBy, l.reviewedByName) : ''}</div></td><td class="right" style="white-space:nowrap">${stepBtn(l)} ${filesBtn(l)}</td></tr>`).join('');
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  const ex = U.lKind === 'EXISTING', c = U.loanCsv;
+@@TRP-REPLACE@@
+  if (lr !== 'MAKER') {
+    const mine = lr === 'REVIEWER' ? 'You review new and existing loans that a Maker submits: open Pending for Approval, check the documents, then mark a loan reviewed or reject it.'
+      : lr === 'APPROVER' ? 'You approve reviewed loans in Pending for Approval and void mistakes in Outstanding Portfolio.'
+      : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in Settings › Users › FB Loan users.' : '') + ' Here you can see the loans.';
+    return `${loanHead('New loan', x)}<div class="note">New loans are entered by an FB Loan Maker. ${mine}</div>`;
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+  const newCard = lr === 'MAKER' ? `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="font-size:15px">${ex ? 'Existing loan' : 'New loan'}</h3>
+@@TRP-REPLACE@@
+  return `${loanHead('New loan', x)}<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="font-size:15px">${ex ? 'Existing loan' : 'New loan'}</h3>
+@@TRP-END@@
+@@TRP-FIND@@
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it. It counts, and takes deductions, only once approved.${canStoreLoanFiles() ? '' : ' To attach documents on this device, turn on live sync (Share this device).'}</div>
+      ${ex ? csvBlock : ''}</div>`
+    : `<div class="note" style="margin-bottom:12px">${lr === 'REVIEWER' ? 'You review new and existing loans that a Maker submits: open one under Waiting, check its documents, then mark it reviewed or reject it.' : lr === 'APPROVER' ? 'You approve reviewed loans and void mistakes.' : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in Settings › Users › FB Loan users.' : '') + ' Here you can see the loans.'}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">FB Loan · salary loans</h2>${lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[lr]}</span>` : ''}</div>
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+    <div class="tiles" style="margin-bottom:12px">${kpi('Still owed', peso(owed), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${kpi('Waiting', String(waiting.length), 'for review or approval')}${kpi('Next payday', peso(nextPayday), 'Planned deductions')}${kpi('Deducted this month', peso(thisMonth))}${kpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Waiting for review and approval</h3>
+      ${waiting.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Per payday</th><th>Status</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : '<div class="tiny">Nothing waiting.</div>'}</div>
+    ${newCard}
+@@TRP-REPLACE@@
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it (Pending for Approval). It counts, and takes deductions, only once approved.${canStoreLoanFiles() ? '' : ' To attach documents on this device, turn on live sync (Share this device).'}</div>
+      ${ex ? csvBlock : ''}</div>`;
+}
+// 2. Outstanding Portfolio
+function viewLoanOut() {
+  const x = loanCtx(), month = dayKey(Date.now()).slice(0, 7);
+  const open = x.approved.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+  const done = x.approved.filter((l) => loanBalance(l) === 0).sort((a, b) => b.date.localeCompare(a.date));
+  const owed = open.reduce((t, l) => t + loanBalance(l), 0), lent = open.reduce((t, l) => t + l.amountCents, 0);
+  const thisMonth = x.approved.reduce((t, l) => t + (l.payments ?? []).filter((p) => !p.voided && p.date.startsWith(month)).reduce((u, p) => u + p.amountCents, 0), 0);
+  const nextPayday = open.reduce((t, l) => t + Math.min(l.perPaydayCents || 0, loanBalance(l)), 0);
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td class="right" style="white-space:nowrap">${x.canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}${x.canVoid && !(l.payments ?? []).some((p) => !p.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((p) => !p.voided).map((p) => p.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}</td></tr>${U.loanOpen === l.id ? loanHistRow(l, x.canVoid) : ''}`; }).join('');
+  return `${loanHead('Outstanding portfolio', x)}
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Outstanding balance', peso(owed), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${loanKpi('Original amount', peso(lent), 'of the open loans')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions')}${loanKpi('Deducted this month', peso(thisMonth))}${loanKpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${done.length ? `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Paid off</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th>Last deduction</th><th></th></tr></thead><tbody>${doneRows}</tbody></table></div></div>` : ''}
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}
+@@TRP-REPLACE@@
+    ${done.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Paid off</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th>Last deduction</th><th></th></tr></thead><tbody>${doneRows}</tbody></table></div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:10px">A loan is money lent, so it is not counted as an expense in the income statement.</div>`;
+}
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:10px">A loan is money lent, so it is not counted as an expense in the income statement.</div>`;
+}
+// 3. Pending for Approval
+function viewLoanPend() {
+  const x = loanCtx(), lr = x.lr, me = x.me;
+  const waiting = x.every.filter((l) => loanStatus(l) === 'FOR_REVIEW' || loanStatus(l) === 'FOR_APPROVAL').sort((a, b) => a.createdAt - b.createdAt);
+  const closed = x.every.filter((l) => loanStatus(l) === 'REJECTED' || loanStatus(l) === 'CANCELLED').sort((a, b) => (b.decidedAt ?? b.createdAt) - (a.decidedAt ?? a.createdAt)).slice(0, 20);
+  const stepBtn = (l) => {
+    const st = loanStatus(l);
+    if (lr === 'REVIEWER' && st === 'FOR_REVIEW') return l.madeBy === me ? '<span class="tiny">You made it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Review</button>`;
+    if (lr === 'APPROVER' && st === 'FOR_APPROVAL') return l.madeBy === me || l.reviewedBy === me ? '<span class="tiny">You made or reviewed it</span>' : `<button class="btn sm primary" data-act="loanStep" data-v="${l.id}">Approve…</button>`;
+    if (lr === 'MAKER' && l.madeBy === me) return `<button class="btn sm" data-act="loanCancel" data-v="${l.id}">Cancel</button>`;
+    return '';
+  };
+  const n = (st) => waiting.filter((l) => loanStatus(l) === st);
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${loanWho(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + loanWho(l.reviewedBy, l.reviewedByName) : ''}</div></td><td class="right" style="white-space:nowrap">${stepBtn(l)} ${filesBtn(l)}</td></tr>`).join('');
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  const mine = loanActionable();
+  return `${loanHead('Pending for approval', x)}
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('For review', String(n('FOR_REVIEW').length), peso(n('FOR_REVIEW').reduce((t, l) => t + l.amountCents, 0)))}${loanKpi('For approval', String(n('FOR_APPROVAL').length), peso(n('FOR_APPROVAL').reduce((t, l) => t + l.amountCents, 0)))}${lr === 'REVIEWER' || lr === 'APPROVER' ? loanKpi('Waiting for you', String(mine), lr === 'REVIEWER' ? 'to review' : 'to approve') : ''}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Waiting for review and approval</h3>
+      ${waiting.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Per payday</th><th>Status</th><th></th></tr></thead><tbody>${waitRows}</tbody></table></div>` : '<div class="tiny">Nothing waiting.</div>'}
+      <div class="tiny" style="margin-top:8px">Maker → Reviewer → Approver. Nobody reviews or approves a loan they made, and an Approver cannot approve a loan they reviewed.</div></div>
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}`;
+}
+// 4. Loan Listing Summary: per branch with commissary (cluster) subtotals, then every loan
+const LOAN_LIST_ST = [['ALL', 'All loans'], ['OUT', 'Outstanding'], ['PAID', 'Paid off'], ['PEND', 'Pending'], ['CLOSED', 'Rejected / cancelled']];
+const loanListSt = (l) => { const st = loanStatus(l); return st === 'APPROVED' ? (loanBalance(l) > 0 ? 'OUT' : 'PAID') : st === 'FOR_REVIEW' || st === 'FOR_APPROVAL' ? 'PEND' : 'CLOSED'; };
+const loanListLabel = (l) => ({ OUT: 'Outstanding', PAID: 'Paid off', PEND: LOAN_STATUS[loanStatus(l)], CLOSED: LOAN_STATUS[loanStatus(l)] }[loanListSt(l)]);
+function loanSummaryRows(every, br) {
+  const blank = () => ({ n: 0, lent: 0, paid: 0, bal: 0, open: 0, off: 0, pend: 0, pendAmt: 0 });
+  const add = (t, l) => {
+    const k = loanListSt(l);
+    if (k === 'PEND') { t.pend++; t.pendAmt += l.amountCents; return; }
+    if (k === 'CLOSED') return;
+    t.n++; t.lent += l.amountCents; t.paid += loanPaid(l); t.bal += loanBalance(l); if (k === 'OUT') t.open++; else t.off++;
+  };
+  const byBr = {}; for (const b of branchesIn(br)) byBr[b] = blank();
+  for (const l of every) { if (!byBr[l.branch]) byBr[l.branch] = blank(); add(byBr[l.branch], l); }
+  const clusters = {}; for (const b of Object.keys(byBr)) (clusters[loanCluster(b)] ??= []).push(b);
+  const order = [...branchClusters().filter((c) => clusters[c]), ...Object.keys(clusters).filter((c) => !branchClusters().includes(c)).sort()];
+  const sum = (list) => list.reduce((t, r) => { for (const k of Object.keys(t)) t[k] += r[k]; return t; }, blank());
+  return { byBr, clusters, order, total: sum(Object.values(byBr)), sum };
+}
+function viewLoanSum() {
+  const x = loanCtx(), f = LOAN_LIST_ST.some(([k]) => k === U.lListSt) ? U.lListSt : 'ALL';
+  const { byBr, clusters, order, total, sum } = loanSummaryRows(x.every, x.br);
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td><td class="r">${t.open} · ${t.off}</td><td class="r">${t.pend}${t.pend ? `<div class="tiny">${money0(t.pendAmt)}</div>` : ''}</td>`;
+  const sumRows = order.map((c) => {
+    const brs = clusters[c].sort((a, b) => branchName(a).localeCompare(branchName(b))), sub = sum(brs.map((b) => byBr[b]));
+    return `<tr style="background:var(--brand-soft)"><td><b>${esc(c)}</b><div class="tiny">${brs.length} branch${brs.length === 1 ? '' : 'es'}</div></td>${cells(sub).replace(/<td class="r">/g, '<td class="r" style="font-weight:700">')}</tr>`
+      + brs.map((b) => `<tr><td style="padding-left:22px">${esc(branchName(b))}</td>${cells(byBr[b])}</tr>`).join('');
+  }).join('');
+  const list = x.every.filter((l) => f === 'ALL' || loanListSt(l) === f)
+    .sort((a, b) => loanCluster(a.branch).localeCompare(loanCluster(b.branch)) || branchName(a.branch).localeCompare(branchName(b.branch)) || a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+  const listRows = list.map((l) => { const k = loanListSt(l); return `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}<div class="tiny">${esc(loanCluster(l.branch))}</div></td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${k === 'OUT' || k === 'PAID' ? peso(loanPaid(l)) : '–'}</td><td class="r">${k === 'OUT' || k === 'PAID' ? '<b>' + peso(loanBalance(l)) + '</b>' : '–'}</td><td><span class="pill ${k === 'OUT' ? 'warn' : k === 'PAID' ? 'good' : k === 'CLOSED' ? 'bad' : ''}">${esc(loanListLabel(l))}</span></td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  return `${loanHead('Loan listing summary', x)}
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('Outstanding balance', peso(total.bal), total.open + ' open loan' + (total.open === 1 ? '' : 's'))}${loanKpi('Total lent', peso(total.lent), total.n + ' approved loan' + (total.n === 1 ? '' : 's'))}${loanKpi('Total paid', peso(total.paid), 'deductions and paid before')}${loanKpi('Pending', String(total.pend), peso(total.pendAmt))}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Per branch and commissary (cluster)</h3>
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Lent</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+        <tbody>${sumRows}<tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total</td>${cells(total)}</tr></tbody></table></div>
+      <div class="tiny" style="margin-top:6px">Loans, Lent, Paid and Outstanding count approved loans. Pending = waiting for review or approval. Rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch.</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Loan listing</h3>
+        <div class="row"><div class="field" style="margin:0"><label for="l-list-st">Show</label><select id="l-list-st" data-in="lListSt">${LOAN_LIST_ST.map(([k, v]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><button class="btn sm" data-act="loanListCsv" style="align-self:flex-end">Export CSV</button></div></div>
+      ${list.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th class="r">Paid</th><th class="r">Balance</th><th>Status</th><th></th></tr></thead><tbody>${listRows}</tbody></table></div>` : '<div class="tiny">No loans to show.</div>'}</div>`;
+}
+function exportLoanList() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const x = loanCtx(), f = U.lListSt ?? 'ALL';
+  const list = x.every.filter((l) => f === 'ALL' || loanListSt(l) === f);
+  const rows = [['Commissary', 'Branch', 'Staff', 'Existing', 'Date', 'Loan', 'Paid', 'Balance', 'Per payday', 'Status', 'Made by', 'Approved by', 'Note'],
+    ...list.map((l) => { const k = loanListSt(l), done = k === 'OUT' || k === 'PAID'; return [loanCluster(l.branch), branchName(l.branch), l.staff, l.existing ? 'Yes' : '', l.date, (l.amountCents / 100).toFixed(2), done ? (loanPaid(l) / 100).toFixed(2) : '', done ? (loanBalance(l) / 100).toFixed(2) : '', ((l.perPaydayCents || 0) / 100).toFixed(2), loanListLabel(l), S.users[l.madeBy]?.name ?? l.madeByName ?? '', S.users[l.approvedBy]?.name ?? l.approvedByName ?? '', l.note ?? '']; })];
+  DOWNLOADS.save({ filename: 'fb-loan-listing-' + dayKey(Date.now()) + '.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  save('loans', l.id, l); toast((ex ? 'Existing loan of ' : 'Loan of ') + peso(amt) + ' for ' + staff + ' sent for review.');
+@@TRP-REPLACE@@
+  save('loans', l.id, l); toast((ex ? 'Existing loan of ' : 'Loan of ') + peso(amt) + ' for ' + staff + ' sent for review (Pending for Approval).');
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans'] },   // FB Loan's own users are managed in Settings › Users
+@@TRP-REPLACE@@
+  { key: 'loans', label: 'FB Loan', icon: 'loans', tabs: ['loans', 'loanout', 'loanpend', 'loansum'] },   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'Loans', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Stock & production', costing: 'Ingredients & costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+// Role's screens, narrowed by the user's own access list. Admin › System (settings, backup, kiosk) follows the manager right.
+const allowedTabs = () => {
+@@TRP-REPLACE@@
+// Role's screens, narrowed by the user's own access list. Admin › System (settings, backup, kiosk) follows the manager right.
+const LOAN_TABS = ['loans', 'loanout', 'loanpend', 'loansum'];
+const allowedTabs = () => {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (ctx.can.fbl) return ['loans'];   // FB Loan users open only FB Loan
+@@TRP-REPLACE@@
+  if (ctx.can.fbl) return loanRole() === 'MAKER' ? [...LOAN_TABS] : ['loanpend', 'loans', 'loanout', 'loansum'];   // FB Loan users open only FB Loan (Reviewer / Approver start on Pending)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (isHQ()) t.push('loans');   // Head Office sees the loans (and manages FB Loan users in Settings › Users)
+@@TRP-REPLACE@@
+  if (isHQ()) t.push(...LOAN_TABS);   // Head Office sees the loans (and manages FB Loan users in Settings › Users)
+@@TRP-END@@
+@@TRP-FIND@@
+  const tabBadge = { kitchen: kBadge, cashier: cBadge, online: oBadge };   // a module's badge adds up the screens inside it
+@@TRP-REPLACE@@
+  const tabBadge = { kitchen: kBadge, cashier: cBadge, online: oBadge, loanpend: tabs.includes('loanpend') ? loanActionable() : 0 };   // a module's badge adds up the screens inside it
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loanout: viewLoanOut, loanpend: viewLoanPend, loansum: viewLoanSum, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'fcOpen': U.fcOpen = U.fcOpen === v ? null : v; break;
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (loanRole() !== (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver.' : 'Reviewer.'), true); return openModal({ kind: 'loanStep', id: v, step }); }
+@@TRP-REPLACE@@
+    case 'fcOpen': U.fcOpen = U.fcOpen === v ? null : v; break;
+    case 'loanListCsv': return exportLoanList();
+    case 'loanStep': { const l = S.loans[v]; if (!l) break; const step = loanStatus(l) === 'FOR_APPROVAL' ? 'APPROVE' : 'REVIEW'; if (loanRole() !== (step === 'APPROVE' ? 'APPROVER' : 'REVIEWER')) return toast('This step is for the FB Loan ' + (step === 'APPROVE' ? 'Approver.' : 'Reviewer.'), true); return openModal({ kind: 'loanStep', id: v, step }); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'fcCat') { U.fcCat = val; render(true); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'fcCat') { U.fcCat = val; render(true); return; }
+  if (key === 'lListSt') { U.lListSt = val; render(true); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-END@@

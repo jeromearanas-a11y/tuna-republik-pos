@@ -1,0 +1,205 @@
+    ${U.cogsBasis === 'ACTUAL' && !act.available ? '<div class="note" style="background:var(--warn-soft)">Actual COGS is not available for this period, so recipe-based COGS is shown. It needs a stock count before the start date and one inside the period (Costing → Stock count).</div>' : ''}
+    ${from > to ? '<div class="note" style="background:var(--warn-soft)">The start date is after the end date.</div>' : ''}
+    <div class="tiles" style="margin-bottom:12px">${kpi('Net sales (ex-VAT)', peso(agg.netCents), agg.transactions + ' transactions')}${kpi('Net profit', peso(fin.netProfitCents), fin.netProfitCents < 0 ? 'Loss for this period' : fin.netMarginPct + '% of net sales')}
+      ${kpi('Food cost', fin.foodCostPct + '%')}${kpi('Labor cost', fin.laborPct + '%', fin.laborCents ? '' : 'No labor expenses entered')}${kpi('Prime cost', fin.primePct + '%', 'Food + labor')}${kpi('Average transaction', peso(agg.averageCents))}</div>
+    <div class="grid2"><div class="card"><h3 style="font-size:15px;margin-bottom:8px">Income statement · ${from} to ${to}${br ? ' · ' + esc(br) : ''}</h3><div class="scroll"><table><tbody>
+      ${row('Gross sales (VAT included)', agg.grossCents, { zero: true, strong: true })}
+      ${row('Less: discounts', agg.discountCents, { minus: true })}${discRows}
+      ${row('Sales after discounts', fin.afterDiscountsCents, { zero: true, top: true })}
+      ${row('Less: output VAT', agg.vatCents, { minus: true })}
+      ${row('Net sales', agg.netCents, { zero: true, strong: true, top: true })}
+      ${row('Less: cost of goods sold', agg.cogsCents, { minus: true })}
+      ${row('Gross profit', agg.grossProfitCents, { zero: true, strong: true, top: true })}
+      ${row('Less: operating expenses', fin.expensesCents, { minus: true })}${expRows}
+      ${row('Net profit', fin.netProfitCents, { zero: true, strong: true, top: true, neg: true })}
+      </tbody></table></div>
+      <div class="tiny" style="margin-top:8px">${useActual ? `COGS is actual: beginning inventory + purchases − ending inventory (recipe-based would be ${peso(recipeCogsCents)}).` : "COGS uses each item's recipe cost at the time of sale."} Service charge collected (${peso(agg.serviceChargeCents)}) is not counted as revenue. Voids: ${agg.voids} (${peso(agg.voidCents)}). Refunds: ${agg.refunds} (${peso(agg.refundCents)}).</div></div>
+    <div class="list"><div class="card"><h3 style="font-size:15px;margin-bottom:6px">Sales per branch</h3>${branches.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Tx</th><th class="r">Total sales</th></tr></thead><tbody>${branches.map(([b, c]) => `<tr><td>${esc(b)}</td><td class="r">${agg.branchTx[b]}</td><td class="r">${peso(c)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No sales in this period.</div>'}</div>
+      <div class="card"><h3 style="font-size:15px;margin-bottom:6px">Payments received</h3>${methods.length ? `<div class="scroll"><table><tbody>${methods.map(([m, c]) => `<tr><td>${METHOD_LABEL[m]}</td><td class="r">${peso(c)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No payments in this period.</div>'}</div></div></div>
+    <div class="card" style="margin-top:14px"><h3 style="font-size:15px;margin-bottom:8px">Expenses</h3>
+      ${canExpense() ? `<div class="grid2" style="gap:8px;margin-bottom:10px">
+        <div class="field"><label>Date</label><input type="date" id="e-date" value="${dayKey(Date.now())}"></div>
+        <div class="field"><label>Category</label><select id="e-cat">${EXPENSE_CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></div>
+        <div class="field"><label>Amount (₱)</label><input id="e-amt" inputmode="decimal"></div>
+        <div class="field"><label>Branch</label>${allBranches() ? `<select id="e-br">${BRANCHES.map((b) => `<option ${b === ctx.branch ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<select id="e-br"><option>${esc(ctx.branch)}</option></select>`}</div>
+        <div class="field" style="grid-column:1/-1"><label>Note (optional)</label><input id="e-note" placeholder="e.g. October payroll, LPG refill"></div></div>
+        <button class="btn primary" data-act="expAdd">Add expense</button>` : '<div class="note">Expenses can be entered by a manager or accounting.</div>'}
+      ${periodExps.length ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Branch</th><th>Category</th><th>Note</th><th class="r">Amount</th><th></th></tr></thead><tbody>${periodExps.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${e.date}</td><td>${esc(e.branch)}</td><td>${esc(e.category)}</td><td>${esc(e.note ?? '')}</td><td class="r">${peso(e.amountCents)}</td><td class="right">${!e.voided && canExpense() ? `<button class="btn sm" data-act="expVoid" data-v="${e.id}">Void</button>` : e.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny" style="margin-top:10px">No expenses entered for this period.</div>'}</div>`;
+}
+function addExpense() {
+  if (!canExpense()) return toast('A manager or accounting role is needed to enter expenses.', true);
+  const date = $('e-date')?.value ?? '', amt = toCents($('e-amt')?.value ?? ''), cat = $('e-cat')?.value, br = allBranches() ? $('e-br')?.value : ctx.branch;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the expense date.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter an amount above zero.', true);
+  if (!EXPENSE_CATEGORIES.includes(cat) || !BRANCHES.includes(br)) return toast('Choose a category and branch.', true);
+  const e = { id: 'x' + uid(), branch: br, date, category: cat, amountCents: amt, note: ($('e-note')?.value ?? '').trim(), createdAt: Date.now(), byRole: ctx.role, voided: false };
+  save('expenses', e.id, e); toast('Expense added.');
+  if ($('e-amt')) $('e-amt').value = ''; if ($('e-note')) $('e-note').value = '';
+}
+function voidExpense(id) {
+  if (!canExpense()) return toast('A manager or accounting role is needed.', true);
+  const e = clone(S.expenses[id]); if (!e || e.voided) return;
+  if (!allBranches() && e.branch !== ctx.branch) return toast('That expense belongs to another branch.', true);
+  e.voided = true; e.voidedAt = Date.now(); e.voidedByRole = ctx.role; save('expenses', id, e); toast('Expense voided. It stays in the list for the audit trail.');
+}
+const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function financeCsv() {
+  const { from, to, br, agg, fin, useActual } = financeData(), p = (c) => (c / 100).toFixed(2);
+  const rows = [['Tuna Republik financial report'], ['Period', from + ' to ' + to], ['Branch', br ?? 'All branches'], [], ['Line', 'Amount (PHP)'],
+    ['Gross sales (VAT included)', p(agg.grossCents)], ['Discounts', p(-agg.discountCents)], ...Object.entries(agg.byDiscount).map(([n, c]) => ['  ' + n, p(-c)]),
+    ['Sales after discounts', p(fin.afterDiscountsCents)], ['Output VAT', p(-agg.vatCents)], ['Net sales', p(agg.netCents)], ['Cost of goods sold (' + (useActual ? 'actual stock basis' : 'recipe basis') + ')', p(-agg.cogsCents)], ['Gross profit', p(agg.grossProfitCents)],
+    ['Operating expenses', p(-fin.expensesCents)], ...EXPENSE_CATEGORIES.filter((c) => fin.byCategory[c]).map((c) => ['  ' + c, p(-fin.byCategory[c])]), ['Net profit', p(fin.netProfitCents)], [],
+    ['Food cost %', fin.foodCostPct], ['Labor cost %', fin.laborPct], ['Prime cost %', fin.primePct], ['Net margin %', fin.netMarginPct], ['Transactions', agg.transactions], ['Average transaction', p(agg.averageCents)],
+    ['Service charge collected (not revenue)', p(agg.serviceChargeCents)], ['Voids', agg.voids], ['Refunds', agg.refunds], [], ['Branch', 'Transactions', 'Total sales'],
+    ...Object.entries(agg.byBranch).map(([b, c]) => [b, agg.branchTx[b], p(c)])];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}
+function exportFinance() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const { from, to } = financeRange();
+  DOWNLOADS.save({ filename: `financial-report-${from}-to-${to}.csv`, data: financeCsv() }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+
+// ===== Menu editing =====
+function menuModal() {
+  const m = U.modal, x = m.prodId ? (MENU.find((i) => i.id === m.prodId) ?? { name: '', category: CATEGORIES[0], priceCents: 0, costCents: 0, isVatable: true }) : { name: '', category: U.cat, priceCents: 0, costCents: 0, isVatable: true };
+  const has = m.prodId && S.recipes[m.prodId]?.lines?.length;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${m.prodId ? 'Edit item' : 'Add item'}"><h2 style="font-size:18px">${m.prodId ? 'Edit ' + esc(x.name) : 'Add menu item'}</h2>
+    <div class="field"><label>Name</label><input id="mi-name" value="${esc(x.name)}"></div>
+    <div class="field"><label>Category</label><select id="mi-cat">${CATEGORIES.map((c) => `<option ${c === x.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label>Selling price (₱, VAT included)</label><input id="mi-price" inputmode="decimal" value="${x.priceCents ? pesoNum(x.priceCents) : ''}"></div>
+      <div class="field"><label>Estimated food cost (₱)</label><input id="mi-cost" inputmode="decimal" value="${x.costCents ? pesoNum(x.costCents) : ''}"></div></div>
+    ${has ? '<div class="tiny">This item has a recipe, so its food cost comes from the recipe. The estimate is only used if the recipe is removed.</div>' : '<div class="tiny">The estimate is used until you build a recipe in Costing.</div>'}
+    <label class="opt"><input type="checkbox" id="mi-vat" ${x.isVatable ? 'checked' : ''}><span>Subject to 12% VAT</span></label>
+    <label class="opt"><input type="checkbox" id="mi-avail" ${x.soldOut ? '' : 'checked'}><span>Available to order</span></label>
+    <div class="row">${m.prodId ? '<button class="btn danger" data-act="menuArchive">Archive</button>' : ''}<button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="menuSave">Save</button></div></div></div>`;
+}
+function saveMenuItem() {
+  if (!isMgr()) return toast('A manager role is needed to edit the menu.', true);
+  const id = U.modal.prodId, name = ($('mi-name')?.value ?? '').trim().replace(/\s+/g, ' '), cat = $('mi-cat')?.value;
+  const price = toCents($('mi-price')?.value ?? ''), cost = ($('mi-cost')?.value ?? '').trim() === '' ? 0 : toCents($('mi-cost').value);
+  if (!name) return toast('Enter the item name.', true);
+  if (name.length > 60) return toast('Keep the name under 60 characters.', true);
+  if (!CATEGORIES.includes(cat)) return toast('Choose a category.', true);
+  if (!Number.isFinite(price) || price <= 0) return toast('Enter a selling price above zero.', true);
+  if (!Number.isFinite(cost) || cost < 0) return toast('Enter the estimated food cost (or leave it empty).', true);
+  if ([...MENU, ...MENU_ARCHIVED].some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return toast('Another item already has that name.', true);
+  const fields = { name, category: cat, priceCents: price, costCents: cost, isVatable: !!$('mi-vat')?.checked, soldOut: !$('mi-avail')?.checked };
+  const prev = id ? (S.menu[id] ?? {}) : {}, nid = id ?? 'x' + uid();
+  save('menu', nid, { ...prev, ...fields, id: nid, ...(id ? {} : { custom: true, createdAt: Date.now(), sort: MENU.length }), updatedAt: Date.now(), byRole: ctx.role });
+  toast(id ? name + ' updated. New orders use the new details.' : name + ' added to ' + cat + '.');
+  U.modal = null; render(true);
+}
+function setArchived(id, on) {
+  if (!isMgr()) return toast('A manager role is needed to edit the menu.', true);
+  const x = [...MENU, ...MENU_ARCHIVED].find((i) => i.id === id); if (!x) return;
+  save('menu', id, { ...(S.menu[id] ?? {}), id, archived: on, updatedAt: Date.now(), byRole: ctx.role });
+  toast(on ? x.name + ' archived. Past orders are unchanged.' : x.name + ' restored.');
+}
+
+// ===== Commissary: unit SKU entries (finished goods counted in units, SKUs are menu items) =====
+const skuName = (id) => [...MENU, ...MENU_ARCHIVED].find((x) => x.id === id)?.name ?? id;
+const skuStockNow = () => skuStock(Object.values(S.skuprod), Object.values(S.skuxfer));
+function skuSection(hq) {
+  const lvl = Object.fromEntries(BRANCHES.map((b) => [b, levelsFor(b)])), stock = skuStockNow(), rows = Object.values(stock).sort((a, b) => skuName(a.sku).localeCompare(skuName(b.sku)));
+  const opts = MENU.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const xf = Object.values(S.skuxfer).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+  const ent = Object.values(S.skuprod).sort((a, b) => b.createdAt - a.createdAt).slice(0, 15);
+  const recvable = (t) => t.status === 'IN_TRANSIT' && (hq || (isMgr() && ctx.branch === t.branch));
+  return `<div class="list"><div class="skubox skuprod"><h3 style="font-size:15px;margin-bottom:6px">Unit SKU production</h3>
+    ${hq ? `<div class="grid2" style="gap:8px"><div class="field"><label>SKU (menu item)</label><select id="sk-sku">${opts}</select></div><div class="field"><label>Units produced</label><input id="sk-units" inputmode="numeric"></div>
+      <div class="field"><label>Production date</label><input type="date" id="sk-date" value="${dayKey(Date.now())}"></div><div class="field"><label>Note (batch, lot)</label><input id="sk-note"></div></div>
+      <button class="btn primary" data-act="skuAdd">Record units</button>` : '<div class="note">Only Head Office records production and sends units.</div>'}</div>
+    ${skuChart(rows, lvl)}
+    <div class="skubox skutbl"><h3 style="font-size:15px;margin-bottom:6px">SKU stock</h3><div class="scroll"><table><thead><tr><th>SKU</th><th class="r">Produced</th><th class="r">Sent</th><th class="r">Central</th><th class="r">Sold</th><th class="r">Remaining</th></tr></thead><tbody>${rows.length ? rows.map((r) => {
+      const br = BRANCHES.map((b) => [b, lvl[b][r.sku]]).filter(([, v]) => v), sold = br.reduce((s, [, v]) => s + v.sold, 0), atBranches = br.reduce((s, [, v]) => s + v.level, 0);
+      return `<tr><td>${esc(skuName(r.sku))}<div class="tiny">${br.map(([b, v]) => `${esc(b)} ${v.level}`).join(' · ')}${r.inTransit ? ` · ${r.inTransit} on the way` : ''}</div></td><td class="r">${r.produced}</td><td class="r">${r.sent}</td><td class="r">${r.onHand}</td><td class="r">${sold}</td><td class="r"><b>${r.onHand + r.inTransit + atBranches}</b></td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="tiny">No unit production recorded yet.</td></tr>'}</tbody></table></div>
+    <div class="tiny" style="margin-top:6px">Remaining = central stock + what is left at the branches after sales (voided orders excluded; units in transit are included).</div></div>
+    ${hq && rows.some((r) => r.onHand > 0) ? `<div class="skubox skusend"><h3 style="font-size:15px;margin-bottom:6px">Send units to a branch</h3><div class="grid2" style="gap:8px"><div class="field"><label>SKU</label><select id="sx-sku">${rows.filter((r) => r.onHand > 0).map((r) => `<option value="${r.sku}">${esc(skuName(r.sku))} (${r.onHand})</option>`).join('')}</select></div><div class="field"><label>Branch</label><select id="sx-br">${BRANCHES.map((b) => `<option>${b}</option>`).join('')}</select></div></div>
+      <div class="field"><label>Units</label><input id="sx-units" inputmode="numeric"></div><button class="btn primary" data-act="skuSend" style="margin-top:8px;width:100%">Send</button></div>` : ''}
+    ${xf.length ? `<div class="skubox skuxfer"><h3 style="font-size:15px;margin-bottom:6px">Unit transfers</h3><div class="scroll"><table><thead><tr><th>SKU</th><th>Branch</th><th class="r">Units</th><th>Status</th><th></th></tr></thead><tbody>${xf.map((t) => `<tr><td>${esc(skuName(t.sku))}</td><td>${esc(t.branch)}</td><td class="r">${t.units}</td><td><span class="pill ${{ IN_TRANSIT: 'warn', RECEIVED: 'good', CANCELLED: 'bad' }[t.status]}">${t.status.replace('_', ' ').toLowerCase()}</span></td><td class="right">${recvable(t) ? `<button class="btn sm primary" data-act="skuRecv" data-v="${t.id}">Receive</button> ` : ''}${t.status === 'IN_TRANSIT' && hq ? `<button class="btn sm" data-act="skuCancel" data-v="${t.id}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+    ${ent.length ? `<div class="skubox skuent"><h3 style="font-size:15px;margin-bottom:6px">Recent entries</h3><div class="scroll"><table><thead><tr><th>Date</th><th>SKU</th><th class="r">Units</th><th></th></tr></thead><tbody>${ent.map((e) => `<tr style="${e.voided ? 'opacity:.55' : ''}"><td>${esc(e.date)}</td><td>${esc(skuName(e.sku))}${e.note ? `<div class="tiny">${esc(e.note)}</div>` : ''}</td><td class="r">${e.units}${e.voided ? ' · voided' : ''}</td><td class="right">${hq && !e.voided ? `<button class="btn sm" data-act="skuVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div></div>`;
+}
+function addSkuEntry() {
+  if (!needHQ()) return;
+  const sku = $('sk-sku')?.value, units = Number(($('sk-units')?.value ?? '').trim()), date = $('sk-date')?.value ?? '';
+  if (!MENU.some((x) => x.id === sku)) return toast('Choose a SKU.', true);
+  if (!isUnits(units)) return toast('Enter a whole number of units above zero.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the production date.', true);
+  const e = { id: 'sp' + uid(), sku, units, date, note: ($('sk-note')?.value ?? '').trim(), createdAt: Date.now(), byRole: ctx.role, voided: false };
+  save('skuprod', e.id, e); toast(`${units} × ${skuName(sku)} recorded.`);
+  if ($('sk-units')) $('sk-units').value = '';
+}
+function voidSkuEntry(id) {
+  if (!needHQ()) return;
+  const e = clone(S.skuprod[id]); if (!e || e.voided) return;
+  const s = skuStockNow()[e.sku];
+  if (s.onHand - e.units < 0) return toast('Part of these units were already sent to branches. Cancel the transfer first.', true);
+  e.voided = true; e.voidedAt = Date.now(); save('skuprod', id, e); toast('Entry voided. It stays on record.');
+}
+function sendSku() {
+  if (!needHQ()) return;
+  const sku = $('sx-sku')?.value, br = $('sx-br')?.value, units = Number(($('sx-units')?.value ?? '').trim());
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  const err = checkSkuTransfer(skuStockNow()[sku]?.onHand ?? 0, units); if (err) return toast(err, true);
+  const t = { id: 'sx' + uid(), sku, branch: br, units, status: 'IN_TRANSIT', createdAt: Date.now(), byRole: ctx.role };
+  save('skuxfer', t.id, t); toast(`${units} × ${skuName(sku)} sent to ${br}.`);
+  if ($('sx-units')) $('sx-units').value = '';
+}
+function setSkuTransfer(id, status) {
+  const t = clone(S.skuxfer[id]); if (!t || t.status !== 'IN_TRANSIT') return;
+  const allowed = status === 'RECEIVED' ? (isHQ() || (isMgr() && ctx.branch === t.branch)) : isHQ();
+  if (!allowed) return toast(status === 'RECEIVED' ? `Only ${t.branch}'s manager or Head Office can receive this.` : 'Only Head Office can cancel a transfer.', true);
+  t.status = status; t[status === 'RECEIVED' ? 'receivedAt' : 'cancelledAt'] = Date.now(); save('skuxfer', id, t);
+}
+
+// ===== Inventory entry (manual stock changes per menu item at a branch) =====
+const INV_TYPES = { ADD: 'Add stock (received, opening stock)', WASTE: 'Remove stock (waste, spoilage, staff meal)', COUNT: 'Physical count (set the quantity)' };
+const invBranch = () => (allBranches() ? (U.modal?.branch ?? ctx.branch) : ctx.branch);
+function invModal() {
+  const m = U.modal, x = MENU.find((i) => i.id === m.prodId); if (!x) return '';
+  const br = invBranch(), lv = levelsFor(br)[x.id], hist = Object.values(S.skuadj).filter((a) => a.sku === x.id && a.branch === br).sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Stock entry"><h2 style="font-size:18px">Stock entry · ${esc(x.name)}</h2>
+    ${allBranches() ? `<div class="field"><label>Branch</label><select data-chg="invBranch">${BRANCHES.map((b) => `<option ${b === br ? 'selected' : ''}>${b}</option>`).join('')}</select></div>` : `<div class="tiny">Branch: <b>${esc(br)}</b></div>`}
+    <div class="tiny">Current level: <b>${lv ? lv.level : 'not tracked yet'}</b>${lv ? '' : ' — the first entry starts tracking this item.'}</div>
+    <div class="field"><label>Entry type</label><select id="iv-type">${Object.entries(INV_TYPES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+    <div class="field"><label>Units</label><input id="iv-units" inputmode="numeric"></div>
+    <div class="field"><label>Reason or reference (required for removals and counts)</label><input id="iv-reason" placeholder="e.g. spoiled, supplier delivery, month-end count"></div>
+    ${hist.length ? `<div class="tiny">Recent: ${hist.map((a) => `${a.delta > 0 ? '+' : ''}${a.delta} (${esc(a.type.toLowerCase())}${a.reason ? ', ' + esc(a.reason) : ''})`).join(' · ')}</div>` : ''}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button><button class="btn primary grow" data-act="invSave">Save entry</button></div></div></div>`;
+}
+function saveInventory() {
+  if (!isMgr()) return toast('A manager role is needed for stock entries.', true);
+  const m = U.modal, x = MENU.find((i) => i.id === m.prodId), br = invBranch(); if (!x) return;
+  if (!BRANCHES.includes(br) || (!allBranches() && br !== ctx.branch)) return toast('Choose your branch.', true);
+  const type = $('iv-type')?.value, units = Number(($('iv-units')?.value ?? '').trim()), reason = ($('iv-reason')?.value ?? '').trim();
+  const level = levelsFor(br)[x.id]?.level ?? 0;
+  if (!INV_TYPES[type]) return toast('Choose the entry type.', true);
+  if (type !== 'ADD' && !reason) return toast('Enter a reason for removals and counts.', true);
+  const delta = inventoryDelta(type, units, level);
+  if (delta === null) return toast(type === 'WASTE' && Number.isInteger(units) && units > level ? `Only ${level} in stock at ${br}.` : type === 'COUNT' ? 'Enter the counted quantity (0 or more, whole units).' : 'Enter a whole number of units above zero.', true);
+  if (delta === 0) return toast('The count matches the current level. Nothing to change.', true);
+  const a = { id: 'iv' + uid(), sku: x.id, skuName: x.name, branch: br, type, units, delta, levelBefore: level, reason, createdAt: Date.now(), byRole: ctx.role, voided: false };
+  save('skuadj', a.id, a); toast(`${x.name} at ${br}: ${delta > 0 ? '+' : ''}${delta}. Level now ${level + delta}.`);
+  if ($('iv-units')) $('iv-units').value = ''; if ($('iv-reason')) $('iv-reason').value = '';
+}
+
+// ===== Dashboard: daily and monthly record =====
+function recordData() {
+  const br = U.dashBranch === 'ALL' || !allBranches() ? (allBranches() ? null : ctx.branch) : U.dashBranch;
+  const all = periodRecords(allOrders(), Object.values(S.expenses), br, U.recGrain);
+  const rows = all.slice(0, U.recGrain === 'MONTH' ? 12 : 31);
+  const tot = rows.reduce((t, r) => ({ transactions: t.transactions + r.transactions, salesCents: t.salesCents + r.salesCents, cogsCents: t.cogsCents + r.cogsCents, expensesCents: t.expensesCents + r.expensesCents, profitCents: t.profitCents + r.profitCents }), { transactions: 0, salesCents: 0, cogsCents: 0, expensesCents: 0, profitCents: 0 });
+  return { br, rows, tot, truncated: all.length > rows.length };
+}
+function recordsCard() {
+  const { br, rows, tot, truncated } = recordData(), m = U.recGrain === 'MONTH';
+  const money = (c) => `<span style="${c < 0 ? 'color:var(--alert)' : ''}">${c < 0 ? '−' + peso(-c) : peso(c)}</span>`;
+  const label = (k) => (m ? new Date(k + '-01T00:00:00Z').toLocaleDateString('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : new Date(k + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+  return `<div class="${dcls('records')}" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h2 style="font-size:16px">${m ? 'Monthly' : 'Daily'} record · sales, expenses, profit${br ? ' · ' + esc(br) : ''}</h2>${minBtn('records')}</div>
+    ${dOpen('records')}<div class="row" style="margin-bottom:8px"><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="recGrain" data-v="DAY" aria-pressed="${!m}">Daily</button><button data-act="recGrain" data-v="MONTH" aria-pressed="${m}">Monthly</button></div><button class="btn sm" data-act="recExport">Export CSV</button></div>
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>${m ? 'Month' : 'Date'}</th><th class="r">Orders</th><th class="r">Sales</th><th class="r">Food cost</th><th class="r">Expenses</th><th class="r">Profit</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td>${label(r.key)}</td><td class="r">${r.transactions}</td><td class="r">${peso(r.salesCents)}</td><td class="r">${peso(r.cogsCents)}</td><td class="r">${peso(r.expensesCents)}</td><td class="r"><b>${money(r.profitCents)}</b></td></tr>`).join('')}
+      <tr style="border-top:2px solid var(--ink2);font-weight:700"><td>Total shown</td><td class="r">${tot.transactions}</td><td class="r">${peso(tot.salesCents)}</td><td class="r">${peso(tot.cogsCents)}</td><td class="r">${peso(tot.expensesCents)}</td><td class="r">${money(tot.profitCents)}</td></tr></tbody></table></div>
+    <div class="tiny" style="margin-top:6px">Sales are net of VAT and discounts, from paid orders on the day they were paid. Profit = sales − food cost − expenses entered in Finance. ${truncated ? `Showing the latest ${rows.length} ${m ? 'months' : 'days'}. ` : ''}Only ${m ? 'months' : 'days'} with a sale or an expense are listed.</div>` : '<div class="empty">No paid orders or expenses recorded yet.</div>'}</div></div>`;

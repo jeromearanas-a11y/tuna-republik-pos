@@ -1,0 +1,121 @@
+@@TRP-FIND@@
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '' }));
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '', price: r.querySelector('.bo-lp')?.value ?? '' }));
+@@TRP-END@@
+@@TRP-FIND@@
+    ${lines.map((ln, i) => `<div class="row" data-boline="${i}" style="gap:6px;align-items:center;flex-wrap:nowrap;margin-bottom:8px">
+@@TRP-REPLACE@@
+    ${lines.map((ln, i) => { const pk = prKind(ln.item) === 'pcs', opts = pk && com ? boPriceOpts(com, ln.item).filter((p) => p.left > 0 || String(p.c) === String(ln.price ?? '')) : []; return `<div class="row" data-boline="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})`, ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})`, ln.item === it)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <button class="btn sm" data-act="boDel" data-v="${i}" aria-label="Remove line ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button></div>`).join('')}
+@@TRP-REPLACE@@
+      <button class="btn sm" data-act="boDel" data-v="${i}" aria-label="Remove line ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="bo-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', com ? `No ${ln.item} price yet from Productions at ${com} · price to follow` : 'Price to follow', true)}</select></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boQtyText(l.qty, l.item))}</b></div>`).join('')}</td>
+@@TRP-REPLACE@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right">${!o.voided && boCanVoid(o) ? `<button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No branch orders yet.</div>';
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="boPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="boPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanVoid(o) ? ` <button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No branch orders yet.</div>';
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${table}</div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${table}</div></div>`;
+}
+// Tuna Panga / Tuna Belly in a branch order: the price per pc is chosen from what Productions recorded at the branch's commissary
+// (pcs made at each price, less the pcs branches already ordered at that price). No price yet = "price to follow".
+function boPriceOpts(com, item) {
+  const it = tunaCanon(item), made = {}, ord = {};
+  for (const e of tunaEntries()) {
+    if (e.source !== 'PRODUCTION' || e.commissary !== com || !(e.grams < 0) || tunaCanon(e.item) !== it) continue;
+    const ps = Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null && e.pcs ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [];
+    for (const p of ps) made[p.priceCents] = (made[p.priceCents] ?? 0) + p.pcs;
+  }
+  for (const o of Object.values(S.brorder ?? {})) { if (!o || o.voided || o.commissary !== com) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+  return Object.keys(made).map(Number).sort((a, b) => a - b).map((c) => ({ c, made: made[c], left: made[c] - (ord[c] ?? 0) }));
+}
+const boLineText = (l) => `${boQtyText(l.qty, l.item)}${l.priceCents != null ? ` × ${peso(l.priceCents)} = ${peso(l.qty * l.priceCents)}` : prKind(l.item) === 'pcs' ? ' (price to follow)' : ''}`;
+const boTotal = (o) => (o.items ?? []).reduce((t, l) => t + (l.priceCents != null ? l.qty * l.priceCents : 0), 0);
+// Print and PDF of one branch order (order slip)
+function boSlipRows(o) { return (o.items ?? []).map((l) => [l.item, String(l.qty), boUnitText(l.item), l.priceCents != null ? peso(l.priceCents) : prKind(l.item) === 'pcs' ? 'to follow' : '', l.priceCents != null ? peso(l.qty * l.priceCents) : '']); }
+const boSlipInfo = (o) => [['Branch', branchName(o.branch)], ['Commissary', o.commissary || '–'], ['Date needed', o.date], ['Ordered by', [o.byName, o.createdAt ? stampText(o.createdAt) : ''].filter(Boolean).join(' · ')], ...(o.note ? [['Notes', o.note]] : []), ...(o.voided ? [['Status', 'CANCELLED' + (o.voidedByName ? ' by ' + o.voidedByName : '')]] : [])];
+function boPrint(id) {
+  const o = S.brorder?.[id], doc = globalThis.document; if (!o || !doc) return;
+  doc.getElementById('printone')?.remove();
+  const box = doc.createElement('div'); box.id = 'printone';
+  const tot = boTotal(o);
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Branch order</b><div class="tiny" style="margin-bottom:10px">printed ${esc(stampText(Date.now()))}</div>
+    <table style="margin-bottom:10px"><tbody>${boSlipInfo(o).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>Product</th><th class="r">Qty</th><th>Unit</th><th class="r">Price per pc</th><th class="r">Amount</th></tr></thead><tbody>${boSlipRows(o).map((r) => `<tr><td>${esc(r[0])}</td><td class="r">${esc(r[1])}</td><td>${esc(r[2])}</td><td class="r">${esc(r[3])}</td><td class="r">${esc(r[4])}</td></tr>`).join('')}</tbody>
+    ${tot ? `<tfoot><tr><td colspan="4"><b>Total</b></td><td class="r"><b>${peso(tot)}</b></td></tr></tfoot>` : ''}</table>
+    <div style="margin-top:28px;display:flex;gap:40px"><div>Prepared by: ____________________</div><div>Received by: ____________________</div></div>`;
+  doc.body.appendChild(box);
+  const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('one');
+}
+async function boPdf(id) {
+  const o = S.brorder?.[id]; if (!o) return;
+  if (!DOWNLOADS) return toast('Saving files is not available in this view. Use Print and choose Save as PDF.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection, or use Print and choose Save as PDF.', true); }
+  const doc = new JsPDF({ unit: 'pt', format: 'a4' }), M = 40, clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›]/g, '');
+  let y = 46;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Branch order', M, y); y += 8;
+  doc.autoTable({ body: boSlipInfo(o).map(([k, v]) => [clean(k), clean(v)]), startY: y + 6, theme: 'plain', margin: { left: M, right: M }, tableWidth: 360, styles: { fontSize: 9.5, cellPadding: 2 }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 90 } } });
+  y = doc.lastAutoTable.finalY + 10;
+  const tot = boTotal(o);
+  doc.autoTable({ head: [['Product', 'Qty', 'Unit', 'Price per pc', 'Amount']], body: boSlipRows(o).map((r) => r.map(clean)), foot: tot ? [['Total', '', '', '', clean(peso(tot))]] : undefined, startY: y, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9.5, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } }, showFoot: 'lastPage' });
+  y = doc.lastAutoTable.finalY + 46;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Prepared by: ______________________', M, y); doc.text('Received by: ______________________', M + 270, y);
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(Date.now())), M, doc.internal.pageSize.getHeight() - 18); doc.setTextColor(0);
+  const name = 'branch-order-' + String(branchName(o.branch)).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + o.date + '.pdf';
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    const same = lines.find((x) => x.item === l.item); if (same) same.qty += q; else lines.push({ item: l.item, qty: q });
+@@TRP-REPLACE@@
+    let pc = null;
+    if (prKind(l.item) === 'pcs') {   // Tuna Panga / Belly: actual price per pc from Productions (required when Productions has one)
+      const com = branchInfo(branch).cluster ?? '', opts = com ? boPriceOpts(com, l.item) : [], raw2 = String(l.price ?? '').trim();
+      if (raw2) { pc = Number(raw2); const p = opts.find((x) => x.c === pc); if (!p) return toast(`Line ${i + 1} (${l.item}): choose the price per pc again.`, true); }
+      else if (opts.some((x) => x.left > 0)) return toast(`Line ${i + 1} (${l.item}): choose the actual price per pc.`, true);
+    }
+    const same = lines.find((x) => x.item === l.item && (x.priceCents ?? null) === pc); if (same) same.qty += q; else lines.push({ item: l.item, qty: q, ...(pc != null ? { priceCents: pc } : {}) });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!lines.length) return toast('Add at least one product and quantity.', true);
+  const st = meStamp(), o = { id: 'bo' + uid(), branch, commissary: branchInfo(branch).cluster ?? '', date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-REPLACE@@
+  if (!lines.length) return toast('Add at least one product and quantity.', true);
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+  const st = meStamp(), o = { id: 'bo' + uid(), branch, commissary: branchInfo(branch).cluster ?? '', date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'prVoid': return voidProdRun(v);
+@@TRP-REPLACE@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'boPrint': return boPrint(v);
+    case 'boPdf': return boPdf(v);
+    case 'prVoid': return voidProdRun(v);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'boBranch') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-END@@

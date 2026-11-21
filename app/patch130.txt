@@ -1,0 +1,137 @@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, staffpics: {}, clients: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients'];
+@@TRP-END@@
+@@TRP-FIND@@
+const nameFields = (pre, p = {}, search = false) => `<div class="field" style="grid-column:1/-1"><label>Staff name</label><div style="position:relative"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+  <div><label for="${pre}-nlast" class="tiny">Family name</label><input id="${pre}-nlast" maxlength="40" autocomplete="off" value="${esc(p.last ?? '')}"${search ? ' data-in="lStaffQ" placeholder="Type to search" aria-describedby="l-staff-help"' : ''}></div>
+  <div><label for="${pre}-nfirst" class="tiny">First name</label><input id="${pre}-nfirst" maxlength="40" autocomplete="off" value="${esc(p.first ?? '')}"${search ? ' data-in="lStaffQ"' : ''}></div>
+  <div><label for="${pre}-nmid" class="tiny">Middle name (optional)</label><input id="${pre}-nmid" maxlength="40" autocomplete="off" value="${esc(p.mid ?? '')}"></div></div>
+@@TRP-REPLACE@@
+const nameFields = (pre, p = {}, search = false, ro = false) => `<div class="field" style="grid-column:1/-1"><label>Staff name</label><div style="position:relative"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+  <div><label for="${pre}-nlast" class="tiny">Family name</label><input id="${pre}-nlast" maxlength="40" autocomplete="off" value="${esc(p.last ?? '')}"${ro ? ' readonly' : ''}${search ? ' data-in="lStaffQ" placeholder="Type to search" aria-describedby="l-staff-help"' : ''}></div>
+  <div><label for="${pre}-nfirst" class="tiny">First name</label><input id="${pre}-nfirst" maxlength="40" autocomplete="off" value="${esc(p.first ?? '')}"${ro ? ' readonly' : ''}${search ? ' data-in="lStaffQ"' : ''}></div>
+  <div><label for="${pre}-nmid" class="tiny">Middle name (optional)</label><input id="${pre}-nmid" maxlength="40" autocomplete="off" value="${esc(p.mid ?? '')}"${ro ? ' readonly' : ''}></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  }
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+@@TRP-REPLACE@@
+  }
+  for (const c of clientList()) { const k = c.name.trim().toLowerCase(), o = by.get(k) ?? { name: c.name.trim() }; by.set(k, { ...o, branch: o.branch || c.branch || '', last: c.nameLast || '', first: c.nameFirst || '', mid: c.nameMiddle || '', clientId: c.id }); }
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+@@TRP-END@@
+@@TRP-FIND@@
+  box.innerHTML = U.lStaffHits.map((d, i) => `<button type="button" data-act="lStaffPick" data-v="${i}" style="display:flex;gap:10px;align-items:center">${staffPicOf(d.name) ? `<img class="sp-av" src="${esc(staffPicOf(d.name))}" alt="">` : ''}<span><b>${esc(d.name)}</b><div class="tiny">${esc([d.position, d.branch ? branchName(d.branch) : ''].filter(Boolean).join(' · ') || 'No earlier loan')}</div></span></button>`).join('');
+@@TRP-REPLACE@@
+  box.innerHTML = U.lStaffHits.map((d, i) => `<button type="button" data-act="lStaffPick" data-v="${i}" style="display:flex;gap:10px;align-items:center">${staffPicOf(d.name) ? `<img class="sp-av" src="${esc(staffPicOf(d.name))}" alt="">` : ''}<span><b>${esc(d.name)}</b><div class="tiny">${d.clientId ? '<span class="pill good">Client profile</span> ' : ''}${esc([d.position, d.branch ? branchName(d.branch) : ''].filter(Boolean).join(' · ') || (d.clientId ? '' : 'No earlier loan'))}</div></span></button>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const d = (U.lStaffHits ?? [])[i]; if (!d) return;
+  const np = d.last || d.first ? { last: d.last || '', first: d.first || '', mid: d.mid || '' } : nameParts({ staff: d.name });
+@@TRP-REPLACE@@
+  const d = (U.lStaffHits ?? [])[i]; if (!d) return;
+  if (d.clientId && U.lKind !== 'EXISTING') { U.lStaffHits = []; return keepLoanForm(() => { U.lClient = d.clientId; render(true); }); }
+  const np = d.last || d.first ? { last: d.last || '', first: d.first || '', mid: d.mid || '' } : nameParts({ staff: d.name });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (d.branch && $('l-br') && [...$('l-br').options].some((o) => o.value === d.branch)) $('l-br').value = d.branch;
+  U.lStaffHits = []; if ($('l-staff-sug')) $('l-staff-sug').innerHTML = '';
+@@TRP-REPLACE@@
+  if (d.branch && $('l-br') && [...$('l-br').options].some((o) => o.value === d.branch)) $('l-br').value = d.branch;
+  for (const id of ['l-nlast', 'l-nfirst', 'l-nmid', 'l-pos', 'l-br']) if ($(id)) loanDraftKeep($(id));
+  U.lStaffHits = []; if ($('l-staff-sug')) $('l-staff-sug').innerHTML = '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const brSel = loanAll() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+@@TRP-REPLACE@@
+  const brDef = (!ex && clientById(U.lClient)?.branch) || ctx.branch;
+  const brSel = loanAll() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === brDef ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    : `
+        ${nameFields('l', {}, true)}
+        <div class="field"><label for="l-pos">Position</label><select id="l-pos">${positionOpts('')}</select></div>
+@@TRP-REPLACE@@
+    : `
+        ${clientBlock()}${clientById(U.lClient) ? nameFields('l', nameParts(clientById(U.lClient)), false, true) : nameFields('l', {}, true)}
+        <div class="field"><label for="l-pos">Position</label><select id="l-pos">${positionOpts('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+@@TRP-REPLACE@@
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+// Application form draft: what was typed on the loan form, put back after any redraw (a save, live sync, picking a client)
+function loanDraftKeep(t) { if (t?.id?.startsWith?.('l-') && t.type !== 'file' && t.closest?.('#app') && 'value' in t) (U.lDraft ??= {})[t.id] = t.value; }
+function loanDraftApply() {
+  const dr = U.lDraft, doc = globalThis.document; if (!dr || !doc) return;
+  const locked = clientById(U.lClient) ? ['l-nlast', 'l-nfirst', 'l-nmid', 'l-br'] : [];
+  let n = 0; for (const [id, v] of Object.entries(dr)) { if (locked.includes(id)) continue; const e = doc.getElementById(id); if (e && e !== doc.activeElement && e.value !== v && e.closest?.('#app')) { e.value = v; n++; } }
+  if (n) loanCalc();
+}
+// ===== FB Loan › Client Profiles (collection 'clients'): made before a new customer's first loan application =====
+// Family name, First name, Middle name, Contact No., Home Address, TR Branch and a photo. The profile's full name is
+// "First Family" like every loan, so a client's loans group with the profile.
+let CL_PHOTO = null;   // the photo chosen in the open Client Profile dialog (kept out of U.modal: a File is not data)
+const clientList = () => Object.values(S.clients ?? {}).filter((c) => c && !c.removed);
+const clientById = (id) => (id && S.clients?.[id] && !S.clients[id].removed ? S.clients[id] : null);
+const clientByName = (n) => { const k = String(n ?? '').trim().toLowerCase(); return k ? clientList().find((c) => String(c.name ?? '').trim().toLowerCase() === k) ?? null : null; };
+const clientImg = (c) => (c ? (c.imageId ? '/_blob/' + c.imageId : c.imageData ?? null) : null);
+const canClient = () => canMakeLoan() && loanModOk('APPLY');
+function keepLoanForm(fn) {   // re-draw the Application screen without losing what was typed (name and branch come from the client)
+  const doc = globalThis.document, vals = {};
+  doc?.querySelectorAll?.('#app [id^="l-"]').forEach((e) => { if (e.type !== 'file' && !['l-nlast', 'l-nfirst', 'l-nmid', 'l-br'].includes(e.id) && 'value' in e) vals[e.id] = e.value; });
+  fn();
+  for (const [id, v] of Object.entries(vals)) { const e = doc?.getElementById?.(id); if (e && 'value' in e) e.value = v; }
+  loanCalc();
+}
+function clientBlock() {
+  const c = clientById(U.lClient), img = clientImg(c);
+  if (c) return `<div class="field" style="grid-column:1/-1"><label>Client</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--grid);border-radius:12px;padding:10px">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : `<span class="sp-av" aria-hidden="true" style="width:72px;height:72px;font-size:22px">${esc(staffInitials(c.name))}</span>`}
+    <div style="flex:1;min-width:180px"><b>${esc(staffFull(c))}</b><div class="tiny">${esc([c.phone, branchName(c.branch)].filter(Boolean).join(' · '))}</div><div class="tiny">${esc(c.address || '')}</div>${img ? '' : '<div class="tiny" style="color:var(--alert)">No photo yet</div>'}</div>
+    <div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="clientEdit" data-v="${c.id}">Edit profile</button><button type="button" class="btn sm" data-act="clientClear">Change client</button></div></div></div>`;
+  return `<div class="field" style="grid-column:1/-1"><div class="note" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>New customer?</b> Create the Client Profile first (name, contact no., home address, TR branch, photo). Existing clients: search the name below.</span><button type="button" class="btn sm primary" data-act="clientNew">+ New client profile</button></div></div>`;
+}
+function clientModal() {
+  const m = U.modal, c = m?.id ? clientById(m.id) : null; if (m?.id && !c) return '';
+  const pre = m?.pre ?? {}, d = c ?? { nameLast: pre.last ?? '', nameFirst: pre.first ?? '', nameMiddle: pre.mid ?? '', phone: '', address: '', branch: BRANCHES.includes(pre.branch) ? pre.branch : ctx.branch };
+  const img = clientImg(c), f = (id, label, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val ?? '')}" ${extra}></div>`;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${c ? 'Edit client profile' : 'New client profile'}"><h2 style="font-size:18px">${c ? 'Client profile · ' + esc(staffFull(c)) : 'New client profile'}</h2>
+    <p class="muted" style="margin:0">${c ? 'Changes here do not rename loans already made.' : 'For a new customer, before their first loan application.'}</p>
+    <div class="grid2" style="gap:8px">${f('cl-last', 'Family name', d.nameLast, 'maxlength="40" autocomplete="off"')}${f('cl-first', 'First name', d.nameFirst, 'maxlength="40" autocomplete="off"')}${f('cl-mid', 'Middle name (optional)', d.nameMiddle, 'maxlength="40" autocomplete="off"')}${f('cl-phone', 'Contact No.', d.phone, 'maxlength="30" inputmode="tel" autocomplete="off" placeholder="e.g. 0917 123 4567"')}</div>
+    ${f('cl-addr', 'Home Address', d.address, 'maxlength="160" autocomplete="off" placeholder="House no., street, barangay, city / municipality"')}
+    <div class="field"><label for="cl-br">TR Branch</label><select id="cl-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === d.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>
+    <div class="field"><label for="cl-photo">Photo</label><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap">${img ? `<img id="cl-prev" src="${esc(img)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : '<span id="cl-prev" style="width:72px;height:72px;flex:none;border-radius:10px;border:1px dashed var(--axis);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)">No photo</span>'}<input type="file" id="cl-photo" accept="image/*" data-chg="clPhoto"></div><div class="tiny">A clear photo of the client's face (camera or a picture file).</div></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="clientSave">Save profile</button></div></div></div>`;
+}
+async function saveClient() {
+  if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true);
+  const m = U.modal, prev = m?.id ? clientById(m.id) : null; if (m?.id && !prev) return;
+  const g = (id, max = 40) => cleanText($(id)?.value, max);
+  const nLast = g('cl-last'), nFirst = g('cl-first'), nMid = g('cl-mid'), phone = g('cl-phone', 30), address = g('cl-addr', 160), br = $('cl-br')?.value;
+  if (!nLast || !nFirst) return toast('Enter the family name and first name.', true);
+  if (!/^[0-9+()\-. ]{7,30}$/.test(phone) || (phone.match(/\d/g) ?? []).length < 7) return toast('Enter the contact number (at least 7 digits).', true);
+  if (address.length < 5) return toast('Enter the home address.', true);
+  if (!BRANCHES.includes(br)) return toast('Choose the TR branch.', true);
+  const name = staffJoin(nFirst, nLast), key = name.toLowerCase();
+  if (clientList().some((c) => c.id !== prev?.id && String(c.name).toLowerCase() === key && String(c.nameMiddle ?? '').toLowerCase() === nMid.toLowerCase())) return toast('A client profile with this name already exists. Search for it on the application.', true);
+  let img = {};
+  if (CL_PHOTO) {
+    try {
+      if (ASSETS) { const r = await ASSETS.upload(await shrinkImage(CL_PHOTO, 480)); img = { imageId: r.id, imageData: null }; }
+      else { const b = await shrinkImage(CL_PHOTO, 320); if (b.size > 200 * 1024) throw new Error('too large'); img = { imageId: null, imageData: await blobToDataUrl(b) }; }
+    } catch { return toast('Could not use that photo. Try a smaller JPEG or PNG.', true); }
+  }
+  const st = meStamp(), id = prev?.id ?? 'c' + uid();
+  save('clients', id, { ...(prev ?? { createdAt: st.at, by: st.by, byName: st.name }), id, name, nameLast: nLast, nameFirst: nFirst, nameMiddle: nMid || null, phone, address, branch: br, ...img, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name });
+  if (ASSETS && img.imageId && prev?.imageId && prev.imageId !== img.imageId) ASSETS.delete(prev.imageId).catch(() => {});
+  CL_PHOTO = null; U.modal = null; renderModal(true);
+  keepLoanForm(() => { U.lClient = id; U.lKind = 'NEW'; render(true); });
+  toast(prev ? 'Client profile updated.' : 'Client profile saved for ' + name + '. Now fill in the loan application.');
+}
+@@TRP-END@@

@@ -1,0 +1,108 @@
+@@TRP-FIND@@
+.stk td.r,.stk .pill{white-space:nowrap}
+.steps{display:flex;gap:4px;margin:8px 0}
+@@TRP-REPLACE@@
+.stk td.r,.stk .pill{white-space:nowrap}
+.stk td{vertical-align:middle}
+.tthumb{flex:none;border-radius:8px;object-fit:cover;background:var(--grid);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--ink2)}
+.steps{display:flex;gap:4px;margin:8px 0}
+@@TRP-END@@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'payqr'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, tunapics: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'payqr', 'tunapics'];
+@@TRP-END@@
+@@TRP-FIND@@
+// One table per commissary: Product, Unit type, In stock, Total weight (kg), Stock status (+ Edit for Head Office)
+const tnItemOpts = (items, cur, opt) => { const o = (it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + tunaUnitPl(tunaUnitOf(it)) + ')'), cur === it);
+@@TRP-REPLACE@@
+// One table per commissary: Product, Unit type, In stock, Total weight (kg), Stock status (+ Edit for Head Office)
+// Commissary product photos: one doc per product id in 'tunapics' ({ id, imageId | imageData }); shown left of the product name
+const tunaPicUrl = (p) => { const d = p && S.tunapics?.[p.id]; return d && !d.removed ? (d.imageId ? '/_blob/' + d.imageId : d.imageData ?? null) : null; };
+const tunaThumb = (p, size = 34) => { const u = tunaPicUrl(p); return u ? `<img class="tthumb" src="${esc(u)}" alt="" loading="lazy" style="width:${size}px;height:${size}px">` : `<span class="tthumb" aria-hidden="true" style="width:${size}px;height:${size}px">${esc((p?.name ?? '?').trim().charAt(0).toUpperCase())}</span>`; };
+const tunaNameCell = (p) => `<div style="display:flex;align-items:center;gap:8px;min-width:140px">${tunaThumb(p)}<b>${esc(p.name)}</b></div>`;
+const tnItemOpts = (items, cur, opt) => { const o = (it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + tunaUnitPl(tunaUnitOf(it)) + ')'), cur === it);
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td><td class="r">${p.unit === 'kg' ? kg(r.g) : esc(tunaQtyText(r.q, p.unit))}</td><td class="r">${p.unit === 'pc' ? '–' : kg(r.g)}</td><td><span class="pill ${cls}">${st}</span>${p.low > 0 ? `<div class="tiny">low at ${p.unit === 'kg' ? +p.low + ' kg' : esc(tunaQtyText(p.low, p.unit))}</div>` : ''}</td>${hq ? `<td class="right"><button class="btn sm" data-act="tunaProdEdit" data-v="${esc(p.id)}" data-d="${esc(c)}" aria-label="Edit ${esc(p.name)} at ${esc(c)}">Edit</button></td>` : ''}</tr>`; }).join('');
+@@TRP-REPLACE@@
+      return `<tr><td>${tunaNameCell(p)}</td><td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td><td class="r">${p.unit === 'kg' ? kg(r.g) : esc(tunaQtyText(r.q, p.unit))}</td><td class="r">${p.unit === 'pc' ? '–' : kg(r.g)}</td><td><span class="pill ${cls}">${st}</span>${p.low > 0 ? `<div class="tiny">low at ${p.unit === 'kg' ? +p.low + ' kg' : esc(tunaQtyText(p.low, p.unit))}</div>` : ''}</td>${hq ? `<td class="right"><button class="btn sm" data-act="tunaProdEdit" data-v="${esc(p.id)}" data-d="${esc(c)}" aria-label="Edit ${esc(p.name)} at ${esc(c)}">Edit</button></td>` : ''}</tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    rows.push(`<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`);
+@@TRP-REPLACE@@
+    rows.push(`<tr><td>${tunaNameCell(p)}</td>${nt ? `<td>${esc(ntCatsObj()[ntCat(p)])}</td>` : ''}<td>${esc(tunaUnitsObj()[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`);
+@@TRP-END@@
+@@TRP-FIND@@
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+function tunaProdModal() {
+@@TRP-REPLACE@@
+// Add or edit a tuna product; opened from a commissary's table, it also takes a stock count for that commissary
+// Product window › Photo: a picked or removed photo waits in U.modal.photo ('' = remove) until Save
+function tpPhotoBox() {
+  const m = U.modal, p = m?.id ? tunaProductsAll().find((x) => x && x.id === m.id) : null, cur = m?.photo !== undefined ? m.photo || null : tunaPicUrl(p);
+  return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap">${cur ? `<img class="tthumb" src="${esc(cur)}" alt="Product photo" style="width:72px;height:72px">` : '<span class="tthumb" style="width:72px;height:72px;font-size:12px;font-weight:600">No photo</span>'}
+    <label class="btn sm filebtn">${cur ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="tpPhoto" aria-label="${cur ? 'Change' : 'Add'} product photo"></label>${cur ? '<button class="btn sm" data-act="tpPhotoDel">Remove photo</button>' : ''}</div>
+    ${m?.photo !== undefined ? '<div class="tiny" style="margin-top:4px">Photo change is saved when you press Save.</div>' : ''}`;
+}
+async function tpPhotoPick(file) {
+  if (!U.modal || U.modal.kind !== 'tunaProd') return;
+  if (!isImage(file)) return toast('Choose an image file.', true);
+  try {
+    const blob = await shrinkImage(file, 320);
+    if (!ASSETS && blob.size > 200 * 1024) return toast('That image is too large. Try a smaller JPEG or PNG.', true);
+    if (!U.modal || U.modal.kind !== 'tunaProd') return;
+    U.modal.photo = await blobToDataUrl(blob); U.modal.photoBlob = blob;
+    const b = $('tp-photo-box'); if (b) b.innerHTML = tpPhotoBox();
+  } catch (e) { toast(e?.message || 'Could not read that image.', true); }
+}
+async function saveTunaPic(id, photo, blob) {   // photo: '' = remove, data URL = new photo
+  const old = S.tunapics?.[id], st = meStamp();
+  try {
+    if (!photo) { if (!old || old.removed) return; save('tunapics', id, { ...old, id, imageId: null, imageData: null, removed: true, updatedAt: st.at, by: st.by }); if (old.imageId) ASSETS?.delete(old.imageId).catch(() => {}); return; }
+    if (ASSETS && blob) { const r = await ASSETS.upload(blob); save('tunapics', id, { id, imageId: r.id, imageData: null, updatedAt: st.at, by: st.by }); if (old?.imageId) ASSETS.delete(old.imageId).catch(() => {}); return; }
+    save('tunapics', id, { id, imageId: null, imageData: photo, updatedAt: st.at, by: st.by });
+  } catch { toast('The product was saved, but its photo could not be saved. Try again.', true); }
+}
+function tunaProdModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="tp-name">Product</label><input id="tp-name" maxlength="40" autocomplete="off" value="${esc(p?.name ?? '')}"></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label>${p && tunaIsPcs(p.name) ? `<select id="tp-unit" disabled><option value="pc" selected>pc</option></select><div class="tiny">${esc(p.name)} is counted in pcs.</div>` : `<select id="tp-unit">${Object.entries(tunaUnitsObj()).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="tp-name">Product</label><input id="tp-name" maxlength="40" autocomplete="off" value="${esc(p?.name ?? '')}"></div>
+    ${canStorePhoto() ? `<div class="field"><label>Photo</label><div id="tp-photo-box">${tpPhotoBox()}</div></div>` : ''}
+    <div class="grid2" style="gap:8px"><div class="field"><label for="tp-unit">Unit type</label>${p && tunaIsPcs(p.name) ? `<select id="tp-unit" disabled><option value="pc" selected>pc</option></select><div class="tiny">${esc(p.name)} is counted in pcs.</div>` : `<select id="tp-unit">${Object.entries(tunaUnitsObj()).map(([k, l]) => `<option value="${k}" ${(p?.unit ?? 'kg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  else list.push({ id: 'tp' + uid(), name, unit, low, ...cat, createdAt: st.at, by: st.by, byName: st.name });
+@@TRP-REPLACE@@
+  const pid = p ? p.id : 'tp' + uid();
+  if (!p) list.push({ id: pid, name, unit, low, ...cat, createdAt: st.at, by: st.by, byName: st.name });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (adj) { const e = { id: 'tn' + uid(), item: name, commissary: c, ...stkTag(), source: 'ADJUST', grams: adj.dg, qty: adj.dq || null, note: adj.note, date: dayKey(st.at), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }; save('tunain', e.id, e); }
+  U.modal = null; renderModal(true); render(true);
+@@TRP-REPLACE@@
+  if (adj) { const e = { id: 'tn' + uid(), item: name, commissary: c, ...stkTag(), source: 'ADJUST', grams: adj.dg, qty: adj.dq || null, note: adj.note, date: dayKey(st.at), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }; save('tunain', e.id, e); }
+  if (m?.photo !== undefined) saveTunaPic(pid, m.photo, m.photoBlob);
+  U.modal = null; renderModal(true); render(true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'unitsSave': return saveUnits();
+    case 'batchNext': nextStage(v); break;
+@@TRP-REPLACE@@
+    case 'unitsSave': return saveUnits();
+    case 'tpPhotoDel': if (U.modal?.kind === 'tunaProd') { U.modal.photo = ''; U.modal.photoBlob = null; const b = $('tp-photo-box'); if (b) b.innerHTML = tpPhotoBox(); } return;
+    case 'batchNext': nextStage(v); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'photo') { const f = t.files?.[0]; if (f) uploadPhoto(t.dataset.v, f); t.value = ''; return; }
+    if (t.dataset?.chg === 'olphoto') { const f = t.files?.[0]; if (f) uploadOlPhoto(t.dataset.v, f); t.value = ''; return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'photo') { const f = t.files?.[0]; if (f) uploadPhoto(t.dataset.v, f); t.value = ''; return; }
+    if (t.dataset?.chg === 'tpPhoto') { const f = t.files?.[0]; t.value = ''; if (f) tpPhotoPick(f); return; }   // product window photo
+    if (t.dataset?.chg === 'olphoto') { const f = t.files?.[0]; if (f) uploadOlPhoto(t.dataset.v, f); t.value = ''; return; }
+@@TRP-END@@

@@ -1,0 +1,74 @@
+@@TRP-FIND@@
+const BRANCH_NAME_OK = /^[\p{L}\p{N}][\p{L}\p{N} .'&-]*$/u;
+@@TRP-REPLACE@@
+const BRANCH_NAME_OK = /^[\p{L}\p{N}][\p{L}\p{N} .'&-]*$/u;
+// Adding and editing branches: managers and cashiers (like editing the menu).
+const canEditBranch = () => isMgr() || ctx.role === 'CASHIER';
+const branchInfo = (k) => S.config?.branchInfo?.[k] ?? {};
+@@TRP-END@@
+@@TRP-FIND@@
+  const mgr = isMgr(), today = dayKey(Date.now()), agg = aggregatePeriod(allOrders(), today, today, null), fixed = !!ctx.user;
+@@TRP-REPLACE@@
+  const mgr = canEditBranch(), today = dayKey(Date.now()), agg = aggregatePeriod(allOrders(), today, today, null), fixed = !!ctx.user;
+@@TRP-END@@
+@@TRP-FIND@@
+    const nm = branchName(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;
+    const tools = !mgr ? '' : U.brEdit === b
+      ? `<div class="row" style="gap:6px"><input data-in="brName" value="${esc(U.brName ?? nm)}" maxlength="30" aria-label="New name for ${esc(nm)}" style="width:160px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div>`
+      : `<button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Rename</button>`;
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+@@TRP-REPLACE@@
+    const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;
+    if (mgr && U.brEdit === b) return `<div class="list" style="gap:8px;padding:10px 0;border-top:1px solid var(--ring)"><b>Edit ${esc(nm)}</b>
+        <div class="grid2" style="gap:8px"><div class="field"><label>Branch name</label><input data-in="brName" value="${esc(U.brName ?? nm)}" maxlength="30"></div>
+        <div class="field"><label>Phone (optional)</label><input data-in="brPhone" value="${esc(U.brPhone ?? info.phone ?? '')}" maxlength="30" inputmode="tel"></div>
+        <div class="field" style="grid-column:1/-1"><label>Address (optional)</label><input data-in="brAddr" value="${esc(U.brAddr ?? info.address ?? '')}" maxlength="120"></div></div>
+        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div></div>`;
+    const tools = mgr ? `<button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button>` : '';
+    const contact = [info.address, info.phone].filter(Boolean).map(esc).join(' · ');
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${contact ? `<div class="tiny">${contact}</div>` : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">Renaming keeps every past order, stock record and staff member with the branch.</div>` : '<div class="tiny" style="margin-top:8px">A manager adds and renames branches.</div>';
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Editing a branch keeps every past order, stock record and staff member with it.</div>` : '<div class="tiny" style="margin-top:8px">A manager or cashier adds and edits branches.</div>';
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isMgr()) return toast('A manager role is needed to add branches.', true);
+@@TRP-REPLACE@@
+  if (!canEditBranch()) return toast('Your role cannot add branches.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!isMgr()) return toast('A manager role is needed to rename branches.', true);
+@@TRP-REPLACE@@
+  if (!canEditBranch()) return toast('Your role cannot edit branches.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = cleanText(U.brName, 40), bad = branchNameProblem(name, key);
+@@TRP-REPLACE@@
+  const name = cleanText(U.brName ?? branchName(key), 40), bad = branchNameProblem(name, key);
+@@TRP-END@@
+@@TRP-FIND@@
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) };
+@@TRP-REPLACE@@
+  const info = branchInfo(key), address = cleanText(U.brAddr ?? info.address, 120), phone = cleanText(U.brPhone ?? info.phone, 30);
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) }; c.branchInfo = { ...(c.branchInfo ?? {}) };
+@@TRP-END@@
+@@TRP-FIND@@
+  saveConfig(c); U.brEdit = null; toast('Renamed to ' + name + '. Past records stay with the branch.');
+@@TRP-REPLACE@@
+  if (address || phone) c.branchInfo[key] = { address, phone }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRename': if (!isMgr()) return toast('A manager role is needed to rename branches.', true); U.brEdit = v; U.brName = branchName(v); break;
+@@TRP-REPLACE@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brName') { U.brName = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'brName') { U.brName = val; return; }
+  if (key === 'brAddr') { U.brAddr = val; return; }
+  if (key === 'brPhone') { U.brPhone = val; return; }
+@@TRP-END@@

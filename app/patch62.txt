@@ -1,0 +1,296 @@
+@@TRP-FIND@@
+const loanPaid = (l) => (l.payments ?? []).filter((x) => !x.voided).reduce((t, x) => t + x.amountCents, 0);
+@@TRP-REPLACE@@
+const loanPaid = (l) => (l.paidBeforeCents ?? 0) + (l.payments ?? []).filter((x) => !x.voided).reduce((t, x) => t + x.amountCents, 0);   // paidBefore: existing loans
+@@TRP-END@@
+@@TRP-FIND@@
+const meStamp = () => ({ by: ctx.user?.id ?? null, name: ctx.user?.name ?? ROLES[ctx.role]?.label ?? '', at: Date.now() });
+function loanScope() {
+@@TRP-REPLACE@@
+const meStamp = () => ({ by: ctx.user?.id ?? null, name: ctx.user?.name ?? ROLES[ctx.role]?.label ?? '', at: Date.now() });
+// Loan documents: photos or PDF, kept in the page's file store (Claude) or the website's private loan-files storage.
+const LOAN_FILE_MAX = 10 * 1024 * 1024, LOAN_FILE_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.pdf,.heic,.heif';
+const loanFileOk = (f) => /^image\/(jpeg|png|webp|heic|heif)$/.test(f.type) || f.type === 'application/pdf' || /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(f.name);
+const canStoreLoanFiles = () => !!ASSETS || !!(cloud()?.fileUp && cloud()?.me);
+const liveFiles = (l) => (l.files ?? []).filter((f) => !f.removed);
+const fileSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+const exTag = (l) => (l.existing ? ' <span class="pill">Existing</span>' : '');
+const filesBtn = (l) => { const n = liveFiles(l).length; return `<button class="btn sm" data-act="loanFiles" data-v="${l.id}">Files${n ? ' (' + n + ')' : ''}</button>`; };
+const fileOpenBtn = (l, f) => (f.store === 'asset' ? `<a class="btn sm primary" style="display:inline-flex;align-items:center;text-decoration:none" href="/_blob/${esc(f.ref)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn sm primary" data-act="loanFileOpen" data-v="${l.id}" data-d="${f.id}">Open</button>`);
+async function putLoanFile(file) {   // -> { store, ref }; throws on failure
+  let blob = file;
+  if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size > 1.5 * 1024 * 1024) blob = await shrinkImage(file, 2200);   // big phone photos
+  if (blob.size > LOAN_FILE_MAX) throw new Error('over 10 MB');
+  if (ASSETS) { const r = await ASSETS.upload(blob); return { store: 'asset', ref: r.id }; }
+  if (cloud()?.fileUp && cloud()?.me) return { store: 'cloud', ref: await cloud().fileUp(blob, file.name) };
+  throw new Error('turn on live sync on this device (Share this device)');
+}
+async function attachLoanFiles(id, files) {
+  const list = [...(files ?? [])]; if (!list.length) return;
+  if (!loanRole()) return toast('Only FB Loan users add documents.', true);
+  if (!S.loans[id] || S.loans[id].voided) return;
+  if (!canStoreLoanFiles()) return toast('To attach files on this device, turn on live sync (Share this device).', true);
+  const bad = list.find((f) => !loanFileOk(f)); if (bad) return toast(bad.name + ': use a photo (JPEG, PNG, WEBP, HEIC) or a PDF.', true);
+  toast('Uploading ' + list.length + ' file' + (list.length > 1 ? 's' : '') + '…');
+  const added = [];
+  for (const f of list) {
+    try { const r = await putLoanFile(f), st = meStamp(); added.push({ id: 'f' + uid(), name: cleanText(f.name, 120) || 'file', type: f.type || '', size: f.size, ...r, at: st.at, by: st.by, byName: st.name }); }
+    catch (e) { toast('Could not upload ' + f.name + ': ' + (e?.message ?? e), true); }
+  }
+  if (!added.length) return;
+  const l = clone(S.loans[id]); if (!l) return;
+  l.files = [...(l.files ?? []), ...added]; save('loans', id, l); renderModal(true);
+  toast(added.length + ' file' + (added.length > 1 ? 's' : '') + ' attached to ' + l.staff + "'s loan.");
+}
+async function openLoanFile(id, fid) {
+  const f = liveFiles(S.loans[id] ?? {}).find((x) => x.id === fid); if (!f) return;
+  if (f.store === 'asset') { window.open('/_blob/' + f.ref, '_blank', 'noopener'); return; }
+  if (!cloud()?.fileUrl) return toast('This file is in the shared storage. Open it on a device with live sync on.', true);
+  const w = window.open('', '_blank');   // opened now, while the tap still counts, so pop-up blockers allow it
+  try {
+    const url = await cloud().fileUrl(f.ref);
+    if (w) { w.opener = null; w.location.href = url; } else toast('Allow pop-ups for this site to open files.', true);
+  } catch (e) { w?.close(); toast('Could not open the file: ' + (e?.message ?? e), true); }
+}
+function removeLoanFile(id, fid) {
+  const l = clone(S.loans[id]), lr = loanRole(), me = ctx.user?.id; if (!l) return;
+  const f = (l.files ?? []).find((x) => x.id === fid && !x.removed); if (!f) return;
+  if (!(lr === 'APPROVER' || (lr && f.by === me && loanStatus(l) !== 'APPROVED'))) return toast('Only the person who added it (before approval) or an Approver can remove a file.', true);
+  if (!confirm('Remove ' + f.name + ' from this loan?')) return;
+  const st = meStamp(); Object.assign(f, { removed: true, removedAt: st.at, removedBy: st.by, removedByName: st.name });
+  save('loans', id, l); renderModal(true); toast('File removed. It stays on record.');
+}
+function loanFilesModal() {
+  const l = S.loans[U.modal?.id]; if (!l) return '';
+  const files = liveFiles(l), me = ctx.user?.id, lr = loanRole(), canAdd = !!lr && !l.voided;
+  const canRm = (f) => lr === 'APPROVER' || (!!lr && f.by === me && loanStatus(l) !== 'APPROVED');
+  const rows = files.map((f) => `<div class="row" style="justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--grid);flex-wrap:nowrap"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><div class="tiny">${fileSize(f.size)} · ${esc(f.byName || '')} · ${dayKey(f.at)}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap">${fileOpenBtn(l, f)}${canRm(f) ? `<button class="btn sm" data-act="loanFileRemove" data-v="${l.id}" data-d="${f.id}">Remove</button>` : ''}</div></div>`).join('');
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Loan documents"><h2 style="font-size:18px">Documents · ${esc(l.staff)}</h2>
+    <p class="muted" style="margin:0">${esc(branchName(l.branch))} · ${peso(l.amountCents)} · ${LOAN_STATUS[loanStatus(l)]}${l.existing ? ' · existing loan' : ''}</p>
+    <div>${rows || '<div class="tiny">No documents yet.</div>'}</div>
+    ${canAdd ? (canStoreLoanFiles() ? `<label class="btn primary filebtn" style="justify-content:center">Add files<input type="file" multiple accept="${LOAN_FILE_ACCEPT}" data-chg="loanFileAdd" data-v="${l.id}" aria-label="Add files"></label><div class="tiny">Signed loan form, ID, payslip and the like: photos (JPEG, PNG, WEBP, HEIC) or PDF, up to 10 MB each.</div>` : '<div class="note">To attach files on this device, turn on live sync (Share this device).</div>') : ''}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+// Existing loans from a CSV file (Excel: File > Save As > CSV). First row = column names.
+function parseCsv(text) {
+  text = String(text ?? ''); if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => String(x).trim() !== ''));
+}
+const CSV_COLS = { staff: ['staff', 'staffname', 'name', 'employee', 'employeename'], branch: ['branch'], date: ['date', 'dateofloan', 'loandate', 'dategiven'], amount: ['amount', 'loanamount', 'loan', 'originalamount'], paid: ['alreadypaid', 'paid', 'amountpaid', 'paidbefore', 'totalpaid'], per: ['perpayday', 'deductionperpayday', 'deductperpayday', 'deduction'], note: ['note', 'notes', 'remarks'] };
+const okDate = (y, mo, d) => { const t = new Date(Date.UTC(y, mo - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; };
+function csvDate(v) {
+  const t = String(v ?? '').trim(); let m;
+  if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return okDate(+m[1], +m[2], +m[3]);
+  if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/))) return okDate(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[1], +m[2]);   // MM/DD/YYYY, as Excel saves it here
+  return null;
+}
+const csvMoney = (v) => { const t = String(v ?? '').replace(/₱|php|,|\s/gi, ''); return t === '' ? 0 : toCents(t); };
+const csvBranch = (v) => { const t = String(v ?? '').trim().toLowerCase(); return t ? BRANCHES.find((b) => b.toLowerCase() === t || branchName(b).toLowerCase() === t) ?? null : null; };
+async function readLoanCsv(file) {
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker uploads loans.', true);
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) return toast('That file is too big for a loan list (over 2 MB).', true);
+  let text; try { text = await file.text(); } catch { return toast('Could not read that file.', true); }
+  const rows = parseCsv(text); if (rows.length < 2) return toast('No loans found. The first row must be the column names (use the template).', true);
+  const head = rows[0].map((h) => String(h).toLowerCase().replace(/[^a-z]/g, ''));
+  const col = {}; for (const [k, names] of Object.entries(CSV_COLS)) { const i = head.findIndex((h) => names.includes(h)); if (i >= 0) col[k] = i; }
+  const missing = ['staff', 'branch', 'date', 'amount'].filter((k) => col[k] == null);
+  if (missing.length) return toast('Missing column' + (missing.length > 1 ? 's' : '') + ': ' + missing.join(', ') + '. Use the template.', true);
+  const key = (staff, date, amt) => [staff.toLowerCase(), date, amt].join('|');
+  const known = new Set(Object.values(S.loans).filter((l) => !l.voided && loanStatus(l) !== 'REJECTED' && loanStatus(l) !== 'CANCELLED').map((l) => key(l.staff, l.date, l.amountCents)));
+  const seen = new Set();
+  const out = rows.slice(1, 301).map((r, i) => {
+    const g = (k) => (col[k] == null ? '' : String(r[col[k]] ?? '').trim());
+    const staff = cleanText(g('staff')), branch = csvBranch(g('branch')), date = csvDate(g('date')), amt = csvMoney(g('amount')), paid = csvMoney(g('paid')), per = csvMoney(g('per')), note = cleanText(g('note'), 120);
+    let err = '';
+    if (!staff) err = 'No staff name';
+    else if (!branch) err = 'Unknown branch "' + g('branch') + '"';
+    else if (!date) err = 'Date not understood: use YYYY-MM-DD or MM/DD/YYYY';
+    else if (!Number.isFinite(amt) || amt <= 0) err = 'Amount must be above zero';
+    else if (!Number.isFinite(paid) || paid < 0 || paid >= amt) err = 'Already paid must be from 0 to less than the amount';
+    else if (!Number.isFinite(per) || per < 0 || per > amt) err = 'Per payday must be from 0 to the amount';
+    const k = key(staff, date, amt);
+    if (!err && known.has(k)) err = 'Already in FB Loan';
+    else if (!err && seen.has(k)) err = 'Same loan twice in this file';
+    seen.add(k);
+    return { line: i + 2, staff, branch, date, amt, paid, per, note, err };
+  });
+  U.loanCsv = { name: cleanText(file.name, 80), rows: out, more: rows.length - 1 > 300 }; render(true);
+}
+function submitLoanCsv() {
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker uploads loans.', true);
+  const c = U.loanCsv; if (!c) return;
+  const ok = c.rows.filter((r) => !r.err); if (!ok.length) return toast('No rows without errors to submit.', true);
+  for (const r of ok) {
+    const st = meStamp();
+    const l = { id: 'l' + uid(), staff: r.staff, branch: r.branch, date: r.date, amountCents: r.amt, perPaydayCents: r.per, paidBeforeCents: r.paid, existing: true, note: r.note, payments: [], createdAt: st.at, byRole: ctx.role, voided: false,
+      status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st, note: 'Uploaded from ' + c.name }] };
+    save('loans', l.id, l);
+  }
+  U.loanCsv = null; render(true); toast(ok.length + ' existing loan' + (ok.length > 1 ? 's' : '') + ' sent for review.');
+}
+function loanCsvTemplate() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const rows = [['Staff', 'Branch', 'Date', 'Amount', 'Already paid', 'Per payday', 'Note'], ['Juan Dela Cruz', branchName(BRANCHES[0]), dayKey(Date.now()), '10000', '2500', '500', 'Example row: replace or delete']];
+  DOWNLOADS.save({ filename: 'fb-loan-existing-loans.csv', data: rows.map((r) => r.map(csvCell).join(',')).join('\n') }).catch((e) => { if (e?.code !== 'declined') toast('Could not save the file.', true); });
+}
+function loanScope() {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${trail(l)}</td></tr>`;
+@@TRP-REPLACE@@
+    return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${l.paidBeforeCents ? `<div class="tiny" style="margin-bottom:6px">Paid before FB Loan: ${peso(l.paidBeforeCents)}</div>` : ''}${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && canVoid ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}${trail(l)}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b></td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td class="right" style="white-space:nowrap">${canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button>${canVoid && !(l.payments ?? []).some((x) => !x.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((x) => !x.voided).map((x) => x.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button></td></tr>${U.loanOpen === l.id ? hist(l) : ''}`; }).join('');
+@@TRP-REPLACE@@
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td class="right" style="white-space:nowrap">${canDeduct ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}${canVoid && !(l.payments ?? []).some((x) => !x.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((x) => !x.voided).map((x) => x.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right" style="white-space:nowrap"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button> ${filesBtn(l)}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${who(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + who(l.reviewedBy, l.reviewedByName) : ''}</div></td><td class="right" style="white-space:nowrap">${stepBtn(l)}</td></tr>`).join('');
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td></tr>`; }).join('');
+  const newCard = lr === 'MAKER' ? `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">New loan</h3>
+@@TRP-REPLACE@@
+  const waitRows = waiting.map((l) => `<tr><td><b>${esc(l.staff)}</b>${exTag(l)}${l.note ? `<div class="tiny">${esc(l.note)}</div>` : ''}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}${l.paidBeforeCents ? `<div class="tiny">paid ${peso(l.paidBeforeCents)}</div>` : ''}</td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td><span class="pill ${loanStatus(l) === 'FOR_APPROVAL' ? 'good' : 'warn'}">${LOAN_STATUS[loanStatus(l)]}</span><div class="tiny">Made by ${who(l.madeBy, l.madeByName)}${l.reviewedBy ? ' · reviewed by ' + who(l.reviewedBy, l.reviewedByName) : ''}</div></td><td class="right" style="white-space:nowrap">${stepBtn(l)} ${filesBtn(l)}</td></tr>`).join('');
+  const closedRows = closed.map((l) => { const last = (l.trail ?? []).slice(-1)[0]; return `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td class="r">${peso(l.amountCents)}</td><td><span class="pill bad">${LOAN_STATUS[loanStatus(l)]}</span></td><td>${last ? esc(last.name || '') + ' · ' + dayKey(last.at) + (last.note ? ' · "' + esc(last.note) + '"' : '') : ''}</td><td class="right">${filesBtn(l)}</td></tr>`; }).join('');
+  const ex = U.lKind === 'EXISTING', c = U.loanCsv;
+  const csvRows = c ? c.rows.map((r) => `<tr style="${r.err ? 'color:var(--alert)' : ''}"><td>${r.line}</td><td>${esc(r.staff)}</td><td>${r.branch ? esc(branchName(r.branch)) : ''}</td><td>${r.date ?? ''}</td><td class="r">${Number.isFinite(r.amt) ? peso(r.amt) : ''}</td><td class="r">${Number.isFinite(r.paid) ? peso(r.paid) : ''}</td><td class="r">${Number.isFinite(r.per) && r.per ? peso(r.per) : '–'}</td><td>${r.err ? esc(r.err) : '<span class="pill good">OK</span>'}</td></tr>`).join('') : '';
+  const csvOk = c ? c.rows.filter((r) => !r.err).length : 0;
+  const csvBlock = `<div style="border-top:1px solid var(--grid);margin-top:14px;padding-top:12px"><h3 style="font-size:15px;margin-bottom:4px">Upload many existing loans</h3>
+      <div class="tiny" style="margin-bottom:8px">A CSV file (in Excel: File › Save As › CSV). Columns: Staff, Branch, Date, Amount, Already paid, Per payday, Note. Dates as YYYY-MM-DD or MM/DD/YYYY. Each loan goes for review like one typed in.</div>
+      <div class="row"><label class="btn filebtn">Choose CSV file<input type="file" accept=".csv,text/csv" data-chg="loanCsv" aria-label="Choose CSV file"></label><button class="btn" data-act="loanCsvTemplate">Download template</button></div>
+      ${c ? `<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b><span class="tiny">${csvOk} of ${c.rows.length} rows ready${c.more ? ' · only the first 300 rows are read' : ''}</span></div>
+        <div class="scroll" style="max-height:340px;overflow:auto;margin-top:6px"><table><thead><tr><th>Row</th><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Amount</th><th class="r">Already paid</th><th class="r">Per payday</th><th>Check</th></tr></thead><tbody>${csvRows}</tbody></table></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" data-act="loanCsvSubmit" ${csvOk ? '' : 'disabled'}>Submit ${csvOk} for review</button><button class="btn" data-act="loanCsvClear">Clear</button></div>
+        ${csvOk < c.rows.length ? '<div class="tiny" style="margin-top:6px">Rows with a problem are skipped. Fix them in the file and upload it again; rows already submitted are then marked "Already in FB Loan".</div>' : ''}</div>` : ''}</div>`;
+  const newCard = lr === 'MAKER' ? `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="font-size:15px">${ex ? 'Existing loan' : 'New loan'}</h3>
+        <div class="seg" style="grid-template-columns:1fr 1fr;min-width:240px"><button data-act="lKind" data-v="NEW" aria-pressed="${!ex}">New loan</button><button data-act="lKind" data-v="EXISTING" aria-pressed="${ex}">Existing loan</button></div></div>
+      ${ex ? '<div class="tiny" style="margin-bottom:8px">A loan given before FB Loan was used. Enter the original amount and what has already been paid; the balance carries on from there.</div>' : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Loan amount (₱)</label><input id="l-amt" inputmode="decimal"></div>
+        <div class="field"><label>Date of loan</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>${ex ? 'Original loan amount (₱)' : 'Loan amount (₱)'}</label><input id="l-amt" inputmode="decimal"></div>
+        <div class="field"><label>${ex ? 'Date the loan was given' : 'Date of loan'}</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+        ${ex ? '<div class="field"><label>Already paid (₱)</label><input id="l-paid" inputmode="decimal" placeholder="0"></div>' : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Note (optional)</label><input id="l-note" maxlength="120" placeholder="e.g. school fees, 6 paydays"></div></div>
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it. It counts, and takes deductions, only once approved.</div></div>`
+    : `<div class="note" style="margin-bottom:12px">${lr === 'REVIEWER' ? 'You review new loans that a Maker submits: open one under Waiting, then mark it reviewed or reject it.' : lr === 'APPROVER' ? 'You approve reviewed loans, void mistakes and manage FB Loan users (FB Loan › Users).' : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in FB Loan › Users.' : '') + ' Here you can see the loans.'}</div>`;
+@@TRP-REPLACE@@
+        <div class="field"><label>Note (optional)</label><input id="l-note" maxlength="120" placeholder="e.g. school fees, 6 paydays"></div>
+        ${canStoreLoanFiles() ? `<div class="field"><label for="l-files">Documents (optional)</label><input type="file" id="l-files" multiple accept="${LOAN_FILE_ACCEPT}"></div>` : ''}</div>
+      <button class="btn primary" data-act="loanAdd">Submit for review</button><div class="tiny" style="margin-top:6px">A Reviewer checks it, then an Approver approves it. It counts, and takes deductions, only once approved.${canStoreLoanFiles() ? '' : ' To attach documents on this device, turn on live sync (Share this device).'}</div>
+      ${ex ? csvBlock : ''}</div>`
+    : `<div class="note" style="margin-bottom:12px">${lr === 'REVIEWER' ? 'You review new and existing loans that a Maker submits: open one under Waiting, check its documents, then mark it reviewed or reject it.' : lr === 'APPROVER' ? 'You approve reviewed loans, void mistakes and manage FB Loan users (FB Loan › Users).' : 'FB Loan is run by its own users: a Maker enters loans and deductions, a Reviewer checks new loans and an Approver approves them.' + (canManageLoanUsers() ? ' Add them in FB Loan › Users.' : '') + ' Here you can see the loans.'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${open.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th class="r">Deducted</th><th class="r">Balance</th><th class="r">Per payday</th><th></th></tr></thead><tbody>${openRows}</tbody></table></div>` : '<div class="tiny">No open loans.</div>'}</div>
+@@TRP-REPLACE@@
+      ${open.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th class="r">Paid</th><th class="r">Balance</th><th class="r">Per payday</th><th></th></tr></thead><tbody>${openRows}</tbody></table></div>` : '<div class="tiny">No open loans.</div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}
+@@TRP-REPLACE@@
+    ${closed.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Rejected and cancelled (latest 20)</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th class="r">Loan</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>${closedRows}</tbody></table></div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker enters new loans.', true);
+  const staff = cleanText($('l-staff')?.value), amt = toCents($('l-amt')?.value ?? ''), date = $('l-date')?.value ?? '';
+@@TRP-REPLACE@@
+  if (loanRole() !== 'MAKER') return toast('Only an FB Loan Maker enters new loans.', true);
+  const ex = U.lKind === 'EXISTING';
+  const staff = cleanText($('l-staff')?.value), amt = toCents($('l-amt')?.value ?? ''), date = $('l-date')?.value ?? '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = perRaw === '' ? 0 : toCents(perRaw), br = loanAll() ? $('l-br')?.value : ctx.branch;
+  if (!staff) return toast('Enter the staff name.', true);
+@@TRP-REPLACE@@
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = perRaw === '' ? 0 : toCents(perRaw), br = loanAll() ? $('l-br')?.value : ctx.branch;
+  const paidRaw = ex ? ($('l-paid')?.value ?? '').trim() : '', paid = paidRaw === '' ? 0 : toCents(paidRaw);
+  if (!staff) return toast('Enter the staff name.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+  if (!Number.isFinite(per) || per < 0 || per > amt) return toast('The deduction per payday must be between zero and the loan amount.', true);
+@@TRP-REPLACE@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date of the loan.', true);
+  if (ex && (!Number.isFinite(paid) || paid < 0 || paid >= amt)) return toast('Already paid must be from zero to less than the loan amount.', true);
+  if (!Number.isFinite(per) || per < 0 || per > amt) return toast('The deduction per payday must be between zero and the loan amount.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  const st = meStamp();
+@@TRP-REPLACE@@
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  const docs = $('l-files')?.files ? [...$('l-files').files] : [];
+  if (docs.some((f) => !loanFileOk(f))) return toast('Documents must be photos (JPEG, PNG, WEBP, HEIC) or PDF files.', true);
+  const st = meStamp();
+@@TRP-END@@
+@@TRP-FIND@@
+    status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+  save('loans', l.id, l); toast('Loan of ' + peso(amt) + ' for ' + staff + ' sent for review.');
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note']) if ($(id)) $(id).value = '';
+@@TRP-REPLACE@@
+    ...(ex ? { existing: true, paidBeforeCents: paid } : {}), status: 'FOR_REVIEW', madeBy: st.by, madeByName: st.name, trail: [{ step: 'MADE', ...st }] };
+  save('loans', l.id, l); toast((ex ? 'Existing loan of ' : 'Loan of ') + peso(amt) + ' for ' + staff + ' sent for review.');
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note', 'l-paid', 'l-files']) if ($(id)) $(id).value = '';
+  if (docs.length) attachLoanFiles(l.id, docs);
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${approve ? 'Approve loan' : 'Review loan'}"><h2 style="font-size:18px">${approve ? 'Approve' : 'Review'} loan · ${esc(l.staff)}</h2>
+    <div class="totals num">${row('Branch', esc(branchName(l.branch)))}${row('Date of loan', l.date)}${row('Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${row('Deduct per payday', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${approve ? 'Approve loan' : 'Review loan'}"><h2 style="font-size:18px">${approve ? 'Approve' : 'Review'} ${l.existing ? 'existing ' : ''}loan · ${esc(l.staff)}</h2>
+    <div class="totals num">${row('Branch', esc(branchName(l.branch)))}${row('Date of loan', l.date)}${row(l.existing ? 'Original loan amount' : 'Loan amount', '<b>' + peso(l.amountCents) + '</b>')}${l.existing ? row('Already paid before', peso(l.paidBeforeCents ?? 0)) + row('Balance to carry on', '<b>' + peso(loanBalance(l)) + '</b>') : ''}${row('Deduct per payday', l.perPaydayCents ? peso(l.perPaydayCents) : '–')}${l.note ? row('Note', esc(l.note)) : ''}${row('Made by', esc(S.users[l.madeBy]?.name ?? l.madeByName ?? '-'))}${l.reviewedBy ? row('Reviewed by', esc(S.users[l.reviewedBy]?.name ?? l.reviewedByName ?? '-')) : ''}</div>
+    <div class="field"><label>Documents</label>${liveFiles(l).length ? liveFiles(l).map((f) => `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="overflow-wrap:anywhere;min-width:0">${esc(f.name)} <span class="tiny">${fileSize(f.size)}</span></span>${fileOpenBtn(l, f)}</div>`).join('') : '<div class="tiny">No documents attached.</div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'fbUser') html = fbUserModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'fbUser') html = fbUserModal();
+    else if (m.kind === 'loanFiles') html = loanFilesModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanCancel': cancelLoan(v); break;
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office or an FB Loan Approver manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+@@TRP-REPLACE@@
+    case 'loanCancel': cancelLoan(v); break;
+    case 'lKind': U.lKind = v === 'EXISTING' ? 'EXISTING' : 'NEW'; break;
+    case 'loanFiles': if (!S.loans[v]) break; return openModal({ kind: 'loanFiles', id: v });
+    case 'loanFileOpen': return openLoanFile(v, d);
+    case 'loanFileRemove': return removeLoanFile(v, d);
+    case 'loanCsvTemplate': return loanCsvTemplate();
+    case 'loanCsvSubmit': return submitLoanCsv();
+    case 'loanCsvClear': U.loanCsv = null; break;
+    case 'fbUserAdd': if (!canManageLoanUsers()) return toast('Only Head Office or an FB Loan Approver manages FB Loan users.', true); return openModal({ kind: 'fbUser', id: null });
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'photobulk') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startBulk(fs); return; }
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'loanCsv') { const f = t.files?.[0]; t.value = ''; readLoanCsv(f); return; }
+    if (t.dataset?.chg === 'photobulk') { const fs = t.files ? [...t.files] : []; t.value = ''; if (fs.length) startBulk(fs); return; }
+@@TRP-END@@

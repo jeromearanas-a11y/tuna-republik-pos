@@ -1,0 +1,140 @@
+@@TRP-FIND@@
+  e.voided = true; e.voidedAt = Date.now(); e.voidedByRole = ctx.role; save('expenses', id, e); toast('Expense voided. It stays in the list for the audit trail.');
+@@TRP-REPLACE@@
+  e.voided = true; e.voidedAt = Date.now(); e.voidedByRole = ctx.role; save('expenses', id, e); toast('Expense voided. It stays in the list for the audit trail.');
+}
+// ===== Finance › FB Loan: salary loans to staff, paid back through salary deductions =====
+// A loan is money lent, not an expense, so it never enters the income statement. Each payroll deduction is added to the loan;
+// the balance is the loan less its deductions. Mistakes are voided (kept for the audit trail), never deleted.
+const loanPaid = (l) => (l.payments ?? []).filter((x) => !x.voided).reduce((t, x) => t + x.amountCents, 0);
+const loanBalance = (l) => Math.max(0, l.amountCents - loanPaid(l));
+const cleanText = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+function loanScope() {
+  const br = allBranches() ? (U.lBranch && U.lBranch !== 'ALL' ? U.lBranch : null) : ctx.branch;
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && (!br || l.branch === br)) };
+}
+function viewLoans() {
+  const { br, list } = loanScope(), can = canExpense(), month = dayKey(Date.now()).slice(0, 7);
+  const open = list.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));
+  const done = list.filter((l) => loanBalance(l) === 0).sort((a, b) => b.date.localeCompare(a.date));
+  const owed = open.reduce((t, l) => t + loanBalance(l), 0);
+  const thisMonth = list.reduce((t, l) => t + (l.payments ?? []).filter((x) => !x.voided && x.date.startsWith(month)).reduce((u, x) => u + x.amountCents, 0), 0);
+  const nextPayday = open.reduce((t, l) => t + Math.min(l.perPaydayCents || 0, loanBalance(l)), 0);
+  const names = [...new Set([...Object.values(S.users).filter((u) => u.active).map((u) => u.name), ...Object.values(S.loans).map((l) => l.staff)])].filter(Boolean).sort();
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  const hist = (l) => {
+    const ps = (l.payments ?? []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+    return `<tr><td colspan="8" style="background:var(--surface-2, transparent)">${ps.length ? `<table><thead><tr><th>Payday</th><th>Note</th><th class="r">Deducted</th><th></th></tr></thead><tbody>${ps.map((x) => `<tr style="${x.voided ? 'text-decoration:line-through;color:var(--muted)' : ''}"><td>${x.date}</td><td>${esc(x.note ?? '')}</td><td class="r">${peso(x.amountCents)}</td><td class="right">${!x.voided && can ? `<button class="btn sm" data-act="loanPayVoid" data-v="${l.id}" data-d="${x.id}">Void</button>` : x.voided ? 'voided' : ''}</td></tr>`).join('')}</tbody></table>` : '<span class="tiny">No deductions yet.</span>'}${l.note ? `<div class="tiny" style="margin-top:6px">Note: ${esc(l.note)}</div>` : ''}</td></tr>`;
+  };
+  const openRows = open.map((l) => `<tr><td><b>${esc(l.staff)}</b></td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td class="r">${peso(loanPaid(l))}</td><td class="r"><b>${peso(loanBalance(l))}</b></td><td class="r">${l.perPaydayCents ? peso(l.perPaydayCents) : '–'}</td>
+      <td class="right" style="white-space:nowrap">${can ? `<button class="btn sm primary" data-act="loanPay" data-v="${l.id}">Deduct</button> ` : ''}<button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button>${can && !(l.payments ?? []).some((x) => !x.voided) ? ` <button class="btn sm" data-act="loanVoid" data-v="${l.id}">Void</button>` : ''}</td></tr>${U.loanOpen === l.id ? hist(l) : ''}`).join('');
+  const doneRows = done.map((l) => { const last = (l.payments ?? []).filter((x) => !x.voided).map((x) => x.date).sort().pop() ?? ''; return `<tr><td>${esc(l.staff)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${last}</td><td class="right"><button class="btn sm" data-act="loanHist" data-v="${l.id}" aria-expanded="${U.loanOpen === l.id}">History</button></td></tr>${U.loanOpen === l.id ? hist(l) : ''}`; }).join('');
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">FB Loan · salary loans</h2>
+      ${allBranches() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${BRANCHES.map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>
+    <div class="tiles" style="margin-bottom:12px">${kpi('Still owed', peso(owed), open.length + ' open loan' + (open.length === 1 ? '' : 's'))}${kpi('Next payday', peso(nextPayday), 'Planned deductions')}${kpi('Deducted this month', peso(thisMonth))}${kpi('Paid off', String(done.length), done.length === 1 ? 'loan' : 'loans')}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">New loan</h3>
+      ${can ? `<datalist id="loan-staff">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><div class="grid2" style="gap:8px;margin-bottom:10px">
+        <div class="field"><label>Staff name</label><input id="l-staff" list="loan-staff" maxlength="60" autocomplete="off"></div>
+        <div class="field"><label>Loan amount (₱)</label><input id="l-amt" inputmode="decimal"></div>
+        <div class="field"><label>Date given</label><input type="date" id="l-date" value="${dayKey(Date.now())}"></div>
+        <div class="field"><label>Deduct per payday (₱, optional)</label><input id="l-per" inputmode="decimal"></div>
+        <div class="field"><label>Branch</label>${allBranches() ? `<select id="l-br">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === ctx.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+        <div class="field"><label>Note (optional)</label><input id="l-note" maxlength="120" placeholder="e.g. school fees, 6 paydays"></div></div>
+        <button class="btn primary" data-act="loanAdd">Add loan</button>` : '<div class="note">Loans and salary deductions are recorded by a manager or accounting.</div>'}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Open loans</h3>
+      ${open.length ? `<div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th class="r">Deducted</th><th class="r">Balance</th><th class="r">Per payday</th><th></th></tr></thead><tbody>${openRows}</tbody></table></div>` : '<div class="tiny">No open loans.</div>'}</div>
+    ${done.length ? `<div class="card"><h3 style="font-size:15px;margin-bottom:8px">Paid off</h3><div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Given</th><th class="r">Loan</th><th>Last deduction</th><th></th></tr></thead><tbody>${doneRows}</tbody></table></div></div>` : ''}
+    <div class="tiny" style="margin-top:10px">A loan is money lent, so it is not counted as an expense in the income statement.</div>`;
+}
+function addLoan() {
+  if (!canExpense()) return toast('A manager or accounting role is needed to record loans.', true);
+  const staff = cleanText($('l-staff')?.value), amt = toCents($('l-amt')?.value ?? ''), date = $('l-date')?.value ?? '';
+  const perRaw = ($('l-per')?.value ?? '').trim(), per = perRaw === '' ? 0 : toCents(perRaw), br = allBranches() ? $('l-br')?.value : ctx.branch;
+  if (!staff) return toast('Enter the staff name.', true);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter a loan amount above zero.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date the loan was given.', true);
+  if (!Number.isFinite(per) || per < 0 || per > amt) return toast('The deduction per payday must be between zero and the loan amount.', true);
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  const l = { id: 'l' + uid(), staff, branch: br, date, amountCents: amt, perPaydayCents: per, note: cleanText($('l-note')?.value, 120), payments: [], createdAt: Date.now(), byRole: ctx.role, voided: false };
+  save('loans', l.id, l); toast('Loan of ' + peso(amt) + ' recorded for ' + staff + '.');
+  for (const id of ['l-staff', 'l-amt', 'l-per', 'l-note']) if ($(id)) $(id).value = '';
+}
+function loanPayModal() {
+  const l = S.loans[U.modal?.id]; if (!l) return '';
+  const bal = loanBalance(l), sug = Math.min(l.perPaydayCents || bal, bal);
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Record a salary deduction"><h2 style="font-size:18px">Salary deduction · ${esc(l.staff)}</h2>
+    <p class="muted" style="margin:0">Balance ${peso(bal)}${l.perPaydayCents ? ' · ' + peso(l.perPaydayCents) + ' per payday' : ''}</p>
+    <div class="field"><label>Amount deducted (₱)</label><input id="lp-amt" inputmode="decimal" value="${(sug / 100).toFixed(2)}"></div>
+    <div class="field"><label>Payday</label><input type="date" id="lp-date" value="${dayKey(Date.now())}"></div>
+    <div class="field"><label>Note (optional)</label><input id="lp-note" maxlength="120" placeholder="e.g. 15th payroll"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="loanPaySave">Save deduction</button></div></div></div>`;
+}
+function loanEditable(l) {
+  if (!canExpense()) { toast('A manager or accounting role is needed.', true); return false; }
+  if (!l || l.voided) return false;
+  if (!allBranches() && l.branch !== ctx.branch) { toast('That loan belongs to another branch.', true); return false; }
+  return true;
+}
+function saveLoanPay() {
+  const l = clone(S.loans[U.modal?.id]); if (!loanEditable(l)) return;
+  const amt = toCents($('lp-amt')?.value ?? ''), date = $('lp-date')?.value ?? '', bal = loanBalance(l);
+  if (!Number.isFinite(amt) || amt <= 0) return toast('Enter the amount deducted.', true);
+  if (amt > bal) return toast('That is more than the balance of ' + peso(bal) + '.', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the payday.', true);
+  l.payments = [...(l.payments ?? []), { id: 'p' + uid(), date, amountCents: amt, note: cleanText($('lp-note')?.value, 120), at: Date.now(), byRole: ctx.role }];
+  save('loans', l.id, l); U.modal = null; renderModal(true);
+  toast(amt === bal ? l.staff + "'s loan is fully paid." : 'Deduction saved. Balance ' + peso(bal - amt) + '.');
+}
+function voidLoan(id) {
+  const l = clone(S.loans[id]); if (!loanEditable(l)) return;
+  if ((l.payments ?? []).some((x) => !x.voided)) return toast('Void its deductions first.', true);
+  l.voided = true; l.voidedAt = Date.now(); l.voidedByRole = ctx.role; save('loans', id, l); toast('Loan voided. It stays on record for the audit trail.');
+}
+function voidLoanPay(id, pid) {
+  const l = clone(S.loans[id]); if (!loanEditable(l)) return;
+  const x = (l.payments ?? []).find((y) => y.id === pid); if (!x || x.voided) return;
+  x.voided = true; x.voidedAt = Date.now(); x.voidedByRole = ctx.role; save('loans', id, l); toast('Deduction voided. The balance is back to ' + peso(loanBalance(l)) + '.');
+}
+
+// ===== Settings › Branch: which branch this device works for; managers add and rename branches =====
+const BRANCH_NAME_OK = /^[\p{L}\p{N}][\p{L}\p{N} .'&-]*$/u;
+function branchNameProblem(name, except) {
+  if (!name) return 'Enter the branch name.';
+  if (name.length > 30) return 'Keep the branch name under 30 characters.';
+  if (!BRANCH_NAME_OK.test(name)) return 'Use letters, numbers, spaces and . \' & - only.';
+  const n = name.toLowerCase();
+  if (n === 'all' || n === 'all branches' || BRANCHES.some((b) => b !== except && (branchName(b).toLowerCase() === n || b.toLowerCase() === n))) return 'Another branch already has that name.';
+  return '';
+}
+function viewBranch() {
+  const mgr = isMgr(), today = dayKey(Date.now()), agg = aggregatePeriod(allOrders(), today, today, null), fixed = !!ctx.user;
+  const pick = `<div class="card list" style="gap:10px"><div class="row" style="gap:10px">${tabIcon('admin')}<b style="font-size:16px">This device's branch</b></div>
+      <div class="seg" style="grid-template-columns:repeat(${Math.min(BRANCHES.length, 3)},1fr)">${BRANCHES.map((b) => `<button data-act="branchPick" data-v="${esc(b)}" aria-pressed="${ctx.branch === b}" ${fixed ? 'disabled' : ''}>${esc(branchName(b))}</button>`).join('')}</div>
+      <div class="tiny" style="color:var(--ink2)">${fixed ? `Set by ${esc(ctx.user.name)}'s staff record. Change it in Setup › Users &amp; access.` : 'Orders, stock and reports on this device follow this branch. Saved on this device only.'}</div></div>`;
+  const rows = BRANCHES.map((b) => {
+    const nm = branchName(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;
+    const tools = !mgr ? '' : U.brEdit === b
+      ? `<div class="row" style="gap:6px"><input data-in="brName" value="${esc(U.brName ?? nm)}" maxlength="30" aria-label="New name for ${esc(nm)}" style="width:160px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div>`
+      : `<button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Rename</button>`;
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+  }).join('');
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end"><div class="field grow"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+      <div class="tiny" style="margin-top:6px">Renaming keeps every past order, stock record and staff member with the branch.</div>` : '<div class="tiny" style="margin-top:8px">A manager adds and renames branches.</div>';
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${rows}${add}</div></div>`;
+}
+function addBranch() {
+  if (!isMgr()) return toast('A manager role is needed to add branches.', true);
+  const name = cleanText(U.brNew, 40), bad = branchNameProblem(name);
+  if (bad) return toast(bad, true);
+  const c = clone(S.config); c.branchExtra = [...(c.branchExtra ?? []), name];
+  saveConfig(c); syncBranches(); U.brNew = ''; toast(name + ' branch added.');
+}
+function renameBranch(key) {
+  if (!isMgr()) return toast('A manager role is needed to rename branches.', true);
+  if (!BRANCHES.includes(key)) return;
+  const name = cleanText(U.brName, 40), bad = branchNameProblem(name, key);
+  if (bad) return toast(bad, true);
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) };
+  if (name === key) delete c.branchNames[key]; else c.branchNames[key] = name;
+  saveConfig(c); U.brEdit = null; toast('Renamed to ' + name + '. Past records stay with the branch.');
+@@TRP-END@@

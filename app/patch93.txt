@@ -1,0 +1,65 @@
+@@TRP-FIND@@
+  const known = new Set(Object.values(S.loans).filter((l) => !l.voided && loanStatus(l) !== 'REJECTED' && loanStatus(l) !== 'CANCELLED').map((l) => key(l.staff, l.date, l.amountCents)));
+@@TRP-REPLACE@@
+  const known = new Set(Object.values(S.loans).filter((l) => !l.voided && !l.archived && loanStatus(l) !== 'REJECTED' && loanStatus(l) !== 'CANCELLED').map((l) => key(l.staff, l.date, l.amountCents)));
+@@TRP-END@@
+@@TRP-FIND@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && branchMatch(l.branch, br)) };
+@@TRP-REPLACE@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && !l.archived && branchMatch(l.branch, br)) };   // archived = cleared by Reset FB Loan data
+@@TRP-END@@
+@@TRP-FIND@@
+  const me = ctx.user?.id, st = loanStatus(l); if (!me || l.voided) return null;
+@@TRP-REPLACE@@
+  const me = ctx.user?.id, st = loanStatus(l); if (!me || l.voided || l.archived) return null;
+@@TRP-END@@
+@@TRP-FIND@@
+// loans waiting for this person's step (badge on the FB Loan box and the Pending tab)
+function loanActionable() {
+@@TRP-REPLACE@@
+// loans waiting for this person's step (badge on the FB Loan box and the Pending tab)
+// Reset FB Loan data (Administrator): archive every loan so FB Loan starts empty; Restore brings the last reset back
+function loanResetCard() {
+  if (!isAdmin()) return '';
+  const all = Object.values(S.loans), live = all.filter((l) => !l.archived), arch = all.filter((l) => l.archived);
+  const last = arch.reduce((m, l) => (!m || l.archived.at > m.at ? l.archived : m), null), lastN = last ? arch.filter((l) => l.archived.at === last.at).length : 0;
+  const step = U.loanReset || 0, n = (k) => k + ' loan' + (k === 1 ? '' : 's');
+  const ask = step === 1 ? `<div class="note" style="margin-top:8px">Reset FB Loan? All ${n(live.length)}, with their payments and history, leave every FB Loan screen for everyone. They are archived, not deleted, and can be restored here.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="loanResetYes">Yes, reset</button><button class="btn" data-act="loanResetNo">Cancel</button></div>`
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> FB Loan will start empty: no open loans, nothing pending, an empty listing.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="loanResetYes">Reset now</button><button class="btn" data-act="loanResetNo">Cancel</button></div>` : '';
+  return `<div class="card" style="margin-top:22px"><h3 style="font-size:15px;margin-bottom:4px">Reset FB Loan data</h3>
+      <div class="tiny">Administrator only. Clears FB Loan by archiving every loan (${n(live.length)} now). FB Loan users and the Makers / Reviewers / Approvers lists stay.</div>
+      ${step ? ask : `<div class="row" style="margin-top:8px"><button class="btn danger" data-act="loanResetAsk" ${live.length ? '' : 'disabled'}>Reset FB Loan data…</button>${last ? `<button class="btn" data-act="loanRestore">Restore last reset (${n(lastN)})</button>` : ''}</div>`}
+      ${last ? `<div class="tiny" style="margin-top:6px">Last reset ${dayKey(last.at)} by ${esc(last.name || '?')}.</div>` : ''}</div>`;
+}
+function resetLoans() {
+  if (!isAdmin()) return toast('Only the Administrator can reset FB Loan data.', true);
+  const st = meStamp(), list = Object.values(S.loans).filter((l) => !l.archived);
+  for (const l0 of list) { const l = clone(l0); l.archived = { at: st.at, by: st.by, name: st.name }; save('loans', l.id, l); }
+  U.loanReset = 0; toast('FB Loan reset: ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' archived.');
+}
+function restoreLoans() {
+  if (!isAdmin()) return toast('Only the Administrator can restore FB Loan data.', true);
+  const arch = Object.values(S.loans).filter((l) => l.archived); if (!arch.length) return;
+  const at = Math.max(...arch.map((l) => l.archived.at)), list = arch.filter((l) => l.archived.at === at);
+  for (const l0 of list) { const l = clone(l0); delete l.archived; save('loans', l.id, l); }
+  toast(list.length + ' loan' + (list.length === 1 ? '' : 's') + ' restored to FB Loan.');
+}
+function loanActionable() {
+@@TRP-END@@
+@@TRP-FIND@@
+    ${sec('Loan listing summary')}${viewLoanSum()}`;
+@@TRP-REPLACE@@
+    ${sec('Loan listing summary')}${viewLoanSum()}
+    ${loanResetCard()}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+@@TRP-REPLACE@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'loanResetAsk': if (isAdmin()) U.loanReset = 1; break;
+    case 'loanResetYes': if (!isAdmin()) break; if (U.loanReset === 1) U.loanReset = 2; else if (U.loanReset === 2) resetLoans(); break;   // asks twice
+    case 'loanResetNo': U.loanReset = 0; break;
+    case 'loanRestore': restoreLoans(); break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+@@TRP-END@@

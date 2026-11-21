@@ -1,0 +1,95 @@
+@@TRP-FIND@@
+.loanboxes ~ .tiles .tile .v{font-size:16px}
+.loanbox[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand);background:var(--brand-soft)}
+@@TRP-REPLACE@@
+.loanboxes ~ .tiles .tile .v{font-size:16px}
+.staffsug{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:2px;background:var(--surface);border:1px solid var(--axis);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:280px;overflow:auto}
+.staffsug:empty{display:none}
+.staffsug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--grid);padding:9px 12px;min-height:44px}
+.staffsug button:last-child{border-bottom:0}
+.staffsug button:hover,.staffsug button:focus-visible{background:var(--brand-soft)}
+.loanbox[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand);background:var(--brand-soft)}
+@@TRP-END@@
+@@TRP-FIND@@
+const loanBalance = (l) => Math.max(0, loanDue(l) - loanPaid(l));
+const cleanText = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+@@TRP-REPLACE@@
+const loanBalance = (l) => Math.max(0, loanDue(l) - loanPaid(l));
+const LOAN_POSITIONS = ['Construction Staff', 'Washer', 'Dining Staff', 'Kitchen Staff', 'Counter Staff', 'Supervisor', 'Store Manager', 'SSM', 'HO Staff'];
+const positionOpts = (sel) => `<option value="">Choose…</option>${[...LOAN_POSITIONS, ...(sel && !LOAN_POSITIONS.includes(sel) ? [sel] : [])].map((v) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}`;
+// staff search for the loan form: Settings > Users people and staff from earlier loans (latest loan gives position, branch, date hired)
+function loanStaffDir() {
+  const by = new Map();
+  for (const u of Object.values(S.users)) if (u.active && u.role !== 'FBLOAN' && u.name) by.set(u.name.trim().toLowerCase(), { name: u.name.trim(), branch: u.branch && BRANCHES.includes(u.branch) ? u.branch : '' });
+  for (const l of Object.values(S.loans).filter((l) => l.staff && !l.voided).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))) {
+    const k = l.staff.trim().toLowerCase(), o = by.get(k) ?? { name: l.staff.trim() };
+    by.set(k, { ...o, branch: l.branch || o.branch || '', position: l.position || o.position || '', hired: l.hiredDate || o.hired || '' });
+  }
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+function loanStaffSug(q) {
+  const box = $('l-staff-sug'); if (!box) return;
+  const words = String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  U.lStaffHits = words.length ? loanStaffDir().filter((d) => words.every((w) => (d.name + ' ' + (d.position ?? '') + ' ' + branchName(d.branch || '')).toLowerCase().includes(w))).slice(0, 8) : [];
+  box.innerHTML = U.lStaffHits.map((d, i) => `<button type="button" data-act="lStaffPick" data-v="${i}"><b>${esc(d.name)}</b><div class="tiny">${esc([d.position, d.branch ? branchName(d.branch) : ''].filter(Boolean).join(' · ') || 'No earlier loan')}</div></button>`).join('');
+}
+function loanStaffPick(i) {
+  const d = (U.lStaffHits ?? [])[i]; if (!d) return;
+  if ($('l-staff')) $('l-staff').value = d.name;
+  if (d.position && $('l-pos') && [...$('l-pos').options].some((o) => o.value === d.position)) $('l-pos').value = d.position;
+  if (d.branch && $('l-br') && [...$('l-br').options].some((o) => o.value === d.branch)) $('l-br').value = d.branch;
+  if (d.hired && $('l-hired') && !$('l-hired').value) $('l-hired').value = d.hired;
+  U.lStaffHits = []; if ($('l-staff-sug')) $('l-staff-sug').innerHTML = '';
+  $('l-amt')?.focus();
+}
+const cleanText = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Staff name</label><input id="l-staff" list="loan-staff" maxlength="60" autocomplete="off"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Staff name</label><div style="position:relative"><input id="l-staff" maxlength="60" autocomplete="off" data-in="lStaffQ" placeholder="Type to search staff" aria-describedby="l-staff-help"><div id="l-staff-sug" class="staffsug" role="listbox" aria-label="Matching staff"></div></div><div id="l-staff-help" class="tiny">Pick from the list, or type a new name.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="l-staff">Staff name</label><input id="l-staff" list="loan-staff" maxlength="60" autocomplete="off"></div>
+        <div class="field"><label for="l-pos">Position</label><input id="l-pos" maxlength="60" placeholder="e.g. Cook, Cashier, Server"></div>
+@@TRP-REPLACE@@
+        <div class="field"><label for="l-staff">Staff name</label><div style="position:relative"><input id="l-staff" maxlength="60" autocomplete="off" data-in="lStaffQ" placeholder="Type to search staff" aria-describedby="l-staff-help"><div id="l-staff-sug" class="staffsug" role="listbox" aria-label="Matching staff"></div></div><div id="l-staff-help" class="tiny">Pick from the list, or type a new name.</div></div>
+        <div class="field"><label for="l-pos">Position</label><select id="l-pos">${positionOpts('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <datalist id="loan-staff">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+      <datalist id="loan-purpose">${['Medical', 'Education / school fees', 'Emergency', 'Housing / repairs', 'Personal', 'Others'].map((n) => `<option value="${n}">`).join('')}</datalist>
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    ${ex ? '' : f('le-pos', 'Position', l.position, 'maxlength="60"')}
+@@TRP-REPLACE@@
+    ${ex ? '' : `<div class="field"><label for="le-pos">Position</label><select id="le-pos">${positionOpts(l.position || '')}</select></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanPass': return loanDecide(true);
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+@@TRP-REPLACE@@
+    case 'loanPass': return loanDecide(true);
+    case 'lStaffPick': return loanStaffPick(Number(v));
+    case 'loanPassAll': return loanPassAll(v === 'APPROVE' ? 'APPROVE' : 'REVIEW');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lCalc') { loanCalc(); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'lCalc') { loanCalc(); return; }
+  if (key === 'lStaffQ') { loanStaffSug(val); return; }
+  if (key === 'brNew') { U.brNew = val; return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); });
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+  // staff search list closes when the staff field is left without picking (short delay so a tap on a name still counts) or on Escape
+  const closeStaffSug = () => { const b = $('l-staff-sug'); if (b) b.innerHTML = ''; U.lStaffHits = []; };
+  document.addEventListener('focusout', (e) => { if (e.target?.id === 'l-staff' || e.target?.closest?.('#l-staff-sug')) setTimeout(() => { const a = document.activeElement; if (a?.id !== 'l-staff' && !a?.closest?.('#l-staff-sug')) closeStaffSug(); }, 300); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('l-staff-sug')?.innerHTML) closeStaffSug(); });
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); });
+@@TRP-END@@

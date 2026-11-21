@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+  if (rp === 'LEDGER') {
+    const by = new Map(); for (const l of x.every) { const k = loanStaffKey(l.staff); if (!k) continue; const o = by.get(k) ?? { name: l.staff.trim(), loans: [] }; o.loans.push(l); by.set(k, o); }
+    const people = [...by.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)), sel = by.has(U.lRepStaff) ? U.lRepStaff : '';
+    const pick = `<div class="field" style="max-width:520px"><label for="lr-staff">Client (staff)</label><select id="lr-staff" data-chg="lRepStaff"><option value="">Choose a staff member…</option>${people.map(([k, o]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(o.name)} · ${o.loans.length} loan${o.loans.length === 1 ? '' : 's'}</option>`).join('')}</select></div>`;
+    if (!sel) body = `<div class="card">${pick}<div class="tiny">${people.length ? 'Choose a staff member to see their loan ledger.' : 'No loans yet.'}</div></div>`;
+    else {
+      const o = by.get(sel), g = loanLedger(o.loans), last = o.loans.slice().sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0];
+      const rows = g.rows.map((e) => `<tr><td>${e.d}</td><td class="tiny">${esc(e.ref)}</td><td>${esc(e.part)}</td><td class="r">${e.dr ? peso(e.dr) : ''}</td><td class="r">${e.cr ? peso(e.cr) : ''}</td><td class="r"><b>${peso(e.bal)}</b></td></tr>`).join('');
+      body = `<div class="card" style="margin-bottom:12px">${pick}
+        <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin:4px 0 10px"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${staffPicOf(o.name) ? `<img class="sp-av" style="width:56px;height:56px" src="${esc(staffPicOf(o.name))}" alt="${esc(o.name)}">` : ''}<div><h3 style="font-size:16px">Loan ledger · ${esc(o.name)}</h3><div class="tiny">${esc([last?.position, last ? branchName(last.branch) : ''].filter(Boolean).join(' · '))}${x.br ? '' : ''} · as of ${dayKey(Date.now())}</div></div></div>
+          <div class="row" style="gap:6px"><button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="loanRepCsv" data-v="LEDGER">Save CSV</button></div></div>
+        <div class="tiles" style="margin-bottom:12px">${loanKpi('Total loan', peso(g.principal), '', 'kpi-blue')}${loanKpi('Interest', peso(g.interest), '', 'kpi-blue')}${loanKpi('Total paid', peso(g.cr), '', 'kpi-blue')}${loanKpi('Balance', peso(g.bal), '', 'kpi-blue')}</div>
+        ${g.rows.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Loan</th><th>Particulars</th><th class="r">Loan / interest</th><th class="r">Payment</th><th class="r">Balance</th></tr></thead><tbody>${rows}</tbody>
+          <tfoot><tr><td colspan="3"><b>Total</b></td><td class="r"><b>${peso(g.dr)}</b></td><td class="r"><b>${peso(g.cr)}</b></td><td class="r"><b>${peso(g.bal)}</b></td></tr></tfoot></table></div>` : '<div class="tiny">No approved loans yet, so nothing has been released.</div>'}
+        ${g.pending.length ? `<div class="tiny" style="margin-top:10px"><b>Not in the ledger (not approved):</b> ${g.pending.map((l) => esc(l.date + ' · ' + peso(l.amountCents) + ' · ' + (LOAN_STATUS[loanStatus(l)] ?? loanStatus(l)))).join('; ')}</div>` : ''}</div>`;
+    }
+@@TRP-REPLACE@@
+  if (rp === 'LEDGER') {   // Loan ledger per client: the same Loan ledger as FB Loan › Application (cycles, amortization schedule, ledger)
+    if (!U.lLgStaff && U.lRepStaff) U.lLgStaff = U.lRepStaff;
+    body = viewLoanLedgerApp(x);
+@@TRP-END@@

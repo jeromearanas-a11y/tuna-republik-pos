@@ -1,0 +1,107 @@
+@@TRP-FIND@@
+.scroll{overflow-x:auto}
+.steps{display:flex;gap:4px;margin:8px 0}
+@@TRP-REPLACE@@
+.scroll{overflow-x:auto}
+.stk td.r,.stk .pill{white-space:nowrap}
+.steps{display:flex;gap:4px;margin:8px 0}
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaProducts = () => tunaProductsAll().filter((p) => p && p.name && !p.removed);
+const tunaItems = () => tunaProducts().map((p) => p.name);
+@@TRP-REPLACE@@
+const tunaProducts = () => tunaProductsAll().filter((p) => p && p.name && !p.removed);
+// Non-Tuna products are kept in two tables: Lamas and Tabon ug Luy-a (products saved before this count as Tabon ug Luy-a)
+const NT_CATS = { LAMAS: 'Lamas', OTHER: 'Tabon ug Luy-a' };
+const ntCat = (p) => (p?.cat === 'LAMAS' ? 'LAMAS' : 'OTHER');
+const ntCatKey = (k) => (k && Object.hasOwn(NT_CATS, k) ? k : null);
+const tunaItems = () => tunaProducts().map((p) => p.name);
+@@TRP-END@@
+@@TRP-FIND@@
+function tunaComTables(show, hq) {
+  const lv = tunaStockLv(), prods = tunaProducts();
+@@TRP-REPLACE@@
+const tnItemOpts = (items, cur, opt) => { const o = (it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + 's)'), cur === it);
+  if (!stkNT()) return items.map(o).join('');
+  return Object.entries(NT_CATS).map(([k, l]) => { const g = items.filter((it) => ntCat(tunaProd(it)) === k); return g.length ? `<optgroup label="${esc(l)}">${g.map(o).join('')}</optgroup>` : ''; }).join('');
+};
+// Non-Tuna: one table group per category, each with its own + Add product
+function ntCatTables(show, hq) {
+  return Object.entries(NT_CATS).map(([k, l]) => { const n = tunaProducts().filter((p) => ntCat(p) === k).length;
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px"><h2 style="font-size:17px">${esc(l)} <span class="tiny">· ${n} product${n === 1 ? '' : 's'}</span></h2>${hq ? `<button class="btn sm primary" data-act="tunaProdNew" data-v="${k}" aria-label="Add ${esc(l)} product">+ Add product</button>` : ''}</div>
+      ${show.length ? tunaComTables(show, hq, k) : ''}`; }).join('');
+}
+function tunaComTables(show, hq, cat) {
+  const lv = tunaStockLv(), prods = tunaProducts().filter((p) => !cat || ntCat(p) === cat);
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${stkNT() ? 'Non-tuna stock' : 'Tuna stock'} · ${esc(c)}</h2><span class="tiny">${kg(tot)} in all</span></div>
+      <div class="scroll"><table><thead><tr><th>Product</th><th>Unit type</th><th class="r">In stock</th><th class="r">Total weight (kg)</th><th>Stock status</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="${hq ? 6 : 5}" class="tiny">No products yet.</td></tr>`}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+    return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${cat ? esc(NT_CATS[cat]) : stkNT() ? 'Non-tuna stock' : 'Tuna stock'} · ${esc(c)}</h2><span class="tiny">${kg(tot)} in all</span></div>
+      <div class="scroll"><table class="stk"><thead><tr><th>Product</th><th>Unit type</th><th class="r">In stock</th><th class="r">Total weight (kg)</th><th>Stock status</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="${hq ? 6 : 5}" class="tiny">No ${cat ? esc(NT_CATS[cat]) + ' ' : ''}products yet.${cat && hq ? ' Use + Add product above.' : ''}</td></tr>`}</tbody></table></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field" style="margin:0;flex:1 1 170px;min-width:0"><select class="tn-li" data-chg="tnLineItem" aria-label="Tuna item, line ${i + 1}">${opt('', 'Choose item…', !ln.item)}${items.map((it) => opt(it, it + (tunaUnitOf(it) === 'kg' ? '' : ' (' + TUNA_UNITS[tunaUnitOf(it)] + 's)'), ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+        <div class="field" style="margin:0;flex:1 1 170px;min-width:0"><select class="tn-li" data-chg="tnLineItem" aria-label="${stkNT() ? 'Non-tuna' : 'Tuna'} item, line ${i + 1}">${opt('', 'Choose item…', !ln.item)}${tnItemOpts(items, ln.item, opt)}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${show.length ? tunaComTables(show, hq) : '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div>'}
+@@TRP-REPLACE@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${tunaProducts().length ? form : '<div class="note">Add your non-tuna products first: + Add product below.</div>'}</div>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><span class="tiny">${tunaProducts().length} non-tuna products · stock per commissary</span>${hq ? '<button class="btn sm primary" data-act="tunaProdNew">+ Add product</button>' : ''}</div>
+    ${tunaProducts().length ? tunaSummary(coms) + (show.length ? tunaComTables(show, hq) : '') : ''}
+@@TRP-REPLACE@@
+    ${tunaProducts().length ? form : '<div class="note">Add your non-tuna products first: + Add product under Lamas or Tabon ug Luy-a below.</div>'}</div>
+    <div class="tiny" style="margin-bottom:10px">${tunaProducts().length} non-tuna products · stock per commissary</div>
+    ${tunaProducts().length ? tunaSummary(coms) : ''}${ntCatTables(show, hq)}
+@@TRP-END@@
+@@TRP-FIND@@
+  const lv = tunaStockLv(), prods = tunaProducts(), cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+@@TRP-REPLACE@@
+  const lv = tunaStockLv(), nt = stkNT(), prods = nt ? Object.keys(NT_CATS).flatMap((k) => tunaProducts().filter((p) => ntCat(p) === k)) : tunaProducts(), cnt = (p, r) => (p.unit === 'kg' ? kg(r.g) : tunaQtyText(r.q, p.unit));
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(p.name)}</b></td>${nt ? `<td>${esc(NT_CATS[ntCat(p)])}</td>` : ''}<td>${esc(TUNA_UNITS[p.unit] ?? p.unit)}</td>${rs.map((r) => `<td class="r">${(p.unit === 'kg' ? r.g : r.q) ? esc(cnt(p, r)) : '–'}</td>`).join('')}<td class="r"><b>${esc(cnt(p, tot))}</b></td><td class="r">${p.unit === 'pc' ? '–' : kg(tot.g)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table><thead><tr><th>Commissary</th><th class="r">Total weight (kg)</th><th class="r">In stock</th><th class="r">Low stock</th><th class="r">Out of stock</th></tr></thead><tbody>${comRows}</tbody>
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th class="r">Total weight (kg)</th><th class="r">In stock</th><th class="r">Low stock</th><th class="r">Out of stock</th></tr></thead><tbody>${comRows}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table><thead><tr><th>Product</th><th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody>${prodRows || `<tr><td colspan="${coms.length + 5}" class="tiny">No products yet.</td></tr>`}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Type</th>' : ''}<th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody>${prodRows || `<tr><td colspan="${coms.length + (nt ? 6 : 5)}" class="tiny">No products yet.</td></tr>`}</tbody></table></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit product' : 'Add product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : stkNT() ? 'Add non-tuna product' : 'Add tuna product'}</h2>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${p ? 'Edit product' : 'Add product'}"><h2 style="font-size:18px">${p ? 'Edit · ' + esc(p.name) : stkNT() ? 'Add ' + esc(NT_CATS[ntCatKey(m?.cat)] ?? 'non-tuna') + ' product' : 'Add tuna product'}</h2>
+    ${stkNT() ? `<div class="field"><label for="tp-cat">Table</label><select id="tp-cat">${Object.entries(NT_CATS).map(([k, l]) => `<option value="${k}" ${(p ? ntCat(p) : ntCatKey(m?.cat) ?? 'OTHER') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp();
+  if (p) { if (name !== p.name) p.aka = [...new Set([...(p.aka ?? []), p.name])]; Object.assign(p, { name, unit, low, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name }); }
+  else list.push({ id: 'tp' + uid(), name, unit, low, createdAt: st.at, by: st.by, byName: st.name });
+@@TRP-REPLACE@@
+  const st = meStamp(), cat = stkNT() ? { cat: ntCatKey($('tp-cat')?.value) ?? 'OTHER' } : {};
+  if (p) { if (name !== p.name) p.aka = [...new Set([...(p.aka ?? []), p.name])]; Object.assign(p, { name, unit, low, ...cat, updatedAt: st.at, updatedBy: st.by, updatedByName: st.name }); }
+  else list.push({ id: 'tp' + uid(), name, unit, low, ...cat, createdAt: st.at, by: st.by, byName: st.name });
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : `${name} added to the ${stkNT() ? 'non-tuna' : 'tuna'} products.`);
+@@TRP-REPLACE@@
+  toast(p ? `${name} saved.${adj ? ' Stock at ' + c + ' corrected by count.' : ''}` : (stkNT() ? `${name} added to ${NT_CATS[cat.cat]}.` : `${name} added to the tuna products.`));
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaProdNew': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaProd', id: null });
+@@TRP-REPLACE@@
+    case 'tunaProdNew': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaProd', id: null, cat: ntCatKey(v) });
+@@TRP-END@@
