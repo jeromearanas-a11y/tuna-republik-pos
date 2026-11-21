@@ -1,0 +1,14 @@
+# Production deployments of https://tuna-republik-pos-app.vercel.app (newest at the bottom).
+# date        tag / patch  deployment id                      note
+# Roll back: Vercel → Deployments → that id → Instant Rollback.   From source: git checkout <tag>.
+# Before git (2026-11-21) only the patch level is known; rebuild those with: python3 scripts/build_full.py <N>
+2026-11-20  p180  dpl_nuSLNkTXVgmExQGeaRc7bve2kghu  unit types bottle, bag, sack
+2026-11-20  p181  dpl_2UgfjBy2JZbSADpAvAb7izFFDVEy  edit unit types
+2026-11-20  p182  dpl_5S8rUk3LyBmTqBF8354hBFZgvbbq  per-product filter
+2026-11-20  p183  dpl_6WULqWJxKDqXg2AiYgy9o3r7jacp  commissary product photos
+2026-11-20  p184  dpl_C5ZtJGJXo39cq2hZ8JLVMZtQJLvA  Commissary › Monitoring
+2026-11-20  p185  dpl_2vrcGmdNwyV6JBCiDHtU3yKJ4WDQ  Monitoring minimized lists
+2026-11-20  p186  dpl_FNc77Mjh9rnepxu57EFx4sYFD3TL  separate Commissary POS at /commissary
+2026-11-20  p187  dpl_5rxxDDqFAyrnMRoU3qsUqjq2ESgV  Monitoring sort + filter
+2026-11-20  p188  dpl_GJP7EkkwLDuDFnjdjZtZgM4tcEuF  Commissary sub-tab order, sky chips
+2026-11-21  prod-p189  dpl_BaZM32Ay4Bkf8coFDEE9aeEE4YU1  Stock-in one commissary at a time (baseline commit, all 205 files verified against live)
