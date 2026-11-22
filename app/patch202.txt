@@ -1,0 +1,55 @@
+@@TRP-FIND@@
+}
+function viewLoanLedgerApp(x) {
+@@TRP-REPLACE@@
+}
+function loanLgInfo(p) {   // Loan ledger search: contact no., position and branch of one client (Client Profile first, then the latest loan)
+  const ls = p.loans.slice().sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+  const c = ls.map((l) => clientById(l.clientId)).find(Boolean) ?? clientByName(p.name);
+  return { phone: c?.phone || '', position: ls.find((l) => l.position)?.position || c?.position || '', branch: ls[0]?.branch || c?.branch || '' };
+}
+function loanLgMatch(p, q) {   // every word typed must be found in the name, contact no., position or branch
+  const w = String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return true;
+  const i = loanLgInfo(p), hay = [p.name, i.phone, String(i.phone).replace(/\D/g, ''), i.position, i.branch ? branchName(i.branch) : ''].join(' ').toLowerCase();
+  return w.every((t) => hay.includes(t));
+}
+function loanLgPick(people, sel) {   // Staff (client) list filtered by the search, plus the tap-to-pick matches under the search box
+  const q = String(U.lLgQ ?? '').trim(), hits = people.filter(([, p]) => loanLgMatch(p, q));
+  const list = sel && !hits.some(([k]) => k === sel) ? [...people.filter(([k]) => k === sel), ...hits] : hits;
+  const nl = (p) => p.loans.length + ' loan' + (p.loans.length === 1 ? '' : 's');
+  const sub = (p) => { const i = loanLgInfo(p); return [i.phone, i.position, i.branch ? branchName(i.branch) : ''].filter(Boolean).join(' · '); };
+  return {
+    count: q ? `${hits.length} of ${people.length} staff match` : '',
+    opts: `<option value="">${hits.length ? 'Choose a staff member…' : 'No staff matches the search'}</option>` + list.map(([k, p]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(p.name)} · ${nl(p)}</option>`).join(''),
+    sug: q ? hits.slice(0, 8).map(([k, p]) => `<button type="button" data-act="lLgPick" data-v="${esc(k)}" style="display:flex;gap:10px;align-items:center">${staffPicOf(p.name) ? `<img class="sp-av" src="${esc(staffPicOf(p.name))}" alt="">` : ''}<span><b>${esc(p.name)}</b><div class="tiny">${esc([sub(p), nl(p)].filter(Boolean).join(' · '))}</div></span></button>`).join('') : '',
+  };
+}
+function viewLoanLedgerApp(x) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const pick = `<div class="field" style="max-width:520px;margin:0 0 10px"><label for="lg-staff">Staff (client)</label><select id="lg-staff" data-chg="lLgStaff"><option value="">Choose a staff member…</option>${people.map(([k, p]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(p.name)} · ${p.loans.length} loan${p.loans.length === 1 ? '' : 's'}</option>`).join('')}</select></div>`;
+@@TRP-REPLACE@@
+  const L = loanLgPick(people, sel);
+  const pick = `<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin:0 0 10px"><div class="field" style="margin:0;flex:1;min-width:220px;max-width:340px;position:relative"><label for="lg-q">Search</label><input id="lg-q" type="search" data-in="lLgQ" value="${esc(U.lLgQ ?? '')}" placeholder="Name, contact no., position, branch" autocomplete="off"><div id="lg-sug" class="staffsug" role="listbox" aria-label="Matching staff">${L.sug}</div></div><div class="field" style="margin:0;flex:1;min-width:220px;max-width:420px"><label for="lg-staff">Staff (client)</label><select id="lg-staff" data-chg="lLgStaff">${L.opts}</select></div></div><div class="tiny" id="lg-count" style="margin:-4px 0 8px">${L.count}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanRepCsv': return exportLoanReport(v);
+    case 'lLgSched': U.lLgOpen = v; break;   // Application › Loan ledger: which cycle's amortization schedule shows
+@@TRP-REPLACE@@
+    case 'loanRepCsv': return exportLoanReport(v);
+    case 'lLgPick': U.lLgStaff = v || null; U.lLgOpen = null; U.lLgQ = ''; break;   // Loan ledger: a match picked under the search box
+    case 'lLgSched': U.lLgOpen = v; break;   // Application › Loan ledger: which cycle's amortization schedule shows
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = l.length + ' client' + (l.length === 1 ? '' : 's') + (x.br ? ' · ' + branchName(x.br) : ''); return; }
+@@TRP-REPLACE@@
+  if (key === 'repQ') { U.repQ = val; const s = $('rp-loan'), c = $('rp-count'); if (s) { const open = repOpenLoans(loanCtx()), o = repLoanOptions(open, s.value), li = $('rp-list'); s.innerHTML = o.html; if (c) c.textContent = o.count; if (li) li.innerHTML = repClientList(open, s.value); } return; }   // Record a repayment: filter the Loan list as you type
+  if (key === 'lLgQ') { U.lLgQ = val; const s = $('lg-staff'); if (s) { const L = loanLgPick(loanLgClient(loanCtx()).people, s.value), g = $('lg-sug'), c = $('lg-count'); s.innerHTML = L.opts; if (g) g.innerHTML = L.sug; if (c) c.textContent = L.count; } return; }   // Loan ledger: filter Staff (client) as you type
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = l.length + ' client' + (l.length === 1 ? '' : 's') + (x.br ? ' · ' + branchName(x.br) : ''); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'lLgStaff') { U.lLgStaff = t.value || null; U.lLgOpen = null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'lLgStaff') { U.lLgStaff = t.value || null; U.lLgOpen = null; U.lLgQ = ''; render(true); return; }
+@@TRP-END@@
