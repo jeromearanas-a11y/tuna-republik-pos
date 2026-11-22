@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+      ${(() => { const brs = tnBranches(to), br = brs.includes(d['tn-br']) ? d['tn-br'] : ''; return `<div class="field"><label for="tn-br">Branch</label>${brs.length ? `<select id="tn-br">${opt('', 'Choose branch…', !br)}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select>` : `<select id="tn-br" disabled>${opt('', `No branches under ${to || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`}</div>`; })()}
+@@TRP-REPLACE@@
+      ${full ? '' : (() => { const brs = tnBranches(to), br = brs.includes(d['tn-br']) ? d['tn-br'] : ''; return `<div class="field"><label for="tn-br">Branch</label>${brs.length ? `<select id="tn-br">${opt('', 'Choose branch…', !br)}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select>` : `<select id="tn-br" disabled>${opt('', `No branches under ${to || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`}</div>`; })()}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (brs.length && !brs.includes(br)) return toast('Choose the branch the stock is for.', true);
+@@TRP-REPLACE@@
+  if ($('tn-br') && brs.length && !brs.includes(br)) return toast('Choose the branch the stock is for.', true);   // Branch Stock-in only; Suppliers › Receive delivery has no Branch
+@@TRP-END@@
