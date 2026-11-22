@@ -1,0 +1,73 @@
+@@TRP-FIND@@
+const TN_FIELDS = ['tn-sup', 'tn-from', 'tn-date', 'tn-ref'];
+@@TRP-REPLACE@@
+const TN_FIELDS = ['tn-br', 'tn-sup', 'tn-from', 'tn-date', 'tn-ref'];
+// Stock-in asks which branch the stock is for: only the branches under the Stock in to commissary
+const tnBranches = (com) => BRANCHES.filter((b) => !String(b).startsWith('CL:') && (branchInfo(b).cluster ?? '') === com);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      <div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Other commissary', src === 'COMMISSARY') : ''}</select></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      ${(() => { const brs = tnBranches(to), br = brs.includes(d['tn-br']) ? d['tn-br'] : ''; return `<div class="field"><label for="tn-br">Branch</label>${brs.length ? `<select id="tn-br">${opt('', 'Choose branch…', !br)}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select>` : `<select id="tn-br" disabled>${opt('', `No branches under ${to || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`}</div>`; })()}
+      <div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Other commissary', src === 'COMMISSARY') : ''}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const hist = recent.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>To</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th><th></th></tr></thead><tbody>
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+  const hist = recent.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th><th></th></tr></thead><tbody>
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!coms.includes(to)) return toast('Choose the commissary receiving the stock.', true);
+  // one line per product: item + No. of box x kg per box (+ quantity for products not counted by kg); blank lines are skipped
+@@TRP-REPLACE@@
+  if (!coms.includes(to)) return toast('Choose the commissary receiving the stock.', true);
+  const brs = tnBranches(to), br = $('tn-br')?.value ?? '';
+  if (brs.length && !brs.includes(br)) return toast('Choose the branch the stock is for.', true);
+  // one line per product: item + No. of box x kg per box (+ quantity for products not counted by kg); blank lines are skipped
+@@TRP-END@@
+@@TRP-FIND@@
+    const e = { id: 'tn' + uid(), item: l.item, commissary: to, ...stkTag(), source: src, ...extra, grams: l.grams, boxes: l.boxes, kgPerBox: l.kgPerBox, qty: l.qty, date, ref, ...(group ? { group } : {}), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-REPLACE@@
+    const e = { id: 'tn' + uid(), item: l.item, commissary: to, ...(br ? { branch: br } : {}), ...stkTag(), source: src, ...extra, grams: l.grams, boxes: l.boxes, kgPerBox: l.kgPerBox, qty: l.qty, date, ref, ...(group ? { group } : {}), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(lines.length === 1 ? `${lines[0].grams ? kg(total) : tunaQtyText(lines[0].qty, tunaUnitOf(lines[0].item))} of ${lines[0].item} stocked in to ${to} from ${who}.` : `${lines.length} items (${kg(total)}) stocked in to ${to} from ${who}.`);
+@@TRP-REPLACE@@
+  toast(lines.length === 1 ? `${lines[0].grams ? kg(total) : tunaQtyText(lines[0].qty, tunaUnitOf(lines[0].item))} of ${lines[0].item} stocked in to ${to}${br ? ' for ' + branchName(br) : ''} from ${who}.` : `${lines.length} items (${kg(total)}) stocked in to ${to}${br ? ' for ' + branchName(br) : ''} from ${who}.`);
+@@TRP-END@@
+@@TRP-FIND@@
+const TE_FIELDS = ['te-item', 'te-to', 'te-sup', 'te-from', 'te-box', 'te-kpb', 'te-qty', 'te-date', 'te-ref'];
+@@TRP-REPLACE@@
+const TE_FIELDS = ['te-item', 'te-to', 'te-br', 'te-sup', 'te-from', 'te-box', 'te-kpb', 'te-qty', 'te-date', 'te-ref'];
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-to">To (commissary)</label><select id="te-to" data-chg="teRedraw">${toList.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      ${sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-REPLACE@@
+    <div class="grid2" style="gap:8px"><div class="field"><label for="te-to">To (commissary)</label><select id="te-to" data-chg="teRedraw">${toList.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      ${(() => { const brs = tnBranches(to), br = val('te-br', e.branch); return `<div class="field"><label for="te-br">Branch</label><select id="te-br">${opt('', brs.length ? 'Not set' : `No branches under ${to} yet`, !brs.includes(br))}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select></div>`; })()}
+      ${sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  const item = $('te-item')?.value ?? '', to = $('te-to')?.value ?? '', date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60);
+@@TRP-REPLACE@@
+  const item = $('te-item')?.value ?? '', to = $('te-to')?.value ?? '', date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60), branch = $('te-br')?.value || null;
+  if (branch && !tnBranches(to).includes(branch)) return toast('Choose a branch under ' + to + '.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const next = { item, commissary: to, ...(sup ? { supplier } : { from }), boxes, kgPerBox, grams, qty, date, ref };
+@@TRP-REPLACE@@
+  const next = { item, commissary: to, branch, ...(sup ? { supplier } : { from }), boxes, kgPerBox, grams, qty, date, ref };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (boxes == null) { delete e.boxes; delete e.kgPerBox; }
+  save('tunain', e.id, e); U.modal = null; renderModal(true); render(true); toast('Stock in updated.');
+@@TRP-REPLACE@@
+  if (boxes == null) { delete e.boxes; delete e.kgPerBox; }
+  if (!branch) delete e.branch;
+  save('tunain', e.id, e); U.modal = null; renderModal(true); render(true); toast('Stock in updated.');
+@@TRP-END@@
