@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+const boBranches = () => BRANCHES.filter((b) => !String(b).startsWith('CL:'));
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+@@TRP-REPLACE@@
+const boBranches = () => BRANCHES.filter((b) => !String(b).startsWith('CL:'));
+// New branch order: stock on hand at the branch's commissary in the product's own unit (kg, pcs, pack …); Tuna Portion also ≈ pax
+const boOnHand = (lv, it) => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return kg(g) + (prKind(it) === 'pax' ? ` ≈ ${Math.floor(g / PR_PAX_G)} pax` : ''); } return tunaQtyText(Math.max(0, r.q || 0), tunaUnitOf(it)); };
+// New branch order: every line needs its product, then a quantity, before + Add product gives another line
+function boLinesReady() {
+  for (const [i, r] of [...document.querySelectorAll('[data-boline]')].entries()) {
+    const item = r.querySelector('.bo-li')?.value ?? '', at = `Line ${i + 1}${item ? ` (${item})` : ''}`, raw = String(r.querySelector('.bo-lq')?.value ?? '').trim(), q = Number(raw);
+    if (!item) { r.querySelector('.bo-li')?.focus(); toast(`${at}: choose the product first.`, true); return false; }
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+  }
+  return true;
+}
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+@@TRP-END@@
+@@TRP-FIND@@
+  const lines = U.boLines?.length ? U.boLines : [{}];
+@@TRP-REPLACE@@
+  const lines = U.boLines?.length ? U.boLines : [{}], lvc = com ? tunaStockLv()[com] ?? {} : null;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="bo-lq" inputmode="numeric" placeholder="Qty" aria-label="Quantity, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})${lvc ? ` · ${boOnHand(lvc, it)} on hand` : ''}`, ln.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="bo-lq" inputmode="numeric" placeholder="${ln.item ? 'Qty (' + esc(boUnitText(ln.item)) + ')' : 'Qty'}" aria-label="Quantity, line ${i + 1}${ln.item ? '' : ' (choose the product first)'}" title="${ln.item ? '' : 'Choose the product first'}" value="${esc(ln.item ? ln.qty ?? '' : '')}" ${ln.item ? '' : 'disabled'}></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="gap:8px;margin:2px 0 10px"><button class="btn sm" data-act="boAdd">+ Add product</button></div>
+@@TRP-REPLACE@@
+    <div class="row" style="gap:8px;margin:2px 0 10px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="boAdd">+ Add product</button>${com ? `<span class="tiny">On hand = stock at ${esc(com)} now.</span>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boAdd': { boKeep(); const ls = U.boLines?.length ? U.boLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.boLines = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'boAdd': { if (!boLinesReady()) return; boKeep(); const ls = U.boLines?.length ? U.boLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.boLines = [...ls, {}]; break; }
+@@TRP-END@@
