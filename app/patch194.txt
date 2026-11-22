@@ -1,0 +1,112 @@
+@@TRP-FIND@@
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (tables per commissary + recent stock in)
+@@TRP-REPLACE@@
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (tables per commissary + recent stock in); 'delivery' = Suppliers › Receive delivery (form only)
+  const full = mode === 'delivery';   // only the delivery form asks From, Supplier name, Date received and DR / invoice / reference no.
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Other commissary', src === 'COMMISSARY') : ''}</select></div>
+@@TRP-REPLACE@@
+      ${full ? `<div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Other commissary', src === 'COMMISSARY') : ''}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. (optional)</label><input id="tn-ref" maxlength="60" value="${v('tn-ref')}"></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. (optional)</label><input id="tn-ref" maxlength="60" value="${v('tn-ref')}"></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn primary" data-act="tunaIn">Record stock in</button>`;
+@@TRP-REPLACE@@
+    ${full ? '<button class="btn primary" data-act="tunaDeliver">Record delivery</button>' : '<button class="btn primary" data-act="tunaIn">Record stock in</button>'}`;
+  if (full) return form;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Non-tuna stock is kept apart from tuna.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by a commissary for a branch (dated today). Deliveries from a supplier or from another commissary are recorded in Commissary › Suppliers › Receive delivery. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary, from a supplier or from another commissary (that commissary's stock goes down by the same amount). Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary for a branch (dated today). Deliveries from a supplier or from another commissary, with the date received and DR / invoice no., are recorded in Commissary › Suppliers › Receive delivery. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), to = $('tn-to')?.value, src = $('tn-src')?.value === 'COMMISSARY' ? 'COMMISSARY' : 'SUPPLIER', date = $('tn-date')?.value ?? '';
+@@TRP-REPLACE@@
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+  if (src === 'SUPPLIER') {
+@@TRP-REPLACE@@
+  if (src === 'DIRECT') extra = {};   // Stock-in: no supplier (deliveries are recorded in Suppliers)
+  else if (src === 'SUPPLIER') {
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(lines.length === 1 ? `${lines[0].grams ? kg(total) : tunaQtyText(lines[0].qty, tunaUnitOf(lines[0].item))} of ${lines[0].item} stocked in to ${to}${br ? ' for ' + branchName(br) : ''} from ${who}.` : `${lines.length} items (${kg(total)}) stocked in to ${to}${br ? ' for ' + branchName(br) : ''} from ${who}.`);
+@@TRP-REPLACE@@
+  toast(lines.length === 1 ? `${lines[0].grams ? kg(total) : tunaQtyText(lines[0].qty, tunaUnitOf(lines[0].item))} of ${lines[0].item} stocked in to ${to}${br ? ' for ' + branchName(br) : ''}${src === 'DIRECT' ? '' : ' from ' + who}.` : `${lines.length} items (${kg(total)}) stocked in to ${to}${br ? ' for ' + branchName(br) : ''}${src === 'DIRECT' ? '' : ' from ' + who}.`);
+@@TRP-END@@
+@@TRP-FIND@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || !['SUPPLIER', 'COMMISSARY'].includes(e.source)) return '';
+@@TRP-REPLACE@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e.source)) return '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const fromList = coms.filter((c) => c !== to), from = val('te-from', e.from), sup = e.source === 'SUPPLIER';
+@@TRP-REPLACE@@
+  const fromList = coms.filter((c) => c !== to), from = val('te-from', e.from), sup = e.source === 'SUPPLIER', direct = e.source === 'DIRECT';
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Recorded: ${e.boxes ? `${esc(String(e.boxes))} box${e.boxes === 1 ? '' : 'es'} × ${kg(Math.round(e.kgPerBox * 1000))} = ` : ''}${kg(e.grams)} to ${esc(e.commissary)} from ${esc(sup ? e.supplier || 'supplier' : e.from || 'commissary')}.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Recorded: ${e.boxes ? `${esc(String(e.boxes))} box${e.boxes === 1 ? '' : 'es'} × ${kg(Math.round(e.kgPerBox * 1000))} = ` : ''}${kg(e.grams)} to ${esc(e.commissary)}${direct ? '' : ' from ' + esc(sup ? e.supplier || 'supplier' : e.from || 'commissary')}.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-REPLACE@@
+      ${direct ? '' : sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+  const e = clone(e0), sup = e.source === 'SUPPLIER', coms = branchClusters();
+@@TRP-REPLACE@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+  const e = clone(e0), sup = e.source === 'SUPPLIER', direct = e.source === 'DIRECT', coms = branchClusters();
+@@TRP-END@@
+@@TRP-FIND@@
+  if (sup) { supplier = cleanText($('te-sup')?.value, 60); if (!supplier) return toast('Enter the supplier name.', true); }
+@@TRP-REPLACE@@
+  if (direct) { /* stock in without a supplier */ }
+  else if (sup) { supplier = cleanText($('te-sup')?.value, 60); if (!supplier) return toast('Enter the supplier name.', true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  const next = { item, commissary: to, branch, ...(sup ? { supplier } : { from }), boxes, kgPerBox, grams, qty, date, ref };
+@@TRP-REPLACE@@
+  const next = { item, commissary: to, branch, ...(sup ? { supplier } : direct ? {} : { from }), boxes, kgPerBox, grams, qty, date, ref };
+@@TRP-END@@
+@@TRP-FIND@@
+function viewSuppliers() { return allBranches() ? supplierDash() + supplierCard() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-REPLACE@@
+function supplierDelivery() {
+  const line = U.supLine === 'NT' ? 'NT' : 'TUNA';
+  const btn = (k, l) => `<button class="btn sm${line === k ? ' primary' : ''}" data-act="supLine" data-v="${k}" aria-pressed="${line === k}">${l}</button>`;
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px">Receive delivery</h2><div class="row" style="gap:6px">${btn('TUNA', '🐟 Tuna')}${btn('NT', '📦 Non-Tuna')}</div></div>
+    <p class="muted" style="margin:0">Record ${line === 'NT' ? 'non-tuna items' : 'tuna'} delivered to a commissary by a supplier, or moved from another commissary (that commissary's stock goes down by the same amount). It shows in Commissary › Stock-in › Recent stock in.</p>
+    ${withLine(line, () => (tunaProducts().length ? tunaStockSection('delivery') : '<div class="note">Add products first in Commissary › Stock-in.</div>'))}</div>`;
+}
+function viewSuppliers() { return allBranches() ? supplierDelivery() + supplierDash() + supplierCard() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaIn': return tunaStockIn();
+    case 'tnAddLine': { tunaKeep(); const ls = U.tnLines?.length ? U.tnLines : [{}]; if (ls.length >= 30) return toast('Up to 30 items per stock in.', true); U.tnLines = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'tunaIn': return tunaStockIn();
+    case 'tunaDeliver': return withLine(U.supLine === 'NT' ? 'NT' : 'TUNA', () => tunaStockIn());   // Suppliers › Receive delivery
+    case 'supLine': tunaKeep(); U.supLine = v === 'NT' ? 'NT' : 'TUNA'; U.tnLines = null; break;
+    case 'tnAddLine': { tunaKeep(); const ls = U.tnLines?.length ? U.tnLines : [{}]; if (ls.length >= 30) return toast('Up to 30 items per stock in.', true); U.tnLines = [...ls, {}]; break; }
+@@TRP-END@@
