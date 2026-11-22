@@ -1,0 +1,50 @@
+@@TRP-FIND@@
+  const list = Object.values(S.brorder ?? {}).filter((o) => o && !o.cleared && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+@@TRP-REPLACE@@
+  // Branch orders: filters (Date needed, Commissary, Branch) for the summary per branch and the list; cancelled orders are not counted
+  const pool = Object.values(S.brorder ?? {}).filter((o) => o && !o.cleared && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine));
+  const comF = all && !cur, fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.boFDate ?? '') ? U.boFDate : '';
+  const comOpts = [...new Set(pool.map((o) => o.commissary).filter(Boolean))].sort(), fCom = comF && comOpts.includes(U.boFCom) ? U.boFCom : '';
+  const brOpts = [...new Set(pool.filter((o) => !fCom || o.commissary === fCom).map((o) => o.branch))].sort((a, b) => branchName(a).localeCompare(branchName(b))), fBr = !mine && brOpts.includes(U.boFBranch) ? U.boFBranch : '';
+  const shown = pool.filter((o) => (!fCom || o.commissary === fCom) && (!fBr || o.branch === fBr) && (!fDate || o.date === fDate));
+  const list = shown.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+  const filters = `<div class="row noprint" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+      <div class="field" style="margin:0;min-width:150px"><label for="bo-fdate">Date needed</label><input type="date" id="bo-fdate" data-chg="boFDate" value="${esc(fDate)}"></div>
+      ${comF ? `<div class="field" style="margin:0;min-width:170px"><label for="bo-fcom">Commissary</label><select id="bo-fcom" data-chg="boFCom">${opt('', 'All commissaries', !fCom)}${comOpts.map((c) => opt(c, c, c === fCom)).join('')}</select></div>` : ''}
+      ${mine ? '' : `<div class="field" style="margin:0;min-width:150px"><label for="bo-fbr">Branch</label><select id="bo-fbr" data-chg="boFBranch">${opt('', 'All branches', !fBr)}${brOpts.map((b) => opt(b, branchName(b), b === fBr)).join('')}</select></div>`}
+      ${fDate || fCom || fBr ? '<button class="btn sm" data-act="boFClear">Clear filters</button>' : ''}</div>`;
+  const live = shown.filter((o) => !o.voided), sumOf = (os) => { const s = { n: os.length, total: 0, items: {} }; for (const o of os) { s.total += boTotal(o); for (const l of o.items ?? []) { const k = tunaCanon(l.item); (s.items[k] ??= { item: l.item, qty: 0 }).qty += l.qty || 0; } } return s; };
+  const itemsCell = (s) => Object.values(s.items).map((x) => `<div style="white-space:nowrap">${esc(x.item)} <b>${esc(boQtyText(x.qty, x.item))}</b></div>`).join('') || '–';
+  const sumBr = [...new Set(live.map((o) => o.branch))].sort((a, b) => branchName(a).localeCompare(branchName(b))).map((b) => { const os = live.filter((o) => o.branch === b); return { b, com: os[0]?.commissary || '', s: sumOf(os) }; }), grand = sumOf(live);
+  const summary = `<h3 style="font-size:15px;margin:0 0 2px">Summary of orders per branch</h3><div class="tiny" style="margin-bottom:6px">${esc([fDate ? 'Date needed ' + fDate : 'All dates', fCom || (comF ? 'all commissaries' : ''), fBr ? branchName(fBr) : mine ? '' : 'all branches'].filter(Boolean).join(' · '))} · cancelled orders not counted</div>
+    ${live.length ? `<div class="scroll" style="margin-bottom:14px"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Orders</th><th>Products ordered</th><th class="r">Total</th></tr></thead><tbody>${sumBr.map(({ b, com, s }) => `<tr><td><b>${esc(branchName(b))}</b></td><td>${esc(com || '–')}</td><td class="r">${s.n}</td><td>${itemsCell(s)}</td><td class="r">${s.total ? `<b>${peso(s.total)}</b>` : '–'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2"><b>Total · ${sumBr.length} branch${sumBr.length === 1 ? '' : 'es'}</b></td><td class="r"><b>${grand.n}</b></td><td>${itemsCell(grand)}</td><td class="r"><b>${grand.total ? peso(grand.total) : '–'}</b></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly ordered at their price per pc; other products carry no price in a branch order.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+    ${shown.length ? `<h3 style="font-size:15px;margin:0 0 6px">Orders${list.length < shown.length ? ` <span class="tiny">(latest ${list.length} of ${shown.length})</span>` : ''}</h3>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="boPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="boPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanVoid(o) ? ` <button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No branch orders yet.</div>';
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="boPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="boPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanVoid(o) ? ` <button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '';   // nothing to list: the summary above already says so
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${table}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${filters}${summary}${table}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prSave': return tunaProduce();
+    case 'boAdd': { if (!boLinesReady()) return; boKeep(); const ls = U.boLines?.length ? U.boLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.boLines = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'prSave': return tunaProduce();
+    case 'boFClear': U.boFDate = ''; U.boFBranch = ''; U.boFCom = ''; break;   // Branch orders: show all again
+    case 'boAdd': { if (!boLinesReady()) return; boKeep(); const ls = U.boLines?.length ? U.boLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.boLines = [...ls, {}]; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (['boFDate', 'boFBranch', 'boFCom'].includes(t.dataset?.chg)) { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Branch orders: filters
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-END@@
