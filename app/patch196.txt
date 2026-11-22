@@ -1,0 +1,29 @@
+@@TRP-FIND@@
+const tnPcs = (l) => { const n = Number(String(l?.qty ?? '').trim()); return l?.item && tunaUnitOf(l.item) === 'pc' && Number.isInteger(n) && n > 0 ? n : 0; };
+const tnTotalsText = (ls) => { const t = ls.reduce((a, l) => a + (tunaUnitOf(l.item) === 'pc' ? 0 : tnBoxGrams(l.boxes, l.kpb) ?? 0), 0), p = ls.reduce((a, l) => a + tnPcs(l), 0); return [t > 0 ? 'Total ' + kg(t) : '', p > 0 ? p + ' pcs' : ''].filter(Boolean).map((x) => ' · ' + x).join(''); };
+@@TRP-REPLACE@@
+const tnPcs = (l) => { const n = Number(String(l?.qty ?? '').trim()); return l?.item && tunaUnitOf(l.item) === 'pc' && Number.isInteger(n) && n > 0 ? n : 0; };
+// + Add item: every line on the form must be complete first (item, No. of box and kg per box; No. of pcs for items counted
+// in pcs; the quantity for other units). The first gap gets the focus and a message saying what is missing.
+function tnLinesReady() {
+  const rows = [...document.querySelectorAll('[data-tnline]')];
+  for (const [i, r] of rows.entries()) {
+    const item = r.querySelector('.tn-li')?.value ?? '', at = item ? ` (${item})` : '', val = (sel) => String(r.querySelector(sel)?.value ?? '').trim();
+    const bad = (sel, msg) => { r.querySelector(sel)?.focus(); toast(`Line ${i + 1}${at}: ${msg}`, true); return false; };
+    if (!item) return bad('.tn-li', 'choose the item first.');
+    const u = tunaUnitOf(item);
+    if (u === 'pc') { const q = Number(val('.tn-lq')); if (!val('.tn-lq') || !Number.isInteger(q) || q < 1) return bad('.tn-lq', 'enter the No. of pcs first.'); continue; }
+    const b = Number(val('.tn-lb'));
+    if (!val('.tn-lb') || !Number.isInteger(b) || b < 1) return bad('.tn-lb', 'enter the No. of box first.');
+    if (!val('.tn-lpb') || !(gramsFromKg(val('.tn-lpb')) > 0)) return bad('.tn-lpb', 'enter the kg per box first.');
+    if (u !== 'kg') { const q = Number(val('.tn-lq')); if (!val('.tn-lq') || !(q > 0)) return bad('.tn-lq', `enter how many ${tunaUnitPl(u)} first.`); }
+  }
+  return true;
+}
+const tnTotalsText = (ls) => { const t = ls.reduce((a, l) => a + (tunaUnitOf(l.item) === 'pc' ? 0 : tnBoxGrams(l.boxes, l.kpb) ?? 0), 0), p = ls.reduce((a, l) => a + tnPcs(l), 0); return [t > 0 ? 'Total ' + kg(t) : '', p > 0 ? p + ' pcs' : ''].filter(Boolean).map((x) => ' · ' + x).join(''); };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tnAddLine': { tunaKeep(); const ls = U.tnLines?.length ? U.tnLines : [{}]; if (ls.length >= 30) return toast('Up to 30 items per stock in.', true); U.tnLines = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'tnAddLine': { if (!(U.tab === 'suppliers' ? withLine(U.supLine === 'NT' ? 'NT' : 'TUNA', tnLinesReady) : tnLinesReady())) return; tunaKeep(); const ls = U.tnLines?.length ? U.tnLines : [{}]; if (ls.length >= 30) return toast('Up to 30 items per stock in.', true); U.tnLines = [...ls, {}]; break; }
+@@TRP-END@@
