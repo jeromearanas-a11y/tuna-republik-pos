@@ -1,0 +1,48 @@
+@@TRP-FIND@@
+  return Object.entries(by).map(([g, es]) => ({ g, es, at: Math.min(...es.map((e) => e.createdAt || 0)), com: es[0].commissary, date: es[0].date, ref: es[0].ref, byName: es[0].byName, voided: es.every((e) => e.voided), voidedByName: es.find((e) => e.voided)?.voidedByName, editedAt: es[0].editedAt, editedByName: es[0].editedByName })).sort((a, b) => b.at - a.at);
+@@TRP-REPLACE@@
+  return Object.entries(by).map(([g, es]) => ({ g, es, at: Math.min(...es.map((e) => e.createdAt || 0)), com: es[0].commissary, date: es[0].date, batch: es[0].batch, ref: es[0].ref, byName: es[0].byName, voided: es.every((e) => e.voided), voidedByName: es.find((e) => e.voided)?.voidedByName, editedAt: es[0].editedAt, editedByName: es[0].editedByName })).sort((a, b) => b.at - a.at);
+@@TRP-END@@
+@@TRP-FIND@@
+};
+function viewTunaProd() {
+@@TRP-REPLACE@@
+};
+// Commissary Productions: batch no. = today's date + running no. for that day (20261123-001, -002 …), across all commissaries and
+// Tuna / Non-Tuna; voided and cleared runs keep theirs, so a number is never given twice. An Edit keeps the run's batch no.
+function prNextBatch() {
+  const p = dayKey(Date.now()).replace(/-/g, '') + '-';
+  let n = 0; for (const e of Object.values(S.tunain ?? {})) { const b = e?.source === 'PRODUCTION' ? String(e.batch ?? '') : ''; if (b.startsWith(p)) n = Math.max(n, parseInt(b.slice(p.length), 10) || 0); }
+  return p + String(n + 1).padStart(3, '0');
+}
+function viewTunaProd() {
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="pr-ref">Batch / reference no. or notes (optional)</label><input id="pr-ref" maxlength="60" value="${esc(d.ref ?? '')}"></div>
+@@TRP-REPLACE@@
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="pr-batch">Batch no.</label><input id="pr-batch" readonly tabindex="-1" style="background:var(--grid, #f2f2f2);font-weight:600" value="${esc(U.prEdit ? (prRuns().find((r) => r.g === U.prEdit)?.batch || 'None (recorded before batch nos.)') : prNextBatch())}"><div class="tiny" style="margin-top:2px">${U.prEdit ? 'Kept when you save changes.' : 'Made automatically: date + no.'}</div></div>
+      <div class="field"><label for="pr-ref">Reference no. or notes (optional)</label><input id="pr-ref" maxlength="60" value="${esc(d.ref ?? '')}"></div>
+    </div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="tiny">${esc([r.ref, r.byName].filter(Boolean).join(' · '))}${r.editedAt ? `<div>edited by ${esc(r.editedByName || '?')}</div>` : ''}</td></tr>`; };
+@@TRP-REPLACE@@
+      <td class="tiny">${r.batch ? `<b style="white-space:nowrap">${esc(r.batch)}</b><div>` : '<div>'}${esc([r.ref, r.byName].filter(Boolean).join(' · '))}</div>${r.editedAt ? `<div>edited by ${esc(r.editedByName || '?')}</div>` : ''}</td></tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Produced</th><th>Ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+@@TRP-REPLACE@@
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Produced</th><th>Batch no. / ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  const group = editG ?? 'pr' + uid(), base = { ...stkTag(), commissary: com, source: 'PRODUCTION', date, ref, group, createdAt: editG ? Math.min(...old.map((e) => e.createdAt || st.at)) : st.at, by: editG ? old[0]?.by ?? st.by : st.by, byName: editG ? old[0]?.byName ?? st.name : st.name, byRole: editG ? old[0]?.byRole ?? ctx.role : ctx.role, voided: false, ...(editG ? { editedAt: st.at, editedBy: st.by, editedByName: st.name } : {}) };
+@@TRP-REPLACE@@
+  const batch = editG ? old[0]?.batch ?? null : prNextBatch();
+  const group = editG ?? 'pr' + uid(), base = { ...stkTag(), commissary: com, source: 'PRODUCTION', date, ...(batch ? { batch } : {}), ref, group, createdAt: editG ? Math.min(...old.map((e) => e.createdAt || st.at)) : st.at, by: editG ? old[0]?.by ?? st.by : st.by, byName: editG ? old[0]?.byName ?? st.name : st.name, byRole: editG ? old[0]?.byRole ?? ctx.role : ctx.role, voided: false, ...(editG ? { editedAt: st.at, editedBy: st.by, editedByName: st.name } : {}) };
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`Production ${wasEdit ? 'updated' : 'recorded'} at ${com}: ${[...ins.filter((l) => l.pax != null).map((l) => `${l.pax} pax ${l.item}`), ...ins.filter((l) => l.pcs).map((l) => `${l.pcs} pcs ${l.item}`), ...outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item)].join(', ')}.`);
+@@TRP-REPLACE@@
+  toast(`Production ${batch ? batch + ' ' : ''}${wasEdit ? 'updated' : 'recorded'} at ${com}: ${[...ins.filter((l) => l.pax != null).map((l) => `${l.pax} pax ${l.item}`), ...ins.filter((l) => l.pcs).map((l) => `${l.pcs} pcs ${l.item}`), ...outs.map((l) => tunaQtyText(l.q, tunaUnitOf(l.item)) + ' ' + l.item)].join(', ')}.`);
+@@TRP-END@@
