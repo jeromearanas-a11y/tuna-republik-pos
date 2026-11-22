@@ -1,0 +1,14 @@
+@@TRP-FIND@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b>${e.pax != null ? ` · <b>${e.pax} pax</b>` : ''}${e.pcs ? prPriceText(e) : ''}</div>`).join('') || '–'}</td>
+      <td>${b.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${esc(e.qty ? tunaQtyText(e.qty, tunaUnitOf(e.item)) : kg(e.grams))}</b></div>`).join('') || '–'}</td>
+@@TRP-REPLACE@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b></div>`).join('') || '–'}</td>
+      <td>${[...a.filter((e) => e.pax != null || e.pcs).map((e) => `${esc(e.item)} <b>${e.pax != null ? e.pax + ' pax' : e.pcs + ' pcs'}</b>${e.pcs && prPriceText(e) ? `<div class="tiny" style="white-space:normal;min-width:150px">${prPriceText(e).replace(/^ · \d+ pcs: /, '')}</div>` : ''}`), ...b.map((e) => `${esc(e.item)} <b>${esc(e.qty ? tunaQtyText(e.qty, tunaUnitOf(e.item)) : kg(e.grams))}</b>`)].map((h) => `<div style="white-space:nowrap">${h}</div>`).join('') || '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${madeTxt ? `<div class="tiny" style="margin:-2px 0 6px">Made: ${madeTxt}</div>` : ''}
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Produced</th><th>Batch no. / ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+@@TRP-REPLACE@@
+      ${madeTxt ? `<div class="tiny" style="margin:-2px 0 6px">Actual production: ${madeTxt}</div>` : ''}
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Actual production</th><th>Batch no. / ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+@@TRP-END@@
