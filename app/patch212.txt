@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+  const supRows = sups.map((s) => `<tr><td style="min-width:110px"><b>${esc(s.name)}</b></td><td class="r" style="white-space:nowrap"><b>${s.del.size}</b></td><td class="r">${s.g ? kg(s.g) : '–'}</td><td style="min-width:190px">${sdItemsText(s.items)}</td><td style="white-space:nowrap">${esc(s.last)}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  // Per supplier: one row per commissary and supplier (Commissary first), commissaries in name order, then most deliveries
+  const byCs = {};
+  for (const l of rows) { const k = (l.com || '') + '|' + clientNameKey(l.sup), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, del: new Set(), g: 0, items: {}, last: '' });
+    s.del.add(l.key); s.g += l.g; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+  const csList = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || y.del.size - x.del.size || y.g - x.g || x.name.localeCompare(y.name));
+  const supRows = csList.map((s) => `<tr><td style="min-width:110px;white-space:nowrap">${esc(s.com || '–')}</td><td style="min-width:110px"><b>${esc(s.name)}</b></td><td class="r" style="white-space:nowrap"><b>${s.del.size}</b></td><td class="r">${s.g ? kg(s.g) : '–'}</td><td style="min-width:190px">${sdItemsText(s.items)}</td><td style="white-space:nowrap">${esc(s.last)}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Supplier</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Items received</th><th>Last delivery</th></tr></thead><tbody>${supRows}</tbody></table></div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th>Supplier</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Items received</th><th>Last delivery</th></tr></thead><tbody>${supRows}</tbody></table></div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-END@@
