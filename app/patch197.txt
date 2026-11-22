@@ -1,0 +1,27 @@
+@@TRP-FIND@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from))).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+  const hist = recent.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th><th></th></tr></thead><tbody>
+      ${recent.map((e) => `<tr style="${e.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+        <td class="tiny">${esc([e.ref || e.note, e.byName].filter(Boolean).join(' · '))}${e.editedAt ? `<div>edited by ${esc(e.editedByName || '?')}</div>` : ''}${e.voided ? `<div>voided by ${esc(e.voidedByName || '?')}</div>` : ''}</td>
+        <td class="right" style="white-space:nowrap">${hq && !e.voided ? `${e.source !== 'ADJUST' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>';
+@@TRP-REPLACE@@
+  // Recent stock in: removed (voided) entries leave the list but stay on record; Edit / Remove sit in the first column so they show without scrolling sideways
+  const pool = Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from)));
+  const recent = pool.filter((e) => !e.voided).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30), removedN = pool.length - pool.filter((e) => !e.voided).length;
+  const hist = (recent.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+      ${recent.map((e) => `<tr>${hq ? `<td style="white-space:nowrap">${e.source !== 'ADJUST' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Remove</button></td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>` : ''}</td>
+        <td class="tiny">${esc([e.ref || e.note, e.byName].filter(Boolean).join(' · '))}${e.editedAt ? `<div>edited by ${esc(e.editedByName || '?')}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>')
+    + (removedN ? `<div class="tiny">${removedN} removed ${removedN === 1 ? 'entry is' : 'entries are'} not listed (kept on record).</div>` : '');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (bad) return toast(`Voiding this would leave ${bad} with less than zero ${e.item}. Part of it was already moved or counted; void that first.`, true);
+  if (!confirm(`Void this ${e.source === 'ADJUST' ? 'stock count' : 'stock in'} of ${e.item} at ${e.commissary}? It stays on record, crossed out.`)) return;
+@@TRP-REPLACE@@
+  if (bad) return toast(`Removing this would leave ${bad} with less than zero ${e.item}. Part of it was already moved or counted; remove that first.`, true);
+  if (!confirm(`Remove this ${e.source === 'ADJUST' ? 'stock count' : 'stock in'} of ${e.item} at ${e.commissary}? Its stock comes off and it leaves the list. It is kept on record.`)) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  save('tunain', id, e); toast(e.source === 'ADJUST' ? 'Stock count voided.' : 'Stock in voided.');
+@@TRP-REPLACE@@
+  save('tunain', id, e); toast(e.source === 'ADJUST' ? 'Stock count removed.' : 'Stock in removed.');
+@@TRP-END@@
