@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+    return `<tr style="${r.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(r.date)}</td>
+@@TRP-REPLACE@@
+    return `<tr>${hq ? `<td style="white-space:nowrap"><button class="btn sm" data-act="prEdit" data-v="${esc(r.g)}">Edit</button> <button class="btn sm" data-act="prVoid" data-v="${esc(r.g)}">Void</button></td>` : ''}<td style="white-space:nowrap">${esc(r.date)}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="tiny">${esc([r.ref, r.byName].filter(Boolean).join(' · '))}${r.editedAt ? `<div>edited by ${esc(r.editedByName || '?')}</div>` : ''}${r.voided ? `<div>voided by ${esc(r.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right" style="white-space:nowrap">${hq && !r.voided ? `<button class="btn sm" data-act="prEdit" data-v="${esc(r.g)}">Edit</button> <button class="btn sm" data-act="prVoid" data-v="${esc(r.g)}">Void</button>` : ''}</td></tr>`; };
+@@TRP-REPLACE@@
+      <td class="tiny">${esc([r.ref, r.byName].filter(Boolean).join(' · '))}${r.editedAt ? `<div>edited by ${esc(r.editedByName || '?')}</div>` : ''}</td></tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${rs.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Produced</th><th>Ref. / by</th><th></th></tr></thead><tbody>${rs.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}</div>`; };
+@@TRP-REPLACE@@
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Produced</th><th>Ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+      ${rs.length > live.length ? `<div class="tiny">${rs.length - live.length} voided production${rs.length - live.length === 1 ? ' is' : 's are'} not listed (kept on record).</div>` : ''}</div>`; };   // Edit / Void in the first column (no sideways scrolling); voided runs leave the list
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!askOk(`Void this production at ${c}? The tuna used goes back into stock and the pcs made come out. It stays on record, crossed out.`)) return;
+@@TRP-REPLACE@@
+  if (!askOk(`Void this production at ${c}? The tuna used goes back into stock and the pcs made come out. It leaves the list but stays on record.`)) return;
+@@TRP-END@@
