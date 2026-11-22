@@ -1,0 +1,133 @@
+@@TRP-FIND@@
+const batchList = () => Object.values(S.batches).sort((a, b) => b.createdAt - a.createdAt);
+const transferList = () => Object.values(S.transfers);
+@@TRP-REPLACE@@
+const batchList = () => Object.values(S.batches).filter((b) => b && !b.cleared).sort((a, b) => b.createdAt - a.createdAt);
+const transferList = () => Object.values(S.transfers).filter((t) => t && !t.cleared);
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided && lineOf(e) === stkLine());
+@@TRP-REPLACE@@
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided && !e.cleared && lineOf(e) === stkLine());
+@@TRP-END@@
+@@TRP-FIND@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from))).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-REPLACE@@
+  const recent = Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from))).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-END@@
+@@TRP-FIND@@
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && lineOf(e) === stkLine() && e.source === 'PRODUCTION' && e.group && !e.editedOut) (by[e.group] ??= []).push(e);   // editedOut = replaced by an Edit
+@@TRP-REPLACE@@
+  const by = {}; for (const e of Object.values(S.tunain ?? {})) if (e && !e.cleared && lineOf(e) === stkLine() && e.source === 'PRODUCTION' && e.group && !e.editedOut) (by[e.group] ??= []).push(e);   // editedOut = replaced by an Edit
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp(), old = editG ? Object.values(S.tunain ?? {}).filter((e) => e && e.group === editG && e.source === 'PRODUCTION' && !e.voided && !e.editedOut) : [];
+@@TRP-REPLACE@@
+  const st = meStamp(), old = editG ? Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && e.group === editG && e.source === 'PRODUCTION' && !e.voided && !e.editedOut) : [];
+@@TRP-END@@
+@@TRP-FIND@@
+  const es = Object.values(S.tunain ?? {}).filter((e) => e && e.group === g && e.source === 'PRODUCTION' && !e.voided); if (!es.length) return;
+@@TRP-REPLACE@@
+  const es = Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && e.group === g && e.source === 'PRODUCTION' && !e.voided); if (!es.length) return;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!o || o.voided || o.commissary !== com || o.date !== date) continue;
+@@TRP-REPLACE@@
+    if (!o || o.voided || o.cleared || o.commissary !== com || o.date !== date) continue;
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(S.brorder ?? {}).filter((o) => o && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+@@TRP-REPLACE@@
+  const list = Object.values(S.brorder ?? {}).filter((o) => o && !o.cleared && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt).slice(0, 40);
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!o || o.voided || o.commissary !== com) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+@@TRP-REPLACE@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!o || o.voided || o.cleared || o.commissary !== com) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+@@TRP-END@@
+@@TRP-FIND@@
+function viewComList() { return commissaryCard() || '<div class="card"><div class="tiny">Commissaries are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-REPLACE@@
+function viewComList() { return (commissaryCard() || '<div class="card"><div class="tiny">Commissaries are managed for all branches. Switch to all branches to see them.</div></div>') + comResetCard(); }
+// ===== Commissary › Commissaries › Clear / reset Commissary data (Administrator + Administrator password) =====
+// Like Reset FB Loan data: nothing is deleted. Every live record of the Commissary's day-to-day data gets cleared:{at,by,name}
+// and drops out of every Commissary screen and stock figure; Restore brings back the last reset. Kept: the commissary list,
+// suppliers, products / tables / unit types, product photos, users and access. Units sent to branches (skuprod/skuxfer) stay.
+const COM_RESET = [['tunain', 'stock in / out, productions and stock counts'], ['brorder', 'branch orders'], ['batches', 'production batches'], ['transfers', 'branch transfers']];
+const comResetLive = () => COM_RESET.flatMap(([c]) => Object.values(S[c] ?? {}).filter((d) => d && d.id && !d.cleared).map((d) => [c, d]));
+const comResetLast = () => { let last = null, n = 0; for (const [c] of COM_RESET) for (const d of Object.values(S[c] ?? {})) if (d?.cleared && (!last || d.cleared.at > last.at)) last = d.cleared;
+  if (last) for (const [c] of COM_RESET) for (const d of Object.values(S[c] ?? {})) if (d?.cleared?.at === last.at) n++; return last ? { ...last, n } : null; };
+function comResetCard() {
+  if (!isAdmin()) return '';
+  const live = comResetLive(), last = comResetLast(), step = U.comReset || 0, rec = (k) => k + ' record' + (k === 1 ? '' : 's');
+  const parts = COM_RESET.map(([c, l]) => { const k = live.filter(([x]) => x === c).length; return k ? `${k} ${l}` : ''; }).filter(Boolean).join(', ');
+  const ask = step === 1 ? `<div class="note" style="margin-top:8px">Clear Commissary data? ${rec(live.length)} (${esc(parts)}) leave every Commissary screen for everyone, for all commissaries, and every stock count starts at zero. They are hidden, not deleted, and can be restored here.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="comResetYes">Yes, clear</button><button class="btn" data-act="comResetNo">Cancel</button></div>`
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> Stock-in, Productions, Branch order and Monitoring will start empty.</div>
+      ${loanResetAdmins().length ? `<div class="field" style="margin-top:8px;max-width:320px"><label for="com-reset-pw">Administrator password</label><input id="com-reset-pw" type="password" autocomplete="current-password" placeholder="Enter the Administrator password"></div>
+      <div class="row" style="margin-top:8px"><button class="btn danger" data-act="comResetYes" ${U.comResetBusy ? 'disabled' : ''}>${U.comResetBusy ? 'Checking…' : 'Clear now'}</button><button class="btn" data-act="comResetNo">Cancel</button></div>`
+      : `<div class="note" style="margin-top:8px">Commissary data can only be cleared with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div><div class="row" style="margin-top:8px"><button class="btn" data-act="comResetNo">Cancel</button></div>`}` : '';
+  return `<div class="card" style="margin-top:22px"><h3 style="font-size:15px;margin-bottom:4px">Clear / reset Commissary data</h3>
+      <div class="tiny">Administrator only, and it needs the Administrator password. Clears stock in / out, productions, stock counts, branch orders, production batches and branch transfers for all commissaries (${rec(live.length)} now). Commissaries, suppliers, products, tables, unit types, photos and users stay.</div>
+      ${step ? ask : `<div class="row" style="margin-top:8px"><button class="btn danger" data-act="comResetAsk" ${live.length ? '' : 'disabled'}>Clear Commissary data…</button>${last ? `<button class="btn" data-act="comRestore">Restore last reset (${rec(last.n)})</button>` : ''}</div>`}
+      ${last ? `<div class="tiny" style="margin-top:6px">Last reset ${esc(dayKey(last.at))} by ${esc(last.name || '?')}.</div>` : ''}</div>`;
+}
+async function comResetConfirm() {
+  if (!isAdmin() || U.comReset !== 2 || U.comResetBusy) return;
+  if (U.pwLock && Date.now() < U.pwLock) return toast('Too many wrong passwords. Wait 30 seconds.', true);
+  const pw = $('com-reset-pw')?.value ?? '';
+  if (!pw) return toast('Enter the Administrator password to clear Commissary data.', true);
+  U.comResetBusy = true; render(true);
+  let ok = false;
+  try { for (const u of loanResetAdmins()) if (await pwVerify(u.pw, pw)) { ok = true; break; } } catch { ok = false; }
+  U.comResetBusy = false;
+  if (!ok) {
+    U.pwFails = (U.pwFails ?? 0) + 1;
+    if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; render(true); return toast('Too many wrong passwords. Wait 30 seconds.', true); }
+    render(true); return toast('Wrong Administrator password. Commissary data was not cleared.', true);
+  }
+  U.pwFails = 0;
+  if (U.comReset !== 2) return render(true);
+  resetCommissary(true); render(true);
+}
+function resetCommissary(pwChecked) {
+  if (!isAdmin()) return toast('Only the Administrator can clear Commissary data.', true);
+  if (pwChecked !== true) return toast('Commissary data can only be cleared with the Administrator password.', true);
+  const st = meStamp(), list = comResetLive();
+  for (const [c, d0] of list) { const d = clone(d0); d.cleared = { at: st.at, by: st.by, name: st.name }; save(c, d.id, d); }
+  U.comReset = 0; toast('Commissary data cleared: ' + list.length + ' record' + (list.length === 1 ? '' : 's') + ' hidden. Restore brings them back.');
+}
+function restoreCommissary() {
+  if (!isAdmin()) return toast('Only the Administrator can restore Commissary data.', true);
+  const last = comResetLast(); if (!last) return;
+  let n = 0;
+  for (const [c] of COM_RESET) for (const d0 of Object.values(S[c] ?? {})) if (d0?.cleared?.at === last.at) { const d = clone(d0); delete d.cleared; save(c, d.id, d); n++; }
+  toast(n + ' record' + (n === 1 ? '' : 's') + ' restored to the Commissary.');
+}
+
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!e || e.voided || e.source !== 'SUPPLIER' || lineOf(e) !== line || !e.date || e.date < from || e.date > to || !comOK(e.commissary)) continue;
+@@TRP-REPLACE@@
+    if (!e || e.voided || e.cleared || e.source !== 'SUPPLIER' || lineOf(e) !== line || !e.date || e.date < from || e.date > to || !comOK(e.commissary)) continue;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!b || b.voided || b.removed || !b.createdAt) continue; const d = dayKey(b.createdAt); if (d < from || d > to) continue;
+@@TRP-REPLACE@@
+    if (!b || b.voided || b.removed || b.cleared || !b.createdAt) continue; const d = dayKey(b.createdAt); if (d < from || d > to) continue;
+@@TRP-END@@
+@@TRP-FIND@@
+    const bo = Object.values(S.brorder ?? {}).filter((o) => o && !o.voided && o.branch === b), boMonth = bo.filter((o) => String(o.date || '').startsWith(month)).length, last = bo.map((o) => o.date || '').sort().pop() || '';
+@@TRP-REPLACE@@
+    const bo = Object.values(S.brorder ?? {}).filter((o) => o && !o.voided && !o.cleared && o.branch === b), boMonth = bo.filter((o) => String(o.date || '').startsWith(month)).length, last = bo.map((o) => o.date || '').sort().pop() || '';
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanRestore': restoreLoans(); break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+@@TRP-REPLACE@@
+    case 'loanRestore': restoreLoans(); break;
+    case 'comResetAsk': if (isAdmin()) U.comReset = 1; break;
+    case 'comResetYes': if (!isAdmin()) break; if (U.comReset === 1) U.comReset = 2; else if (U.comReset === 2) return comResetConfirm(); break;   // asks twice, then the Administrator password
+    case 'comResetNo': U.comReset = 0; U.comResetBusy = false; break;
+    case 'comRestore': restoreCommissary(); break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+@@TRP-END@@
