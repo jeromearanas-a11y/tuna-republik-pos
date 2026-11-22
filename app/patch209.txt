@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+const boOnHand = (lv, it) => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return kg(g) + (prKind(it) === 'pax' ? ` ≈ ${Math.floor(g / PR_PAX_G)} pax` : ''); } return tunaQtyText(Math.max(0, r.q || 0), tunaUnitOf(it)); };
+// New branch order: every line needs its product, then a quantity, before + Add product gives another line
+@@TRP-REPLACE@@
+const boOnHand = (lv, it) => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return kg(g) + (prKind(it) === 'pax' ? ` ≈ ${Math.floor(g / PR_PAX_G)} pax` : ''); } return tunaQtyText(Math.max(0, r.q || 0), tunaUnitOf(it)); };
+// New branch order: what the commissary can give from its stock on hand, in the order's unit (Tuna Portion pax at 120 g; pcs, pack …
+// for the others). 0 = not available. Tuna Panga / Belly are kept in kg: null = some on hand (their pcs are checked against the price list).
+const boAvail = (lv, it) => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return prKind(it) === 'pax' ? Math.floor(g / PR_PAX_G) : g > 0 ? null : 0; } return Math.max(0, Math.floor((r.q || 0) * 100) / 100); };
+// New branch order: every line needs its product, then a quantity, before + Add product gives another line
+@@TRP-END@@
+@@TRP-FIND@@
+function boLinesReady() {
+  for (const [i, r] of [...document.querySelectorAll('[data-boline]')].entries()) {
+@@TRP-REPLACE@@
+function boLinesReady() {
+  const com = branchInfo($('bo-branch')?.value || ctx.branch).cluster ?? '', lv = com ? tunaStockLv()[com] ?? {} : null;
+  for (const [i, r] of [...document.querySelectorAll('[data-boline]')].entries()) {
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!item) { r.querySelector('.bo-li')?.focus(); toast(`${at}: choose the product first.`, true); return false; }
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+@@TRP-REPLACE@@
+    if (!item) { r.querySelector('.bo-li')?.focus(); toast(`${at}: choose the product first.`, true); return false; }
+    const a = lv ? boAvail(lv, item) : null;
+    if (a === 0) { r.querySelector('.bo-li')?.focus(); toast(`${at}: not available at ${com} (none on hand). Choose another product.`, true); return false; }
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+  }
+@@TRP-REPLACE@@
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+    if (a != null && q > a) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: only ${boQtyText(a, item)} available at ${com}.`, true); return false; }
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})${bact ? ` · Actual production ${boQtyText(bact[tunaCanon(it)] ?? 0, it)}` : ''}${lvc ? ` · On hand ${boOnHand(lvc, it)}` : ''}`, ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => { const no = !!lvc && boAvail(lvc, it) === 0, o = opt(it, `${it} (${boUnitText(it)})${bact ? ` · Actual production ${boQtyText(bact[tunaCanon(it)] ?? 0, it)}` : ''}${lvc ? ` · On hand ${boOnHand(lvc, it)}` : ''}${no ? ' · not available' : ''}`, ln.item === it); return no && ln.item !== it ? o.replace('<option ', '<option disabled ') : o; }).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!lines.length) return toast('Add at least one product and quantity.', true);
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+@@TRP-REPLACE@@
+  if (!lines.length) return toast('Add at least one product and quantity.', true);
+  { const com = branchInfo(branch).cluster ?? '', lv = com ? tunaStockLv()[com] ?? {} : null, tot = {};   // not available at the commissary (none on hand) or more than it has: not placed
+    if (lv) { for (const l of lines) tot[l.item] = (tot[l.item] ?? 0) + l.qty; for (const [it, q] of Object.entries(tot)) { const a = boAvail(lv, it); if (a === 0) return toast(`${it} is not available at ${com} (none on hand). Remove it to place the order.`, true); if (a != null && q > a) return toast(`${it}: only ${boQtyText(a, it)} available at ${com}; you ordered ${boQtyText(q, it)}.`, true); } } }
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+@@TRP-END@@
