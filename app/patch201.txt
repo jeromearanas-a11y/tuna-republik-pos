@@ -1,0 +1,92 @@
+@@TRP-FIND@@
+    ${list}</div>`;
+@@TRP-REPLACE@@
+    ${list}${scopeResetCard('prod')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCommissary() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn(); } finally { COM_FORCE = keep; } }
+@@TRP-REPLACE@@
+function viewCommissary() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn().replace(/<\/div>\s*$/, scopeResetCard('stockin') + '</div>'); } finally { COM_FORCE = keep; } }
+@@TRP-END@@
+@@TRP-FIND@@
+const comResetLast = () => { let last = null, n = 0; for (const [c] of COM_RESET) for (const d of Object.values(S[c] ?? {})) if (d?.cleared && (!last || d.cleared.at > last.at)) last = d.cleared;
+@@TRP-REPLACE@@
+const comResetLast = () => { let last = null, n = 0; for (const [c] of COM_RESET) for (const d of Object.values(S[c] ?? {})) if (d?.cleared && !d.cleared.scope && (!last || d.cleared.at > last.at)) last = d.cleared;   // per-screen resets have their own Restore
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(n + ' record' + (n === 1 ? '' : 's') + ' restored to the Commissary.');
+}
+@@TRP-REPLACE@@
+  toast(n + ' record' + (n === 1 ? '' : 's') + ' restored to the Commissary.');
+}
+
+// ===== Clear / reset one screen's data: Branch Stock-in (stock in, deliveries, moves, stock counts) or Commissary Productions
+// (production runs), for the Tuna or Non-Tuna box being viewed, all commissaries. Same rules as the Commissaries reset:
+// Administrator + Administrator password, nothing deleted (cleared:{at,by,name,scope,line}), Restore brings back the last one.
+const SCOPE_RESET = {
+  stockin: { title: 'Branch Stock-in', what: 'stock in, supplier deliveries, moves between commissaries and stock counts', match: (e) => e.source !== 'PRODUCTION' },
+  prod: { title: 'Commissary Productions', what: 'production runs (tuna used and products made)', match: (e) => e.source === 'PRODUCTION' },
+};
+const scopeLive = (sc) => Object.values(S.tunain ?? {}).filter((e) => e && e.id && !e.cleared && lineOf(e) === stkLine() && SCOPE_RESET[sc].match(e));
+const scopeLast = (sc) => { const line = stkLine(); let last = null;
+  for (const e of Object.values(S.tunain ?? {})) if (e?.cleared?.scope === sc && e.cleared.line === line && (!last || e.cleared.at > last.at)) last = e.cleared;
+  return last ? { ...last, n: Object.values(S.tunain ?? {}).filter((e) => e?.cleared?.at === last.at && e.cleared.scope === sc).length } : null; };
+function scopeResetCard(sc) {
+  if (!isAdmin() || !SCOPE_RESET[sc]) return '';
+  const R = SCOPE_RESET[sc], live = scopeLive(sc), last = scopeLast(sc), lineName = stkNT() ? 'Non-Tuna' : 'Tuna', rec = (k) => k + ' record' + (k === 1 ? '' : 's');
+  const step = U.scReset?.sc === sc ? U.scReset.step : 0, warn = sc === 'stockin' ? ' Productions stay, so stock that productions used can show below zero until you restore.' : ' The tuna they used goes back into stock and the products they made come out.';
+  const ask = step === 1 ? `<div class="note" style="margin-top:8px">Clear ${esc(R.title)} data for ${lineName}? ${rec(live.length)} leave the screen for everyone, for all commissaries.${warn} They are hidden, not deleted, and can be restored here.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetYes">Yes, clear</button><button class="btn" data-act="scResetNo">Cancel</button></div>`
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> ${esc(R.title)} (${lineName}) will start empty.</div>
+      ${loanResetAdmins().length ? `<div class="field" style="margin-top:8px;max-width:320px"><label for="sc-reset-pw">Administrator password</label><input id="sc-reset-pw" type="password" autocomplete="current-password" placeholder="Enter the Administrator password"></div>
+      <div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetYes" ${U.scResetBusy ? 'disabled' : ''}>${U.scResetBusy ? 'Checking…' : 'Clear now'}</button><button class="btn" data-act="scResetNo">Cancel</button></div>`
+      : `<div class="note" style="margin-top:8px">This can only be cleared with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div><div class="row" style="margin-top:8px"><button class="btn" data-act="scResetNo">Cancel</button></div>`}` : '';
+  return `<div class="card" style="margin:22px 0 14px"><h3 style="font-size:15px;margin-bottom:4px">Clear / reset ${esc(R.title)} data · ${lineName}</h3>
+      <div class="tiny">Administrator only, and it needs the Administrator password. Clears the ${esc(R.what)} of ${lineName} for all commissaries (${rec(live.length)} now).</div>
+      ${step ? ask : `<div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetAsk" data-v="${sc}" ${live.length ? '' : 'disabled'}>Clear ${esc(R.title)} data…</button>${last ? `<button class="btn" data-act="scRestore" data-v="${sc}">Restore last reset (${rec(last.n)})</button>` : ''}</div>`}
+      ${last ? `<div class="tiny" style="margin-top:6px">Last reset ${esc(dayKey(last.at))} by ${esc(last.name || '?')}.</div>` : ''}</div>`;
+}
+async function scopeResetConfirm() {
+  const sc = U.scReset?.sc;
+  if (!isAdmin() || !SCOPE_RESET[sc] || U.scReset.step !== 2 || U.scResetBusy) return;
+  if (U.pwLock && Date.now() < U.pwLock) return toast('Too many wrong passwords. Wait 30 seconds.', true);
+  const pw = $('sc-reset-pw')?.value ?? '';
+  if (!pw) return toast('Enter the Administrator password to clear the data.', true);
+  U.scResetBusy = true; render(true);
+  let ok = false;
+  try { for (const u of loanResetAdmins()) if (await pwVerify(u.pw, pw)) { ok = true; break; } } catch { ok = false; }
+  U.scResetBusy = false;
+  if (!ok) {
+    U.pwFails = (U.pwFails ?? 0) + 1;
+    if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; render(true); return toast('Too many wrong passwords. Wait 30 seconds.', true); }
+    render(true); return toast('Wrong Administrator password. Nothing was cleared.', true);
+  }
+  U.pwFails = 0;
+  if (U.scReset?.sc !== sc || U.scReset.step !== 2) return render(true);
+  resetScope(sc, true); render(true);
+}
+function resetScope(sc, pwChecked) {
+  if (!isAdmin()) return toast('Only the Administrator can clear this data.', true);
+  if (pwChecked !== true) return toast('This data can only be cleared with the Administrator password.', true);
+  const st = meStamp(), line = stkLine(), list = scopeLive(sc);
+  for (const d0 of list) { const d = clone(d0); d.cleared = { at: st.at, by: st.by, name: st.name, scope: sc, line }; save('tunain', d.id, d); }
+  U.scReset = null; toast(`${SCOPE_RESET[sc].title} cleared: ${list.length} record${list.length === 1 ? '' : 's'} hidden. Restore brings them back.`);
+}
+function restoreScope(sc) {
+  if (!isAdmin()) return toast('Only the Administrator can restore this data.', true);
+  const last = scopeLast(sc); if (!last) return;
+  let n = 0;
+  for (const d0 of Object.values(S.tunain ?? {})) if (d0?.cleared?.at === last.at && d0.cleared.scope === sc) { const d = clone(d0); delete d.cleared; save('tunain', d.id, d); n++; }
+  toast(n + ' record' + (n === 1 ? '' : 's') + ' restored to ' + SCOPE_RESET[sc].title + '.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'comRestore': restoreCommissary(); break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+@@TRP-REPLACE@@
+    case 'comRestore': restoreCommissary(); break;
+    case 'scResetAsk': if (isAdmin() && SCOPE_RESET[v]) U.scReset = { sc: v, step: 1 }; break;
+    case 'scResetYes': if (!isAdmin() || !U.scReset) break; if (U.scReset.step === 1) U.scReset = { ...U.scReset, step: 2 }; else if (U.scReset.step === 2) return scopeResetConfirm(); break;   // asks twice, then the Administrator password
+    case 'scResetNo': U.scReset = null; U.scResetBusy = false; break;
+    case 'scRestore': restoreScope(v); break;
+    case 'loanBox': {   // Apply / Review / Approval boxes
+@@TRP-END@@
