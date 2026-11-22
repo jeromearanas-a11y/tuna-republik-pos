@@ -1,0 +1,91 @@
+@@TRP-FIND@@
+  if (!confirm(`Void this production at ${c}? The tuna used goes back into stock and the pcs made come out. It stays on record, crossed out.`)) return;
+@@TRP-REPLACE@@
+  if (!askOk(`Void this production at ${c}? The tuna used goes back into stock and the pcs made come out. It stays on record, crossed out.`)) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm(`Cancel the branch order of ${branchName(o0.branch)} for ${o0.date}? It stays on record, crossed out.`)) return;
+@@TRP-REPLACE@@
+  if (!askOk(`Cancel the branch order of ${branchName(o0.branch)} for ${o0.date}? It stays on record, crossed out.`)) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm(`Void this ${e.source === 'ADJUST' ? 'stock count' : 'stock in'} of ${e.item} at ${e.commissary}? Its stock comes off and it leaves the list. It is kept on record.`)) return;
+@@TRP-REPLACE@@
+  if (!askOk(`Void this ${e.source === 'ADJUST' ? 'stock count' : 'stock in'} of ${e.item} at ${e.commissary}? Its stock comes off and it leaves the list. It is kept on record.`)) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Remove ' + f.name + ' from this loan?')) return;
+@@TRP-REPLACE@@
+  if (!askOk('Remove ' + f.name + ' from this loan?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (u.loanRole && u.loanRole !== role && !confirm((u.username || u.name) + ' is FB Loan ' + LOAN_ROLES[u.loanRole] + ' now. Make them ' + LOAN_ROLES[role] + ' instead?')) return;
+@@TRP-REPLACE@@
+  if (u.loanRole && u.loanRole !== role && !askOk((u.username || u.name) + ' is FB Loan ' + LOAN_ROLES[u.loanRole] + ' now. Make them ' + LOAN_ROLES[role] + ' instead?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Remove FB Loan ' + LOAN_ROLES[u.loanRole] + ' from ' + (u.username || u.name) + '? Their loans and history stay.')) return;
+@@TRP-REPLACE@@
+  if (!askOk('Remove FB Loan ' + LOAN_ROLES[u.loanRole] + ' from ' + (u.username || u.name) + '? Their loans and history stay.')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm(approve ? 'Approve all ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' (' + peso(tot) + ')? They will count and can take deductions.' : 'Approve all ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' for review (' + peso(tot) + ')? They are marked reviewed and go to For Approval.')) return;
+@@TRP-REPLACE@@
+  if (!askOk(approve ? 'Approve all ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' (' + peso(tot) + ')? They will count and can take deductions.' : 'Approve all ' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ' for review (' + peso(tot) + ')? They are marked reviewed and go to For Approval.')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Cancel the loan for ' + l.staff + '?')) return;
+@@TRP-REPLACE@@
+  if (!askOk('Cancel the loan for ' + l.staff + '?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Remove the ' + name + ' commissary?')) return;
+@@TRP-REPLACE@@
+  if (!askOk('Remove the ' + name + ' commissary?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Remove ' + s.name + ' from the ' + SUP_TYPES[s.type].toLowerCase() + '? Past records keep the name.')) return;
+@@TRP-REPLACE@@
+  if (!askOk('Remove ' + s.name + ' from the ' + SUP_TYPES[s.type].toLowerCase() + '? Past records keep the name.')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!confirm('Remove ' + d.name + ' from the Staff Masterlist?')) return;
+@@TRP-REPLACE@@
+  if (!askOk('Remove ' + d.name + ' from the Staff Masterlist?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+// ---------- actions ----------
+function act(name, el) {
+@@TRP-REPLACE@@
+// ---------- actions ----------
+// In-app Yes / Cancel. window.confirm() is blocked in some browsers (the Claude browser answers No by itself), so every
+// "Are you sure?" goes through askOk(msg): the first call shows the question on top of the page (any open window stays as it
+// is) and returns false; Yes runs the same button again, and that time askOk returns true.
+let LAST_ACT = null, ASK_OK = null;
+function askOk(msg) {
+  const k = LAST_ACT ? JSON.stringify(LAST_ACT) : null;
+  if (k && ASK_OK === k) { ASK_OK = null; return true; }   // Yes was pressed for this very button
+  ASK_OK = null;
+  const doc = globalThis.document;
+  if (!k || !doc?.body) { try { return !!globalThis.confirm(msg); } catch { return false; } }
+  doc.getElementById('askok')?.remove();
+  const replay = LAST_ACT, box = doc.createElement('div');
+  box.id = 'askok'; box.className = 'scrim'; box.style.zIndex = '1000';
+  box.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="askok-msg"><p id="askok-msg" style="margin:0;font-size:16px;line-height:1.45">${esc(msg)}</p><div class="row"><button class="btn grow" data-ask="no">Cancel</button><button class="btn primary grow" data-ask="yes">Yes</button></div></div>`;
+  const done = (yes) => { box.remove(); doc.removeEventListener('keydown', onKey, true); if (yes) { ASK_OK = k; act(replay.name, { dataset: { v: replay.v ?? undefined, d: replay.d ?? undefined } }); } };
+  const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(false); } };
+  box.addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.target.closest('[data-ask]'); if (b) done(b.dataset.ask === 'yes'); else if (ev.target === box) done(false); });
+  doc.addEventListener('keydown', onKey, true);
+  doc.body.appendChild(box); box.querySelector('[data-ask="yes"]')?.focus();
+  return false;
+}
+function act(name, el) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const v = el?.dataset?.v, d = el?.dataset?.d;
+  switch (name) {
+@@TRP-REPLACE@@
+  const v = el?.dataset?.v, d = el?.dataset?.d;
+  LAST_ACT = { name, v: v ?? null, d: d ?? null };
+  switch (name) {
+@@TRP-END@@
