@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+function prExtraRefresh() { prKeep(); document.querySelectorAll('[data-prin]').forEach((r, i) => { const t = r.querySelector('.pr-x'); if (t) t.textContent = prExtraText(U.prIn?.[i]); }); }
+const prKeep = () => {
+@@TRP-REPLACE@@
+function prExtraRefresh() { prKeep(); document.querySelectorAll('[data-prin]').forEach((r, i) => { const t = r.querySelector('.pr-x'); if (t) t.textContent = prExtraText(U.prIn?.[i]); }); }
+// Commissary Productions › + Add tuna / + Add product / + Add price: the lines already on the form must be complete first
+// (Tuna used: item and kg used; Tuna Panga / Belly also no. of pcs and price per pc on every price row. Produced: product and
+// how many made). The first gap gets the focus and a message saying what is missing.
+function prLinesReady(side, only) {
+  const used = stkNT() ? 'Items used' : 'Tuna used', num = (r, sel) => String(r.querySelector(sel)?.value ?? '').trim();
+  const bad = (r, sel, msg) => { r.querySelector(sel)?.focus(); toast(msg, true); return false; };
+  if (side === 'out') {
+    for (const [i, r] of [...document.querySelectorAll('[data-prout]')].entries()) {
+      const item = r.querySelector('.pr-oi')?.value ?? '', at = `Produced, line ${i + 1}${item ? ` (${item})` : ''}`;
+      if (!item) return bad(r, '.pr-oi', `${at}: choose the product first.`);
+      const u = tunaUnitOf(item), q = Number(num(r, '.pr-oq'));
+      if (!num(r, '.pr-oq') || !(q > 0) || (u === 'pc' && !Number.isInteger(q))) return bad(r, '.pr-oq', `${at}: enter how many ${tunaUnitPl(u)} were made first.`);
+    }
+    return true;
+  }
+  for (const [i, r] of [...document.querySelectorAll('[data-prin]')].entries()) {
+    if (only != null && i !== only) continue;
+    const item = r.querySelector('.pr-ii')?.value ?? '', at = `${used}, line ${i + 1}${item ? ` (${item})` : ''}`;
+    if (!item) return bad(r, '.pr-ii', `${at}: choose the ${stkNT() ? 'item' : 'tuna'} first.`);
+    if (!(gramsFromKg(num(r, '.pr-ik')) > 0)) return bad(r, '.pr-ik', `${at}: enter the kg used first.`);
+    if (prKind(item) === 'pcs') for (const [j, x] of [...r.querySelectorAll('[data-prrow]')].entries()) {
+      const n = Number(num(x, '.pr-ip')), c = toCents(num(x, '.pr-iv'));
+      if (!num(x, '.pr-ip') || !Number.isInteger(n) || n < 1) return bad(x, '.pr-ip', `${at}, price ${j + 1}: enter the no. of pcs first.`);
+      if (!num(x, '.pr-iv') || !Number.isFinite(c) || c < 0) return bad(x, '.pr-iv', `${at}, price ${j + 1}: enter the price per pc first.`);
+    }
+  }
+  return true;
+}
+const prKeep = () => {
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prAdd': { prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prRowAdd': { prKeep(); const l = U.prIn?.[Number(v)]; if (!l) return; const rows = prRows(l); if (rows.length >= 30) return toast('Up to 30 prices per line.', true); l.rows = [...rows, {}]; break; }
+@@TRP-REPLACE@@
+    case 'prRowAdd': { if (!prLinesReady('in', Number(v))) return; prKeep(); const l = U.prIn?.[Number(v)]; if (!l) return; const rows = prRows(l); if (rows.length >= 30) return toast('Up to 30 prices per line.', true); l.rows = [...rows, {}]; break; }
+@@TRP-END@@
