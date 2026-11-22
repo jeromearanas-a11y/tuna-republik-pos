@@ -1,0 +1,25 @@
+@@TRP-FIND@@
+  const lines = U.boLines?.length ? U.boLines : [{}], lvc = com ? tunaStockLv()[com] ?? {} : null;
+@@TRP-REPLACE@@
+  const lines = U.boLines?.length ? U.boLines : [{}], lvc = com ? tunaStockLv()[com] ?? {} : null, bDate = d.date || dayKey(Date.now()), bact = com ? boActual(com, bDate) : null;   // Choose product: actual production at the commissary on the Date needed + stock on hand
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="bo-date">Date needed</label><input type="date" id="bo-date" value="${esc(d.date || dayKey(Date.now()))}"></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="bo-date">Date needed</label><input type="date" id="bo-date" data-chg="boDate" value="${esc(d.date || dayKey(Date.now()))}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})${lvc ? ` · ${boOnHand(lvc, it)} on hand` : ''}`, ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => opt(it, `${it} (${boUnitText(it)})${bact ? ` · Actual production ${boQtyText(bact[tunaCanon(it)] ?? 0, it)}` : ''}${lvc ? ` · On hand ${boOnHand(lvc, it)}` : ''}`, ln.item === it)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="gap:8px;margin:2px 0 10px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="boAdd">+ Add product</button>${com ? `<span class="tiny">On hand = stock at ${esc(com)} now.</span>` : ''}</div>
+@@TRP-REPLACE@@
+    <div class="row" style="gap:8px;margin:2px 0 10px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="boAdd">+ Add product</button>${com ? `<span class="tiny">Actual production = recorded in Commissary Productions at ${esc(com)} on ${esc(bDate)}. On hand = stock at ${esc(com)} now.</span>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom' || t.dataset?.chg === 'boDate') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+@@TRP-END@@
