@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  const box = (line, label, icon, note) => `<div class="stkbox ${cur === line ? 'on' : ''}"><div><b>${icon} ${label}</b> <span class="tiny">${note}</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${[['commissary', 'Branch Stock-in'], ['tunaprod', 'Commissary Productions']].filter(([t]) => tabs.includes(t) && !(here === 'tunaprod' && t === 'commissary')).map(([t, l]) => `<button class="chip" data-act="stkGo" data-v="${line}:${t}" aria-pressed="${cur === line && here === t}">${l}</button>`).join('')}</div></div>`;
+@@TRP-REPLACE@@
+  const box = (line, label, icon, note) => `<div class="stkbox ${cur === line ? 'on' : ''}"><div><b>${icon} ${label}</b> <span class="tiny">${note}</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${[['commissary', 'Branch Stock-in'], ['tunaprod', 'Commissary Productions']].filter(([t]) => tabs.includes(t) && !((here === 'tunaprod' || here === 'commissary') && t !== here)).map(([t, l]) => `<button class="chip" data-act="stkGo" data-v="${line}:${t}" aria-pressed="${cur === line && here === t}">${l}</button>`).join('')}</div></div>`;
+@@TRP-END@@
