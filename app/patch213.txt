@@ -1,0 +1,68 @@
+@@TRP-FIND@@
+const sdItemsText = (m) => Object.entries(m).sort((a, b) => b[1].g - a[1].g || b[1].q - a[1].q).map(([it, v]) => `${esc(it)} <b>${v.unit === 'kg' || !v.q ? kg(v.g) : esc(tunaQtyText(v.q, v.unit)) + (v.g ? ' · ' + kg(v.g) : '')}</b>`).join('<br>');
+function supplierDash() {
+@@TRP-REPLACE@@
+const sdItemsText = (m) => Object.entries(m).sort((a, b) => b[1].g - a[1].g || b[1].q - a[1].q).map(([it, v]) => `${esc(it)} <b>${v.unit === 'kg' || !v.q ? kg(v.g) : esc(tunaQtyText(v.q, v.unit)) + (v.g ? ' · ' + kg(v.g) : '')}</b>`).join('<br>');
+// Supplier deliveries › Per supplier: one row per commissary and supplier (Commissary first), commissaries in name order, then most
+// deliveries; for the table, Print and PDF (Tuna / Non-Tuna box and period as chosen on the screen)
+function sdPerSupplier() {
+  const line = U.sdLine === 'NT' ? 'NT' : 'TUNA', per = sdPer(), r = sdRange(per, sdAnchor()), rows = sdLines(line, r.from, r.to);
+  const known = Object.fromEntries(supplierList(line === 'NT' ? 'NONTUNA' : 'TUNA').map((s) => [clientNameKey(s.name), s.name])), byCs = {};
+  for (const l of rows) { const k = (l.com || '') + '|' + clientNameKey(l.sup), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, del: new Set(), g: 0, items: {}, last: '' });
+    s.del.add(l.key); s.g += l.g; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || y.del.size - x.del.size || y.g - x.g || x.name.localeCompare(y.name));
+  return { list, title: line === 'NT' ? 'Non-Tuna' : 'Tuna', per, r, period: SD_PER[per] + ' · ' + sdLabel(per, r), nDel: new Set(rows.map((l) => l.key)).size, totG: rows.reduce((t, l) => t + l.g, 0) };
+}
+const sdItemsPlain = (m) => Object.entries(m).sort((a, b) => b[1].g - a[1].g || b[1].q - a[1].q).map(([it, v]) => `${it} ${v.unit === 'kg' || !v.q ? kg(v.g) : tunaQtyText(v.q, v.unit) + (v.g ? ' · ' + kg(v.g) : '')}`);
+const SD_HEAD = ['Commissary', 'Supplier', 'Deliveries', 'Weight', 'Items received', 'Last delivery'];
+function sdPrint() {
+  const p = sdPerSupplier(), doc = globalThis.document; if (!doc) return;
+  if (!p.list.length) return toast('No supplier deliveries in this period to print.', true);
+  doc.getElementById('printone')?.remove();
+  const box = doc.createElement('div'); box.id = 'printone';
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Supplier deliveries per supplier</b><div class="tiny" style="margin-bottom:10px">${esc(p.title)} · ${esc(p.period)} · printed ${esc(stampText(Date.now()))}</div>
+    <table><thead><tr>${SD_HEAD.map((h, i) => `<th${i === 2 || i === 3 ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${p.list.map((s) => `<tr><td>${esc(s.com || '–')}</td><td><b>${esc(s.name)}</b></td><td class="r">${s.del.size}</td><td class="r">${s.g ? kg(s.g) : '–'}</td><td>${sdItemsPlain(s.items).map(esc).join('<br>')}</td><td>${esc(s.last)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="2"><b>Total</b></td><td class="r"><b>${p.nDel}</b></td><td class="r"><b>${kg(p.totG)}</b></td><td colspan="2"></td></tr></tfoot></table>`;
+  doc.body.appendChild(box);
+  const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('one');
+}
+async function sdPdf() {
+  const p = sdPerSupplier(); if (!p.list.length) return toast('No supplier deliveries in this period to save.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view. Use Print and choose Save as PDF.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection, or use Print and choose Save as PDF.', true); }
+  const doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36, clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›]/g, '');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Supplier deliveries per supplier', M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(p.title + ' · ' + p.period), M, 60);
+  doc.autoTable({ head: [SD_HEAD], body: p.list.map((s) => [s.com || '-', s.name, String(s.del.size), s.g ? kg(s.g) : '-', sdItemsPlain(s.items).join('\n'), s.last].map(clean)), foot: [['Total', '', String(p.nDel), clean(kg(p.totG)), '', '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, 2: { halign: 'right' }, 3: { halign: 'right' } }, showFoot: 'lastPage' });
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(Date.now())), M, doc.internal.pageSize.getHeight() - 16); doc.setTextColor(0);
+  const name = `supplier-deliveries-${p.title.toLowerCase()}-${p.per.toLowerCase()}-${p.r.from}.pdf`;
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+function supplierDash() {
+@@TRP-END@@
+@@TRP-FIND@@
+  // Per supplier: one row per commissary and supplier (Commissary first), commissaries in name order, then most deliveries
+  const byCs = {};
+  for (const l of rows) { const k = (l.com || '') + '|' + clientNameKey(l.sup), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, del: new Set(), g: 0, items: {}, last: '' });
+    s.del.add(l.key); s.g += l.g; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+  const csList = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || y.del.size - x.del.size || y.g - x.g || x.name.localeCompare(y.name));
+@@TRP-REPLACE@@
+  const csList = sdPerSupplier().list;   // Per supplier: one row per commissary and supplier
+@@TRP-END@@
+@@TRP-FIND@@
+    <h3 style="font-size:15px;margin:4px 0 0">Per supplier</h3>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 0"><h3 style="font-size:15px">Per supplier</h3><div class="row noprint" style="gap:6px"><button class="btn sm" data-act="sdPrint">Print</button><button class="btn sm" data-act="sdPdf">Save PDF</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'boPrint': return boPrint(v);
+@@TRP-REPLACE@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'sdPrint': return sdPrint();   // Suppliers › Per supplier
+    case 'sdPdf': return sdPdf();
+    case 'boPrint': return boPrint(v);
+@@TRP-END@@
