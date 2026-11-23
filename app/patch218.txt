@@ -1,0 +1,56 @@
+@@TRP-FIND@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${filters}${summary}${table}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${filters}${summary}${table}</div>${scopeResetCard('brorder')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  stockin: { title: 'Branch Stock-in', what: 'stock in, supplier deliveries, moves between commissaries and stock counts', match: (e) => e.source !== 'PRODUCTION' },
+  prod: { title: 'Commissary Productions', what: 'production runs (tuna used and products made)', match: (e) => e.source === 'PRODUCTION' },
+@@TRP-REPLACE@@
+  stockin: { title: 'Branch Stock-in', what: 'stock in, supplier deliveries, moves between commissaries and stock counts', match: (e) => e.source !== 'PRODUCTION', warn: ' Productions stay, so stock that productions used can show below zero until you restore.' },
+  prod: { title: 'Commissary Productions', what: 'production runs (tuna used and products made)', match: (e) => e.source === 'PRODUCTION', warn: ' The tuna they used goes back into stock and the products they made come out.' },
+  brorder: { title: 'Branch order', what: 'branch orders (placed and cancelled)', coll: 'brorder', noLine: true, match: () => true, warn: ' Actual Production vs Branch order and the order summary show nothing ordered until you restore. Stock is not changed.' },   // branch orders are not split Tuna / Non-Tuna
+@@TRP-END@@
+@@TRP-FIND@@
+const scopeLive = (sc) => Object.values(S.tunain ?? {}).filter((e) => e && e.id && !e.cleared && lineOf(e) === stkLine() && SCOPE_RESET[sc].match(e));
+const scopeLast = (sc) => { const line = stkLine(); let last = null;
+  for (const e of Object.values(S.tunain ?? {})) if (e?.cleared?.scope === sc && e.cleared.line === line && (!last || e.cleared.at > last.at)) last = e.cleared;
+  return last ? { ...last, n: Object.values(S.tunain ?? {}).filter((e) => e?.cleared?.at === last.at && e.cleared.scope === sc).length } : null; };
+@@TRP-REPLACE@@
+const scopeColl = (sc) => SCOPE_RESET[sc]?.coll ?? 'tunain';
+const scopeLive = (sc) => Object.values(S[scopeColl(sc)] ?? {}).filter((e) => e && e.id && !e.cleared && (SCOPE_RESET[sc].noLine || lineOf(e) === stkLine()) && SCOPE_RESET[sc].match(e));
+const scopeLast = (sc) => { const line = stkLine(), all = Object.values(S[scopeColl(sc)] ?? {}), anyLine = SCOPE_RESET[sc]?.noLine; let last = null;
+  for (const e of all) if (e?.cleared?.scope === sc && (anyLine || e.cleared.line === line) && (!last || e.cleared.at > last.at)) last = e.cleared;
+  return last ? { ...last, n: all.filter((e) => e?.cleared?.at === last.at && e.cleared.scope === sc).length } : null; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const R = SCOPE_RESET[sc], live = scopeLive(sc), last = scopeLast(sc), lineName = stkNT() ? 'Non-Tuna' : 'Tuna', rec = (k) => k + ' record' + (k === 1 ? '' : 's');
+  const step = U.scReset?.sc === sc ? U.scReset.step : 0, warn = sc === 'stockin' ? ' Productions stay, so stock that productions used can show below zero until you restore.' : ' The tuna they used goes back into stock and the products they made come out.';
+  const ask = step === 1 ? `<div class="note" style="margin-top:8px">Clear ${esc(R.title)} data for ${lineName}? ${rec(live.length)} leave the screen for everyone, for all commissaries.${warn} They are hidden, not deleted, and can be restored here.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetYes">Yes, clear</button><button class="btn" data-act="scResetNo">Cancel</button></div>`
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> ${esc(R.title)} (${lineName}) will start empty.</div>
+@@TRP-REPLACE@@
+  const R = SCOPE_RESET[sc], live = scopeLive(sc), last = scopeLast(sc), lineName = R.noLine ? '' : stkNT() ? 'Non-Tuna' : 'Tuna', rec = (k) => k + ' record' + (k === 1 ? '' : 's');
+  const forL = lineName ? ' for ' + lineName : '', ofL = lineName ? ' of ' + lineName : '', tagL = lineName ? ' · ' + lineName : '', parL = lineName ? ' (' + lineName + ')' : '';
+  const step = U.scReset?.sc === sc ? U.scReset.step : 0, warn = R.warn ?? '';
+  const ask = step === 1 ? `<div class="note" style="margin-top:8px">Clear ${esc(R.title)} data${forL}? ${rec(live.length)} leave the screen for everyone, for all commissaries.${warn} They are hidden, not deleted, and can be restored here.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetYes">Yes, clear</button><button class="btn" data-act="scResetNo">Cancel</button></div>`
+    : step === 2 ? `<div class="note" style="margin-top:8px"><b>Are you sure?</b> ${esc(R.title)}${parL} will start empty.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card" style="margin:22px 0 14px"><h3 style="font-size:15px;margin-bottom:4px">Clear / reset ${esc(R.title)} data · ${lineName}</h3>
+      <div class="tiny">Administrator only, and it needs the Administrator password. Clears the ${esc(R.what)} of ${lineName} for all commissaries (${rec(live.length)} now).</div>
+@@TRP-REPLACE@@
+  return `<div class="card" style="margin:22px 0 14px"><h3 style="font-size:15px;margin-bottom:4px">Clear / reset ${esc(R.title)} data${tagL}</h3>
+      <div class="tiny">Administrator only, and it needs the Administrator password. Clears the ${esc(R.what)}${ofL} for all commissaries (${rec(live.length)} now).</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp(), line = stkLine(), list = scopeLive(sc);
+  for (const d0 of list) { const d = clone(d0); d.cleared = { at: st.at, by: st.by, name: st.name, scope: sc, line }; save('tunain', d.id, d); }
+@@TRP-REPLACE@@
+  const st = meStamp(), line = SCOPE_RESET[sc]?.noLine ? null : stkLine(), list = scopeLive(sc), coll = scopeColl(sc);
+  for (const d0 of list) { const d = clone(d0); d.cleared = { at: st.at, by: st.by, name: st.name, scope: sc, line }; save(coll, d.id, d); }
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const d0 of Object.values(S.tunain ?? {})) if (d0?.cleared?.at === last.at && d0.cleared.scope === sc) { const d = clone(d0); delete d.cleared; save('tunain', d.id, d); n++; }
+@@TRP-REPLACE@@
+  const coll = scopeColl(sc); for (const d0 of Object.values(S[coll] ?? {})) if (d0?.cleared?.at === last.at && d0.cleared.scope === sc) { const d = clone(d0); delete d.cleared; save(coll, d.id, d); n++; }
+@@TRP-END@@
