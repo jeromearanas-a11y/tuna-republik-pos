@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+function viewBranchOrder() {
+@@TRP-REPLACE@@
+// Branch order has no Commissary picker at the top: it shows every commissary this person may see (a commissary picked on another
+// Commissary screen does not narrow it); the comparison card, the new-order form and the Branch orders filters pick their own
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+function viewBranchOrderAll() {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">
+@@TRP-END@@
