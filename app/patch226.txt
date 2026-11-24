@@ -1,0 +1,90 @@
+@@TRP-FIND@@
+rflow:visible!important}}
+@@TRP-REPLACE@@
+rflow:visible!important}#dsr-host{display:none!important}}
+@@TRP-END@@
+@@TRP-FIND@@
+7 3s7-1.3 7-3v-6"/>',
+  costing: '<rect x="5" y=@@TRP-REPLACE@@
+7 3s7-1.3 7-3v-6"/>',
+  dsr: '<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 13.5l2 2 4-4.5"/>',   // DSR Review (patch226)
+  costing: '<rect x="5" y=@@TRP-END@@
+@@TRP-FIND@@
+fc0', loans: '#4f5bd5', costing: '#b4326e', menu@@TRP-REPLACE@@
+fc0', loans: '#4f5bd5', dsr: '#0e7490', costing: '#b4326e', menu@@TRP-END@@
+@@TRP-FIND@@
+oan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+oan users', cogs: 'COGS', dsr: 'DSR Review' };
+@@TRP-END@@
+@@TRP-FIND@@
+oanrepay', 'loanrep'] },   // FB Loan: no sub-ta@@TRP-REPLACE@@
+oanrepay', 'loanrep'] },
+  { key: 'dsr', label: 'DSR Review', icon: 'dsr', tabs: ['dsr'] },   // DSR Reviewer website shown inside the POS (patch226); same people as FB Loan   // FB Loan: no sub-ta@@TRP-END@@
+@@TRP-FIND@@
+nce', loans: 'FB Loan', admin: 'Settings' };
+@@TRP-REPLACE@@
+nce', loans: 'FB Loan', dsr: 'DSR Review', admin: 'Settings' };
+@@TRP-END@@
+@@TRP-FIND@@
+role, see FB Loan
+  if (isMgr() && !noSettings()@@TRP-REPLACE@@
+role, see FB Loan
+  if (t.includes('loandash') && !t.includes('dsr')) t.splice(t.indexOf('loanrep') + 1, 0, 'dsr');   // DSR Review: whoever sees FB Loan (patch226)
+  if (isMgr() && !noSettings()@@TRP-END@@
+@@TRP-FIND@@
+anrep: viewLoanReports, staffpics: viewStaffPics@@TRP-REPLACE@@
+anrep: viewLoanReports, dsr: viewDsr, staffpics: viewStaffPics@@TRP-END@@
+@@TRP-FIND@@
+fitLoanScroll(lsTop);
+  loanDraftApply();
+@@TRP-REPLACE@@
+fitLoanScroll(lsTop);
+  dsrPlace();
+  loanDraftApply();
+@@TRP-END@@
+@@TRP-FIND@@
+  renderModal(false);
+}
+@@TRP-REPLACE@@
+  renderModal(false);
+}
+// ===== DSR Review (patch226): the DSR Reviewer website inside the POS =====
+// The frame lives outside #app (fixed over the #dsr-slot box), so the POS redrawing its screen never reloads it and
+// work in progress (photos picked, review on screen) stays. It is hidden on other screens and dropped when the POS user changes.
+const DSR_URL = 'https://tr-dsr-reviewer.vercel.app/';
+function viewDsr() {
+  return `<div class="card" style="padding:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><div class="tiny">Sign in with your DSR Reviewer account. If the box stays empty, use Open in new tab.</div><div class="row" style="gap:6px"><button class="btn sm" data-act="dsrReload">Reload</button><a class="btn sm" href="${DSR_URL}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Open in new tab ↗</a></div></div><div id="dsr-slot" style="height:520px;border-radius:8px;background:var(--grid)"></div></div>`;
+}
+function dsrPlace() {
+  const doc = globalThis.document; if (!doc?.getElementById) return;
+  if (!dsrPlace.ro && globalThis.ResizeObserver && doc.body) { dsrPlace.ro = new ResizeObserver(() => dsrPlace()); dsrPlace.ro.observe(doc.body); }   // follow late layout changes (header, pictures)
+  let host = doc.getElementById('dsr-host');
+  const uid = ctx.user?.id ?? '-';
+  if (host && host.dataset.uid !== uid) { host.remove(); host = null; }   // another POS user: start a fresh frame
+  const slot = U.tab === 'dsr' ? doc.getElementById('dsr-slot') : null;
+  if (!slot) { if (host) host.style.display = 'none'; return; }
+  const top0 = slot.getBoundingClientRect().top + (globalThis.scrollY || 0);
+  const h = Math.max(420, Math.floor((globalThis.innerHeight || 800) - top0 - 24));
+  if (slot.style.height !== h + 'px') slot.style.height = h + 'px';
+  if (!host) {
+    host = doc.createElement('div'); host.id = 'dsr-host'; host.dataset.uid = uid;
+    host.innerHTML = `<iframe src="${DSR_URL}" title="DSR Reviewer" allow="clipboard-write" style="width:100%;height:100%;border:1px solid var(--axis);border-radius:8px;background:#fff;display:block"></iframe>`;
+    doc.body.appendChild(host);
+  }
+  const r = slot.getBoundingClientRect();
+  Object.assign(host.style, { position: 'fixed', zIndex: '10', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: r.width > 0 ? 'block' : 'none' });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+tener?.('resize', () => fitLoanScroll());
+@@TRP-REPLACE@@
+tener?.('resize', () => { fitLoanScroll(); dsrPlace(); });
+globalThis.addEventListener?.('scroll', () => dsrPlace(), { passive: true, capture: true });
+@@TRP-END@@
+@@TRP-FIND@@
+tNow('page');
+    case 'printReceipt': return pr@@TRP-REPLACE@@
+tNow('page');
+    case 'dsrReload': globalThis.document?.getElementById?.('dsr-host')?.remove(); break;   // DSR Review: fresh frame (patch226)
+    case 'printReceipt': return pr@@TRP-END@@
