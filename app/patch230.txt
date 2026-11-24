@@ -1,0 +1,32 @@
+@@TRP-FIND@@
+    ${U.cogsBasis === 'ACTUAL' && !all.act.available ? '<div class="note" style="background:var(--warn-soft);margin-bottom:12px">Actual COGS is not available for this period, so recipe-based COGS is shown. It needs a stock count before the start date and one inside the period (Commissary › Ingredients & costing › Stock count).</div>' : ''}
+@@TRP-REPLACE@@
+    ${U.cogsBasis === 'ACTUAL' && !all.act.available ? '<div class="note" style="background:var(--warn-soft);margin-bottom:12px">Actual COGS is not available for this period, so recipe-based COGS is shown. It needs a stock count before the start date and one inside the period (Finance › Ingredients & costing › Stock count).</div>' : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:8px">Cost per plate = the recipe's ingredients × their prices in Commissary › Ingredients & costing, so it changes when those prices change. Food cost % = cost ÷ menu price (VAT included); above ${FOOD_COST_GUIDE}% is red as a guide. Without a recipe the cost is the estimate from Settings › Menu.</div></div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:8px">Cost per plate = the recipe's ingredients × their prices in Finance › Ingredients & costing, so it changes when those prices change. Food cost % = cost ÷ menu price (VAT included); above ${FOOD_COST_GUIDE}% is red as a guide. Without a recipe the cost is the estimate from Settings › Menu.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Commissaries and Commissary › Suppliers: their own screens, next to Ingredients & costing
+@@TRP-REPLACE@@
+// Commissary › Commissaries and Commissary › Suppliers: their own screens
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'tunaprod', 'commissary', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'] },   // Monitoring, Productions, Stock-in first (light blue)
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs'] },
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'tunaprod', 'commissary', 'brorder', 'tunarep', 'comlist', 'suppliers'] },   // Monitoring, Productions, Stock-in first (light blue)
+  { key: 'finance', label: 'Finance', icon: 'finance', tabs: ['finance', 'cogs', 'costing'] },   // Ingredients & costing moved here from Commissary (patch230)
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep', 'costing', 'comlist', 'suppliers'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-REPLACE@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep', 'comlist', 'suppliers'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary')) { const at = t.indexOf(t.includes('costing') ? 'costing' : 'tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers sit next to Ingredients & costing
+@@TRP-REPLACE@@
+  if (t.includes('commissary')) { const at = t.indexOf('tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers follow List of Commissary (Ingredients & costing is in Finance since patch230)
+@@TRP-END@@
