@@ -1,0 +1,189 @@
+@@TRP-FIND@@
+  const inDay = (ts) => !!ts && dayKey(ts) >= from && dayKey(ts) <= to, items = {};
+  for (const o of allOrders()) {
+    if (o.status !== 'PAID' || !inDay(o.paidAt) || !branchMatch(o.branch, br)) continue;
+    for (const i of o.items) { const m = (items[i.name] ??= { qty: 0, sales: 0, cogs: 0 }); m.qty += i.qty; m.sales += i.unitCents * i.qty; m.cogs += (i.costCents ?? 0) * i.qty; }
+  }
+  const itemRows = Object.entries(items).sort((a, b) => b[1].cogs - a[1].cogs);
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card"><h3 style="font-size:15px;margin-bottom:8px">COGS per menu item (recipe cost at the time of sale)</h3>
+      ${itemRows.length ? `<div class="scroll"><table><thead><tr><th>Item</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">COGS</th><th class="r">Cost % of price</th></tr></thead><tbody>
+        ${itemRows.map(([n, m]) => `<tr><td>${esc(n)}</td><td class="r">${m.qty}</td><td class="r">${money0(m.sales)}</td><td class="r">${money0(m.cogs)}</td><td class="r">${pct(m.cogs, m.sales)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="tiny">No items sold in this period.</div>'}
+      <div class="tiny" style="margin-top:8px">Sales here are menu prices (VAT included). Item costs come from Settings › Menu (cost) and the recipes in Commissary › Ingredients & costing.</div></div>
+    ${foodCostCard()}`;
+}
+// ===== Finance › COGS › Food cost per recipe: today's recipe cost against the menu price, item by item =====
+@@TRP-REPLACE@@
+    ${cogsMenuCards()}`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+function foodCostCard() {
+  const cm = costMap(), cat = CATEGORIES.includes(U.fcCat) ? U.fcCat : '';
+  const items = MENU.filter((x) => !cat || x.category === cat).map((x) => ({ x, c: cm[x.id], m: itemMargin(x.priceCents, cm[x.id].costCents) }))
+    .sort((a, b) => b.m.foodCostPct - a.m.foodCostPct || a.x.name.localeCompare(b.x.name));
+  const costed = items.filter((r) => r.c.source === 'RECIPE' && r.x.priceCents > 0);
+  const avg = costed.length ? Math.round((costed.reduce((t, r) => t + r.m.foodCostPct, 0) / costed.length) * 10) / 10 : null;
+  const over = costed.filter((r) => r.m.foodCostPct > FOOD_COST_GUIDE).length, noRecipe = items.filter((r) => r.c.source !== 'RECIPE').length;
+@@TRP-REPLACE@@
+// ===== Finance › COGS, Recipe-based (patch228): 1. All menu items · 2. Cost per Menu · 3. COGS =====
+// Every Local and Online menu item, sold or not. An online item copied from the local menu uses that item's recipe; an online-only
+// item has no recipe (cost ₱0, flagged). COGS = quantity sold × today's cost per plate (the owner's choice). Items sold in the period that
+// are no longer on the menu are listed at the end with their recipe cost, or the cost saved on the sale.
+const CM_MENU = { ALL: 'Local + Online', LOCAL: 'Local menu', ONLINE: 'Online menu' };
+const cmPct = (a, b) => (b ? Math.round((a * 1000) / b) / 10 + '%' : '–');
+const cmSrc = (c) => (c.source === 'RECIPE' ? ['good', 'Recipe'] : c.source === 'INCOMPLETE' ? ['bad', 'Recipe incomplete'] : c.source === 'ESTIMATE' ? ['warn', 'Estimate only'] : c.source === 'SALE' ? ['warn', 'Cost on the sale'] : ['bad', 'No recipe']);
+const cmMenuName = (r) => (r.menu === 'LOCAL' ? 'Local' : r.menu === 'ONLINE' ? 'Online' : 'No longer on the menu');
+const cmPrice = (r) => (r.askPrice && !r.priceCents ? 'Ask price' : peso(r.priceCents));
+function cogsMenuRows() {
+  const cm = costMap(), arch = itemCosts(MENU_ARCHIVED, S.recipes, S.ingredients), byId = Object.fromEntries([...MENU, ...MENU_ARCHIVED].map((x) => [x.id, x]));
+  const rows = MENU.map((x) => ({ key: 'L:' + x.id, menu: 'LOCAL', name: x.name, category: x.category, priceCents: x.priceCents, askPrice: !!x.askPrice, recipeId: x.id, c: cm[x.id] }));
+  for (const x of olMenuList()) {
+    const lid = x.localId && byId[x.localId] ? x.localId : null;
+    rows.push({ key: 'O:' + x.id, menu: 'ONLINE', name: x.name, category: x.category, priceCents: x.priceCents, askPrice: !!x.askPrice, recipeId: lid, localName: lid ? byId[lid].name : null,
+      c: lid ? (cm[lid] ?? arch[lid]) : { costCents: 0, source: 'NONE', missing: [] } });
+  }
+  return { rows, arch };
+}
+function cogsMenuData() {
+  const { from, to } = financeRange(), br = financeBranch(), { rows, arch } = cogsMenuRows();
+  const menuF = CM_MENU[U.cmMenu] ? U.cmMenu : 'ALL', cats = [...new Set(rows.map((r) => r.category).filter(Boolean))], cat = cats.includes(U.fcCat) ? U.fcCat : '';
+  const local = new Set(MENU.map((x) => x.id)), ol = olMenuList(), olIds = new Set(ol.map((x) => x.id)), olByLocal = {};
+  for (const x of ol) if (x.localId) (olByLocal[x.localId] ??= []).push(x);
+  const sold = {}, gone = {}, inDay = (ts) => !!ts && dayKey(ts) >= from && dayKey(ts) <= to;
+  for (const o of allOrders()) {
+    if (o.status !== 'PAID' || !inDay(o.paidAt) || !branchMatch(o.branch, br)) continue;
+    for (const i of o.items) {
+      let key = null;
+      if (o.source === 'ONLINE') { if (olIds.has(i.productId)) key = 'O:' + i.productId; else { const c = olByLocal[i.productId], hit = c && (c.find((x) => x.name === i.name) ?? c[0]); if (hit) key = 'O:' + hit.id; } }
+      if (!key && local.has(i.productId)) key = 'L:' + i.productId;
+      if (!key) { key = 'X:' + (i.productId || i.name); gone[key] ??= { key, menu: 'GONE', name: i.name, category: i.category ?? '', priceCents: i.unitCents, askPrice: false, recipeId: null, c: arch[i.productId] ?? { costCents: i.costCents ?? 0, source: 'SALE', missing: [] } }; }
+      const s = (sold[key] ??= { qty: 0, sales: 0 }); s.qty += i.qty; s.sales += i.unitCents * i.qty;
+    }
+  }
+  const pick = (r) => !cat || r.category === cat;
+  const costRows = rows.filter((r) => (menuF === 'ALL' || r.menu === menuF) && pick(r));
+  const cogsRows = [...costRows, ...(menuF === 'ALL' ? Object.values(gone).filter(pick) : [])].map((r) => {
+    const s = sold[r.key] ?? { qty: 0, sales: 0 }, cogs = s.qty * (r.c?.costCents ?? 0);
+    return { ...r, qty: s.qty, sales: s.sales, cogs, gp: s.sales - cogs };
+  }).sort((a, b) => b.cogs - a.cogs || b.qty - a.qty);   // sold items first, biggest COGS first; unsold keep menu order
+  const T = cogsRows.reduce((t, r) => ({ qty: t.qty + r.qty, sales: t.sales + r.sales, cogs: t.cogs + r.cogs, gp: t.gp + r.gp }), { qty: 0, sales: 0, cogs: 0, gp: 0 });
+  const label = `${from} to ${to} · ${br ? branchName(br) : 'All branches'} · ${CM_MENU[menuF]}${cat ? ' · ' + cat : ''}`;
+  return { from, to, br, menuF, cat, cats, rows, costRows, cogsRows, T, label, weak: cogsRows.filter((r) => r.qty && r.c.source !== 'RECIPE').length };
+}
+function recipeLinesTable(id) {
+  const rl = S.recipes[id]?.lines ?? [];
+  if (!rl.length) return '<span class="tiny">No recipe yet: the cost is the estimate from Settings › Menu.</span>';
+  let total = 0;
+  const rows = rl.map((l) => {
+    const ing = S.ingredients[l.ingredientId];
+    if (!ing) return '<tr><td colspan="4" style="color:var(--alert)">An ingredient in this recipe was removed</td></tr>';
+    const lc = lineCost(l.qtyMilli, ing.costCents); total += lc;
+    return `<tr><td>${esc(ing.name)}</td><td class="r">${qtyText(l.qtyMilli)} ${esc(ing.unit)}</td><td class="r">${peso(ing.costCents)} / ${esc(ing.unit)}</td><td class="r">${peso(lc)}</td></tr>`;
+  }).join('');
+  return `<table><thead><tr><th>Ingredient</th><th class="r">Quantity</th><th class="r">Ingredient price</th><th class="r">Cost</th></tr></thead><tbody>${rows}<tr style="font-weight:700"><td colspan="3">Cost per plate</td><td class="r">${peso(total)}</td></tr></tbody></table>`;
+}
+function cogsMenuCards() {
+  const D = cogsMenuData(), mgr = isMgr(), ol = olMenuList(), linked = ol.filter((x) => x.localId).length, full = D.rows.filter((r) => r.c.source === 'RECIPE').length;
+@@TRP-END@@
+@@TRP-FIND@@
+  const pill = (c) => (c.source === 'RECIPE' ? '<span class="pill good">Recipe</span>' : c.source === 'INCOMPLETE' ? '<span class="pill bad">Recipe incomplete</span>' : '<span class="pill warn">Estimate only</span>');
+  const lines = (x) => {
+    const rl = S.recipes[x.id]?.lines ?? [];
+    if (!rl.length) return '<span class="tiny">No recipe yet: the food cost is the estimate from Settings › Menu.</span>';
+    let total = 0;
+    const rows = rl.map((l) => {
+      const ing = S.ingredients[l.ingredientId];
+      if (!ing) return `<tr><td colspan="4" style="color:var(--alert)">An ingredient in this recipe was removed</td></tr>`;
+      const lc = lineCost(l.qtyMilli, ing.costCents); total += lc;
+      return `<tr><td>${esc(ing.name)}</td><td class="r">${qtyText(l.qtyMilli)} ${esc(ing.unit)}</td><td class="r">${peso(ing.costCents)} / ${esc(ing.unit)}</td><td class="r">${peso(lc)}</td></tr>`;
+    }).join('');
+    return `<table><thead><tr><th>Ingredient</th><th class="r">Quantity</th><th class="r">Ingredient price</th><th class="r">Cost</th></tr></thead><tbody>${rows}<tr style="font-weight:700"><td colspan="3">Recipe cost per plate</td><td class="r">${peso(total)}</td></tr></tbody></table>`;
+@@TRP-REPLACE@@
+  const btns = (w) => `<div class="row" style="gap:6px"><button class="btn sm" data-act="cmPrint" data-v="${w}">Print</button><button class="btn sm" data-act="cmPdfView" data-v="${w}">View PDF</button><button class="btn sm" data-act="cmPdf" data-v="${w}">Save PDF</button></div>`;
+  const head = (t, w) => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h3 style="font-size:15px">${t}</h3>${btns(w)}</div>`;
+  const step1 = `<div class="card" style="margin-top:12px"><h3 style="font-size:15px;margin-bottom:8px">1. All menu items</h3>
+    <div class="tiles" style="margin-bottom:10px">${kpi('Local menu', String(MENU.length), 'items')}${kpi('Online menu', String(ol.length), linked + ' use a local recipe' + (ol.length - linked ? ' · ' + (ol.length - linked) + ' online only' : ''))}${kpi('With a full recipe', full + ' of ' + D.rows.length, 'cost from ingredients')}${kpi('Without a full recipe', String(D.rows.length - full), 'estimate or no cost')}</div>
+    <div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="margin:0"><label>Menu</label><div class="seg" style="grid-template-columns:repeat(3,auto)">${Object.entries(CM_MENU).map(([k, l]) => `<button data-act="cmMenu" data-v="${k}" aria-pressed="${D.menuF === k}">${l}</button>`).join('')}</div></div>
+      <div class="field" style="margin:0"><label for="fc-cat">Category</label><select id="fc-cat" data-in="fcCat"><option value="">All categories</option>${D.cats.map((k) => `<option value="${esc(k)}" ${D.cat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
+    <div class="tiny" style="margin-top:8px">Every item on the Local menu and the Online menu (Settings › Menu), sold or not. Menu and Category apply to tables 2 and 3.</div></div>`;
+  const costRow = (r) => {
+    const m = itemMargin(r.priceCents, r.c.costCents), [pc, pl] = cmSrc(r.c), open = U.fcOpen === r.key, hot = r.c.source === 'RECIPE' && r.priceCents > 0 && m.foodCostPct > FOOD_COST_GUIDE;
+    const sub = r.menu === 'ONLINE' ? (r.localName ? ' · uses the recipe of ' + esc(r.localName) : ' · online only, no recipe') : '';
+    const acts = r.recipeId ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm" data-act="fcOpen" data-v="${esc(r.key)}" aria-expanded="${open}">Ingredients</button>${mgr ? `<button class="btn sm" data-act="recipeEdit" data-v="${esc(r.recipeId)}">${S.recipes[r.recipeId]?.lines?.length ? 'Edit recipe' : 'Add recipe'}</button>` : ''}</div>` : '';
+    return `<tr><td><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}${sub}</div>${acts}</td><td>${cmMenuName(r)}</td><td class="r">${cmPrice(r)}</td><td class="r"><b>${peso(r.c.costCents)}</b></td>
+      <td class="r"><b style="${hot ? 'color:var(--alert)' : ''}">${r.priceCents ? m.foodCostPct + '%' : '–'}</b></td><td class="r">${r.priceCents ? peso(m.grossProfitCents) : '–'}</td><td><span class="pill ${pc}">${pl}</span></td></tr>
+      ${open ? `<tr><td colspan="7">${recipeLinesTable(r.recipeId)}</td></tr>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = items.map(({ x, c, m }) => {
+    const hot = c.source === 'RECIPE' && x.priceCents > 0 && m.foodCostPct > FOOD_COST_GUIDE, open = U.fcOpen === x.id;
+    return `<tr><td><b>${esc(x.name)}</b><div class="tiny">${esc(x.category)}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm" data-act="fcOpen" data-v="${x.id}" aria-expanded="${open}">Ingredients</button>${isMgr() ? `<button class="btn sm" data-act="recipeEdit" data-v="${x.id}">${c.source === 'ESTIMATE' ? 'Add recipe' : 'Edit recipe'}</button>` : ''}</div></td><td class="r">${peso(x.priceCents)}</td><td class="r">${peso(c.costCents)}</td>
+      <td class="r"><b style="${hot ? 'color:var(--alert)' : ''}">${x.priceCents ? m.foodCostPct + '%' : '–'}</b></td><td class="r">${peso(m.grossProfitCents)}</td><td>${pill(c)}</td></tr>
+      ${open ? `<tr><td colspan="6" style="background:var(--surface-2, transparent)">${lines(x)}</td></tr>` : ''}`;
+  }).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px"><h3 style="font-size:15px">Food cost per recipe (today's ingredient prices)</h3>
+      <div class="field" style="margin:0"><label for="fc-cat">Category</label><select id="fc-cat" data-in="fcCat"><option value="">All categories</option>${CATEGORIES.map((k) => `<option value="${esc(k)}" ${cat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div>
+    <div class="tiles" style="margin-bottom:10px">${kpi('Average food cost', avg == null ? '–' : avg + '%', 'items with a full recipe')}${kpi('Above ' + FOOD_COST_GUIDE + '%', String(over), over === 1 ? 'item' : 'items')}${kpi('Without a full recipe', String(noRecipe), 'cost is an estimate')}</div>
+    ${items.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th class="r">Price</th><th class="r">Recipe cost</th><th class="r">Food cost %</th><th class="r">Gross profit / plate</th><th>Cost from</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="tiny">No menu items in this category.</div>'}
+    <div class="tiny" style="margin-top:8px">Food cost % = recipe cost ÷ menu price (VAT included). Highest first; above ${FOOD_COST_GUIDE}% is shown in red as a guide. Costs follow the ingredient prices in Commissary › Ingredients & costing, so they change when those prices change. This table does not depend on the dates or branch above.</div></div>`;
+@@TRP-REPLACE@@
+  const step2 = `<div class="card" style="margin-top:12px">${head('2. Cost per Menu (today\'s ingredient prices)', 'cost')}
+    ${D.costRows.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th>Menu</th><th class="r">Price</th><th class="r">Cost per plate</th><th class="r">Food cost %</th><th class="r">Gross profit / plate</th><th>Cost from</th></tr></thead><tbody>${D.costRows.map(costRow).join('')}</tbody></table></div>` : '<div class="tiny">No menu items for these choices.</div>'}
+    <div class="tiny" style="margin-top:8px">Cost per plate = the recipe's ingredients × their prices in Commissary › Ingredients & costing, so it changes when those prices change. Food cost % = cost ÷ menu price (VAT included); above ${FOOD_COST_GUIDE}% is red as a guide. Without a recipe the cost is the estimate from Settings › Menu.</div></div>`;
+  const cogsRow = (r) => `<tr${r.qty ? '' : ' style="color:var(--muted, #888)"'}><td><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}</div></td><td>${cmMenuName(r)}</td><td class="r">${r.qty}</td><td class="r">${peso(r.sales)}</td><td class="r">${peso(r.c.costCents)}</td><td class="r"><b>${peso(r.cogs)}</b></td><td class="r">${cmPct(r.cogs, r.sales)}</td><td class="r">${peso(r.gp)}</td></tr>`;
+  const step3 = `<div class="card" style="margin-top:12px">${head('3. COGS · ' + esc(D.from) + ' to ' + esc(D.to), 'cogs')}
+    <div class="tiles" style="margin-bottom:10px">${kpi('COGS', peso(D.T.cogs), 'sold × cost per plate')}${kpi('Sales', peso(D.T.sales), D.T.qty + ' sold')}${kpi('Food cost', cmPct(D.T.cogs, D.T.sales), 'COGS ÷ sales')}${kpi('Gross profit', peso(D.T.gp), 'sales − COGS')}</div>
+    ${D.weak ? `<div class="note" style="background:var(--warn-soft);margin-bottom:10px">${D.weak} item${D.weak === 1 ? '' : 's'} sold without a full recipe: ${D.weak === 1 ? 'its' : 'their'} cost is an estimate or ₱0. Add the recipe in table 2 for an exact COGS.</div>` : ''}
+    ${D.cogsRows.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th>Menu</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost per plate</th><th class="r">COGS</th><th class="r">Food cost %</th><th class="r">Gross profit</th></tr></thead><tbody>${D.cogsRows.map(cogsRow).join('')}
+      <tr style="font-weight:700;border-top:2px solid var(--ink)"><td colspan="2">Total</td><td class="r">${D.T.qty}</td><td class="r">${peso(D.T.sales)}</td><td></td><td class="r">${peso(D.T.cogs)}</td><td class="r">${cmPct(D.T.cogs, D.T.sales)}</td><td class="r">${peso(D.T.gp)}</td></tr></tbody></table></div>` : '<div class="tiny">No menu items for these choices.</div>'}
+    <div class="tiny" style="margin-top:8px">Paid orders from ${esc(D.from)} to ${esc(D.to)}, ${esc(D.br ? branchName(D.br) : 'all branches')}. COGS = quantity sold × cost per plate from table 2. Sales are menu prices (VAT included) before discounts. The COGS tile at the top uses the cost saved on each sale, so it can differ after ingredient prices change.</div></div>`;
+  return step1 + step2 + step3;
+}
+const CM_HEAD = { cost: ['Menu item', 'Menu', 'Category', 'Price', 'Cost per plate', 'Food cost %', 'Gross profit / plate', 'Cost from'], cogs: ['Menu item', 'Menu', 'Category', 'Sold', 'Sales', 'Cost per plate', 'COGS', 'Food cost %', 'Gross profit'] };
+function cmTable(w, D) {
+  if (w === 'cost') return { title: 'Cost per Menu', sub: `${CM_MENU[D.menuF]}${D.cat ? ' · ' + D.cat : ''} · today's ingredient prices`, right: [3, 4, 5, 6], foot: null,
+    body: D.costRows.map((r) => { const m = itemMargin(r.priceCents, r.c.costCents); return [r.name, cmMenuName(r), r.category, cmPrice(r), peso(r.c.costCents), r.priceCents ? m.foodCostPct + '%' : '-', r.priceCents ? peso(m.grossProfitCents) : '-', cmSrc(r.c)[1]]; }) };
+  return { title: 'COGS (recipe-based)', sub: D.label, right: [3, 4, 5, 6, 7, 8], body: D.cogsRows.map((r) => [r.name, cmMenuName(r), r.category, String(r.qty), peso(r.sales), peso(r.c.costCents), peso(r.cogs), cmPct(r.cogs, r.sales), peso(r.gp)]),
+    foot: ['Total', '', '', String(D.T.qty), peso(D.T.sales), '', peso(D.T.cogs), cmPct(D.T.cogs, D.T.sales), peso(D.T.gp)] };
+}
+function cmPrint(w) {
+  const D = cogsMenuData(), t = cmTable(w, D), doc = globalThis.document; if (!doc) return;
+  if (!t.body.length) return toast('Nothing to print for these choices.', true);
+  doc.getElementById('printone')?.remove();
+  const box = doc.createElement('div'); box.id = 'printone';
+  const td = (v, i) => `<td${t.right.includes(i) ? ' class="r"' : ''}>${esc(v)}</td>`;
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · ${esc(t.title)}</b><div class="tiny" style="margin-bottom:10px">${esc(t.sub)} · printed ${esc(stampText(Date.now()))}</div>
+    <table><thead><tr>${CM_HEAD[w].map((h, i) => `<th${t.right.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${t.body.map((r) => `<tr>${r.map(td).join('')}</tr>`).join('')}</tbody>${t.foot ? `<tfoot><tr style="font-weight:700">${t.foot.map(td).join('')}</tr></tfoot>` : ''}</table>`;
+  doc.body.appendChild(box);
+  const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('one');
+}
+async function cmPdf(w, view) {
+  const D = cogsMenuData(), t = cmTable(w, D); if (!t.body.length) return toast(`Nothing to ${view ? 'view' : 'save'} for these choices.`, true);
+  if (!view && !DOWNLOADS) return toast('Saving files is not available in this view. Use View PDF or Print.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection, or use Print and choose Save as PDF.', true); }
+  const doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36, clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›]/g, '');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(clean('Tuna Republik · ' + t.title), M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(t.sub), M, 60);
+  doc.autoTable({ head: [CM_HEAD[w]], body: t.body.map((r) => r.map(clean)), ...(t.foot ? { foot: [t.foot.map(clean)], showFoot: 'lastPage' } : {}), startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' },
+    columnStyles: { 0: { fontStyle: 'bold' }, ...Object.fromEntries(t.right.map((i) => [i, { halign: 'right' }])) } });
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(Date.now())), M, doc.internal.pageSize.getHeight() - 16); doc.setTextColor(0);
+  const name = w === 'cost' ? `cost-per-menu-${dayKey(Date.now())}.pdf` : `cogs-${D.from}-to-${D.to}.pdf`, buf = doc.output('arraybuffer');
+  if (view) return pdfViewer('Tuna Republik · ' + t.title + ' · ' + t.sub, buf, name);
+  Promise.resolve(saveFile(name, buf)).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+@@TRP-END@@
+@@TRP-FIND@@
+l : v; break;
+    case 'loanListCsv': return exp@@TRP-REPLACE@@
+l : v; break;
+    case 'cmMenu': U.cmMenu = CM_MENU[v] ? v : 'ALL'; break;   // Finance › COGS: Local + Online / Local / Online (patch228)
+    case 'cmPrint': return cmPrint(v);
+    case 'cmPdf': return cmPdf(v, false);
+    case 'cmPdfView': return cmPdf(v, true);
+    case 'loanListCsv': return exp@@TRP-END@@
