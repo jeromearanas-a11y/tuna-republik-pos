@@ -1,0 +1,24 @@
+@@TRP-FIND@@
+function viewStockIn() {
+  const batches = batchList(), trsAll = transferList().sort((a, b) => b.createdAt - a.createdAt), hq = isHQ();
+  const inCl = comBranches(), trs = trsAll.filter((t) => inCl.includes(t.branch));   // batch figures below use trsAll
+  const recvByBranch = inCl.map((br) => ({ br,
+    got: trs.filter((t) => t.branch === br && t.status === 'RECEIVED').reduce((s, t) => s + t.grams, 0),
+    moving: trs.filter((t) => t.branch === br && t.status === 'IN_TRANSIT').reduce((s, t) => s + t.grams, 0) }));
+@@TRP-REPLACE@@
+function viewStockIn() {   // Commissary Stock-in: 'Stock sent to branches', 'Production batches' and 'Branch transfers' are no longer shown (patch225); their records are kept
+@@TRP-END@@
+@@TRP-FIND@@
+n()}${skuPendingSection(hq)}<div class="two"><div class="list">
+      <div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:${loanMin('com:sent') ? 0 : 8}px"><h2 style="font-size:16px">Stock sent to branches</h2>${loanMinBtn('com:sent', 'Stock sent to branches')}</div>
+        ${loanMin('com:sent') ? `<div class="tiny" style="margin-top:4px">${kg(recvByBranch.reduce((t, r) => t + r.got, 0))} received · ${kg(recvByBranch.reduce((t, r) => t + r.moving, 0))} in transit</div>` : `<div class="scroll"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Received</th><th class="r">In transit</th></tr></thead><tbody>
+        ${recvByBranch.map((r) => `<tr><td>${esc(branchName(r.br))}</td><td>${esc(branchInfo(r.br).cluster ?? '')}</td><td class="r">${kg(r.got)}</td><td class="r">${kg(r.moving)}</td></tr>`).join('')}</tbody></table></div>`}</div>
+    </div><div class="list">
+      <div class="skubox prodbox"><h2 style="font-size:15px;margin-bottom:6px">Production batches</h2>
+      ${batches.length ? batches.map((b) => batchCard(b, trsAll, hq)).join('') : '<div class="tiny">No production batches.</div>'}</div>
+      <div class="skubox brtbox"><h2 style="font-size:15px;margin-bottom:6px">Branch transfers</h2>
+      ${trs.length ? `<div class="scroll"><table><thead><tr><th>Batch</th><th>Branch</th><th class="r">Weight</th><th>Status</th><th></th></tr></thead><tbody>${trs.map((t) => transferRow(t, hq)).join('')}</tbody></table></div>` : '<div class="tiny">No transfers yet. Allocate stock from a finished batch.</div>'}</div>
+    </div></div></div>`;
+@@TRP-REPLACE@@
+n()}${skuPendingSection(isHQ())}</div>`;
+@@TRP-END@@
