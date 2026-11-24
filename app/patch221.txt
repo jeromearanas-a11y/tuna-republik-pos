@@ -1,0 +1,24 @@
+@@TRP-FIND@@
+.mrow{display:grid;grid-template-columns:44px minmax(150px,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid)}
+.mrow .thumb{width:44px;height:64px;border-radius:6px;object-fit:contain;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:13px}
+/* Settings › Menu items are compact rows: small photo box, small buttons (patch220) */
+.mrow b{font-size:14px;line-height:1.25}
+.mrow .tiny{font-size:12px;line-height:1.35}
+.mrow .acts{gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mrow .btn.sm,.tablet .mrow .btn.sm{min-height:30px;padding:0 9px;font-size:13px;border-radius:8px}
+.mrow .pill{font-size:11px}
+@@TRP-REPLACE@@
+.mrow{display:grid;grid-template-columns:56px minmax(160px,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--grid)}
+.mrow .thumb{width:56px;height:80px;border-radius:7px;object-fit:contain;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:15px}
+/* Settings › Menu items are medium rows: medium photo box and buttons (patch221; patch220 had them small) */
+.mrow b{font-size:15px;line-height:1.3}
+.mrow .tiny{font-size:13px;line-height:1.4}
+.mrow .acts{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mrow .btn.sm,.tablet .mrow .btn.sm{min-height:36px;padding:0 11px;font-size:14px;border-radius:9px}
+.mrow .pill{font-size:12px}
+@@TRP-END@@
+@@TRP-FIND@@
+@media (max-width:560px){.mrow{grid-template-columns:44px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-REPLACE@@
+@media (max-width:560px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-END@@
