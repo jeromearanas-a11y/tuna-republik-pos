@@ -1,0 +1,67 @@
+@@TRP-FIND@@
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+@media (max-width:560px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-REPLACE@@
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.mrow.mq-off{display:none}
+@media (max-width:560px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Menu photos =====
+function viewMenu() {
+@@TRP-REPLACE@@
+// ===== Menu photos =====
+// Settings › Menu search (patch222): every word typed must match the item name, or the start of its price (250 finds ₱250.00).
+// Typing only hides / shows the rows already on screen, so the cursor stays in the box.
+const menuQWords = () => String(U.menuQ ?? '').toLowerCase().replace(/[₱,]/g, ' ').split(/\s+/).filter(Boolean);
+function menuHit(name, cents, words = menuQWords()) {
+  const n = String(name ?? '').toLowerCase(), c = Number(cents) || 0, p = [(c / 100).toFixed(2), String(Math.round(c / 100))];
+  return words.every((w) => n.includes(w) || (/^\d+(\.\d*)?$/.test(w) && p.some((s) => s.startsWith(w))));
+}
+const menuQText = (shown, total, words) => (words.length ? `${shown} of ${total} item${total === 1 ? '' : 's'} match` : `${total} item${total === 1 ? '' : 's'}`);
+function menuSearchBox(items) {
+  const words = menuQWords(), shown = items.filter((x) => menuHit(x.name, x.priceCents, words)).length;
+  return `<div class="row" style="gap:10px;align-items:flex-end;margin:6px 0 8px"><div class="field" style="margin:0;flex:1 1 220px;max-width:360px"><label for="menu-q">Search name or price</label><input id="menu-q" type="search" data-in="menuQ" autocomplete="off" placeholder="e.g. Belly or 250" value="${esc(U.menuQ ?? '')}"></div><span class="tiny" id="menu-q-count" style="padding-bottom:10px">${menuQText(shown, items.length, words)}</span></div>
+    <div class="empty" id="menu-q-none" style="display:${words.length && !shown ? '' : 'none'}">No menu item matches that name or price. Check the spelling, or type the first digits of the price, e.g. 250.</div>`;
+}
+function menuFilterRows() {
+  const words = menuQWords(), rows = [...document.querySelectorAll('.mrow[data-mn]')];
+  let shown = 0;
+  rows.forEach((r) => { const ok = menuHit(r.dataset.mn, r.dataset.mp, words); r.classList.toggle('mq-off', !ok); if (ok) shown++; });
+  const c = $('menu-q-count'); if (c) c.textContent = menuQText(shown, rows.length, words);
+  const e = $('menu-q-none'); if (e) e.style.display = words.length && !shown ? '' : 'none';
+}
+function viewMenu() {
+@@TRP-END@@
+@@TRP-FIND@@
+    const itemBtn = ask.kind === 'item' && ask.id === x.id ? `<span class="tiny" style="align-self:center">Take ${esc(x.name)} off the online menu?</span><button class="btn sm danger" data-act="olmItemRemove" data-v="${x.id}">Yes, remove</button><button class="btn sm" data-act="olmKeep">Keep</button>` : `<button class="btn sm danger" data-act="olmItemAsk" data-v="${x.id}" aria-label="Remove ${esc(x.name)} from the online menu">Remove item</button>`;
+    return `<div class="mrow">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="thumb">${esc(x.name[0])}</div>`}
+      <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.askPrice ? ' <span class="pill">Ask price</span>' : ''}<div class="tiny">${peso(x.priceCents)} · ${esc(x.category)}${x.localId ? ' · from the local menu' : ' · online only'}</div></div>
+@@TRP-REPLACE@@
+    const itemBtn = ask.kind === 'item' && ask.id === x.id ? `<span class="tiny" style="align-self:center">Take ${esc(x.name)} off the online menu?</span><button class="btn sm danger" data-act="olmItemRemove" data-v="${x.id}">Yes, remove</button><button class="btn sm" data-act="olmKeep">Keep</button>` : `<button class="btn sm danger" data-act="olmItemAsk" data-v="${x.id}" aria-label="Remove ${esc(x.name)} from the online menu">Remove item</button>`;
+    return `<div class="mrow${menuHit(x.name, x.priceCents) ? '' : ' mq-off'}" data-mn="${esc(String(x.name).toLowerCase())}" data-mp="${x.priceCents}">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="thumb">${esc(x.name[0])}</div>`}
+      <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.askPrice ? ' <span class="pill">Ask price</span>' : ''}<div class="tiny">${peso(x.priceCents)} · ${esc(x.category)}${x.localId ? ' · from the local menu' : ' · online only'}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows || '<div class="empty">No online items yet.</div>'}</div>`;
+@@TRP-REPLACE@@
+    ${list.length ? menuSearchBox(list) : ''}${rows || '<div class="empty">No online items yet.</div>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<div class="mrow">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="thumb">${esc(x.name[0])}</div>`}
+@@TRP-REPLACE@@
+      return `<div class="mrow${menuHit(x.name, x.priceCents) ? '' : ' mq-off'}" data-mn="${esc(String(x.name).toLowerCase())}" data-mp="${x.priceCents}">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div class="thumb">${esc(x.name[0])}</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${canStorePhoto() || !canPhoto ? '' : '<div class="note">Photo upload is not available in this view. Open the page with edit access to add photos.</div>'}${rows}</div>`;
+@@TRP-REPLACE@@
+    ${canStorePhoto() || !canPhoto ? '' : '<div class="note">Photo upload is not available in this view. Open the page with edit access to add photos.</div>'}${menuSearchBox(MENU)}${rows}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+function onInput(key, val) {
+  if (key === 'omQ') { U.omQ = val; const l = $('om-list'); if (l) l.innerHTML = omRows(omOrders().list); return; }
+@@TRP-REPLACE@@
+function onInput(key, val) {
+  if (key === 'menuQ') { U.menuQ = val; menuFilterRows(); return; }   // Settings › Menu search: rows only
+  if (key === 'omQ') { U.omQ = val; const l = $('om-list'); if (l) l.innerHTML = omRows(omOrders().list); return; }
+@@TRP-END@@
