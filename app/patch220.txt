@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+.mrow{display:grid;grid-template-columns:66px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--grid)}
+.mrow .thumb{width:66px;height:96px;border-radius:8px;object-fit:contain;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700}
+@@TRP-REPLACE@@
+.mrow{display:grid;grid-template-columns:44px minmax(150px,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid)}
+.mrow .thumb{width:44px;height:64px;border-radius:6px;object-fit:contain;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:13px}
+/* Settings › Menu items are compact rows: small photo box, small buttons (patch220) */
+.mrow b{font-size:14px;line-height:1.25}
+.mrow .tiny{font-size:12px;line-height:1.35}
+.mrow .acts{gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mrow .btn.sm,.tablet .mrow .btn.sm{min-height:30px;padding:0 9px;font-size:13px;border-radius:8px}
+.mrow .pill{font-size:11px}
+@@TRP-END@@
+@@TRP-FIND@@
+@media (max-width:560px){.mrow{grid-template-columns:66px 1fr}.mrow .acts{grid-column:1/-1}}
+@@TRP-REPLACE@@
+@media (max-width:560px){.mrow{grid-template-columns:44px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-END@@
