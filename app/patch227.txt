@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+const DSR_URL = 'https://tr-dsr-reviewer.vercel.app/';
+@@TRP-REPLACE@@
+const DSR_URL = 'https://tr-dsr-reviewer.vercel.app/';   // the frame loads it with ?in=pos: a fresh address, so no browser reuses a cached copy that still says 'never in a frame' (patch227)
+@@TRP-END@@
+@@TRP-FIND@@
+    host.innerHTML = `<iframe src="${DSR_URL}" title="DSR Reviewer" allow="clipboard-write" style="width:100%;height:100%;border:1px solid var(--axis);border-radius:8px;background:#fff;display:block"></iframe>`;
+@@TRP-REPLACE@@
+    host.innerHTML = `<iframe src="${DSR_URL}?in=pos" title="DSR Reviewer" allow="clipboard-write" style="width:100%;height:100%;border:1px solid var(--axis);border-radius:8px;background:#fff;display:block"></iframe>`;
+@@TRP-END@@
