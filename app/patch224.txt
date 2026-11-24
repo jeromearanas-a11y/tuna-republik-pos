@@ -1,0 +1,51 @@
+@@TRP-FIND@@
+'Cashier', commissary: 'Branch Stock-in', tunarep: 'Li@@TRP-REPLACE@@
+'Cashier', commissary: 'Commissary Stock-in', tunarep: 'Li@@TRP-END@@
+@@TRP-FIND@@
+// Branch Stock-in, Tuna box (pat@@TRP-REPLACE@@
+// Commissary Stock-in, Tuna box (pat@@TRP-END@@
+@@TRP-FIND@@
+ pcs stocked in through Branch Stock-in, e.g. "12.500 @@TRP-REPLACE@@
+ pcs stocked in through Commissary Stock-in, e.g. "12.500 @@TRP-END@@
+@@TRP-FIND@@
+!full && !stkNT();   // Branch Stock-in, Tuna box: kg @@TRP-REPLACE@@
+!full && !stkNT();   // Commissary Stock-in, Tuna box: kg @@TRP-END@@
+@@TRP-FIND@@
+t-size:16px">Non-tuna · Branch Stock-in</h2>
+@@TRP-REPLACE@@
+t-size:16px">Non-tuna · Commissary Stock-in</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+"font-size:16px">Tuna · Branch Stock-in</h2>
+@@TRP-REPLACE@@
+"font-size:16px">Tuna · Commissary Stock-in</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+k is for.', true);   // Branch Stock-in only; Supplier@@TRP-REPLACE@@
+k is for.', true);   // Commissary Stock-in only; Supplier@@TRP-END@@
+@@TRP-FIND@@
+irect && e.mode) {   // Branch Stock-in, Tuna (patch22@@TRP-REPLACE@@
+irect && e.mode) {   // Commissary Stock-in, Tuna (patch22@@TRP-END@@
+@@TRP-FIND@@
+${stkNT() ? 'Non-Tuna › Branch Stock-in' : 'Commissary@@TRP-REPLACE@@
+${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary@@TRP-END@@
+@@TRP-FIND@@
+x"><b>Are you sure?</b> Branch Stock-in, Commissary Pr@@TRP-REPLACE@@
+x"><b>Are you sure?</b> Commissary Stock-in, Commissary Pr@@TRP-END@@
+@@TRP-FIND@@
+eset one screen's data: Branch Stock-in (stock in, del@@TRP-REPLACE@@
+eset one screen's data: Commissary Stock-in (stock in, del@@TRP-END@@
+@@TRP-FIND@@
+  stockin: { title: 'Branch Stock-in', what: 'stock@@TRP-REPLACE@@
+  stockin: { title: 'Commissary Stock-in', what: 'stock@@TRP-END@@
+@@TRP-FIND@@
+t shows in Commissary › Branch Stock-in › Recent stock in.</p>
+    ${withLine(line, () => (tunaProducts().length ? tunaStockSection('delivery') : '<div class="note">Add products first in Commissary › Branch Stock-in.</div>'))}</di@@TRP-REPLACE@@
+t shows in Commissary › Commissary Stock-in › Recent stock in.</p>
+    ${withLine(line, () => (tunaProducts().length ? tunaStockSection('delivery') : '<div class="note">Add products first in Commissary › Commissary Stock-in.</div>'))}</di@@TRP-END@@
+@@TRP-FIND@@
+e orders', commissary: 'Branch Stock-in', common: 'Mon@@TRP-REPLACE@@
+e orders', commissary: 'Commissary Stock-in', common: 'Mon@@TRP-END@@
+@@TRP-FIND@@
+rap">${[['commissary', 'Branch Stock-in'], ['tunaprod'@@TRP-REPLACE@@
+rap">${[['commissary', 'Commissary Stock-in'], ['tunaprod'@@TRP-END@@
