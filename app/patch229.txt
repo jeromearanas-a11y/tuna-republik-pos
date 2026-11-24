@@ -1,0 +1,41 @@
+@@TRP-FIND@@
+.mrow img.thumb{display:block;object-fit:contain;object-position:center}
+.pmodal-ph{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--grid)}
+@@TRP-REPLACE@@
+.mrow img.thumb{display:block;object-fit:contain;object-position:center}
+.cm-item{display:flex;gap:10px;align-items:flex-start}.cm-thumb{width:42px;height:60px;flex:none;border-radius:6px;background:var(--grid);display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:14px}img.cm-thumb{display:block;object-fit:contain;object-position:center}   /* Finance › COGS menu photos (patch229) */
+.pmodal-ph{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--grid)}
+@@TRP-END@@
+@@TRP-FIND@@
+const cmPrice = (r) => (r.askPrice && !r.priceCents ? 'Ask price' : peso(r.priceCents));
+function cogsMenuRows() {
+@@TRP-REPLACE@@
+const cmPrice = (r) => (r.askPrice && !r.priceCents ? 'Ask price' : peso(r.priceCents));
+const cmThumb = (r) => (r.photo ? `<img class="cm-thumb" src="${esc(r.photo)}" alt="${esc(r.name)}" loading="lazy">` : `<div class="cm-thumb" aria-hidden="true">${esc((r.name || '?')[0])}</div>`);   // menu photo, or the first letter (patch229)
+function cogsMenuRows() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = MENU.map((x) => ({ key: 'L:' + x.id, menu: 'LOCAL', name: x.name, category: x.category, priceCents: x.priceCents, askPrice: !!x.askPrice, recipeId: x.id, c: cm[x.id] }));
+@@TRP-REPLACE@@
+  const rows = MENU.map((x) => ({ key: 'L:' + x.id, menu: 'LOCAL', name: x.name, category: x.category, priceCents: x.priceCents, askPrice: !!x.askPrice, recipeId: x.id, c: cm[x.id], photo: photoUrl(x.id) }));
+@@TRP-END@@
+@@TRP-FIND@@
+    rows.push({ key: 'O:' + x.id, menu: 'ONLINE', name: x.name, category: x.category, priceCents: x.priceCents, askPrice: !!x.askPrice, recipeId: lid, localName: lid ? byId[lid].name : null,
+@@TRP-REPLACE@@
+    rows.push({ key: 'O:' + x.id, menu: 'ONLINE', name: x.name, category: x.category, priceCents: x.priceCents, askPrice: !!x.askPrice, recipeId: lid, localName: lid ? byId[lid].name : null, photo: olPhotoUrl(x.id) ?? (lid ? photoUrl(lid) : null),
+@@TRP-END@@
+@@TRP-FIND@@
+      if (!key) { key = 'X:' + (i.productId || i.name); gone[key] ??= { key, menu: 'GONE', name: i.name, category: i.category ?? '', priceCents: i.unitCents, askPrice: false, recipeId: null, c: arch[i.productId] ?? { costCents: i.costCents ?? 0, source: 'SALE', missing: [] } }; }
+@@TRP-REPLACE@@
+      if (!key) { key = 'X:' + (i.productId || i.name); gone[key] ??= { key, menu: 'GONE', name: i.name, category: i.category ?? '', priceCents: i.unitCents, askPrice: false, recipeId: null, photo: photoUrl(i.productId), c: arch[i.productId] ?? { costCents: i.costCents ?? 0, source: 'SALE', missing: [] } }; }
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}${sub}</div>${acts}</td><td>${cmMenuName(r)}</td><td class="r">${cmPrice(r)}</td><td class="r"><b>${peso(r.c.costCents)}</b></td>
+@@TRP-REPLACE@@
+    return `<tr><td><div class="cm-item">${cmThumb(r)}<div><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}${sub}</div>${acts}</div></div></td><td>${cmMenuName(r)}</td><td class="r">${cmPrice(r)}</td><td class="r"><b>${peso(r.c.costCents)}</b></td>
+@@TRP-END@@
+@@TRP-FIND@@
+  const cogsRow = (r) => `<tr${r.qty ? '' : ' style="color:var(--muted, #888)"'}><td><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}</div></td><td>${cmMenuName(r)}</td><td class="r">${r.qty}</td><td class="r">${peso(r.sales)}</td><td class="r">${peso(r.c.costCents)}</td><td class="r"><b>${peso(r.cogs)}</b></td><td class="r">${cmPct(r.cogs, r.sales)}</td><td class="r">${peso(r.gp)}</td></tr>`;
+@@TRP-REPLACE@@
+  const cogsRow = (r) => `<tr${r.qty ? '' : ' style="color:var(--muted, #888)"'}><td><div class="cm-item">${cmThumb(r)}<div><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}</div></div></div></td><td>${cmMenuName(r)}</td><td class="r">${r.qty}</td><td class="r">${peso(r.sales)}</td><td class="r">${peso(r.c.costCents)}</td><td class="r"><b>${peso(r.cogs)}</b></td><td class="r">${cmPct(r.cogs, r.sales)}</td><td class="r">${peso(r.gp)}</td></tr>`;
+@@TRP-END@@
