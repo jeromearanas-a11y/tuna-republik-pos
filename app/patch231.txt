@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+    return `<tr><td>${esc(x.name)}<div class="tiny">${esc(cat)}</div></td><td class="r">${peso(x.priceCents)}</td><td class="r">${peso(c.costCents)}</td><td class="r">${peso(m.grossProfitCents)}</td><td class="r">${m.foodCostPct}%</td><td>${pill}</td>
+@@TRP-REPLACE@@
+    return `<tr><td><div class="cm-item">${cmThumb({ photo: photoUrl(x.id), name: x.name })}<div>${esc(x.name)}<div class="tiny">${esc(cat)}</div></div></div></td><td class="r">${peso(x.priceCents)}</td><td class="r">${peso(c.costCents)}</td><td class="r">${peso(m.grossProfitCents)}</td><td class="r">${m.foodCostPct}%</td><td>${pill}</td>
+@@TRP-END@@
