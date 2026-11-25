@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+align-items:flex-start}.cm-thumb{width:42px;heig@@TRP-REPLACE@@
+align-items:flex-start}.rq-off{display:none!important}.cm-thumb{width:42px;heig@@TRP-END@@
+@@TRP-FIND@@
+/ ---- ingredients ----
+function costIngredients@@TRP-REPLACE@@
+/ ---- ingredients ----
+// ===== Finance › Ingredients & costing › Ingredients (patch232) =====
+// Add ingredient › Search Tuna stock: pick a Commissary tuna item to fill Name, Unit (kg for Tuna Loin / Tuna Portion, pc for the
+// rest, as Commissary Stock-in counts them) and Cost per unit (the latest Stock-in price per pc, when there is one).
+function tunaStockList() {
+  const src = Array.isArray(S.config?.tunaProducts) ? S.config.tunaProducts : TUNA_ITEMS.map((name) => ({ name }));
+  return src.filter((p) => p && p.name && !p.removed).map((p) => p.name);
+}
+function tunaLastPrice(name) {
+  const k = clientNameKey(name); let best = null;
+  for (const e of Object.values(S.tunain ?? {})) {
+    if (!e || e.voided || e.cleared || lineOf(e) !== 'TUNA' || !(e.priceCents > 0) || clientNameKey(e.item) !== k) continue;
+    const t = String(e.date ?? '') + '|' + String(e.at ?? e.createdAt ?? 0).padStart(15, '0');
+    if (!best || t > best.t) best = { t, cents: e.priceCents, date: e.date };
+  }
+  return best;
+}
+const tunaIngUnit = (name) => (tnKgOnly(name) ? 'kg' : 'pc');
+function ingTunaSug() {
+  const q = String(U.ingTq ?? '').trim().toLowerCase(); if (!q) return '';
+  const have = new Set(ingList().map((g) => g.name.toLowerCase())), hits = tunaStockList().filter((n) => n.toLowerCase().includes(q));
+  if (!hits.length) return '<div class="tiny" style="padding:6px 2px">No Tuna stock item matches.</div>';
+  return hits.map((n) => {
+    const p = tunaLastPrice(n), u = tunaIngUnit(n);
+    return `<button class="btn sm" style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:4px;text-align:left" data-act="ingTuna" data-v="${esc(n)}"><span><b>${esc(n)}</b>${have.has(n.toLowerCase()) ? ' <span class="pill">already added</span>' : ''}</span><span class="tiny">per ${u}${p ? ' · ' + peso(p.cents) + ' (' + esc(p.date || '') + ')' : ' · no price yet'}</span></button>`;
+  }).join('');
+}
+function ingTunaPick(name) {
+  const doc = globalThis.document; if (!doc || !tunaStockList().includes(name)) return;
+  const p = tunaLastPrice(name), u = tunaIngUnit(name), set = (id, v) => { const e = doc.getElementById(id); if (e) e.value = v; };
+  set('i-name', name); set('i-unit', u); set('i-cost', p ? pesoNum(p.cents) : '');
+  U.ingTq = ''; set('i-tq', ''); const s = doc.getElementById('i-tsug'); if (s) s.innerHTML = '';
+  doc.getElementById('i-cost')?.focus();
+  toast(name + (p ? ': latest Stock-in price ' + peso(p.cents) + ' per ' + u + '. Check it, then Add ingredient.' : ': no Stock-in price yet. Enter the cost per ' + u + '.'));
+}
+// Ingredients per menu item: each menu item's recipe (ingredients, quantity, price, cost) and its cost per plate.
+const ingRqKey = (x) => (x.name + ' ' + x.category + ' ' + (S.recipes[x.id]?.lines ?? []).map((l) => S.ingredients[l.ingredientId]?.name ?? '').join(' ')).toLowerCase();
+function ingPerMenuCard() {
+  const cm = costMap(), mgr = isMgr(), q = String(U.ingRq ?? '').trim().toLowerCase();
+  const withR = MENU.filter((x) => S.recipes[x.id]?.lines?.length).length;
+  let shown = 0;
+  const block = (x) => {
+    const rl = S.recipes[x.id]?.lines ?? [], c = cm[x.id], m = itemMargin(x.priceCents, c.costCents), key = ingRqKey(x), hit = !q || key.includes(q);
+    if (hit) shown++;
+    const body = rl.length ? `<div class="scroll">${recipeLinesTable(x.id)}</div>` : `<div class="tiny">No recipe yet. The cost ${peso(c.costCents)} is the estimate from Settings › Menu.</div>`;
+    return `<div class="card rq-item${hit ? '' : ' rq-off'}" data-rq="${esc(key)}" style="margin:0"><div class="cm-item" style="margin-bottom:8px">${cmThumb({ photo: photoUrl(x.id), name: x.name })}<div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="tiny">${esc(x.category)} · ${cmPrice(x)} · cost ${peso(c.costCents)}${x.priceCents ? ' · food cost ' + m.foodCostPct + '%' : ''}</div>${mgr ? `<button class="btn sm" style="margin-top:6px" data-act="recipeEdit" data-v="${esc(x.id)}">${rl.length ? 'Edit recipe' : 'Add recipe'}</button>` : ''}</div></div>${body}</div>`;
+  };
+  const blocks = MENU.map(block).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div><h2 style="font-size:16px">Ingredients per menu item</h2><div class="tiny">${withR} of ${MENU.length} menu items have a recipe. Costs use today's ingredient prices.</div></div>
+      <div class="field" style="margin:0;min-width:220px"><label for="i-rq">Search item or ingredient</label><input id="i-rq" data-in="ingRq" autocomplete="off" value="${esc(U.ingRq ?? '')}" placeholder="e.g. Tuna Meal or rice"></div></div>
+    <div id="i-rlist" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px">${blocks}</div><div id="i-rnone" class="tiny"${shown ? ' hidden' : ''}>No menu item matches.</div></div>`;
+}
+function ingRqFilter() {
+  const doc = globalThis.document; if (!doc) return;
+  const q = String(U.ingRq ?? '').trim().toLowerCase(); let n = 0;
+  doc.querySelectorAll('#i-rlist .rq-item').forEach((e) => { const hit = !q || String(e.dataset.rq ?? '').includes(q); e.classList.toggle('rq-off', !hit); if (hit) n++; });
+  const none = doc.getElementById('i-rnone'); if (none) none.hidden = n > 0;
+}
+function costIngredients@@TRP-END@@
+@@TRP-FIND@@
+px">Add ingredient</h2><div class="field"><label>Name</label><input id="i-name" placeholder="e.g@@TRP-REPLACE@@
+px">Add ingredient</h2><div class="field"><label for="i-tq">Search Tuna stock</label><input id="i-tq" data-in="ingTq" autocomplete="off" placeholder="Type a tuna item, e.g. Loin" value="${esc(U.ingTq ?? '')}"><div id="i-tsug">${ingTunaSug()}</div></div><div class="field"><label>Name</label><input id="i-name" placeholder="e.g@@TRP-END@@
+@@TRP-FIND@@
+ts prices.</div>'}</div>`;
+@@TRP-REPLACE@@
+ts prices.</div>'}</div>${ingPerMenuCard()}`;
+@@TRP-END@@
+@@TRP-FIND@@
+(); break;
+    case 'ingPrice': saveIngPrice(v);@@TRP-REPLACE@@
+(); break;
+    case 'ingTuna': return ingTunaPick(v);   // Add ingredient › Search Tuna stock (patch232)
+    case 'ingPrice': saveIngPrice(v);@@TRP-END@@
+@@TRP-FIND@@
+eturn; }
+  if (key === 'lListSt') { U.lListSt = @@TRP-REPLACE@@
+eturn; }
+  if (key === 'ingTq') { U.ingTq = val; const s = $('i-tsug'); if (s) s.innerHTML = ingTunaSug(); return; }   // Ingredients: Tuna stock search (patch232)
+  if (key === 'ingRq') { U.ingRq = val; ingRqFilter(); return; }   // Ingredients per menu item search
+  if (key === 'lListSt') { U.lListSt = @@TRP-END@@
