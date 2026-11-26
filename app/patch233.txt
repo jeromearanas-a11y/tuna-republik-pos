@@ -1,0 +1,81 @@
+@@TRP-FIND@@
+@media print{.loanscroll{max-height:none!important;overflow:visible!important}#dsr-host{display:none!important}}
+@@TRP-REPLACE@@
+@media print{.loanscroll{max-height:none!important;overflow:visible!important}}
+@@TRP-END@@
+@@TRP-FIND@@
+  dsr: '<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 13.5l2 2 4-4.5"/>',   // DSR Review (patch226)
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', dsr: '#0e7490', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary', common: 'Commissary monitoring', tunaprod: 'Commissary Productions', brorder: 'Branch order', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS', dsr: 'DSR Review' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary', common: 'Commissary monitoring', tunaprod: 'Commissary Productions', brorder: 'Branch order', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'dsr', label: 'DSR Review', icon: 'dsr', tabs: ['dsr'] },   // DSR Reviewer website shown inside the POS (patch226); same people as FB Loan   // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-REPLACE@@
+  // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+@@TRP-END@@
+@@TRP-FIND@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', loans: 'FB Loan', dsr: 'DSR Review', admin: 'Settings' };
+@@TRP-REPLACE@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', loans: 'FB Loan', admin: 'Settings' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('loandash') && !t.includes('dsr')) t.splice(t.indexOf('loanrep') + 1, 0, 'dsr');   // DSR Review: whoever sees FB Loan (patch226)
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, dsr: viewDsr, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+  dsrPlace();
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// ===== DSR Review (patch226): the DSR Reviewer website inside the POS =====
+// The frame lives outside #app (fixed over the #dsr-slot box), so the POS redrawing its screen never reloads it and
+// work in progress (photos picked, review on screen) stays. It is hidden on other screens and dropped when the POS user changes.
+const DSR_URL = 'https://tr-dsr-reviewer.vercel.app/';   // the frame loads it with ?in=pos: a fresh address, so no browser reuses a cached copy that still says 'never in a frame' (patch227)
+function viewDsr() {
+  return `<div class="card" style="padding:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><div class="tiny">Sign in with your DSR Reviewer account. If the box stays empty, use Open in new tab.</div><div class="row" style="gap:6px"><button class="btn sm" data-act="dsrReload">Reload</button><a class="btn sm" href="${DSR_URL}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Open in new tab ↗</a></div></div><div id="dsr-slot" style="height:520px;border-radius:8px;background:var(--grid)"></div></div>`;
+}
+function dsrPlace() {
+  const doc = globalThis.document; if (!doc?.getElementById) return;
+  if (!dsrPlace.ro && globalThis.ResizeObserver && doc.body) { dsrPlace.ro = new ResizeObserver(() => dsrPlace()); dsrPlace.ro.observe(doc.body); }   // follow late layout changes (header, pictures)
+  let host = doc.getElementById('dsr-host');
+  const uid = ctx.user?.id ?? '-';
+  if (host && host.dataset.uid !== uid) { host.remove(); host = null; }   // another POS user: start a fresh frame
+  const slot = U.tab === 'dsr' ? doc.getElementById('dsr-slot') : null;
+  if (!slot) { if (host) host.style.display = 'none'; return; }
+  const top0 = slot.getBoundingClientRect().top + (globalThis.scrollY || 0);
+  const h = Math.max(420, Math.floor((globalThis.innerHeight || 800) - top0 - 24));
+  if (slot.style.height !== h + 'px') slot.style.height = h + 'px';
+  if (!host) {
+    host = doc.createElement('div'); host.id = 'dsr-host'; host.dataset.uid = uid;
+    host.innerHTML = `<iframe src="${DSR_URL}?in=pos" title="DSR Reviewer" allow="clipboard-write" style="width:100%;height:100%;border:1px solid var(--axis);border-radius:8px;background:#fff;display:block"></iframe>`;
+    doc.body.appendChild(host);
+  }
+  const r = slot.getBoundingClientRect();
+  Object.assign(host.style, { position: 'fixed', zIndex: '10', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: r.width > 0 ? 'block' : 'none' });
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+globalThis.addEventListener?.('resize', () => { fitLoanScroll(); dsrPlace(); });
+globalThis.addEventListener?.('scroll', () => dsrPlace(), { passive: true, capture: true });
+@@TRP-REPLACE@@
+globalThis.addEventListener?.('resize', () => fitLoanScroll());
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dsrReload': globalThis.document?.getElementById?.('dsr-host')?.remove(); break;   // DSR Review: fresh frame (patch226)
+@@TRP-REPLACE@@
+@@TRP-END@@
