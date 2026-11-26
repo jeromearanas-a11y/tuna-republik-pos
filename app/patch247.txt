@@ -1,0 +1,83 @@
+@@TRP-FIND@@
+// to the private 'id-photos' storage (website with live sync) or the page's file store (Claude page); the order keeps only
+// where each photo is, who took it and when. Reports › Senior/PWD ID photos lists every such sale with its photos.
+const IDP_SLOTS = [['ID', 'Photo of the ID', true], ['HOLDER', 'Customer holding the ID', false]];
+@@TRP-REPLACE@@
+// to the private 'id-photos' storage (website with live sync) or the page's file store (Claude page); the order keeps only
+// where each photo is, who took it and when. Reports › TR Discount lists every such sale with its photos.
+const IDP_SLOTS = [['ID', 'Photo of the ID', true], ['HOLDER', 'Customer holding the ID', false]];
+@@TRP-END@@
+@@TRP-FIND@@
+  const ok = allowedTabs().includes('reports'), pic = MOD_IMG.dashboard;
+  const body = ok ? viewReports() : `<div class="card empty">${ctx.user ? 'This sign-in cannot open Reports, so it cannot see the Senior/PWD ID photos. Ask Head Office to add Reports in Settings › Users.' : 'Sign in to see the Senior/PWD ID photos.'}</div>`;
+  return `<header class="top"><div class="top-row">
+@@TRP-REPLACE@@
+  const ok = allowedTabs().includes('reports'), pic = MOD_IMG.dashboard;
+  const body = ok ? viewReports() : `<div class="card empty">${ctx.user ? 'This sign-in cannot open Reports, so it cannot open TR Discount. Ask Head Office to add Reports in Settings › Users.' : 'Sign in to open TR Discount.'}</div>`;
+  return `<header class="top"><div class="top-row">
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<header class="top"><div class="top-row">
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · Senior/PWD ID photos</b>${syncLabel()}</div></div>
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+@@TRP-REPLACE@@
+  return `<header class="top"><div class="top-row">
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · TR Discount</b>${syncLabel()}</div></div>
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+@@TRP-END@@
+@@TRP-FIND@@
+    </header>
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${pic[0]}" alt="${pic[1]}"><h1>Senior/PWD ID photos</h1></div></div>
+      <div class="note noprint" style="margin-bottom:12px">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is listed below.</div>${body}</main></div>`;
+@@TRP-REPLACE@@
+    </header>
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${pic[0]}" alt="${pic[1]}"><h1>TR Discount</h1></div></div>
+      <div class="note noprint" style="margin-bottom:12px">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is listed below.</div>${body}</main></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement'], ['IDPHOTO', 'Senior/PWD ID photos']];
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+@@TRP-REPLACE@@
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement'], ['IDPHOTO', 'TR Discount']];
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">${only ? 'Dates and branch' : 'Reports'}</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate Senior/PWD ID photos page">ID photos page ↗</a>' : ''}</div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+@@TRP-REPLACE@@
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">${only ? 'Dates and branch' : 'Reports'}</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate TR Discount page">TR Discount page ↗</a>' : ''}</div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  const idpLink = m.key === 'dashboard' && !comOnly() && cloud() && allowedTabs().includes('reports') ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Senior/PWD discounts and their ID photos">Senior/PWD ID photos ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${idpLink}${sub}</div>`;
+@@TRP-REPLACE@@
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  const idpLink = m.key === 'dashboard' && !comOnly() && cloud() && allowedTabs().includes('reports') ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Senior/PWD discounts and their ID photos">TR Discount ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${idpLink}${sub}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+// Separate Senior/PWD ID photos page (website /idphotos): only the ID photo check, for anyone who may open Reports.
+const idpOnly = () => !!globalThis.TRP_IDP_ONLY || globalThis.location?.hash === '#idphotos' || /^\/idphotos\/?$/.test(globalThis.location?.pathname ?? '');
+@@TRP-REPLACE@@
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+// Separate TR Discount page (website /idphotos): only the ID photo check, for anyone who may open Reports.
+const idpOnly = () => !!globalThis.TRP_IDP_ONLY || globalThis.location?.hash === '#idphotos' || /^\/idphotos\/?$/.test(globalThis.location?.pathname ?? '');
+@@TRP-END@@
+@@TRP-FIND@@
+  }
+  if (idpOnly()) {   // separate Senior/PWD ID photos page: no module menu, no other POS screens
+    try { globalThis.document.title = 'Senior/PWD ID photos · Tuna Republik'; } catch { /* no document */ }
+    U.repKind = 'IDPHOTO'; $('app').innerHTML = safeView(idpPageView);
+@@TRP-REPLACE@@
+  }
+  if (idpOnly()) {   // separate TR Discount page: no module menu, no other POS screens
+    try { globalThis.document.title = 'TR Discount · Tuna Republik'; } catch { /* no document */ }
+    U.repKind = 'IDPHOTO'; $('app').innerHTML = safeView(idpPageView);
+@@TRP-END@@
