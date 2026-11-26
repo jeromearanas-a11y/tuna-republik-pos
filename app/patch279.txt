@@ -1,0 +1,32 @@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add photo, choose the photo of the customer’s ID from the gallery, then choose the sale and Save (or tap the Add photo box under a sale); the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add photo, choose the photo of the customer’s ID from the gallery, then choose the sale and Save (or tap the Add photo box under a sale); the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+// TR Discount › Summary per branch: Senior / PWD sales, with / without ID photo, review status and photos, per branch + total.
+function idpBranchSumBox() {
+  const rows = idpRows('0000-00-00', '9999-12-31', reportBranch()), by = {}, z = () => ({ sales: 0, withId: 0, missing: 0, TODO: 0, APPROVED: 0, REJECTED: 0, photos: 0 });
+  const tot = z();
+  for (const x of rows) {
+    const b = (by[x.o.branch] ??= z()), s = idpRvOf(x.d), has = idpHasId(x.d);
+    for (const t of [b, tot]) { t.sales++; t[has ? 'withId' : 'missing']++; if (s === 'TODO' || s === 'APPROVED' || s === 'REJECTED') t[s]++; t.photos += x.n; }
+  }
+  const keys = Object.keys(by).sort((a, b) => branchName(a).localeCompare(branchName(b)));
+  const cells = (t) => ['sales', 'withId', 'missing', 'TODO', 'APPROVED', 'REJECTED', 'photos'].map((k) => `<td class="r">${t[k]}</td>`).join('');
+  const body = keys.map((k) => `<tr><td>${esc(branchName(k))}</td>${cells(by[k])}</tr>`).join('');
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:6px">Summary per branch</h3>
+    ${keys.length ? `<div class="scroll"><table class="stk"><thead><tr><th>Branch</th><th class="r">Sales</th><th class="r">With photo</th><th class="r">Missing</th><th class="r">To review</th><th class="r">Approved</th><th class="r">Rejected</th><th class="r">Photos</th></tr></thead>
+      <tbody>${body}${keys.length > 1 ? `<tr style="font-weight:700;border-top:2px solid var(--ring)"><td>Total</td>${cells(tot)}</tr>` : ''}</tbody></table></div>` : '<div class="empty">No Senior / PWD sales for this branch yet.</div>'}
+    <div class="tiny" style="margin-top:6px">Senior / PWD discount sales, all dates. With photo = the sale has its ID photo; Photos = every photo uploaded (ID + extra).</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpFbBox() + idpAddBox() + idpSumBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpFbBox() + idpAddBox() + idpBranchSumBox() + idpSumBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-END@@
