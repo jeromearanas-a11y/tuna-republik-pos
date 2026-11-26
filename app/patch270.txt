@@ -1,0 +1,60 @@
+@@TRP-FIND@@
+      ${!full ? `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-src" value="SUPPLIER"><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>
+@@TRP-REPLACE@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1">${coms.length > 1 ? `<div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${opt('COMMISSARY', 'Another commissary', src === 'COMMISSARY')}</select></div>` : '<input type="hidden" id="tn-src" value="SUPPLIER">'}
+      ${src === 'COMMISSARY' ? `<div class="field"><label for="tn-from">From commissary <span style="color:var(--alert)" aria-hidden="true">*</span></label><select id="tn-from">${coms.filter((c) => c !== to).map((c) => opt(c, c, d['tn-from'] === c)).join('')}</select><div class="tiny">Its stock goes down by the same amount.</div></div>`
+      : `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${!full && U.tnSupOpen ? (() => { const sl = supplierList(stkNT() ? 'NONTUNA' : 'TUNA');   // Commissary Stock-in › From Supplier: list of suppliers (patch267)
+@@TRP-REPLACE@@
+    ${!full && U.tnSupOpen && src !== 'COMMISSARY' ? (() => { const sl = supplierList(stkNT() ? 'NONTUNA' : 'TUNA');   // Commissary Stock-in › From Supplier: list of suppliers (patch267)
+@@TRP-END@@
+@@TRP-FIND@@
+        ${sl.length ? sl.map((x) => `<button class="btn" role="option" aria-selected="${d['tn-sup'] === x.name}" data-act="tnSupPick" data-v="${esc(x.name)}" style="width:100%;justify-content:flex-start;text-align:left${d['tn-sup'] === x.name ? ';border-color:var(--brand)' : ''}">${d['tn-sup'] === x.name ? '✓ ' : ''}${esc(x.name)}</button>`).join('') : `<div class="note">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Commissary › Suppliers.</div>`}</div>`; })() : ''}
+@@TRP-REPLACE@@
+        ${sl.length ? sl.map((x) => `<button class="btn" role="option" aria-selected="${d['tn-sup'] === x.name}" data-act="tnSupPick" data-v="${esc(x.name)}" style="width:100%;justify-content:flex-start;text-align:left${d['tn-sup'] === x.name ? ';border-color:var(--brand)' : ''}">${d['tn-sup'] === x.name ? '✓ ' : ''}${esc(x.name)}</button>`).join('') : `<div class="note">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them under Suppliers further down this page.</div>`}</div>`; })() : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by the commissary chosen at the top (dated today). Deliveries from a supplier or from another commissary are recorded in Commissary › Suppliers › Receive delivery. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by the commissary chosen at the top (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. Supplier deliveries, Product search and the supplier list are further down this page. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top (dated today). Deliveries from a supplier or from another commissary, with the date received and DR / invoice no., are recorded in Commissary › Suppliers › Receive delivery. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. Supplier deliveries, Product search and the supplier list are further down this page. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!rows.length) return toast(!$('tn-src')?.options && !stkNT() ? 'Choose a tuna item and enter its kg (Tuna Loin, Tuna Portion), or its No. of kg and price per kg, or its No. of pcs and price per pc.' : 'Choose a tuna item and enter the No. of box and kg per box.', true);
+@@TRP-REPLACE@@
+  if (!rows.length) return toast($('tn-si') && !stkNT() ? 'Choose a tuna item and enter its kg (Tuna Loin, Tuna Portion), or its No. of kg and price per kg, or its No. of pcs and price per pc.' : 'Choose a tuna item and enter the No. of box and kg per box.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}${skuPendingSection(isHQ())}</div>`;
+@@TRP-REPLACE@@
+  const sup = allBranches() ? supplierDash() + supplierCard() : '';   // Suppliers moved here from their own tab (patch270)
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">From Commissary › Suppliers › Receive delivery (From: Supplier)${line === 'TUNA' && !comAllowed() ? ' and raw tuna batches' : ''}. Voided entries are left out.</div></div>`;
+@@TRP-REPLACE@@
+    <div class="tiny">From Commissary › Commissary Stock-in (From: Supplier)${line === 'TUNA' && !comAllowed() ? ' and raw tuna batches' : ''}. Voided entries are left out.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep', 'comlist', 'suppliers'] },   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep', 'comlist'] },   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep', 'comlist', 'suppliers'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-REPLACE@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep', 'comlist'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary')) { const at = t.indexOf('tunarep') + 1; t.splice(at, 0, ...['comlist', 'suppliers'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers follow List of Commissary (Ingredients & costing is in Finance since patch230)
+@@TRP-REPLACE@@
+  if (t.includes('commissary')) { const at = t.indexOf('tunarep') + 1; t.splice(at, 0, ...['comlist'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers follow List of Commissary (Ingredients & costing is in Finance since patch230)
+@@TRP-END@@
