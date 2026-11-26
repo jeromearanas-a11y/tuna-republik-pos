@@ -372,7 +372,7 @@ function addBox(all) {
   const item = (x) => `<div class="item"><div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${pill('MISSING')}</div>
       <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div>
       <label class="tile" style="margin-top:8px">${TILE_IN}<input type="file" accept="image/*" multiple data-chg="add" data-v="${esc(x.o.id)}" data-d="${x.di}" aria-label="Add ID photos for ${esc(orderLabel(x.o))}"></label></div>`;
-  return `<div class="card"><h3>Add ID photo</h3><div class="tiny" style="margin-bottom:8px">Senior / PWD sales with no ID photo yet: ${miss.length}</div>
+  return `<div class="card"><h3>+ Add Photos</h3><div class="tiny" style="margin-bottom:8px">Senior / PWD sales with no ID photo yet: ${miss.length}</div>
     ${pickBox(miss)}
     ${show.length ? `<div class="tiny" style="margin:12px 0 2px">Or add the photo straight to a sale:</div>${show.map(item).join('')}` : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
     ${miss.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${miss.length}.</div>` : ''}</div>`;
