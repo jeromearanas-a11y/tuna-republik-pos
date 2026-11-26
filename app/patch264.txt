@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'tunaprod', 'commissary', 'brorder', 'tunarep', 'comlist', 'suppliers'] },   // Monitoring, Productions, Stock-in first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep', 'comlist', 'suppliers'] },   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
