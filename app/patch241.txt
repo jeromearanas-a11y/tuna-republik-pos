@@ -1,0 +1,52 @@
+@@TRP-FIND@@
+  for (const l of rows) { const k = (l.com || '') + '|' + clientNameKey(l.sup) + '|' + (l.kpb ?? ''), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, kpb: l.kpb ?? null, boxes: 0, del: new Set(), g: 0, items: {}, last: '' });   // split per kg per box (patch239)
+    s.del.add(l.key); s.g += l.g; s.boxes += l.boxes || 0; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+@@TRP-REPLACE@@
+  for (const l of rows) { const k = (l.com || '') + '|' + clientNameKey(l.sup) + '|' + l.item + '|' + (l.kpb ?? ''), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, item: l.item, unit: l.unit, kpb: l.kpb ?? null, boxes: 0, del: new Set(), g: 0, q: 0, items: {}, last: '' });   // one row per item and kg per box (patch239, patch241)
+    s.del.add(l.key); s.g += l.g; s.q += l.q; s.boxes += l.boxes || 0; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+  return { list, title: line === 'NT' ? 'Non-Tuna' : 'Tuna', per, r, period: SD_PER[per] + ' · ' + sdLabel(per, r), nDel: new Set(rows.map((l) => l.key)).size, totG: rows.reduce((t, l) => t + l.g, 0), totBox: rows.reduce((t, l) => t + (l.boxes || 0), 0) };
+}
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');   // Per supplier: box size; – = no box size recorded (pcs, raw batches)
+@@TRP-REPLACE@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+  const byCom = []; for (const s of list) { let c = byCom[byCom.length - 1]; if (!c || c.com !== s.com) byCom.push((c = { com: s.com, rows: [], del: new Set(), g: 0, boxes: 0 })); c.rows.push(s); s.del.forEach((d) => c.del.add(d)); c.g += s.g; c.boxes += s.boxes; }   // per commissary (patch241)
+  return { list, title: line === 'NT' ? 'Non-Tuna' : 'Tuna', per, r, period: SD_PER[per] + ' · ' + sdLabel(per, r), nDel: new Set(rows.map((l) => l.key)).size, totG: rows.reduce((t, l) => t + l.g, 0), totBox: rows.reduce((t, l) => t + (l.boxes || 0), 0), byCom };
+}
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+const sdAmt = (s) => (s.unit === 'kg' || !s.q ? (s.g ? kg(s.g) : '–') : tunaQtyText(s.q, s.unit) + (s.g ? ' · ' + kg(s.g) : ''));   // one item's amount: kg, or pcs (+ kg)   // Per supplier: box size; – = no box size recorded (pcs, raw batches)
+@@TRP-END@@
+@@TRP-FIND@@
+const SD_HEAD = ['Commissary', 'Supplier', 'Kg per box', 'Boxes', 'Deliveries', 'Weight', 'Items received', 'Last delivery'];
+@@TRP-REPLACE@@
+const SD_HEAD = ['Commissary', 'Supplier', 'Item', 'Kg per box', 'Boxes', 'Deliveries', 'Weight', 'Last delivery'];
+@@TRP-END@@
+@@TRP-FIND@@
+    <table><thead><tr>${SD_HEAD.map((h, i) => `<th${i >= 2 && i <= 5 ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${p.list.map((s) => `<tr><td>${esc(s.com || '–')}</td><td><b>${esc(s.name)}</b></td><td class="r">${esc(sdKpb(s))}</td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r">${s.g ? kg(s.g) : '–'}</td><td>${sdItemsPlain(s.items).map(esc).join('<br>')}</td><td>${esc(s.last)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3"><b>Total</b></td><td class="r"><b>${p.totBox || '–'}</b></td><td class="r"><b>${p.nDel}</b></td><td class="r"><b>${kg(p.totG)}</b></td><td colspan="2"></td></tr></tfoot></table>`;
+@@TRP-REPLACE@@
+    <table><thead><tr>${SD_HEAD.map((h, i) => `<th${i >= 3 && i <= 6 ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${p.byCom.map((c) => c.rows.map((s) => `<tr><td>${esc(s.com || '–')}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.item)}</td><td class="r">${esc(sdKpb(s))}</td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r">${esc(sdAmt(s))}</td><td>${esc(s.last)}</td></tr>`).join('') + (p.byCom.length > 1 ? `<tr><td colspan="4"><i>Subtotal · ${esc(c.com || '–')}</i></td><td class="r"><i>${c.boxes || '–'}</i></td><td class="r"><i>${c.del.size}</i></td><td class="r"><i>${kg(c.g)}</i></td><td></td></tr>` : '')).join('')}</tbody>
+    <tfoot><tr><td colspan="4"><b>Total</b></td><td class="r"><b>${p.totBox || '–'}</b></td><td class="r"><b>${p.nDel}</b></td><td class="r"><b>${kg(p.totG)}</b></td><td></td></tr></tfoot></table>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.autoTable({ head: [SD_HEAD], body: p.list.map((s) => [s.com || '-', s.name, s.kpb ? +s.kpb + ' kg' : '-', s.boxes ? String(s.boxes) : '-', String(s.del.size), s.g ? kg(s.g) : '-', sdItemsPlain(s.items).join('\n'), s.last].map(clean)), foot: [['Total', '', '', p.totBox ? String(p.totBox) : '-', String(p.nDel), clean(kg(p.totG)), '', '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }, showFoot: 'lastPage' });
+@@TRP-REPLACE@@
+  doc.autoTable({ head: [SD_HEAD], body: p.list.map((s) => [s.com || '-', s.name, s.item, s.kpb ? +s.kpb + ' kg' : '-', s.boxes ? String(s.boxes) : '-', String(s.del.size), sdAmt(s).replace('–', '-'), s.last].map(clean)), foot: [['Total', '', '', '', p.totBox ? String(p.totBox) : '-', String(p.nDel), clean(kg(p.totG)), '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } }, showFoot: 'lastPage' });
+@@TRP-END@@
+@@TRP-FIND@@
+  const csList = sdPerSupplier().list;   // Per supplier: one row per commissary and supplier
+  const supRows = csList.map((s) => `<tr><td style="min-width:110px;white-space:nowrap">${esc(s.com || '–')}</td><td style="min-width:110px"><b>${esc(s.name)}</b></td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r" style="white-space:nowrap"><b>${s.del.size}</b></td><td class="r">${s.g ? kg(s.g) : '–'}</td><td style="min-width:190px">${sdItemsText(s.items)}</td><td style="white-space:nowrap">${esc(s.last)}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const csCom = sdPerSupplier().byCom;   // Per supplier: per commissary, one row per supplier, item and kg per box (patch241)
+  const supRows = csCom.map((c) => `<h4 style="font-size:14px;margin:8px 0 4px">${esc(c.com || 'No commissary')} <span class="tiny">· ${c.del.size} deliver${c.del.size === 1 ? 'y' : 'ies'} · ${kg(c.g)}${c.boxes ? ' · ' + c.boxes + ' box' + (c.boxes === 1 ? '' : 'es') : ''}</span></h4>
+      <div class="scroll"><table class="stk"><thead><tr><th>Supplier</th><th>Item</th><th class="r">Kg per box</th><th class="r">Boxes</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Last delivery</th></tr></thead><tbody>${c.rows.map((s, i) => `<tr${i && c.rows[i - 1].name !== s.name ? ' style="border-top:2px solid var(--axis)"' : ''}><td style="min-width:110px">${!i || c.rows[i - 1].name !== s.name ? `<b>${esc(s.name)}</b>` : ''}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(s.last)}</td></tr>`).join('')}</tbody></table></div>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th>Supplier</th><th class="r">Kg per box</th><th class="r">Boxes</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Items received</th><th>Last delivery</th></tr></thead><tbody>${supRows}</tbody></table></div><div class="tiny">One row per supplier and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-REPLACE@@
+    ${supRows}<div class="tiny">Per commissary: one row per supplier, item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-END@@
