@@ -1,0 +1,129 @@
+@@TRP-FIND@@
+    ${body || '<div class="empty">No Senior or PWD discount on this order.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+@@TRP-REPLACE@@
+    ${body || '<div class="empty">No Senior or PWD discount on this order.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+// Per-transaction list filters (Reports and the /idphotos page): Check and a search on name, ID no., order no. or customer.
+const IDP_CHECKS = [['', 'All checks'], ['ok', 'Photo OK'], ['skip', 'Photo not taken'], ['old', 'Before photo check']];
+const idpNorm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+function idpFilt(list) {
+  const chk = IDP_CHECKS.some((c) => c[0] === U.idpChk) ? U.idpChk : '', q = idpNorm(U.idpQ);
+  return list.filter((x) => (!chk || x.check === chk) && (!q || [x.d.idHolderName, x.d.idNumber, orderLabel(x.o), x.o.no, x.o.customerName].some((v) => idpNorm(v).includes(q))));
+}
+const idpFilterRow = () => `<div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>Check (list per transaction)</label><select data-chg="idpChk">${IDP_CHECKS.map(([k, v]) => `<option value="${k}" ${(U.idpChk ?? '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+  <div class="field"><label>Search (press Enter)</label><input type="search" data-chg="idpQ" value="${esc(U.idpQ ?? '')}" placeholder="Name, ID no. or order no."></div></div>${U.idpChk || U.idpQ ? '<div class="row" style="margin-top:6px"><button class="btn sm" data-act="idpClear">Clear filters</button></div>' : ''}`;
+function idpPageView() {
+  const ok = allowedTabs().includes('reports'), pic = MOD_IMG.dashboard;
+  const body = ok ? viewReports() : `<div class="card empty">${ctx.user ? 'This sign-in cannot open Reports, so it cannot see the Senior/PWD ID photos. Ask Head Office to add Reports in Settings › Users.' : 'Sign in to see the Senior/PWD ID photos.'}</div>`;
+  return `<header class="top"><div class="top-row">
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · Senior/PWD ID photos</b>${syncLabel()}</div></div>
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div>
+    </header>
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${pic[0]}" alt="${pic[1]}"><h1>Senior/PWD ID photos</h1></div></div>
+      <div class="note noprint" style="margin-bottom:12px">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is listed below.</div>${body}</main></div>`;
+}
+
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'IDPHOTO') {
+    const list = idpRows(from, to, br), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const iscope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+@@TRP-REPLACE@@
+  if (kind === 'IDPHOTO') {
+    const all = idpRows(from, to, br), list = granArg === 'SUM' ? all : idpFilt(all), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+    const iscope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+@@TRP-END@@
+@@TRP-FIND@@
+      foot: ['Total', list.length + (list.length === 1 ? ' sale' : ' sales'), `${cnt.ok} OK · ${cnt.skip} not taken`, nPh(list), '', '', '', '', money(list.reduce((s, x) => s + (x.d.amountCents ?? 0), 0)), '', ''],
+      note: `One line per Senior Citizen or PWD discount, by the day the order was made (all channels; voided orders included and marked). ${cnt.ok} with an ID photo, ${cnt.skip} without (made on a device that could not keep photos)${cnt.old ? `, ${cnt.old} made before the photo check started` : ''}. Tap View to see the photos.` };
+  }
+@@TRP-REPLACE@@
+      foot: ['Total', list.length + (list.length === 1 ? ' sale' : ' sales'), `${cnt.ok} OK · ${cnt.skip} not taken`, nPh(list), '', '', '', '', money(list.reduce((s, x) => s + (x.d.amountCents ?? 0), 0)), '', ''],
+      note: `One line per Senior Citizen or PWD discount, by the day the order was made (all channels; voided orders included and marked). ${cnt.ok} with an ID photo, ${cnt.skip} without (made on a device that could not keep photos)${cnt.old ? `, ${cnt.old} made before the photo check started` : ''}. Tap View to see the photos.${fnote}` };
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!allBranches()) U.repBranch = ctx.branch;
+  const kind = U.repKind === 'IMPORTS' && !isMgr() ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+@@TRP-REPLACE@@
+  if (!allBranches()) U.repBranch = ctx.branch;
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' && !isMgr() ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+      <div class="row"><button class="btn primary sm" data-act="repPrint">Print</button><button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div></div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">${only ? 'Dates and branch' : 'Reports'}</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate Senior/PWD ID photos page">ID photos page ↗</a>' : ''}</div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="repRange" data-v="today">Today</button><button class="btn sm" data-act="repRange" data-v="month">This month</button>
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${myBranches().map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}${chSelect('repCh', repCh())}</div>
+    <div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px">${reportList().map(([k, v]) => `<button data-act="repKind" data-v="${k}" aria-pressed="${kind === k}">${v}</button>`).join('')}</div></div>
+    ${kind === 'PAYMENTS' ? digitalChart() : ''}${ts.map((t, i) => tableCard(t, i)).join('')}
+@@TRP-REPLACE@@
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="repRange" data-v="today">Today</button><button class="btn sm" data-act="repRange" data-v="month">This month</button>
+      ${allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!reportBranch() ? 'selected' : ''}>All branches</option>${clusterOptions(reportBranch())}${myBranches().map((b) => `<option value="${esc(b)}" ${reportBranch() === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}${kind === 'IDPHOTO' ? '' : chSelect('repCh', repCh())}</div>
+    ${kind === 'IDPHOTO' ? idpFilterRow() : ''}${only ? '' : `<div class="seg" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px">${reportList().map(([k, v]) => `<button data-act="repKind" data-v="${k}" aria-pressed="${kind === k}">${v}</button>`).join('')}</div>`}</div>
+    ${kind === 'PAYMENTS' ? digitalChart() : ''}${ts.map((t, i) => tableCard(t, i)).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${sub}</div>`;
+}
+@@TRP-REPLACE@@
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  const idpLink = m.key === 'dashboard' && !comOnly() && cloud() && allowedTabs().includes('reports') ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Senior/PWD discounts and their ID photos">Senior/PWD ID photos ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${idpLink}${sub}</div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+@@TRP-REPLACE@@
+const onlineOnly = () => !!globalThis.TRP_ONLINE_ONLY || globalThis.location?.hash === '#online' || /^\/online\/?$/.test(globalThis.location?.pathname ?? '');
+// Separate Senior/PWD ID photos page (website /idphotos): only the ID photo check, for anyone who may open Reports.
+const idpOnly = () => !!globalThis.TRP_IDP_ONLY || globalThis.location?.hash === '#idphotos' || /^\/idphotos\/?$/.test(globalThis.location?.pathname ?? '');
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+@@TRP-END@@
+@@TRP-FIND@@
+      <main style="padding:16px"><div class="card empty">${ctx.user ? 'This sign-in has no Commissary access. Ask Head Office to add it in Settings › Users.' : 'Sign in to use the Commissary POS.'}</div></main>`;
+    renderModal(false); return;
+@@TRP-REPLACE@@
+      <main style="padding:16px"><div class="card empty">${ctx.user ? 'This sign-in has no Commissary access. Ask Head Office to add it in Settings › Users.' : 'Sign in to use the Commissary POS.'}</div></main>`;
+    renderModal(false); return;
+  }
+  if (idpOnly()) {   // separate Senior/PWD ID photos page: no module menu, no other POS screens
+    try { globalThis.document.title = 'Senior/PWD ID photos · Tuna Republik'; } catch { /* no document */ }
+    U.repKind = 'IDPHOTO'; $('app').innerHTML = safeView(idpPageView);
+    const h = globalThis.document?.querySelector?.('header.top'); if (h) globalThis.document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+    renderModal(false); return;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanFiles': if (!S.loans[v]) break; return openModal({ kind: 'loanFiles', id: v });
+    case 'idpView': if (!idpOrder(v)) break; idpLoad(v); return openModal({ kind: 'idPhotos', id: v });
+@@TRP-REPLACE@@
+    case 'loanFiles': if (!S.loans[v]) break; return openModal({ kind: 'loanFiles', id: v });
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpView': if (!idpOrder(v)) break; idpLoad(v); return openModal({ kind: 'idPhotos', id: v });
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpTake') { const f = t.files?.[0]; t.value = ''; if (f) idpTake(t.dataset.v, t.dataset.d, f); return; }   // Senior/PWD: photo of the ID
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpChk' || t.dataset?.chg === 'idpQ') { U[t.dataset.chg] = t.value.slice(0, 60); render(true); return; }   // ID photos list: Check / search
+    if (t.dataset?.chg === 'idpTake') { const f = t.files?.[0]; t.value = ''; if (f) idpTake(t.dataset.v, t.dataset.d, f); return; }   // Senior/PWD: photo of the ID
+@@TRP-END@@

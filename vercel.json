@@ -28,6 +28,11 @@
       "source": "/files/",
       "destination": "/files",
       "permanent": false
+    },
+    {
+      "source": "/idphotos/",
+      "destination": "/idphotos",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -50,6 +55,10 @@
     {
       "source": "/files",
       "destination": "/files.html"
+    },
+    {
+      "source": "/idphotos",
+      "destination": "/index.html"
     }
   ]
 }
