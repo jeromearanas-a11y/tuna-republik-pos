@@ -30,8 +30,13 @@
       "permanent": false
     },
     {
+      "source": "/idphotos",
+      "destination": "https://tr-discount.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/idphotos/",
-      "destination": "/idphotos",
+      "destination": "https://tr-discount.vercel.app/",
       "permanent": false
     }
   ],
@@ -55,10 +60,6 @@
     {
       "source": "/files",
       "destination": "/files.html"
-    },
-    {
-      "source": "/idphotos",
-      "destination": "/index.html"
     }
   ]
 }

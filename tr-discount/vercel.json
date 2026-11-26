@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "installCommand": "echo skip",
+  "buildCommand": "mkdir -p dist && cp robots.txt dist/",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/", "destination": "/idphotos", "permanent": false },
+    { "source": "/idphotos/", "destination": "/idphotos", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/idphotos", "destination": "https://tuna-republik-pos-app.vercel.app/index.html" },
+    { "source": "/app/:path*", "destination": "https://tuna-republik-pos-app.vercel.app/app/:path*" },
+    { "source": "/sw.js", "destination": "https://tuna-republik-pos-app.vercel.app/sw.js" }
+  ]
+}

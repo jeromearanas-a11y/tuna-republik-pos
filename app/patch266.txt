@@ -1,0 +1,37 @@
+@@TRP-FIND@@
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div>
+    </header>
+@@TRP-REPLACE@@
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}<a class="btn sm" href="${idpOwnSite() ? POS_SITE : './'}" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div>
+    </header>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate TR Discount page">TR Discount page ↗</a>' : ''}</div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+@@TRP-REPLACE@@
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="https://tr-discount.vercel.app/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate TR Discount page">TR Discount page ↗</a>' : ''}</div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="field"><label>From</label><input type="date" data-in="repFrom" value="${from}" max="${today}"></div><div class="field"><label>To</label><input type="date" data-in="repTo" value="${to}" max="${today}"></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  const idpLink = m.key === 'dashboard' && !comOnly() && cloud() && allowedTabs().includes('reports') ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Senior/PWD discounts and their ID photos">TR Discount ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${idpLink}${sub}</div>`;
+@@TRP-REPLACE@@
+  const fmLink = (m.key === 'dashboard' || m.key === 'admin') && !comOnly() && cloud() ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="./files" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Company files and the AI prompt library">Files &amp; Prompts ↗</a></div>' : '';
+  const idpLink = m.key === 'dashboard' && !comOnly() && cloud() && allowedTabs().includes('reports') ? '<div style="margin:-4px 0 8px"><a class="btn sm" href="https://tr-discount.vercel.app/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Senior/PWD discounts and their ID photos">TR Discount ↗</a></div>' : '';
+  return `<div class="modhead">${title}${comLink}${fmLink}${idpLink}${sub}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const idpOnly = () => !!globalThis.TRP_IDP_ONLY || globalThis.location?.hash === '#idphotos' || /^\/idphotos\/?$/.test(globalThis.location?.pathname ?? '');
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+@@TRP-REPLACE@@
+const idpOnly = () => !!globalThis.TRP_IDP_ONLY || globalThis.location?.hash === '#idphotos' || /^\/idphotos\/?$/.test(globalThis.location?.pathname ?? '');
+// TR Discount website: https://tr-discount.vercel.app (its own address; device sign-in there is separate from the POS)
+const POS_SITE = 'https://tuna-republik-pos-app.vercel.app/';
+const idpOwnSite = () => /^tr-discount[.-]/.test(globalThis.location?.hostname ?? '');
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+@@TRP-END@@
