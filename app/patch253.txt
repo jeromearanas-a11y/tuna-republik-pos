@@ -1,0 +1,51 @@
+@@TRP-FIND@@
+// Supplier deliveries › Per supplier: one row per commissary and supplier (Commissary first), commissaries in name order, then most
+@@TRP-REPLACE@@
+// Supplier deliveries › Product search: one row per commissary, supplier, DR / invoice / ref. no., item and kg per box (Commissary first), commissaries in name order, then most
+@@TRP-END@@
+@@TRP-FIND@@
+  const known = Object.fromEntries(supplierList(line === 'NT' ? 'NONTUNA' : 'TUNA').map((s) => [clientNameKey(s.name), s.name])), byCs = {};
+  for (const l of rows) { const k = (l.com || '') + '|' + clientNameKey(l.sup) + '|' + l.item + '|' + (l.kpb ?? ''), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, item: l.item, unit: l.unit, kpb: l.kpb ?? null, boxes: 0, del: new Set(), g: 0, q: 0, items: {}, last: '', k, lines: [] }); s.lines.push(l);   // one row per item and kg per box (patch239, patch241)
+@@TRP-REPLACE@@
+  const known = Object.fromEntries(supplierList(line === 'NT' ? 'NONTUNA' : 'TUNA').map((s) => [clientNameKey(s.name), s.name])), byCs = {}, refNm = {};   // refNm: one spelling per DR / invoice / ref. no. (patch253)
+  for (const l of rows) { const rk = (l.com || '') + '|' + clientNameKey(l.sup) + '|' + clientNameKey(String(l.ref ?? '').trim()), rf = (refNm[rk] ??= String(l.ref ?? '').trim()), k = rk + '|' + l.item + '|' + (l.kpb ?? ''), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, ref: rf, item: l.item, unit: l.unit, kpb: l.kpb ?? null, boxes: 0, del: new Set(), g: 0, q: 0, items: {}, last: '', k, lines: [] }); s.lines.push(l);   // one row per item and kg per box (patch239, patch241)
+@@TRP-END@@
+@@TRP-FIND@@
+    s.del.add(l.key); s.g += l.g; s.q += l.q; s.boxes += l.boxes || 0; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last || (l.date === s.last && (l.at || 0) > (s.lastAt || 0))) { s.last = l.date; s.lastAt = l.at || 0; } }
+  const supDel = {}; for (const s of Object.values(byCs)) { const k = s.com + '|' + clientNameKey(s.name); supDel[k] = (supDel[k] ?? 0) + s.del.size; }
+@@TRP-REPLACE@@
+    s.del.add(l.key); s.g += l.g; s.q += l.q; s.boxes += l.boxes || 0; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last || (l.date === s.last && (l.at || 0) > (s.lastAt || 0))) { s.last = l.date; s.lastAt = l.at || 0; } }
+  const refLast = {}; for (const s of Object.values(byCs)) { const k = s.com + '|' + clientNameKey(s.name) + '|' + clientNameKey(s.ref), w = (s.last || '') + String(s.lastAt || 0).padStart(14, '0'); if (w > (refLast[k] ?? '')) refLast[k] = w; }
+  for (const s of Object.values(byCs)) s.refLast = refLast[s.com + '|' + clientNameKey(s.name) + '|' + clientNameKey(s.ref)];   // patch253
+  const supDel = {}; for (const s of Object.values(byCs)) { const k = s.com + '|' + clientNameKey(s.name); supDel[k] = (supDel[k] ?? 0) + s.del.size; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+@@TRP-REPLACE@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || sdRefCmp(x, y) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+@@TRP-END@@
+@@TRP-FIND@@
+  if (sk) { const val = SP_SORT[sk].v; list.sort((x, y) => x.com.localeCompare(y.com) || (() => { const a = val(x), b = val(y); return (typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) : a - b) * so.dir; })() || x.name.localeCompare(y.name) || x.item.localeCompare(y.item)); }
+@@TRP-REPLACE@@
+  if (sk) { const val = SP_SORT[sk].v; list.sort((x, y) => x.com.localeCompare(y.com) || (() => { const a = val(x), b = val(y); return (typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) : a - b) * so.dir; })() || x.name.localeCompare(y.name) || sdRefCmp(x, y) || x.item.localeCompare(y.item)); }
+@@TRP-END@@
+@@TRP-FIND@@
+}
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+@@TRP-REPLACE@@
+}
+// DR / invoice / ref. no. order inside a supplier: newest delivery first, rows with no number last (patch253)
+const sdRefCmp = (x, y) => (!x.ref - !y.ref) || (x.ref === y.ref ? 0 : sdRefLast(y).localeCompare(sdRefLast(x)) || x.ref.localeCompare(y.ref, undefined, { numeric: true }));
+const sdRefLast = (s) => s.refLast ?? '';
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table class="stk"><thead><tr>${spTh('sup')}${spTh('ref')}${spTh('item')}${spTh('kpb', 'r')}${spTh('boxes', 'r')}${spTh('del', 'r')}${spTh('g', 'r')}${spTh('last')}${spEd ? '<th></th>' : ''}</tr></thead><tbody>${c.rows.map((s, i) => `<tr${i && c.rows[i - 1].name !== s.name ? ' style="border-top:2px solid var(--axis)"' : ''}><td style="min-width:110px">${!i || c.rows[i - 1].name !== s.name ? `<b>${esc(s.name)}</b>` : ''}</td><td class="tiny" style="min-width:110px">${esc(sdRefText(s))}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td>${spEd ? `<td class="noprint" style="white-space:nowrap">${spActs(s)}</td>` : ''}</tr>${spEd && (U.spOpen ?? {})[s.k] && spRec(s).length > 1 ? spSub(s) : ''}`).join('')}</tbody></table></div>`).join('');
+@@TRP-REPLACE@@
+      <div class="scroll"><table class="stk"><thead><tr>${spTh('sup')}${spTh('ref')}${spTh('item')}${spTh('kpb', 'r')}${spTh('boxes', 'r')}${spTh('del', 'r')}${spTh('g', 'r')}${spTh('last')}${spEd ? '<th></th>' : ''}</tr></thead><tbody>${c.rows.map((s, i) => { const nSup = !i || c.rows[i - 1].name !== s.name, nRef = nSup || c.rows[i - 1].ref !== s.ref; return `<tr${i && nSup ? ' style="border-top:2px solid var(--axis)"' : i && nRef ? ' style="border-top:1px dashed var(--axis)"' : ''}><td style="min-width:110px">${nSup ? `<b>${esc(s.name)}</b>` : ''}</td><td style="min-width:110px">${nRef ? (s.ref ? `<b>${esc(s.ref)}</b>` : '<span class="tiny">– no number</span>') : ''}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td>${spEd ? `<td class="noprint" style="white-space:nowrap">${spActs(s)}</td>` : ''}</tr>${spEd && (U.spOpen ?? {})[s.k] && spRec(s).length > 1 ? spSub(s) : ''}`; }).join('')}</tbody></table></div>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${spFilters}${supRows || '<div class="note">No rows match these filters. Press Clear to see all.</div>'}<div class="tiny">Per commissary: one row per supplier, item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-REPLACE@@
+    ${spFilters}${supRows || '<div class="note">No rows match these filters. Press Clear to see all.</div>'}<div class="tiny">Per commissary: one row per supplier, DR / invoice / ref. no., item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-END@@
