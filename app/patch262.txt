@@ -1,0 +1,28 @@
+@@TRP-FIND@@
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+@@TRP-REPLACE@@
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="btn sm filebtn">From gallery<input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Choose a photo from the gallery for ${esc(orderLabel(o))}"></label>` : '');
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div>${can ? '<div class="tiny" style="color:var(--brand-text)">Drag a photo here, or tap Add ID photo</div>' : ''}</div>
+      ${idpAddBtn(x.o, x.o.discounts.indexOf(x.d), x.d)}</div>`;
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+@@TRP-REPLACE@@
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div>${can ? '<div class="tiny" style="color:var(--brand-text)">Drag a photo here, tap Add ID photo, or choose From gallery</div>' : ''}</div>
+      <div class="row" style="gap:6px">${idpAddBtn(x.o, x.o.discounts.indexOf(x.d), x.d)}${idpGalBtn(x.o, x.o.discounts.indexOf(x.d))}</div></div>`;
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Drag a photo of the customer’s ID from your computer onto a sale, or tap Add ID photo to take or choose one; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Drag a photo of the customer’s ID onto a sale, tap Add ID photo to take one with the camera, or tap From gallery to pick a saved photo; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-END@@
