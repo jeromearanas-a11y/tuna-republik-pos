@@ -1,0 +1,70 @@
+@@TRP-FIND@@
+  <div class="field"><label>Search (press Enter)</label><input type="search" data-chg="idpQ" value="${esc(U.idpQ ?? '')}" placeholder="Name, ID no. or order no."></div></div>${U.idpChk || U.idpQ ? '<div class="row" style="margin-top:6px"><button class="btn sm" data-act="idpClear">Clear filters</button></div>' : ''}`;
+function idpPageView() {
+@@TRP-REPLACE@@
+  <div class="field"><label>Search (press Enter)</label><input type="search" data-chg="idpQ" value="${esc(U.idpQ ?? '')}" placeholder="Name, ID no. or order no."></div></div>${U.idpChk || U.idpQ ? '<div class="row" style="margin-top:6px"><button class="btn sm" data-act="idpClear">Clear filters</button></div>' : ''}`;
+function idpToolbar() {
+  const br = reportBranch();
+  const pick = allBranches() ? `<select data-in="repBranch" aria-label="Branch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<div><span class="pill">${esc(branchName(ctx.branch))}</span></div>`;
+  return `<div class="card noprint"><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field grow" style="min-width:200px"><label>Branch</label>${pick}</div>
+      ${canEditBranch() ? '<button class="btn" data-act="idpBrOpen">+ Add branch</button>' : ''}<button class="btn" data-act="idpRefresh">Refresh</button></div>
+    ${idpFilterRow()}<div class="tiny" style="margin-top:6px">Every date is listed, newest first.</div></div>`;
+}
+const idpBranchModal = () => `<div class="scrim"><div class="modal" role="dialog" aria-label="Add branch"><h2 style="font-size:18px">Add branch</h2>
+    <div class="field"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div>
+    <div class="field"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div>
+    <div class="tiny">The branch is added to the whole POS, the same as Settings › Branch.</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="idpBrAdd">Add branch</button></div></div></div>`;
+function idpPageView() {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'IDPHOTO') {
+    const all = idpRows(from, to, br), list = granArg === 'SUM' ? all : idpFilt(all), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+@@TRP-REPLACE@@
+  if (kind === 'IDPHOTO') {
+    const allDates = idpOnly(), all = allDates ? idpRows('0000-00-00', '9999-12-31', br) : idpRows(from, to, br), list = granArg === 'SUM' ? all : idpFilt(all), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+    const iscope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+    if (granArg === 'SUM') {
+@@TRP-REPLACE@@
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+    const iscope = `${allDates ? 'All dates' : from === to ? from : from + ' to ' + to} · ${br ? branchName(br) : 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+    if (granArg === 'SUM') {
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">${only ? 'Dates and branch' : 'Reports'}</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate TR Discount page">TR Discount page ↗</a>' : ''}</div>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + ts.map((t, i) => tableCard(t, i)).join('');   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}${kind === 'IDPHOTO' && !only && cloud() ? '<a class="btn sm" href="./idphotos" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate TR Discount page">TR Discount page ↗</a>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'idPhotos') html = idpOrder(m.id) ? idpModal(idpOrder(m.id)) : '';
+    else if (m.kind === 'staffMatch') html = staffMatchModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'idPhotos') html = idpOrder(m.id) ? idpModal(idpOrder(m.id)) : '';
+    else if (m.kind === 'idpBranch') html = canEditBranch() ? idpBranchModal() : '';
+    else if (m.kind === 'staffMatch') html = staffMatchModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpView': if (!idpOrder(v)) break; idpLoad(v); return openModal({ kind: 'idPhotos', id: v });
+@@TRP-REPLACE@@
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpBrOpen': if (!canEditBranch()) return toast('Your role cannot add branches.', true); U.brNew = ''; U.brNewCluster = ''; return openModal({ kind: 'idpBranch' });
+    case 'idpBrAdd': {   // TR Discount page: add a branch (same rules as Settings › Branch), then show it
+      const name = cleanText(U.brNew, 40), had = BRANCHES.length; addBranch();
+      if (BRANCHES.length > had || (name && !U.brNew)) { U.modal = null; if (allBranches() && BRANCHES.includes(name)) U.repBranch = name; renderModal(true); }
+      break;
+    }
+    case 'idpRefresh': for (const k of Object.keys(IDP_URL)) delete IDP_URL[k]; toast('Refreshing…'); setTimeout(() => globalThis.location?.reload(), 150); return;
+    case 'idpView': if (!idpOrder(v)) break; idpLoad(v); return openModal({ kind: 'idPhotos', id: v });
+@@TRP-END@@
