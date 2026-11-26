@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+      ${canEditBranch() ? '<button class="btn" data-act="idpBrOpen">+ Add branch</button>' : ''}<button class="btn" data-act="idpRefresh">Refresh</button></div>
+    <div class="tiny" style="margin-top:6px">Every date is listed, newest first.</div></div>`;
+}
+@@TRP-REPLACE@@
+      ${canEditBranch() ? '<button class="btn" data-act="idpBrOpen">+ Add branch</button>' : ''}<button class="btn" data-act="idpRefresh">Refresh</button></div>
+    <div class="tiny" style="margin-top:6px">The ID photo lists (summary per branch, photos per transaction, Review) are in the main POS: Reports › TR Discount.</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + ts.map((t, i) => tableCard(t, i)).join('');   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-END@@
