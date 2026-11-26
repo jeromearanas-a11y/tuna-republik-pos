@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement'], ['IDPHOTO', 'TR Discount']];
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+@@TRP-REPLACE@@
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!allBranches()) U.repBranch = ctx.branch;
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' && !isMgr() ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+@@TRP-REPLACE@@
+  if (!allBranches()) U.repBranch = ctx.branch;
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : (U.repKind === 'IMPORTS' && !isMgr()) || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+@@TRP-END@@
+@@TRP-FIND@@
+// Separate TR Discount page (website /idphotos): only the ID photo check, for anyone who may open Reports.
+const idpOnly = () => !!globalThis.TRP_IDP_ONLY || globalThis.location?.hash === '#idphotos' || /^\/idphotos\/?$/.test(globalThis.location?.pathname ?? '');
+// TR Discount website: https://tr-discount.vercel.app (its own address; device sign-in there is separate from the POS)
+@@TRP-REPLACE@@
+// Separate TR Discount page (website /idphotos): only the ID photo check, for anyone who may open Reports.
+const idpOnly = () => false;   // the POS no longer has its own TR Discount page: TR Discount is the stand-alone app at tr-discount.vercel.app
+// TR Discount website: https://tr-discount.vercel.app (its own address; device sign-in there is separate from the POS)
+@@TRP-END@@
+@@TRP-FIND@@
+      <main style="padding:16px"><div class="card empty">${ctx.user ? 'This sign-in has no Commissary access. Ask Head Office to add it in Settings › Users.' : 'Sign in to use the Commissary POS.'}</div></main>`;
+    renderModal(false); return;
+  }
+  if (idpOnly()) {   // separate TR Discount page: no module menu, no other POS screens
+    try { globalThis.document.title = 'TR Discount · Tuna Republik'; } catch { /* no document */ }
+    U.repKind = 'IDPHOTO'; $('app').innerHTML = safeView(idpPageView);
+    const h = globalThis.document?.querySelector?.('header.top'); if (h) globalThis.document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+    renderModal(false); return;
+@@TRP-REPLACE@@
+      <main style="padding:16px"><div class="card empty">${ctx.user ? 'This sign-in has no Commissary access. Ask Head Office to add it in Settings › Users.' : 'Sign in to use the Commissary POS.'}</div></main>`;
+    renderModal(false); return;
+@@TRP-END@@
