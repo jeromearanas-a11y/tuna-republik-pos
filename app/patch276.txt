@@ -1,0 +1,59 @@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add photo, choose the photo of the customer’s ID from the gallery, then choose the sale and Save (or tap the Add photo box under a sale); the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add photo, choose the photo of the customer’s ID from the gallery, then choose the sale and Save (or tap the Add photo box under a sale); the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+// TR Discount › ID Summary: sales whose ID photos were uploaded, newest first, with small thumbnails.
+const IDP_SUM_STEP = 30;
+async function idpSumLoad(ps) {   // signed links for the thumbnails (once per photo; they last ~10 minutes)
+  const c = cloud(); if (!c?.fileUrl) return;
+  ps.forEach((p) => { IDP_URL[p.ref] = { wait: true }; });
+  await Promise.all(ps.map(async (p) => {
+    try { IDP_URL[p.ref] = { url: await c.fileUrl(p.ref, p.bucket), exp: Date.now() + 9 * 60000 }; }
+    catch (e) { IDP_URL[p.ref] = { err: 'Could not load the photo: ' + (e?.message ?? e) }; }
+  }));
+  render(true);
+}
+function idpSumBox() {
+  const rows = idpRows('0000-00-00', '9999-12-31', reportBranch()).filter((x) => x.n > 0);
+  const lim = Math.max(IDP_SUM_STEP, Number(U.idpSumN) || IDP_SUM_STEP), show = rows.slice(0, lim), cnt = {};
+  rows.forEach((x) => { const s = idpRvOf(x.d); cnt[s] = (cnt[s] ?? 0) + 1; });
+  const photos = rows.reduce((a, x) => a + x.n, 0), canSee = !!cloud()?.fileUrl;
+  const need = canSee ? show.flatMap((x) => idpOf(x.d)).filter((p) => p.store === 'cloud' && !IDP_PREV[p.ref] && !(IDP_URL[p.ref]?.exp > Date.now()) && !IDP_URL[p.ref]?.wait && !IDP_URL[p.ref]?.err) : [];
+  if (need.length) setTimeout(() => idpSumLoad(need), 0);
+  const thumb = (p) => { const src = idpSrc(p); return src ? `<img src="${esc(src)}" alt="${esc(idpLabel(p.slot))}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:6px;background:#fff;display:block">` : `<div class="tiny" style="width:56px;height:56px;border-radius:6px;background:var(--ring);display:flex;align-items:center;justify-content:center;text-align:center">${IDP_URL[p.ref]?.err ? '!' : canSee ? '…' : '🔒'}</div>`; };
+  const item = (x) => {
+    const ph = idpOf(x.d), last = ph.reduce((a, p) => Math.max(a, p.at ?? 0), 0), s = idpRvOf(x.d);
+    return `<div style="border-top:1px solid var(--ring);padding:10px 4px">
+      <div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill(s)}</div>
+      <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)}</div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+        <button type="button" data-act="idpView" data-v="${esc(x.o.id)}" title="Open the photos" style="display:flex;gap:6px;padding:0;border:0;background:none;cursor:pointer">${ph.slice(0, 4).map(thumb).join('')}</button>
+        <div class="grow tiny" style="min-width:150px">${ph.length} photo${ph.length === 1 ? '' : 's'}${ph.length > 4 ? ' (tap to see all)' : ''} · by ${esc(x.by || '–')}${last ? ' · ' + esc(stampText(last)) : ''}${x.d.review ? '<br>' + idpRvLine(x.d) : ''}</div>
+        <button class="btn sm${s === 'TODO' && idpCanReview() ? ' primary' : ''}" data-act="idpView" data-v="${esc(x.o.id)}">${idpCanReview() ? 'Review' : 'View'}</button></div></div>`;
+  };
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">ID Summary</h3>
+    <div class="tiny" style="margin-bottom:6px">Photos uploaded: <b>${rows.length}</b> sale${rows.length === 1 ? '' : 's'} · <b>${photos}</b> photo${photos === 1 ? '' : 's'} · To review ${cnt.TODO ?? 0} · Approved ${cnt.APPROVED ?? 0} · Rejected ${cnt.REJECTED ?? 0}</div>
+    ${show.length ? show.map(item).join('') : '<div class="empty">No ID photos uploaded yet for this branch.</div>'}
+    ${rows.length > show.length ? `<div class="row" style="margin-top:8px;gap:8px;align-items:center"><span class="tiny grow">Showing the newest ${show.length} of ${rows.length}.</span><button class="btn sm" data-act="idpSumMore">Show more</button></div>` : ''}
+    <div class="tiny" style="margin-top:6px">${canSee ? 'Tap the photos or ' + (idpCanReview() ? 'Review' : 'View') + ' to see them full size.' : 'Turn on live sync on this device (Share this device) to see the photos.'}</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpFbBox() + idpAddBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpFbBox() + idpAddBox() + idpSumBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpPickDrop': { const i = Number(v), p = IDP_PICK[i]; if (p) { try { URL.revokeObjectURL(p.url); } catch { /* ignore */ } IDP_PICK.splice(i, 1); } break; }   // remove one chosen photo
+@@TRP-REPLACE@@
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpSumMore': U.idpSumN = (Number(U.idpSumN) || IDP_SUM_STEP) + IDP_SUM_STEP; break;   // ID Summary: 30 more sales
+    case 'idpPickDrop': { const i = Number(v), p = IDP_PICK[i]; if (p) { try { URL.revokeObjectURL(p.url); } catch { /* ignore */ } IDP_PICK.splice(i, 1); } break; }   // remove one chosen photo
+@@TRP-END@@
