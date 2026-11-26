@@ -1,0 +1,14 @@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>
+      ${full ? '' : (() => { const brs = tnBranches(to), br = brs.includes(d['tn-br']) ? d['tn-br'] : ''; return `<div class="field"><label for="tn-br">Branch</label>${brs.length ? `<select id="tn-br">${opt('', 'Choose branch…', !br)}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select>` : `<select id="tn-br" disabled>${opt('', `No branches under ${to || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`}</div>`; })()}
+@@TRP-REPLACE@@
+    ${bsi ? `<div class="tiny" style="margin:0 0 8px">Stock goes into <b>${esc(to)}</b>, the commissary chosen at the top.</div>` : ''}<div class="grid2" style="gap:8px">
+      ${bsi ? `<input type="hidden" id="tn-to" value="${esc(to)}">` : `<div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>`}
+      ${full || bsi ? '' : (() => { const brs = tnBranches(to), br = brs.includes(d['tn-br']) ? d['tn-br'] : ''; return `<div class="field"><label for="tn-br">Branch</label>${brs.length ? `<select id="tn-br">${opt('', 'Choose branch…', !br)}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select>` : `<select id="tn-br" disabled>${opt('', `No branches under ${to || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`}</div>`; })()}
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by a commissary for a branch (dated today). Deliveries from a supplier or from another commissary, with the date received and DR / invoice no., are recorded in Commissary › Suppliers › Receive delivery. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top (dated today). Deliveries from a supplier or from another commissary, with the date received and DR / invoice no., are recorded in Commissary › Suppliers › Receive delivery. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-END@@
