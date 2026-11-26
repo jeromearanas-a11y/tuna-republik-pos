@@ -1,0 +1,39 @@
+@@TRP-FIND@@
+// Supplier deliveries › Product search: one row per commissary, supplier, DR / invoice / ref. no., item and kg per box (Commissary first), commissaries in name order, then most
+@@TRP-REPLACE@@
+// Supplier deliveries › Product search: one row per commissary, supplier, DR / invoice / ref. no., delivery (date & time), item and kg per box (Commissary first), commissaries in name order, then most
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const l of rows) { const rk = (l.com || '') + '|' + clientNameKey(l.sup) + '|' + clientNameKey(String(l.ref ?? '').trim()), rf = (refNm[rk] ??= String(l.ref ?? '').trim()), k = rk + '|' + l.item + '|' + (l.kpb ?? ''), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, ref: rf, item: l.item, unit: l.unit, kpb: l.kpb ?? null, boxes: 0, del: new Set(), g: 0, q: 0, items: {}, last: '', k, lines: [] }); s.lines.push(l);   // one row per item and kg per box (patch239, patch241)
+@@TRP-REPLACE@@
+  for (const l of rows) { const rk = (l.com || '') + '|' + clientNameKey(l.sup) + '|' + clientNameKey(String(l.ref ?? '').trim()), rf = (refNm[rk] ??= String(l.ref ?? '').trim()), k = rk + '|' + l.key + '|' + l.item + '|' + (l.kpb ?? ''), s = (byCs[k] ??= { com: l.com || '', name: known[clientNameKey(l.sup)] ?? l.sup, ref: rf, dk: l.key, item: l.item, unit: l.unit, kpb: l.kpb ?? null, boxes: 0, del: new Set(), g: 0, q: 0, items: {}, last: '', k, lines: [] }); s.lines.push(l);   // one row per item and kg per box (patch239, patch241)
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || sdRefCmp(x, y) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+@@TRP-REPLACE@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || sdRefCmp(x, y) || sdDelCmp(x, y) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+@@TRP-END@@
+@@TRP-FIND@@
+  if (sk) { const val = SP_SORT[sk].v; list.sort((x, y) => x.com.localeCompare(y.com) || (() => { const a = val(x), b = val(y); return (typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) : a - b) * so.dir; })() || x.name.localeCompare(y.name) || sdRefCmp(x, y) || x.item.localeCompare(y.item)); }
+@@TRP-REPLACE@@
+  if (sk) { const val = SP_SORT[sk].v; list.sort((x, y) => x.com.localeCompare(y.com) || (() => { const a = val(x), b = val(y); return (typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) : a - b) * so.dir; })() || x.name.localeCompare(y.name) || sdRefCmp(x, y) || sdDelCmp(x, y) || x.item.localeCompare(y.item)); }
+@@TRP-END@@
+@@TRP-FIND@@
+const sdRefLast = (s) => s.refLast ?? '';
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+@@TRP-REPLACE@@
+const sdRefLast = (s) => s.refLast ?? '';
+// one delivery (Receive delivery entry) inside a DR: newest date & time first (patch255)
+const sdDelCmp = (x, y) => (x.dk === y.dk ? 0 : ((y.last || '') + String(y.lastAt || 0).padStart(14, '0')).localeCompare((x.last || '') + String(x.lastAt || 0).padStart(14, '0')) || String(x.dk).localeCompare(String(y.dk)));
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table class="stk"><thead><tr>${spTh('sup')}${spTh('ref')}${spTh('item')}${spTh('kpb', 'r')}${spTh('boxes', 'r')}${spTh('del', 'r')}${spTh('g', 'r')}${spTh('last')}${spEd ? '<th></th>' : ''}</tr></thead><tbody>${c.rows.map((s, i) => { const nSup = !i || c.rows[i - 1].name !== s.name, nRef = nSup || c.rows[i - 1].ref !== s.ref; return `<tr${i && nSup ? ' style="border-top:2px solid var(--axis)"' : i && nRef ? ' style="border-top:1px dashed var(--axis)"' : ''}><td style="min-width:110px">${nSup ? `<b>${esc(s.name)}</b>` : ''}</td><td style="min-width:110px">${nRef ? (s.ref ? `<b>${esc(s.ref)}</b>` : '<span class="tiny">– no number</span>') : ''}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td>${spEd ? `<td class="noprint" style="white-space:nowrap">${spActs(s)}</td>` : ''}</tr>${spEd && (U.spOpen ?? {})[s.k] && spRec(s).length > 1 ? spSub(s) : ''}`; }).join('')}</tbody></table></div>`).join('');
+@@TRP-REPLACE@@
+      <div class="scroll"><table class="stk"><thead><tr>${spTh('sup')}${spTh('ref')}${spTh('item')}${spTh('kpb', 'r')}${spTh('boxes', 'r')}${spTh('del', 'r')}${spTh('g', 'r')}${spTh('last')}${spEd ? '<th></th>' : ''}</tr></thead><tbody>${c.rows.map((s, i) => { const nSup = !i || c.rows[i - 1].name !== s.name, nRef = nSup || c.rows[i - 1].ref !== s.ref, nDel = nRef || c.rows[i - 1].dk !== s.dk; return `<tr${i && nSup ? ' style="border-top:2px solid var(--axis)"' : i && nRef ? ' style="border-top:1px dashed var(--axis)"' : i && nDel ? ' style="border-top:1px dotted var(--axis)"' : ''}><td style="min-width:110px">${nSup ? `<b>${esc(s.name)}</b>` : ''}</td><td style="min-width:110px">${nRef ? (s.ref ? `<b>${esc(s.ref)}</b>` : '<span class="tiny">– no number</span>') : ''}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${nDel ? esc(sdWhen(s)) : ''}</td>${spEd ? `<td class="noprint" style="white-space:nowrap">${spActs(s)}</td>` : ''}</tr>${spEd && (U.spOpen ?? {})[s.k] && spRec(s).length > 1 ? spSub(s) : ''}`; }).join('')}</tbody></table></div>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${spFilters}${supRows || '<div class="note">No rows match these filters. Press Clear to see all.</div>'}<div class="tiny">Per commissary: one row per supplier, DR / invoice / ref. no., item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-REPLACE@@
+    ${spFilters}${supRows || '<div class="note">No rows match these filters. Press Clear to see all.</div>'}<div class="tiny">Per commissary: one row per supplier, DR / invoice / ref. no., delivery (date &amp; time), item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-END@@
