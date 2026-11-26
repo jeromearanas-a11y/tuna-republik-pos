@@ -1,0 +1,83 @@
+@@TRP-FIND@@
+    s.del.add(l.key); s.g += l.g; s.q += l.q; s.boxes += l.boxes || 0; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last) s.last = l.date; }
+@@TRP-REPLACE@@
+    s.del.add(l.key); s.g += l.g; s.q += l.q; s.boxes += l.boxes || 0; const it = (s.items[l.item] ??= { g: 0, q: 0, unit: l.unit }); it.g += l.g; it.q += l.q; if (l.date > s.last || (l.date === s.last && (l.at || 0) > (s.lastAt || 0))) { s.last = l.date; s.lastAt = l.at || 0; } }
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+  const byCom = []; for (const s of list) { let c = byCom[byCom.length - 1]; if (!c || c.com !== s.com) byCom.push((c = { com: s.com, rows: [], del: new Set(), g: 0, boxes: 0 })); c.rows.push(s); s.del.forEach((d) => c.del.add(d)); c.g += s.g; c.boxes += s.boxes; }   // per commissary (patch241)
+@@TRP-REPLACE@@
+  const list = Object.values(byCs).sort((x, y) => x.com.localeCompare(y.com) || (supDel[y.com + '|' + clientNameKey(y.name)] ?? 0) - (supDel[x.com + '|' + clientNameKey(x.name)] ?? 0) || x.name.localeCompare(y.name) || x.item.localeCompare(y.item) || (x.kpb ?? 1e9) - (y.kpb ?? 1e9));
+  const f = U.spF ?? {}, opts = { items: [...new Set(list.map((s) => s.item))].sort((a, b) => a.localeCompare(b)), kpbs: [...new Set(list.map((s) => s.kpb ?? ''))].sort((a, b) => (a === '' ? 1e9 : a) - (b === '' ? 1e9 : b)) };   // Per supplier filters (patch243)
+  const all = list.length, shown = list.filter((s) => (!f.item || s.item === f.item) && (f.kpb == null || f.kpb === '' || String(s.kpb ?? 'none') === f.kpb) && (!(+f.bmin > 0) || s.boxes >= +f.bmin) && (!(+f.wmin > 0) || s.g >= +f.wmin * 1000));
+  list.length = 0; list.push(...shown);
+  const ftxt = [f.item ? 'Item: ' + f.item : '', f.kpb ? (f.kpb === 'none' ? 'no box size' : +f.kpb + ' kg boxes') : '', +f.bmin > 0 ? 'at least ' + +f.bmin + ' boxes' : '', +f.wmin > 0 ? 'at least ' + +f.wmin + ' kg' : ''].filter(Boolean).join(' · ');
+  const byCom = []; for (const s of list) { let c = byCom[byCom.length - 1]; if (!c || c.com !== s.com) byCom.push((c = { com: s.com, rows: [], del: new Set(), g: 0, boxes: 0 })); c.rows.push(s); s.del.forEach((d) => c.del.add(d)); c.g += s.g; c.boxes += s.boxes; }   // per commissary (patch241)
+@@TRP-END@@
+@@TRP-FIND@@
+  return { list, title: line === 'NT' ? 'Non-Tuna' : 'Tuna', per, r, period: SD_PER[per] + ' · ' + sdLabel(per, r), nDel: new Set(rows.map((l) => l.key)).size, totG: rows.reduce((t, l) => t + l.g, 0), totBox: rows.reduce((t, l) => t + (l.boxes || 0), 0), byCom };
+@@TRP-REPLACE@@
+  return { list, title: line === 'NT' ? 'Non-Tuna' : 'Tuna', per, r, period: SD_PER[per] + ' · ' + sdLabel(per, r) + (ftxt ? ' · ' + ftxt : ''), nDel: ftxt ? new Set(list.flatMap((s) => [...s.del])).size : new Set(rows.map((l) => l.key)).size, totG: ftxt ? list.reduce((t, s) => t + s.g, 0) : rows.reduce((t, l) => t + l.g, 0), totBox: ftxt ? list.reduce((t, s) => t + s.boxes, 0) : rows.reduce((t, l) => t + (l.boxes || 0), 0), byCom, all, opts, ftxt };
+@@TRP-END@@
+@@TRP-FIND@@
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+const sdAmt = (s) => (s.unit === 'kg' || !s.q ? (s.g ? kg(s.g) : '–') : tunaQtyText(s.q, s.unit) + (s.g ? ' · ' + kg(s.g) : ''));   // one item's amount: kg, or pcs (+ kg)   // Per supplier: box size; – = no box size recorded (pcs, raw batches)
+@@TRP-REPLACE@@
+const sdKpb = (s) => (s.kpb ? +s.kpb + ' kg' : '–');
+const sdWhen = (s) => (s.last ? s.last + (s.lastAt ? ' ' + clock(s.lastAt) : '') : '–');   // Per supplier: last delivery date & time recorded (patch243)
+const sdAmt = (s) => (s.unit === 'kg' || !s.q ? (s.g ? kg(s.g) : '–') : tunaQtyText(s.q, s.unit) + (s.g ? ' · ' + kg(s.g) : ''));   // one item's amount: kg, or pcs (+ kg)   // Per supplier: box size; – = no box size recorded (pcs, raw batches)
+@@TRP-END@@
+@@TRP-FIND@@
+const SD_HEAD = ['Commissary', 'Supplier', 'Item', 'Kg per box', 'Boxes', 'Deliveries', 'Weight', 'Last delivery'];
+@@TRP-REPLACE@@
+const SD_HEAD = ['Commissary', 'Supplier', 'Item', 'Kg per box', 'Boxes', 'Deliveries', 'Weight', 'Last delivery (date & time)'];
+@@TRP-END@@
+@@TRP-FIND@@
+    <table><thead><tr>${SD_HEAD.map((h, i) => `<th${i >= 3 && i <= 6 ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${p.byCom.map((c) => c.rows.map((s) => `<tr><td>${esc(s.com || '–')}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.item)}</td><td class="r">${esc(sdKpb(s))}</td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r">${esc(sdAmt(s))}</td><td>${esc(s.last)}</td></tr>`).join('') + (p.byCom.length > 1 ? `<tr><td colspan="4"><i>Subtotal · ${esc(c.com || '–')}</i></td><td class="r"><i>${c.boxes || '–'}</i></td><td class="r"><i>${c.del.size}</i></td><td class="r"><i>${kg(c.g)}</i></td><td></td></tr>` : '')).join('')}</tbody>
+@@TRP-REPLACE@@
+    <table><thead><tr>${SD_HEAD.map((h, i) => `<th${i >= 3 && i <= 6 ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${p.byCom.map((c) => c.rows.map((s) => `<tr><td>${esc(s.com || '–')}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.item)}</td><td class="r">${esc(sdKpb(s))}</td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td></tr>`).join('') + (p.byCom.length > 1 ? `<tr><td colspan="4"><i>Subtotal · ${esc(c.com || '–')}</i></td><td class="r"><i>${c.boxes || '–'}</i></td><td class="r"><i>${c.del.size}</i></td><td class="r"><i>${kg(c.g)}</i></td><td></td></tr>` : '')).join('')}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.autoTable({ head: [SD_HEAD], body: p.list.map((s) => [s.com || '-', s.name, s.item, s.kpb ? +s.kpb + ' kg' : '-', s.boxes ? String(s.boxes) : '-', String(s.del.size), sdAmt(s).replace('–', '-'), s.last].map(clean)), foot: [['Total', '', '', '', p.totBox ? String(p.totBox) : '-', String(p.nDel), clean(kg(p.totG)), '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+@@TRP-REPLACE@@
+  doc.autoTable({ head: [SD_HEAD], body: p.list.map((s) => [s.com || '-', s.name, s.item, s.kpb ? +s.kpb + ' kg' : '-', s.boxes ? String(s.boxes) : '-', String(s.del.size), sdAmt(s).replace('–', '-'), sdWhen(s)].map(clean)), foot: [['Total', '', '', '', p.totBox ? String(p.totBox) : '-', String(p.nDel), clean(kg(p.totG)), '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+@@TRP-END@@
+@@TRP-FIND@@
+  const csCom = sdPerSupplier().byCom;   // Per supplier: per commissary, one row per supplier, item and kg per box (patch241)
+@@TRP-REPLACE@@
+  const spP = sdPerSupplier(), csCom = spP.byCom, spf = U.spF ?? {};   // Per supplier: per commissary, one row per supplier, item and kg per box (patch241); filters (patch243)
+  const spOpt = (v, l, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(l)}</option>`;
+  const spFilters = spP.all ? `<div class="row noprint" style="gap:8px;align-items:flex-end;flex-wrap:wrap" role="search">
+      <div class="field" style="margin:0;flex:2 1 140px;min-width:0"><label for="sp-item">Item</label><select id="sp-item" data-chg="spF:item">${spOpt('', 'All items', !spf.item)}${spP.opts.items.map((it) => spOpt(it, it, spf.item === it)).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1 1 110px;min-width:0"><label for="sp-kpb">Kg per box</label><select id="sp-kpb" data-chg="spF:kpb">${spOpt('', 'All sizes', !spf.kpb)}${spP.opts.kpbs.map((k) => (k === '' ? spOpt('none', 'No box size', spf.kpb === 'none') : spOpt(String(k), +k + ' kg', spf.kpb === String(k)))).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1 1 90px;min-width:0"><label for="sp-bmin">Boxes (at least)</label><input id="sp-bmin" type="number" min="0" step="1" inputmode="numeric" data-chg="spF:bmin" value="${esc(spf.bmin ?? '')}" placeholder="any"></div>
+      <div class="field" style="margin:0;flex:1 1 100px;min-width:0"><label for="sp-wmin">Weight (kg, at least)</label><input id="sp-wmin" type="number" min="0" step="any" inputmode="decimal" data-chg="spF:wmin" value="${esc(spf.wmin ?? '')}" placeholder="any"></div>
+      ${spP.ftxt ? '<button class="btn sm" data-act="spClear" style="margin-bottom:4px">Clear</button>' : ''}</div>
+    <div class="tiny" aria-live="polite">${spP.ftxt ? `Showing ${spP.list.length} of ${spP.all} rows · ${esc(spP.ftxt)}` : `${spP.all} row${spP.all === 1 ? '' : 's'}`}</div>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table class="stk"><thead><tr><th>Supplier</th><th>Item</th><th class="r">Kg per box</th><th class="r">Boxes</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Last delivery</th></tr></thead><tbody>${c.rows.map((s, i) => `<tr${i && c.rows[i - 1].name !== s.name ? ' style="border-top:2px solid var(--axis)"' : ''}><td style="min-width:110px">${!i || c.rows[i - 1].name !== s.name ? `<b>${esc(s.name)}</b>` : ''}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(s.last)}</td></tr>`).join('')}</tbody></table></div>`).join('');
+@@TRP-REPLACE@@
+      <div class="scroll"><table class="stk"><thead><tr><th>Supplier</th><th>Item</th><th class="r">Kg per box</th><th class="r">Boxes</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Last delivery (date &amp; time)</th></tr></thead><tbody>${c.rows.map((s, i) => `<tr${i && c.rows[i - 1].name !== s.name ? ' style="border-top:2px solid var(--axis)"' : ''}><td style="min-width:110px">${!i || c.rows[i - 1].name !== s.name ? `<b>${esc(s.name)}</b>` : ''}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td></tr>`).join('')}</tbody></table></div>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${supRows}<div class="tiny">Per commissary: one row per supplier, item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-REPLACE@@
+    ${spFilters}${supRows || '<div class="note">No rows match these filters. Press Clear to see all.</div>'}<div class="tiny">Per commissary: one row per supplier, item and box size (kg per box from Receive delivery); – = no box size recorded.</div>` : `<div class="note">No ${esc(title.toLowerCase())} deliveries from suppliers ${per === 'DAY' ? 'on this day' : 'in this ' + esc(SD_PER[per].toLowerCase())}.</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'sdPrint': return sdPrint();   // Suppliers › Per supplier
+    case 'sdPdf': return sdPdf(v === 'view');
+@@TRP-REPLACE@@
+    case 'sdPrint': return sdPrint();   // Suppliers › Per supplier
+    case 'spClear': U.spF = {}; return render(true);   // Per supplier filters (patch243)
+    case 'sdPdf': return sdPdf(v === 'view');
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom' || t.dataset?.chg === 'boDate') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+    if (t.dataset?.chg === 'mfCom' || t.dataset?.chg === 'mfDate') { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom' || t.dataset?.chg === 'boDate') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+    if (t.dataset?.chg?.startsWith('spF:')) { (U.spF ??= {})[t.dataset.chg.slice(4)] = t.value; render(true); return; }   // Per supplier filters (patch243)
+    if (t.dataset?.chg === 'mfCom' || t.dataset?.chg === 'mfDate') { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+@@TRP-END@@
