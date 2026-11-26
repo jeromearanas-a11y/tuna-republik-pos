@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>TR Discount · Tuna Republik</title>
+<style>
+:root{
+  --page:#f6f5f1; --surface:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#6f6e69; --ring:rgba(11,11,11,.12);
+  --brand:#f5a04a; --brand-ink:#3a2410; --brand-soft:rgba(245,160,74,.18); --brand-text:#a8520f;
+  --good:#1d6b33; --good-soft:#e2f5e6; --bad:#8a1c1c; --bad-soft:#fde2e2; --warn:#7a4a00; --warn-soft:#fff1d6;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink2:#c3c2b7; --muted:#9a998f; --ring:rgba(255,255,255,.14);
+  --brand:#f08a45; --brand-ink:#1a1a19; --brand-soft:rgba(240,138,69,.14); --brand-text:#f5a96e;
+  --good:#7fd88f; --good-soft:rgba(63,192,63,.16); --bad:#ef8a8d; --bad-soft:rgba(239,106,110,.16); --warn:#fab219; --warn-soft:rgba(250,178,25,.16); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink2:#c3c2b7; --muted:#9a998f; --ring:rgba(255,255,255,.14);
+  --brand:#f08a45; --brand-ink:#1a1a19; --brand-soft:rgba(240,138,69,.14); --brand-text:#f5a96e;
+  --good:#7fd88f; --good-soft:rgba(63,192,63,.16); --bad:#ef8a8d; --bad-soft:rgba(239,106,110,.16); --warn:#fab219; --warn-soft:rgba(250,178,25,.16); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:900px;margin:0 auto;padding:12px 16px 40px}
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--ring)}
+.top-row{max-width:900px;margin:0 auto;padding:8px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;min-width:0}
+.brand img{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
+.brand b{display:block;font-size:16px}
+.tiny{font-size:12.5px;color:var(--muted)}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:14px;padding:14px;margin-top:12px}
+.card h2{font-size:18px;margin:0 0 6px}
+.card h3{font-size:16px;margin:0 0 4px}
+.note{background:var(--brand-soft);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.row{display:flex;gap:8px;align-items:center}
+.wrapflex{flex-wrap:wrap}
+.grow{flex:1 1 auto;min-width:0}
+.field{display:grid;gap:4px}
+.field label{font-size:13px;color:var(--ink2);font-weight:600}
+input,select{min-height:44px;padding:8px 10px;border:1px solid var(--ring);border-radius:10px;background:var(--surface);width:100%}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--ring);border-radius:10px;background:var(--surface);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:inherit}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.danger{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.linkbtn{background:none;border:0;padding:0;color:var(--brand-text);text-decoration:underline;cursor:pointer;font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--ring)}
+.pill.todo{background:var(--brand-soft);color:var(--brand-text)}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.no{background:var(--bad-soft);color:var(--bad)}
+.pill.miss{background:var(--warn-soft);color:var(--warn)}
+.empty{color:var(--muted);text-align:center;padding:16px 8px}
+.item{border-top:1px solid var(--ring);padding:10px 2px}
+.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:104px;padding:12px;border:2px dashed var(--brand);border-radius:12px;background:var(--brand-soft);color:var(--brand-text);text-align:center;cursor:pointer}
+.tile input,.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.filebtn{position:relative;overflow:hidden}
+.thumbs{display:flex;gap:6px;padding:0;border:0;background:none;cursor:pointer}
+.thumb{width:56px;height:56px;border-radius:6px;object-fit:cover;background:var(--ring);display:flex;align-items:center;justify-content:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--ring);text-align:left;white-space:nowrap}
+th{font-size:12.5px;color:var(--ink2)}
+.r{text-align:right}
+tr.total td{font-weight:700;border-top:2px solid var(--ring)}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.modal{background:var(--surface);border-radius:16px;padding:16px;width:min(100%,680px);display:grid;gap:10px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.big figure{margin:0}
+.big img{width:100%;max-height:360px;object-fit:contain;border-radius:8px;background:#111;display:block}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;display:none;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:#0b0b0b;color:#fff;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast.err{background:#8a1c1c}
+.signin{max-width:440px;margin:40px auto}
+@media (max-width:560px){.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div id="app"><p class="muted" style="padding:24px">Loading TR Discount…</p></div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="supabase.js"></script>
+<script>
+'use strict';
+// TR Discount — stand-alone app for Senior Citizen / PWD discount ID photos.
+// It has its own code (no POS screens) and works on the same live data as the POS website:
+// - Supabase table pos4_docs (collection, id, data): it reads orders, users and config, and writes orders (ID photos,
+//   reviews) and config (Facebook / Messenger account, added branches). Photos go to the private bucket id-photos.
+// - Two sign-ins, like the POS: the device signs in with the POS staff account (Supabase), then the person signs in
+//   with their POS username + password (Settings › Users). Their role decides what they may do.
+const SB_URL = 'https://bkecnvjjwotbpretrcxm.supabase.co';
+const SB_KEY = '__KEY__';   // public anon key (row-level security limits access to signed-in POS accounts)
+const TABLE = 'pos4_docs', BUCKET = 'id-photos', PHOTO_MAX = 8, SUM_STEP = 30, MISS_SHOW = 40;
+const LOGO = 'logo.jpg';   // default Tuna Republik logo (the POS logo from Settings is used when there is one)
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } }, del: (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } } };
+const isNet = (e) => /fetch|network|load failed|timeout|offline/i.test(String(e?.message ?? e ?? ''));
+const errText = (e) => (isNet(e) ? 'No internet connection. Try again when online.' : e?.code === '42501' ? 'This account may not save here. Sign in again.' : (e?.message ?? String(e)));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const clean = (v, max = 60) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+const isImage = (f) => !!f && (!f.type || f.type.startsWith('image/'));
+const TZ = 'Asia/Manila', dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
+const dayKey = (ts) => dayFmt.format(new Date(ts));
+const clock = (ts) => new Date(ts).toLocaleTimeString('en-PH', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const stampText = (ts) => (ts ? dayKey(ts) + ' ' + clock(ts) : '–');
+const peso = (c) => { const a = Math.abs(c ?? 0); return (c < 0 ? '-' : '') + '₱' + Math.floor(a / 100).toLocaleString('en-PH') + '.' + String(a % 100).padStart(2, '0'); };
+const orderLabel = (o) => '#' + String(o?.no ?? '?').padStart(3, '0');
+
+let toastT = 0;
+function toast(msg, err) {
+  const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, err ? 5000 : 3000);
+}
+
+// ---------- data ----------
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'trd.sb.auth' } });
+const S = { orders: {}, users: {}, config: {} };
+let account = null, loaded = false, live = false, loadErr = '';
+const COLLS = ['orders', 'users', 'config'];
+async function loadAll() {
+  const fresh = { orders: {}, users: {}, config: {} };
+  for (const c of COLLS) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from(TABLE).select('id,data').eq('collection', c).order('id').range(from, from + 999);
+      if (error) throw error;
+      for (const r of data) if (r.data) fresh[c][r.id] = r.data;
+      if (data.length < 1000) break;
+    }
+  }
+  S.orders = fresh.orders; S.users = fresh.users; S.config = fresh.config.main ?? {};
+  loaded = true; loadErr = '';
+}
+async function getRow(c, id) {
+  const { data, error } = await sb.from(TABLE).select('data').eq('collection', c).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data?.data ?? null;
+}
+async function putRow(c, id, data) {
+  const { error } = await sb.from(TABLE).upsert({ collection: c, id, data }, { onConflict: 'collection,id' });
+  if (error) throw error;
+  if (c === 'config') S.config = data; else S[c][id] = data;
+}
+let chan = null, chanT = 0;
+function subscribe() {
+  clearTimeout(chanT);
+  if (chan) { const old = chan; chan = null; sb.removeChannel(old).catch(() => {}); }
+  const mine = sb.channel('trd-' + Date.now().toString(36));
+  chan = mine;
+  mine.on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, (p) => {
+    const r = p.eventType === 'DELETE' ? p.old : p.new;
+    if (!r?.collection || !COLLS.includes(r.collection)) return;
+    if (r.collection === 'config') { if (r.id === 'main' && p.eventType !== 'DELETE') S.config = r.data ?? {}; }
+    else if (p.eventType === 'DELETE') delete S[r.collection][r.id]; else S[r.collection][r.id] = r.data;
+    soon();
+  }).subscribe((st) => {
+    if (chan !== mine) return;
+    live = st === 'SUBSCRIBED'; soon();
+    if (st === 'SUBSCRIBED') refresh(true);
+    if (st === 'CLOSED' || st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') chanT = setTimeout(subscribe, 5000);
+  });
+}
+async function refresh(quiet) {
+  try { await loadAll(); } catch (e) { loadErr = errText(e); if (!quiet) toast('Could not refresh: ' + loadErr, true); }
+  render();
+}
+let soonT = 0;
+const soon = () => { clearTimeout(soonT); soonT = setTimeout(render, 60); };
+
+// ---------- who is using it ----------
+const ROLE = {
+  ADMIN: { label: 'Administrator', hq: true, manage: true, reports: true },
+  HEAD_OFFICE: { label: 'Head Office', hq: true, manage: true, reports: true },
+  MANAGER: { label: 'Branch Manager', manage: true, reports: true },
+  CASHIER: { label: 'Cashier', reports: true },
+  ACCOUNTING: { label: 'Accounting', acct: true, reports: true },
+  KITCHEN: { label: 'Kitchen' },
+  FBLOAN: { label: 'FB Loan' },
+};
+function roleOf(u) {
+  if (ROLE[u?.role]) return ROLE[u.role];
+  const c = S.config.customRoles?.[u?.role];
+  return c && typeof c.label === 'string' ? { label: c.label, manage: !!c.manage, hq: !!(c.manage && c.hq), reports: (c.tabs ?? []).includes('reports') } : null;
+}
+const canOpen = (u) => { const r = roleOf(u); return !!(u?.active && r?.reports && !(Array.isArray(u.tabs) && u.tabs.length && !u.tabs.includes('reports'))); };
+const me = () => { const u = S.users[ls.get('trd.uid') ?? '']; return u && canOpen(u) ? u : null; };
+const isHQ = () => !!roleOf(me())?.hq;
+const allBranches = () => isHQ() || !!roleOf(me())?.acct;
+const canEditBranch = () => !!roleOf(me())?.manage || me()?.role === 'CASHIER';
+const stampMe = () => ({ at: Date.now(), by: me()?.id ?? null, byName: me()?.name ?? '' });
+
+// ---------- branches ----------
+const BASE_BRANCHES = ['Main', 'Makati', 'Cebu'];
+const branches = () => [...new Set([...BASE_BRANCHES, ...(S.config.branchExtra ?? []).filter((k) => typeof k === 'string' && k.trim())])];
+const branchName = (k) => S.config.branchNames?.[k] || k;
+const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', sumN: SUM_STEP, modal: null, rvNote: '', fbEdit: false, fbName: '', fbLink: '', brOpen: false, brNew: '', menu: false };
+const curBranch = () => (allBranches() ? (U.branch !== 'ALL' && branches().includes(U.branch) ? U.branch : null) : me()?.branch ?? null);
+
+// ---------- Senior / PWD discounts and their photos ----------
+const DISC = { SENIOR: { requiresId: true }, PWD: { requiresId: true } };
+const isIdDisc = (d) => !!({ ...DISC, ...(S.config.discounts ?? {}) }[d?.code]?.requiresId || d?.idNumber);
+const photosOf = (d) => (Array.isArray(d?.photos) ? d.photos.filter((p) => p && !p.removed) : []);
+const hasId = (d) => photosOf(d).some((p) => p.slot === 'ID');
+const rvOf = (d) => d?.review?.status ?? (hasId(d) ? 'TODO' : 'MISSING');
+const RV = { TODO: ['To review', 'todo'], MISSING: ['Missing photo', 'miss'], APPROVED: ['Approved', 'ok'], REJECTED: ['Rejected', 'no'] };
+const pill = (s) => `<span class="pill ${RV[s]?.[1] ?? ''}">${esc(RV[s]?.[0] ?? s)}</span>`;
+const rvLine = (d) => { const r = d.review; return r ? `${r.status === 'APPROVED' ? 'Approved' : 'Rejected'} by ${esc(r.byName || '–')} · ${esc(stampText(r.at))}${r.reason ? ' · “' + esc(r.reason) + '”' : ''}` : hasId(d) ? 'Not reviewed yet.' : 'No ID photo yet.'; };
+const slotLabel = (s) => (s === 'EXTRA' ? 'Extra photo' : s === 'HOLDER' ? 'Customer holding the ID' : 'Photo of the ID');
+function rows(br) {
+  const out = [];
+  for (const o of Object.values(S.orders)) {
+    if (!o || (br && o.branch !== br)) continue;
+    (o.discounts ?? []).forEach((d, di) => {
+      if (!isIdDisc(d)) return;
+      const ph = photosOf(d);
+      out.push({ o, d, di, n: ph.length, by: [...new Set(ph.map((p) => p.byName).filter(Boolean))].join(', ') });
+    });
+  }
+  return out.sort((a, b) => (b.o.createdAt ?? 0) - (a.o.createdAt ?? 0));
+}
+const why = (x) => (Array.isArray(x.d.photos) && x.d.photoSkip !== 'OLDER' ? 'Photo not taken' : 'Before photo check');
+
+// photo links (private bucket: signed links that last 10 minutes)
+const URLS = {}, PREV = {};
+const srcOf = (p) => PREV[p.ref] ?? (URLS[p.ref]?.exp > Date.now() ? URLS[p.ref].url : '');
+async function loadUrls(ps) {
+  ps.forEach((p) => { URLS[p.ref] = { wait: true }; });
+  await Promise.all(ps.map(async (p) => {
+    try {
+      const { data, error } = await sb.storage.from(p.bucket || BUCKET).createSignedUrl(p.ref, 600);
+      if (error) throw error;
+      URLS[p.ref] = { url: data.signedUrl, exp: Date.now() + 9 * 60000 };
+    } catch (e) { URLS[p.ref] = { err: errText(e) }; }
+  }));
+  render();
+}
+function needUrls(ps) {
+  const need = ps.filter((p) => p.store === 'cloud' && !PREV[p.ref] && !(URLS[p.ref]?.exp > Date.now()) && !URLS[p.ref]?.wait && !URLS[p.ref]?.err);
+  if (need.length) setTimeout(() => loadUrls(need), 0);
+}
+
+// ---------- saving ----------
+async function shrink(file, max = 1280) {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('encode failed'))), 'image/jpeg', 0.82));
+  } catch {
+    if (file.size <= 5 * 1024 * 1024) return file;
+    throw new Error('Could not read that image. Try a smaller JPEG or PNG.');
+  }
+}
+let saving = false;
+async function addPhotos(id, di, files) {
+  const list = [...files].filter(isImage).slice(0, PHOTO_MAX);
+  if (!list.length) return toast('Choose photos (JPEG or PNG).', true);
+  if (!me()) return toast('Sign in first.', true);
+  if (saving) return toast('Still saving the last photos…', true);
+  saving = true; toast(list.length === 1 ? 'Saving the photo…' : 'Saving ' + list.length + ' photos…');
+  try {
+    const ups = [];
+    for (const f of list) {
+      const blob = await shrink(f);
+      const path = new Date().toISOString().slice(0, 7) + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + '.jpg';
+      const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw error;
+      ups.push({ ref: path, size: blob.size, url: URL.createObjectURL(blob) });
+    }
+    const o = (await getRow('orders', id)) ?? S.orders[id], d = o?.discounts?.[di];
+    if (!d || !isIdDisc(d)) throw new Error('That sale was changed or removed. Refresh and try again.');
+    const st = stampMe();
+    for (const u of ups) {
+      const ph = Array.isArray(d.photos) ? d.photos : [], slot = ph.some((p) => p && !p.removed && p.slot === 'ID') ? 'EXTRA' : 'ID';
+      d.photos = [...ph, { id: 'ph' + uid(), slot, store: 'cloud', bucket: BUCKET, ref: u.ref, size: u.size, at: st.at, by: st.by, byName: st.byName, added: true }];
+      PREV[u.ref] = u.url;
+    }
+    delete d.photoSkip;
+    if (d.review?.status === 'REJECTED') { d.reviews = [...(d.reviews ?? []), d.review].slice(-10); delete d.review; }
+    await putRow('orders', id, o);
+    toast((ups.length === 1 ? 'Photo' : ups.length + ' photos') + ' added to ' + orderLabel(o) + '.');
+  } catch (e) { toast('Could not save: ' + errText(e), true); }
+  saving = false; render();
+}
+async function review(id, di, status) {
+  if (!isHQ()) return toast('Only Head Office or the Administrator approves or rejects ID photos.', true);
+  const reason = clean(U.rvNote, 200);
+  if (status === 'REJECTED' && !reason) return toast('Type the reason for rejecting.', true);
+  try {
+    const o = (await getRow('orders', id)) ?? S.orders[id], d = o?.discounts?.[di];
+    if (!d) throw new Error('That sale was changed or removed. Refresh and try again.');
+    if (status === 'APPROVED' && !hasId(d)) return toast('There is no ID photo to approve yet. Add the ID photo first.', true);
+    const st = stampMe();
+    if (d.review) d.reviews = [...(d.reviews ?? []), d.review].slice(-10);
+    d.review = { status, reason, at: st.at, by: st.by, byName: st.byName };
+    await putRow('orders', id, o); U.rvNote = '';
+    toast(orderLabel(o) + (status === 'APPROVED' ? ' ID photo approved.' : ' ID photo rejected.'));
+  } catch (e) { toast('Could not save: ' + errText(e), true); }
+  render();
+}
+async function saveConfig(change, ok) {
+  try {
+    const c = (await getRow('config', 'main')) ?? { ...S.config };
+    if (change(c) === false) return false;
+    await putRow('config', 'main', c); toast(ok); return true;
+  } catch (e) { toast('Could not save: ' + errText(e), true); return false; }
+}
+
+// ---------- Facebook / Messenger account ----------
+const FB_DEFAULT = 'J CO Aranas';
+function fbUrl(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9.]{3,60}$/.test(s)) return 'https://m.me/' + s;
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s.replace(/^http:/i, 'https:') : 'https://' + s);
+    return u.protocol === 'https:' && /(^|\.)(facebook\.com|messenger\.com|m\.me|fb\.com|fb\.me)$/i.test(u.hostname) ? u.href : '';
+  } catch { return ''; }
+}
+
+// ---------- screens ----------
+function header() {
+  const u = me(), r = roleOf(u);
+  const logo = typeof S.config.logo === 'string' && /^data:image\//.test(S.config.logo) ? S.config.logo : LOGO;
+  return `<header class="top"><div class="top-row">
+    <div class="brand"><img src="${esc(logo)}" alt=""><div><b>Tuna Republik · TR Discount</b><span class="tiny">${account ? (live ? '● Live' : '○ Connecting…') : 'Not signed in'}${u ? ' · ' + esc(u.name) + ' · ' + esc(r?.label ?? '') + (allBranches() ? '' : ' · ' + esc(branchName(u.branch))) : ''}</span></div></div>
+    ${account ? `<div class="row">${u ? '<button class="btn sm" data-act="switchUser">Switch user</button>' : ''}<button class="btn sm" data-act="signOut">Sign out</button></div>` : ''}
+  </div></header>`;
+}
+function deviceSignIn() {
+  return `<div class="signin card"><h2>Sign in</h2>
+    <p class="muted" style="margin:0 0 10px">Use the Tuna Republik POS staff account (the same one as <b>Share this device</b> on the POS).</p>
+    <form data-form="device" style="display:grid;gap:10px">
+      <div class="field"><label for="d-email">Email</label><input id="d-email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="d-pw">Password</label><input id="d-pw" type="password" autocomplete="current-password" required></div>
+      <div><button type="button" class="linkbtn" data-act="forgot">Forgot password?</button></div>
+      <div id="d-err" class="tiny" role="alert" style="color:var(--bad);min-height:1em"></div>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form></div>`;
+}
+function staffSignIn() {
+  return `<div class="signin card"><h2>Who is using TR Discount?</h2>
+    <p class="muted" style="margin:0 0 10px">Sign in with your POS username and password (Settings › Users). Head Office and the Administrator approve or reject ID photos.</p>
+    <form data-form="staff" style="display:grid;gap:10px">
+      <div class="field"><label for="s-user">Username</label><input id="s-user" autocomplete="username" autocapitalize="none" required></div>
+      <div class="field"><label for="s-pw">Password</label><input id="s-pw" type="password" autocomplete="current-password"></div>
+      <div id="s-err" class="tiny" role="alert" style="color:var(--bad);min-height:1em"></div>
+      <button class="btn primary" type="submit">Continue</button>
+    </form></div>`;
+}
+function toolbar() {
+  const br = curBranch();
+  const pick = allBranches()
+    ? `<select data-chg="branch" aria-label="Branch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${branches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`
+    : `<div style="min-height:44px;display:flex;align-items:center"><span class="pill">${esc(branchName(me().branch))}</span></div>`;
+  const add = U.brOpen ? `<div class="row wrapflex" style="margin-top:8px"><div class="field grow" style="min-width:180px"><label for="br-new">New branch</label><input id="br-new" data-in="brNew" value="${esc(U.brNew)}" maxlength="30" placeholder="e.g. Davao"></div>
+      <div class="row" style="align-self:flex-end"><button class="btn primary" data-act="brAdd">Add branch</button><button class="btn" data-act="brCancel">Cancel</button></div></div>` : '';
+  return `<div class="card"><div class="row wrapflex" style="align-items:flex-end">
+      <div class="field grow" style="min-width:200px"><label>Branch</label>${pick}</div>
+      ${canEditBranch() && !U.brOpen ? '<button class="btn" data-act="brOpen">+ Add branch</button>' : ''}<button class="btn" data-act="refresh">Refresh</button></div>${add}
+    ${loadErr ? `<div class="tiny" style="color:var(--bad);margin-top:6px">${esc(loadErr)}</div>` : ''}</div>`;
+}
+function fbBox() {
+  const fb = S.config.idpFb ?? {}, name = fb.name || FB_DEFAULT, url = fbUrl(fb.link), can = isHQ();
+  if (U.fbEdit && can) {
+    return `<div class="card"><h3>Facebook / Messenger account</h3><div class="row wrapflex" style="align-items:flex-end">
+      <div class="field grow" style="min-width:180px"><label>Account name</label><input id="fb-name" data-in="fbName" value="${esc(U.fbName)}" maxlength="60"></div>
+      <div class="field grow" style="min-width:220px"><label>Messenger link or username</label><input id="fb-link" data-in="fbLink" value="${esc(U.fbLink)}" maxlength="200" placeholder="m.me/username or facebook.com/username"></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fbSave">Save</button><button class="btn sm" data-act="fbCancel">Cancel</button></div></div>`;
+  }
+  return `<div class="card"><div class="row wrapflex">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0866FF"/><path d="M6.5 14.6l3.2-3.4 1.9 1.6 3.3-3.4 1.4 1.1-3.6 3.8-1.9-1.6-3.1 3.2z" fill="#fff"/></svg>
+      <div class="grow" style="min-width:180px"><div class="tiny">Facebook / Messenger account</div><b style="font-size:16px">${esc(name)}</b><div class="tiny" style="word-break:break-all">${url ? esc(url) : can ? 'No Messenger link yet: tap Edit to add it.' : 'No Messenger link yet (Head Office adds it).'}</div></div>
+      ${url ? `<a class="btn sm primary" href="${esc(url)}" target="_blank" rel="noopener">Open Messenger</a>` : ''}${can ? '<button class="btn sm" data-act="fbEdit">Edit</button>' : ''}</div>
+    <div class="tiny" style="margin-top:6px">Send the customer’s ID photo or questions about a Senior / PWD discount to this account.</div></div>`;
+}
+const TILE_IN = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery (one or more)</span>`;
+function pickBox(miss) {
+  if (!U.pick.length) return `<label class="tile">${TILE_IN}<input type="file" accept="image/*" multiple data-chg="pick" aria-label="Choose ID photos from the gallery"></label>`;
+  const n = U.pick.length, more = n < PHOTO_MAX;
+  const thumbs = U.pick.map((p, i) => `<div style="position:relative"><img src="${esc(p.url)}" alt="Chosen photo ${i + 1}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;display:block"><button type="button" class="btn sm" data-act="pickDrop" data-v="${i}" aria-label="Remove photo ${i + 1}" style="position:absolute;top:3px;right:3px;min-height:26px;padding:0 8px">×</button></div>`).join('');
+  const opts = miss.map((x) => { const v = x.o.id + ':' + x.di; return `<option value="${esc(v)}" ${U.pickSale === v ? 'selected' : ''}>${esc(orderLabel(x.o))} · ${esc(x.d.idHolderName || x.d.name)} · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))}</option>`; }).join('');
+  return `<div style="border:2px dashed var(--brand);border-radius:12px;padding:12px;background:var(--brand-soft)">
+    <div class="tiny" style="margin-bottom:6px">${n} photo${n === 1 ? '' : 's'} chosen${more ? '' : ' (the most at one time)'}. The first one is saved as the ID photo, the rest as extra photos.</div>
+    <div class="row wrapflex">${thumbs}</div>
+    ${miss.length ? `<div class="field" style="margin-top:10px"><label>Which sale are these photos for?</label><select data-chg="pickSale"><option value="">Choose the sale…</option>${opts}</select></div>` : '<div class="tiny" style="margin-top:10px">No Senior / PWD sale is missing its ID photo right now.</div>'}
+    <div class="row wrapflex" style="margin-top:8px">${miss.length ? `<button class="btn sm primary" data-act="pickSave">${n === 1 ? 'Save photo' : 'Save ' + n + ' photos'}</button>` : ''}${more ? '<label class="btn sm filebtn">Add more<input type="file" accept="image/*" multiple data-chg="pick" aria-label="Add more photos"></label>' : ''}<button class="btn sm" data-act="pickCancel">Cancel</button></div></div>`;
+}
+function addBox(all) {
+  const miss = all.filter((x) => !hasId(x.d)), show = miss.slice(0, MISS_SHOW);
+  const item = (x) => `<div class="item"><div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${pill('MISSING')}</div>
+      <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div>
+      <label class="tile" style="margin-top:8px">${TILE_IN}<input type="file" accept="image/*" multiple data-chg="add" data-v="${esc(x.o.id)}" data-d="${x.di}" aria-label="Add ID photos for ${esc(orderLabel(x.o))}"></label></div>`;
+  return `<div class="card"><h3>Add ID photo</h3><div class="tiny" style="margin-bottom:8px">Senior / PWD sales with no ID photo yet: ${miss.length}</div>
+    ${pickBox(miss)}
+    ${show.length ? `<div class="tiny" style="margin:12px 0 2px">Or add the photo straight to a sale:</div>${show.map(item).join('')}` : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
+    ${miss.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${miss.length}.</div>` : ''}</div>`;
+}
+function branchSum(all) {
+  const z = () => ({ sales: 0, withId: 0, missing: 0, TODO: 0, APPROVED: 0, REJECTED: 0, photos: 0 }), by = {}, tot = z();
+  for (const x of all) {
+    const b = (by[x.o.branch] ??= z()), s = rvOf(x.d), h = hasId(x.d);
+    for (const t of [b, tot]) { t.sales++; t[h ? 'withId' : 'missing']++; if (s in t) t[s]++; t.photos += x.n; }
+  }
+  const keys = Object.keys(by).sort((a, b) => branchName(a).localeCompare(branchName(b)));
+  const cells = (t) => ['sales', 'withId', 'missing', 'TODO', 'APPROVED', 'REJECTED', 'photos'].map((k) => `<td class="r">${t[k]}</td>`).join('');
+  return `<div class="card"><h3>Summary per branch</h3>
+    ${keys.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Sales</th><th class="r">With photo</th><th class="r">Missing</th><th class="r">To review</th><th class="r">Approved</th><th class="r">Rejected</th><th class="r">Photos</th></tr></thead>
+      <tbody>${keys.map((k) => `<tr><td>${esc(branchName(k))}</td>${cells(by[k])}</tr>`).join('')}${keys.length > 1 ? `<tr class="total"><td>Total</td>${cells(tot)}</tr>` : ''}</tbody></table></div>` : '<div class="empty">No Senior / PWD sales for this branch yet.</div>'}
+    <div class="tiny" style="margin-top:6px">Senior / PWD discount sales, all dates. With photo = the sale has its ID photo; Photos = every photo uploaded (ID + extra).</div></div>`;
+}
+function thumb(p) {
+  const src = srcOf(p);
+  return src ? `<img class="thumb" src="${esc(src)}" alt="${esc(slotLabel(p.slot))}" loading="lazy">` : `<span class="thumb tiny">${URLS[p.ref]?.err ? '!' : p.store === 'cloud' ? '…' : '–'}</span>`;
+}
+function idSum(all) {
+  const up = all.filter((x) => x.n > 0), show = up.slice(0, U.sumN), cnt = {};
+  up.forEach((x) => { const s = rvOf(x.d); cnt[s] = (cnt[s] ?? 0) + 1; });
+  const photos = up.reduce((a, x) => a + x.n, 0);
+  needUrls(show.flatMap((x) => photosOf(x.d).slice(0, 4)));
+  const item = (x) => {
+    const ph = photosOf(x.d), last = ph.reduce((a, p) => Math.max(a, p.at ?? 0), 0), s = rvOf(x.d);
+    return `<div class="item"><div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${pill(s)}</div>
+      <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)}</div>
+      <div class="row wrapflex" style="margin-top:6px"><button type="button" class="thumbs" data-act="view" data-v="${esc(x.o.id)}" data-d="${x.di}" title="Open the photos">${ph.slice(0, 4).map(thumb).join('')}</button>
+        <div class="grow tiny" style="min-width:150px">${ph.length} photo${ph.length === 1 ? '' : 's'}${ph.length > 4 ? ' (tap to see all)' : ''} · by ${esc(x.by || '–')}${last ? ' · ' + esc(stampText(last)) : ''}${x.d.review ? '<br>' + rvLine(x.d) : ''}</div>
+        <button class="btn sm${s === 'TODO' && isHQ() ? ' primary' : ''}" data-act="view" data-v="${esc(x.o.id)}" data-d="${x.di}">${isHQ() ? 'Review' : 'View'}</button></div></div>`;
+  };
+  return `<div class="card"><h3>ID Summary</h3>
+    <div class="tiny" style="margin-bottom:6px">Photos uploaded: <b>${up.length}</b> sale${up.length === 1 ? '' : 's'} · <b>${photos}</b> photo${photos === 1 ? '' : 's'} · To review ${cnt.TODO ?? 0} · Approved ${cnt.APPROVED ?? 0} · Rejected ${cnt.REJECTED ?? 0}</div>
+    ${show.length ? show.map(item).join('') : '<div class="empty">No ID photos uploaded yet for this branch.</div>'}
+    ${up.length > show.length ? `<div class="row" style="margin-top:8px"><span class="tiny grow">Showing the newest ${show.length} of ${up.length}.</span><button class="btn sm" data-act="sumMore">Show more</button></div>` : ''}</div>`;
+}
+function modal() {
+  const m = U.modal; if (!m) return '';
+  const o = S.orders[m.id], d = o?.discounts?.[m.di];
+  if (!o || !d) { U.modal = null; return ''; }
+  const ph = photosOf(d); needUrls(ph);
+  const pics = ph.map((p) => { const src = srcOf(p); return `<figure>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(slotLabel(p.slot))}"></a>` : `<div class="empty tiny">${esc(URLS[p.ref]?.err ?? (p.store === 'cloud' ? 'Loading the photo…' : 'This photo was saved in the Claude app copy of the POS.'))}</div>`}
+      <figcaption class="tiny">${esc(slotLabel(p.slot))} · ${esc(stampText(p.at))}${p.byName ? ' · ' + esc(p.byName) : ''}</figcaption></figure>`; }).join('');
+  const s = rvOf(d);
+  const ctl = isHQ() ? `<div class="field"><label for="rv-note">Reason (needed to reject)</label><input id="rv-note" data-in="rvNote" value="${esc(U.rvNote)}" maxlength="200" placeholder="e.g. ID number does not match, photo unreadable"></div>
+      <div class="row"><button class="btn primary grow" data-act="approve"${hasId(d) ? '' : ' disabled'}>Approve</button><button class="btn danger grow" data-act="reject">Reject</button></div>` : '<div class="tiny">Head Office or the Administrator approves or rejects each ID photo.</div>';
+  return `<div class="scrim" data-act="closeBg"><div class="modal" role="dialog" aria-modal="true" aria-label="ID photos ${esc(orderLabel(o))}">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:18px">ID photos · ${esc(orderLabel(o))}</h2>${pill(s)}</div>
+    <div class="tiny">${esc(branchName(o.branch))} · ${esc(stampText(o.createdAt))}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>
+    <div><b>${esc(d.name)}</b> · ${esc(d.idHolderName || '–')} · ID no. ${esc(d.idNumber || '–')}<div class="tiny">Discount ${peso(d.amountCents ?? 0)}</div></div>
+    ${ph.length ? `<div class="big">${pics}</div>` : '<div class="note">No photo yet.</div>'}
+    <div class="tiny">${rvLine(d)}</div>
+    ${ctl}
+    <label class="btn filebtn">Add photo<input type="file" accept="image/*" multiple data-chg="add" data-v="${esc(o.id)}" data-d="${m.di}" aria-label="Add photos to ${esc(orderLabel(o))}"></label>
+    <button class="btn" data-act="close">Close</button></div></div>`;
+}
+function main() {
+  const all = rows(curBranch());
+  return `<div class="wrap">
+    <div class="note">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is kept here.</div>
+    ${toolbar()}${fbBox()}${addBox(all)}${branchSum(all)}${idSum(all)}</div>`;
+}
+function render() {
+  const keep = document.activeElement?.id, pos = keep && document.activeElement.selectionStart;
+  let body;
+  if (!account) body = deviceSignIn();
+  else if (!loaded) body = `<div class="wrap"><div class="card">${loadErr ? esc(loadErr) + ' <button class="btn sm" data-act="refresh">Try again</button>' : 'Loading the sales…'}</div></div>`;
+  else if (!me()) body = staffSignIn();
+  else body = main();
+  const sameForm = document.querySelector('form[data-form]') && /data-form=/.test(body) && document.querySelector('form[data-form]').dataset.form === (body.match(/data-form="(\w+)"/) ?? [])[1];
+  if (!sameForm) $('app').innerHTML = header() + body;
+  $('modal').innerHTML = account && loaded && me() ? modal() : '';
+  if (keep) { const el = $(keep); if (el && el !== document.activeElement) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch { /* not a text box */ } } }
+}
+
+// ---------- staff password check (same as the POS: PBKDF2-SHA256 with a per-user salt) ----------
+const fromHex = (h) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function pwVerify(rec, pw) {
+  if (!rec?.hash) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw)), 'PBKDF2', false, ['deriveBits']);
+  const h = toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: fromHex(rec.salt), iterations: rec.iter, hash: 'SHA-256' }, key, 256));
+  let diff = h.length ^ rec.hash.length; for (let i = 0; i < h.length; i++) diff |= h.charCodeAt(i) ^ (rec.hash.charCodeAt(i) || 0);
+  return diff === 0;
+}
+let fails = 0, lockUntil = 0;
+
+// ---------- events ----------
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest('form[data-form]'); if (!f) return;
+  e.preventDefault();
+  const btn = f.querySelector('button[type=submit]');
+  if (f.dataset.form === 'device') {
+    const err = $('d-err'); err.textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
+    const { error } = await sb.auth.signInWithPassword({ email: $('d-email').value.trim(), password: $('d-pw').value });
+    let who = null;
+    if (!error) { const r = await sb.rpc('pos2_me'); who = r.data?.[0] ?? null; if (!who) await sb.auth.signOut(); }
+    btn.disabled = false; btn.textContent = 'Sign in';
+    if (error) { err.textContent = error.message === 'Invalid login credentials' ? 'Wrong email or password.' : errText(error); return; }
+    if (!who) { err.textContent = 'That account is not set up for the POS.'; return; }
+    account = who; render(); start();
+  } else if (f.dataset.form === 'staff') {
+    const err = $('s-err'); err.textContent = '';
+    if (Date.now() < lockUntil) { err.textContent = 'Too many wrong passwords. Wait ' + Math.ceil((lockUntil - Date.now()) / 1000) + ' seconds.'; return; }
+    const name = $('s-user').value.trim().toLowerCase(), pw = $('s-pw').value;
+    const u = Object.values(S.users).find((x) => x?.active && (x.username ?? '') === name);
+    btn.disabled = true;
+    const ok = !!u && (u.pw ? await pwVerify(u.pw, pw) : !pw);
+    btn.disabled = false;
+    if (!ok) { if (++fails >= 5) { fails = 0; lockUntil = Date.now() + 30000; } err.textContent = 'Wrong username or password.'; return; }
+    if (!canOpen(u)) { err.textContent = 'Your role cannot open TR Discount (it needs Reports). Ask Head Office.'; return; }
+    fails = 0; ls.set('trd.uid', u.id); render();
+  }
+});
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act;
+  if (act === 'closeBg') { if (e.target === t) { U.modal = null; U.rvNote = ''; render(); } return; }
+  switch (act) {
+    case 'forgot': {
+      const email = $('d-email').value.trim(), err = $('d-err');
+      if (!email.includes('@')) { err.textContent = 'Type your email above first, then tap Forgot password.'; return; }
+      err.textContent = 'Sending…';
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+      err.textContent = error ? errText(error) : 'Check your email (also Spam) for “Reset Your Password”.';
+      return;
+    }
+    case 'signOut': if (!confirm('Sign out of TR Discount on this device?')) return; ls.del('trd.uid'); await sb.auth.signOut().catch(() => {}); location.reload(); return;
+    case 'switchUser': ls.del('trd.uid'); U.modal = null; break;
+    case 'refresh': toast('Refreshing…'); await refresh(); return;
+    case 'brOpen': U.brOpen = true; U.brNew = ''; break;
+    case 'brCancel': U.brOpen = false; break;
+    case 'brAdd': {
+      const name = clean(U.brNew, 30);
+      if (!name) return toast('Type the branch name.', true);
+      if (/^CL:/i.test(name) || branches().some((b) => b.toLowerCase() === name.toLowerCase() || branchName(b).toLowerCase() === name.toLowerCase())) return toast('That branch is already there.', true);
+      const ok = await saveConfig((c) => { c.branchExtra = [...(c.branchExtra ?? []), name]; }, name + ' branch added.');
+      if (ok) { U.brOpen = false; if (allBranches()) { U.branch = name; ls.set('trd.branch', name); } }
+      break;
+    }
+    case 'fbEdit': U.fbEdit = true; U.fbName = S.config.idpFb?.name || FB_DEFAULT; U.fbLink = S.config.idpFb?.link ?? ''; break;
+    case 'fbCancel': U.fbEdit = false; break;
+    case 'fbSave': {
+      if (!isHQ()) return toast('Only Head Office or the Administrator changes this account.', true);
+      const name = clean(U.fbName, 60) || FB_DEFAULT, link = String(U.fbLink ?? '').trim().slice(0, 200);
+      if (link && !fbUrl(link)) return toast('Use a Messenger or Facebook link (m.me/…, messenger.com/…, facebook.com/…) or just the username.', true);
+      if (await saveConfig((c) => { c.idpFb = { name, link, at: Date.now(), by: me()?.id ?? '' }; }, 'Facebook / Messenger account saved.')) U.fbEdit = false;
+      break;
+    }
+    case 'pickDrop': { const i = Number(t.dataset.v), p = U.pick[i]; if (p) { URL.revokeObjectURL(p.url); U.pick.splice(i, 1); } break; }
+    case 'pickCancel': U.pick.forEach((p) => URL.revokeObjectURL(p.url)); U.pick = []; U.pickSale = ''; break;
+    case 'pickSave': {
+      if (!U.pick.length) return toast('Choose a photo first.', true);
+      const [id, di] = U.pickSale.split(':');
+      if (!id || !S.orders[id]?.discounts?.[Number(di)]) return toast('Choose which sale these photos are for.', true);
+      const fs = U.pick.map((p) => p.file); U.pick.forEach((p) => URL.revokeObjectURL(p.url)); U.pick = []; U.pickSale = '';
+      await addPhotos(id, Number(di), fs); return;
+    }
+    case 'sumMore': U.sumN += SUM_STEP; break;
+    case 'view': U.modal = { id: t.dataset.v, di: Number(t.dataset.d) }; U.rvNote = ''; break;
+    case 'close': U.modal = null; U.rvNote = ''; break;
+    case 'approve': if (U.modal) await review(U.modal.id, U.modal.di, 'APPROVED'); return;
+    case 'reject': if (U.modal) await review(U.modal.id, U.modal.di, 'REJECTED'); return;
+    default: return;
+  }
+  render();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target, k = t.dataset?.chg; if (!k) return;
+  if (k === 'branch') { U.branch = t.value; ls.set('trd.branch', t.value); U.pickSale = ''; U.sumN = SUM_STEP; render(); return; }
+  if (k === 'pickSale') { U.pickSale = t.value; return; }
+  if (k === 'pick') {
+    const fs = [...(t.files ?? [])]; t.value = ''; if (!fs.length) return;
+    const ok = fs.filter(isImage), room = PHOTO_MAX - U.pick.length;
+    if (!ok.length) return toast('Choose photos (JPEG or PNG).', true);
+    if (room <= 0) return toast('Up to ' + PHOTO_MAX + ' photos at one time.', true);
+    ok.slice(0, room).forEach((f) => U.pick.push({ file: f, url: URL.createObjectURL(f) }));
+    if (ok.length > room) toast('Only ' + PHOTO_MAX + ' photos at one time; the rest were left out.', true);
+    render(); return;
+  }
+  if (k === 'add') { const fs = [...(t.files ?? [])]; t.value = ''; if (fs.length) addPhotos(t.dataset.v, Number(t.dataset.d), fs); }
+});
+document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k) U[k] = e.target.value; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && U.modal) { U.modal = null; render(); } });
+
+// ---------- start ----------
+let started = false;
+async function start() {
+  if (started) return; started = true;
+  render();
+  await refresh(true);
+  subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!live) subscribe(); else refresh(true); } });
+  addEventListener('online', () => subscribe());
+  setInterval(() => { if (!document.hidden && !live) subscribe(); }, 30000);
+}
+(async () => {
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data.session) {
+      const r = await sb.rpc('pos2_me');
+      if (r.error && isNet(r.error)) { account = { email: data.session.user.email }; }   // offline: trust the saved sign-in
+      else account = r.data?.[0] ?? null;
+      if (!account) await sb.auth.signOut().catch(() => {});
+    }
+  } catch { account = null; }
+  render();
+  if (account) start();
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && account) location.reload(); });
+})();
+</script>
+</body>
+</html>

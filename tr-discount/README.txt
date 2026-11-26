@@ -1,7 +1,18 @@
-TR Discount website: https://tr-discount.vercel.app (Vercel project "tr-discount", prj_I5ZIgeCZbdxCue7qyPvpXiQdLE04).
-It has no app code of its own: / redirects to /idphotos, which is an external rewrite to the POS site's index.html,
-and /app/* + /sw.js are proxied to the POS. So it always runs the current POS build, and idpOnly() (path /idphotos)
-shows only the TR Discount page. Redeploy only if this vercel.json changes (files: vercel.json + robots.txt).
-The POS site redirects its own /idphotos to this site (POS vercel.json, patch266).
-Device sign-in ("Share this device") is per website, so each device signs in once here.
-First deploy: dpl_8NHWWrnCRBqjU1s8kfAiqBiBkoC2 (2026-11-26).
+TR Discount — stand-alone app at https://tr-discount.vercel.app (Vercel project "tr-discount", prj_I5ZIgeCZbdxCue7qyPvpXiQdLE04).
+Since 2026-11-26 (dpl_CsQ5vYTQQ7zuvtyDfJfoHENsjN1q) it has its OWN code and no longer loads the POS website's code:
+POS updates do not change it. It works on the same live data as the POS (Supabase pos4_docs + private bucket id-photos):
+reads orders / users / config, writes orders (ID photos, reviews) and config (Facebook / Messenger account, branchExtra).
+
+Files
+- app.tmpl.html  the app (HTML + CSS + JS in one file). __KEY__ is the POS's public Supabase anon key.
+- build.py       app.tmpl.html -> index.html (fills the key from ../app/cloud4.js).
+- index.html     built page (deployed). logo.jpg = default Tuna Republik logo (Settings logo is used if set).
+- vercel.json    static site; /idphotos redirects to /. robots noindex. supabase.js is ../app/supabase.js (same file, sha cde32431…).
+- deploy.py      deploy with the saved Vercel CLI login (token was expired on 2026-11-26; that deploy went through the Vercel MCP).
+
+Sign-in: 1) device = POS staff account (Supabase email/password, checked with rpc pos2_me);
+2) person = POS username + password from Settings › Users (PBKDF2 like the POS). Roles: Administrator / Head Office
+approve-reject and edit the Messenger account; Head Office / Accounting see all branches; others their own branch;
+Kitchen / FB Loan / users without Reports cannot open it. Saving = read the latest record, change it, write it back.
+The POS website redirects its /idphotos here (POS vercel.json). The POS's own TR Discount page code (idp*) still exists
+inside the POS (Reports › TR Discount) but its links to this site were removed in patch280.
