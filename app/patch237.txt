@@ -1,0 +1,6 @@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-ii" data-chg="prItem" aria-label="Tuna used, line ${i + 1}">${opt('', 'Choose tuna…', !ln.item)}${used.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)} on hand`, ln.item === it)).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="pr-ii" data-chg="prItem" aria-label="Tuna used, line ${i + 1}">${(() => { const av = used.filter((it) => (lv[it]?.g ?? 0) > 0 || ln.item === it);   // only tuna with stock at this commissary (patch237); the chosen one stays
+        return opt('', av.length ? `Choose tuna… (${av.length} in stock)` : `No ${stkNT() ? 'items' : 'tuna'} in stock at ${com}`, !ln.item) + av.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)}${(lv[it]?.q ?? 0) > 0 ? ' · ' + +Number(lv[it].q).toFixed(2) + ' pcs' : ''} available`, ln.item === it)).join(''); })()}</select></div>
+@@TRP-END@@
