@@ -1,0 +1,128 @@
+@@TRP-FIND@@
+// in No. of pcs x price per pc (line mode 'pp', price required). Saved with mode 'KG' / 'PCS' (+ priceCents, totalCents).
+@@TRP-REPLACE@@
+// in No. of kg x price per kg (line mode 'pp', price required; patch267, was No. of pcs x price per pc). Saved with mode 'KG' /
+// 'KGP' (kg + priceCents per kg + totalCents); older entries may be 'PCS' (qty pcs + priceCents per pc + totalCents).
+@@TRP-END@@
+@@TRP-FIND@@
+const tnLineG = (l) => (l?.m === 'kg' ? gramsFromKg(String(l.kgv ?? '').trim()) || 0 : l?.m === 'pp' || tunaUnitOf(l?.item) === 'pc' ? 0 : tnBoxGrams(l?.boxes, l?.kpb) ?? 0);
+const tnLinePcs = (l) => { if (l?.m !== 'pp') return tnPcs(l); const n = Number(String(l.qty ?? '').trim()); return Number.isInteger(n) && n > 0 ? n : 0; };
+const tnLineAmt = (l) => { if (l?.m !== 'pp') return 0; const c = toCents(String(l.price ?? '').trim()); return Number.isFinite(c) && c > 0 ? tnLinePcs(l) * c : 0; };
+const tnLineTxt = (l) => (l?.m === 'pp' ? (tnLinePcs(l) ? tnLinePcs(l) + ' pcs' + (tnLineAmt(l) ? ' · ' + peso(tnLineAmt(l)) : '') : '–') : tunaUnitOf(l?.item) === 'pc' && l?.m !== 'kg' ? (tnPcs(l) ? tnPcs(l) + ' pcs' : '–') : tnLineG(l) ? kg(tnLineG(l)) : '–');
+@@TRP-REPLACE@@
+const tnLineG = (l) => (l?.m === 'kg' ? gramsFromKg(String(l.kgv ?? '').trim()) || 0 : l?.m === 'pp' ? gramsFromKg(String(l.qty ?? '').trim()) || 0 : tunaUnitOf(l?.item) === 'pc' ? 0 : tnBoxGrams(l?.boxes, l?.kpb) ?? 0);
+const tnLinePcs = (l) => (l?.m === 'pp' ? 0 : tnPcs(l));
+const tnKgpAmt = (g, c) => Math.round((g * c) / 1000);   // kg x price per kg, in centavos (patch267)
+const tnLineAmt = (l) => { if (l?.m !== 'pp') return 0; const c = toCents(String(l.price ?? '').trim()), g = tnLineG(l); return Number.isFinite(c) && c > 0 && g > 0 ? tnKgpAmt(g, c) : 0; };
+const tnLineTxt = (l) => (l?.m === 'pp' ? (tnLineG(l) ? kg(tnLineG(l)) + (tnLineAmt(l) ? ' · ' + peso(tnLineAmt(l)) : '') : '–') : tunaUnitOf(l?.item) === 'pc' && l?.m !== 'kg' ? (tnPcs(l) ? tnPcs(l) + ' pcs' : '–') : tnLineG(l) ? kg(tnLineG(l)) : '–');
+@@TRP-END@@
+@@TRP-FIND@@
+    if (m === 'pp') { const q = Number(val('.tn-lq')), c = toCents(val('.tn-lpr')); if (!val('.tn-lq') || !Number.isInteger(q) || q < 1) return bad('.tn-lq', 'enter the No. of pcs first.'); if (!val('.tn-lpr') || !Number.isFinite(c) || c <= 0) return bad('.tn-lpr', 'enter the price per pc first.'); continue; }
+@@TRP-REPLACE@@
+    if (m === 'pp') { const c = toCents(val('.tn-lpr')); if (!(gramsFromKg(val('.tn-lq')) > 0)) return bad('.tn-lq', 'enter the No. of kg first.'); if (!val('.tn-lpr') || !Number.isFinite(c) || c <= 0) return bad('.tn-lpr', 'enter the price per kg first.'); continue; }
+@@TRP-END@@
+@@TRP-FIND@@
+const tnItemOpts = (items, cur, opt, bsi = false) => { const o = (it) => opt(it, it + (bsi ? (tnKgOnly(it) ? ' · kg' : ' · pcs') : tunaUnitOf(it) === 'kg' ? '' : ' (' + tunaUnitPl(tunaUnitOf(it)) + ')'), cur === it);
+@@TRP-REPLACE@@
+const tnItemOpts = (items, cur, opt, bsi = false) => { const o = (it) => opt(it, it + (bsi ? (tnKgOnly(it) ? ' · kg' : ' · kg × price') : tunaUnitOf(it) === 'kg' ? '' : ' (' + tunaUnitPl(tunaUnitOf(it)) + ')'), cur === it);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. <span style="color:var(--alert)" aria-hidden="true">*</span></label><input id="tn-ref" maxlength="60" aria-required="true" value="${v('tn-ref')}"></div>` : ''}
+    </div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. <span style="color:var(--alert)" aria-hidden="true">*</span></label><input id="tn-ref" maxlength="60" aria-required="true" value="${v('tn-ref')}"></div>` : ''}
+      ${!full ? `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-src" value="SUPPLIER"><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. <span style="color:var(--alert)" aria-hidden="true">*</span></label><input id="tn-ref" maxlength="60" aria-required="true" value="${v('tn-ref')}"></div>` : ''}
+    </div>
+@@TRP-END@@
+@@TRP-FIND@@
+    </div>
+    ${(() => { const lines = U.tnLines?.length ? U.tnLines : [{}];
+@@TRP-REPLACE@@
+    </div>
+    ${!full && U.tnSupOpen ? (() => { const sl = supplierList(stkNT() ? 'NONTUNA' : 'TUNA');   // Commissary Stock-in › From Supplier: list of suppliers (patch267)
+      return `<div class="card list" role="listbox" aria-label="Suppliers" style="margin:0 0 10px;gap:4px;max-height:260px;overflow:auto"><div class="row" style="justify-content:space-between;align-items:center"><b>${stkNT() ? 'Non-tuna' : 'Tuna'} suppliers</b><button class="btn sm" data-act="tnSupBox">Close</button></div>
+        ${sl.length ? sl.map((x) => `<button class="btn" role="option" aria-selected="${d['tn-sup'] === x.name}" data-act="tnSupPick" data-v="${esc(x.name)}" style="width:100%;justify-content:flex-start;text-align:left${d['tn-sup'] === x.name ? ';border-color:var(--brand)' : ''}">${d['tn-sup'] === x.name ? '✓ ' : ''}${esc(x.name)}</button>`).join('') : `<div class="note">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Commissary › Suppliers.</div>`}</div>`; })() : ''}
+    ${(() => { const lines = U.tnLines?.length ? U.tnLines : [{}];
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<div class="field" style="margin-bottom:4px"><label>${bsi ? 'Tuna items · Tuna Loin and Tuna Portion: kg · every other item: No. of pcs × price per pc' : stkNT() ? 'Non-tuna items · No. of box · kg per box · Total (No. of box × kg per box) · items counted in pcs: No. of pcs' : 'Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs'}${!bsi && lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+@@TRP-REPLACE@@
+      return `<div class="field" style="margin-bottom:4px"><label>${bsi ? 'Tuna items · Tuna Loin and Tuna Portion: kg · every other item: No. of kg × price per kg' : stkNT() ? 'Non-tuna items · No. of box · kg per box · Total (No. of box × kg per box) · items counted in pcs: No. of pcs' : 'Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs'}${!bsi && lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        : m === 'pp' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lq" inputmode="numeric" placeholder="No. of pcs" data-in="tnBox" aria-label="Number of pcs, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>
+@@TRP-REPLACE@@
+        : m === 'pp' ? `<div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lq" inputmode="decimal" placeholder="No. of kg" data-in="tnBox" aria-label="Number of kg, line ${i + 1}" value="${esc(ln.qty ?? '')}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lpr" inputmode="decimal" placeholder="₱ per pc" data-in="tnBox" aria-label="Price per pc, line ${i + 1}" value="${esc(ln.price ?? '')}"></div>
+        <span class="tn-lt" style="flex:1 1 72px;min-width:0;text-align:right;font-weight:600;font-size:13px;line-height:1.25" aria-label="Total pcs and amount, line ${i + 1}">${tnLineTxt(lm)}</span>`
+@@TRP-REPLACE@@
+        <div class="field" style="margin:0;flex:1;min-width:0"><input class="tn-lpr" inputmode="decimal" placeholder="₱ per kg" data-in="tnBox" aria-label="Price per kg, line ${i + 1}" value="${esc(ln.price ?? '')}"></div>
+        <span class="tn-lt" style="flex:1 1 72px;min-width:0;text-align:right;font-weight:600;font-size:13px;line-height:1.25" aria-label="Total kg and amount, line ${i + 1}">${tnLineTxt(lm)}</span>`
+@@TRP-END@@
+@@TRP-FIND@@
+      ${recent.map((e) => `<tr>${hq ? `<td style="white-space:nowrap">${e.source !== 'ADJUST' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button></td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>${e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}</td>
+@@TRP-REPLACE@@
+      ${recent.map((e) => `<tr>${hq ? `<td style="white-space:nowrap">${e.source !== 'ADJUST' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button></td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>${e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!rows.length) return toast(!$('tn-src') && !stkNT() ? 'Choose a tuna item and enter its kg (Tuna Loin, Tuna Portion) or its No. of pcs and price per pc.' : 'Choose a tuna item and enter the No. of box and kg per box.', true);
+@@TRP-REPLACE@@
+  if (!rows.length) return toast(!$('tn-src')?.options && !stkNT() ? 'Choose a tuna item and enter its kg (Tuna Loin, Tuna Portion) or its No. of kg and price per kg.' : 'Choose a tuna item and enter the No. of box and kg per box.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (r.m === 'pp') { const q = Number(r.qtyRaw), pc = toCents(r.prRaw); if (!r.qtyRaw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast(`Line ${r.n} (${r.item}): enter the No. of pcs (a whole number).`, true); if (!r.prRaw || !Number.isFinite(pc) || pc <= 0 || pc > 100000000) return toast(`Line ${r.n} (${r.item}): enter the price per pc.`, true); lines.push({ item: r.item, grams: 0, qty: q, boxes: null, kgPerBox: null, mode: 'PCS', priceCents: pc, totalCents: q * pc }); continue; }
+@@TRP-REPLACE@@
+    if (r.m === 'pp') { const g = gramsFromKg(r.qtyRaw), pc = toCents(r.prRaw); if (!r.qtyRaw || !(g > 0) || g > 100000000) return toast(`Line ${r.n} (${r.item}): enter the No. of kg.`, true); if (!r.prRaw || !Number.isFinite(pc) || pc <= 0 || pc > 100000000) return toast(`Line ${r.n} (${r.item}): enter the price per kg.`, true); lines.push({ item: r.item, grams: g, qty: null, boxes: null, kgPerBox: null, mode: 'KGP', priceCents: pc, totalCents: tnKgpAmt(g, pc) }); continue; }   // kg x price per kg (patch267)
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!sup) return toast('Enter the supplier name.', true);
+@@TRP-REPLACE@@
+    if (!sup) return toast($('tn-sup')?.type === 'hidden' ? 'Tap From Supplier and choose the supplier first.' : 'Enter the supplier name.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Recorded: ${e.boxes ? `${esc(String(e.boxes))} box${e.boxes === 1 ? '' : 'es'} × ${kg(Math.round(e.kgPerBox * 1000))} = ` : ''}${e.mode === 'PCS' ? `${e.qty} pcs × ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}` : kg(e.grams)} to ${esc(e.commissary)}${direct ? '' : ' from ' + esc(sup ? e.supplier || 'supplier' : e.from || 'commissary')}.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Recorded: ${e.boxes ? `${esc(String(e.boxes))} box${e.boxes === 1 ? '' : 'es'} × ${kg(Math.round(e.kgPerBox * 1000))} = ` : ''}${e.mode === 'PCS' ? `${e.qty} pcs × ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}` : e.mode === 'KGP' ? `${kg(e.grams)} × ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}` : kg(e.grams)} to ${esc(e.commissary)}${direct ? '' : ' from ' + esc(sup ? e.supplier || 'supplier' : e.from || 'commissary')}.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${direct && e.mode ? (tnKgOnly(item) ? `<div class="field"><label for="te-kg">kg</label><input id="te-kg" inputmode="decimal" value="${esc(val('te-kg', e.mode === 'KG' && e.grams ? String(e.grams / 1000) : ''))}"></div>`
+@@TRP-REPLACE@@
+    ${e.mode ? (tnKgOnly(item) ? `<div class="field"><label for="te-kg">kg</label><input id="te-kg" inputmode="decimal" value="${esc(val('te-kg', e.mode === 'KG' && e.grams ? String(e.grams / 1000) : ''))}"></div>`
+      : e.mode !== 'PCS' ? `<div class="grid2" style="gap:8px"><div class="field"><label for="te-kgq">No. of kg</label><input id="te-kgq" inputmode="decimal" value="${esc(val('te-kgq', e.grams > 0 ? String(e.grams / 1000) : ''))}"></div>
+      <div class="field"><label for="te-price">Price per kg (₱)</label><input id="te-price" inputmode="decimal" value="${esc(val('te-price', e.mode === 'KGP' && e.priceCents ? pesoNum(e.priceCents) : ''))}"></div></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  if (direct && e.mode) {   // Commissary Stock-in, Tuna (patch223): Tuna Loins / Tuna Portion in kg; every other item in pcs x price per pc
+@@TRP-REPLACE@@
+  if (e.mode) {   // Commissary Stock-in (also From Supplier, patch267), Tuna (patch223): Tuna Loins / Tuna Portion in kg; every other item in pcs x price per pc
+@@TRP-END@@
+@@TRP-FIND@@
+    if (tnKgOnly(item)) { const kRaw = ($('te-kg')?.value ?? '').trim(), g = gramsFromKg(kRaw); if (!kRaw || !(g > 0) || g > 100000000) return toast('Enter the kg.', true); next = { ...base, mode: 'KG', boxes: null, kgPerBox: null, grams: g, qty: null, priceCents: null, totalCents: null }; }
+    else { const qRaw = ($('te-qty')?.value ?? '').trim(), pRaw = ($('te-price')?.value ?? '').trim(), q = Number(qRaw), pc = toCents(pRaw); if (!qRaw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast('Enter the No. of pcs (a whole number).', true); if (!pRaw || !Number.isFinite(pc) || pc <= 0 || pc > 100000000) return toast('Enter the price per pc.', true); next = { ...base, mode: 'PCS', boxes: null, kgPerBox: null, grams: 0, qty: q, priceCents: pc, totalCents: q * pc }; }
+@@TRP-REPLACE@@
+    if (tnKgOnly(item)) { const kRaw = ($('te-kg')?.value ?? '').trim(), g = gramsFromKg(kRaw); if (!kRaw || !(g > 0) || g > 100000000) return toast('Enter the kg.', true); next = { ...base, mode: 'KG', boxes: null, kgPerBox: null, grams: g, qty: null, priceCents: null, totalCents: null }; }
+    else if (e0.mode !== 'PCS') { const kRaw = ($('te-kgq')?.value ?? '').trim(), pRaw = ($('te-price')?.value ?? '').trim(), g = gramsFromKg(kRaw), pc = toCents(pRaw); if (!kRaw || !(g > 0) || g > 100000000) return toast('Enter the No. of kg.', true); if (!pRaw || !Number.isFinite(pc) || pc <= 0 || pc > 100000000) return toast('Enter the price per kg.', true); next = { ...base, mode: 'KGP', boxes: null, kgPerBox: null, grams: g, qty: null, priceCents: pc, totalCents: tnKgpAmt(g, pc) }; }   // kg x price per kg (patch267); older 'PCS' entries keep pcs x price per pc
+    else { const qRaw = ($('te-qty')?.value ?? '').trim(), pRaw = ($('te-price')?.value ?? '').trim(), q = Number(qRaw), pc = toCents(pRaw); if (!qRaw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast('Enter the No. of pcs (a whole number).', true); if (!pRaw || !Number.isFinite(pc) || pc <= 0 || pc > 100000000) return toast('Enter the price per pc.', true); next = { ...base, mode: 'PCS', boxes: null, kgPerBox: null, grams: 0, qty: q, priceCents: pc, totalCents: q * pc }; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!best || t > best.t) best = { t, cents: e.priceCents, date: e.date };
+@@TRP-REPLACE@@
+    if (!best || t > best.t) best = { t, cents: e.priceCents, date: e.date, per: e.mode === 'KGP' ? 'kg' : 'pc' };   // patch267: 'KGP' prices are per kg
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaIngUnit = (name) => (tnKgOnly(name) ? 'kg' : 'pc');
+@@TRP-REPLACE@@
+const tunaIngUnit = (name) => (tnKgOnly(name) || tunaLastPrice(name)?.per === 'kg' ? 'kg' : 'pc');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'supLine': tunaKeep(); U.supLine = v === 'NT' ? 'NT' : 'TUNA'; U.tnLines = null; break;
+    case 'tnAddLine': { if (!(U.tab === 'suppliers' ? withLine(U.supLine === 'NT' ? 'NT' : 'TUNA', tnLinesReady) : tnLinesReady())) return; tunaKeep(); const ls = U.tnLines?.length ? U.tnLines : [{}]; if (ls.length >= 30) return toast('Up to 30 items per stock in.', true); U.tnLines = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'supLine': tunaKeep(); U.supLine = v === 'NT' ? 'NT' : 'TUNA'; U.tnLines = null; break;
+    case 'tnSupBox': tunaKeep(); U.tnSupOpen = !U.tnSupOpen; return render(true);   // Commissary Stock-in › From Supplier (patch267)
+    case 'tnSupPick': tunaKeep(); U.tnDraft = { ...(U.tnDraft ?? {}), 'tn-sup': v }; U.tnSupOpen = false; return render(true);
+    case 'tnAddLine': { if (!(U.tab === 'suppliers' ? withLine(U.supLine === 'NT' ? 'NT' : 'TUNA', tnLinesReady) : tnLinesReady())) return; tunaKeep(); const ls = U.tnLines?.length ? U.tnLines : [{}]; if (ls.length >= 30) return toast('Up to 30 items per stock in.', true); U.tnLines = [...ls, {}]; break; }
+@@TRP-END@@
