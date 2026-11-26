@@ -1,0 +1,87 @@
+@@TRP-FIND@@
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:104px;padding:12px;border:2px dashed var(--brand);border-radius:12px;background:var(--brand-soft);color:var(--brand-text);text-align:center;cursor:pointer">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
+      <b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery</span>
+      <input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add the ID photo for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+@@TRP-REPLACE@@
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+// TR Discount › Add ID photo: the dashed "Add photo" box (opens the photo gallery; no camera capture)
+const IDP_TILE_CSS = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:104px;padding:12px;border:2px dashed var(--brand);border-radius:12px;background:var(--brand-soft);color:var(--brand-text);text-align:center;cursor:pointer;font:inherit';
+const IDP_TILE_IN = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
+      <b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery</span>`;
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}
+      <input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add the ID photo for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      <input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add the ID photo for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+@@TRP-REPLACE@@
+      <input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add the ID photo for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+// The photo box at the top of Add ID photo (always shown): choose the photo first, then the sale it belongs to.
+let IDP_PICK = null;   // { file, url } chosen in the top photo box, not saved yet
+const idpPickClear = () => { if (IDP_PICK?.url) { try { URL.revokeObjectURL(IDP_PICK.url); } catch { /* ignore */ } } IDP_PICK = null; U.idpPickSale = ''; };
+function idpPickBox(rows) {
+  if (!idpCanStore()) return `<button type="button" class="filebtn" style="${IDP_TILE_CSS}" data-act="idpPickNoSync">${IDP_TILE_IN}</button>`;
+  if (!IDP_PICK) return `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}<input type="file" accept="image/*" data-chg="idpPick" aria-label="Choose the ID photo from the gallery"></label>`;
+  const sel = U.idpPickSale ?? '';
+  const opts = rows.map((x) => { const v = x.o.id + ':' + x.o.discounts.indexOf(x.d); return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(orderLabel(x.o))} · ${esc(x.d.idHolderName || x.d.name)} · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))}</option>`; }).join('');
+  return `<div style="border:2px dashed var(--brand);border-radius:12px;padding:12px;background:var(--brand-soft)">
+    <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${esc(IDP_PICK.url)}" alt="Chosen ID photo" style="width:140px;max-height:160px;object-fit:contain;border-radius:8px;background:#fff">
+      <div class="grow" style="min-width:200px">
+        ${rows.length ? `<div class="field"><label>Which sale is this ID for?</label><select data-chg="idpPickSale"><option value="">Choose the sale…</option>${opts}</select></div>` : '<div class="tiny">No Senior / PWD sale is missing its ID photo right now.</div>'}
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${rows.length ? '<button class="btn sm primary" data-act="idpPickSave">Save photo</button>' : ''}<label class="btn sm filebtn">Choose another<input type="file" accept="image/*" data-chg="idpPick" aria-label="Choose another photo"></label><button class="btn sm" data-act="idpPickCancel">Cancel</button></div>
+      </div></div></div>`;
+}
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+    <div class="tiny" style="margin-bottom:6px">Senior / PWD sales with no ID photo yet: ${rows.length}</div>
+    ${show.length ? show.map(item).join('') : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+@@TRP-REPLACE@@
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+    <div class="tiny" style="margin-bottom:8px">Senior / PWD sales with no ID photo yet: ${rows.length}</div>
+    ${idpPickBox(rows)}
+    ${show.length ? `<div class="tiny" style="margin:12px 0 2px">Or add the photo straight to a sale:</div>${show.map(item).join('')}` : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap the Add photo box under a sale to choose the photo of the customer’s ID from the gallery; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add photo, choose the photo of the customer’s ID from the gallery, then choose the sale and Save (or tap the Add photo box under a sale); the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpRvF': U.idpRvF = v; break;
+@@TRP-REPLACE@@
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpPickNoSync': return toast('Tap Share this device at the top first; then you can add ID photos here.', true);
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpPickSave': {   // TR Discount: save the photo from the top photo box to the chosen sale
+      if (!IDP_PICK) return toast('Choose a photo first.', true);
+      const [id, di] = String(U.idpPickSale ?? '').split(':');
+      if (!id || !idpOrder(id)?.discounts?.[Number(di)]) return toast('Choose which sale this ID photo is for.', true);
+      const f = IDP_PICK.file; idpPickClear(); idpAddTo(id, Number(di), f); return;
+    }
+    case 'idpRvF': U.idpRvF = v; break;
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpAdd') { const f = t.files?.[0], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (f) idpAddTo(id, di, f); return; }   // TR Discount: add a photo to a sale already made
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpPick') {   // TR Discount: photo chosen in the top photo box (saved after the sale is chosen)
+      const f = t.files?.[0]; t.value = ''; if (!f) return;
+      if (!isImage(f)) return toast('Choose a photo (JPEG or PNG).', true);
+      const keep = U.idpPickSale ?? ''; idpPickClear(); U.idpPickSale = keep; IDP_PICK = { file: f, url: URL.createObjectURL(f) }; render(true); return;
+    }
+    if (t.dataset?.chg === 'idpPickSale') { U.idpPickSale = t.value; return; }
+    if (t.dataset?.chg === 'idpAdd') { const f = t.files?.[0], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (f) idpAddTo(id, di, f); return; }   // TR Discount: add a photo to a sale already made
+@@TRP-END@@
