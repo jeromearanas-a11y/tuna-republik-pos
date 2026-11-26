@@ -1,0 +1,4 @@
+@@TRP-FIND@@
+    ${coms.length ? boCompare(coms) : ''}
+@@TRP-REPLACE@@
+@@TRP-END@@
