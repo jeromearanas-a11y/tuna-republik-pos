@@ -101,3 +101,4 @@
 2026-11-26  prod-p278  dpl_7jg5jxtyfS59ukmuQgZEdQaTLkgJ  patch278: Stock-in kg line = No. of kg + No. of boxes live
 2026-11-26  prod-p279  dpl_2AGLUD36rBaZhmnjLhEtSn5cRmWo  patch279: TR Discount Summary per branch table
 2026-11-26  prod-p280  dpl_51UxQR2NTtUWux52ZvU5dfpWWe9L  patch280: Branch Order/Stock out tab; TR Discount unlinked live
+2026-11-26  prod-p281  dpl_uF7sPVoGK3gQKxt3N7uGyHQao321  patch281: Stock-in kg line = No. of box x Kilos per box live
