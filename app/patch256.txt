@@ -1,0 +1,107 @@
+@@TRP-FIND@@
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+const boKeep = () => {
+@@TRP-REPLACE@@
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+// Branch orders › Orders: Approve / Disapprove (patch256). Head Office decides; a disapproved order is not counted (like a cancelled one)
+const boCanAppr = () => isHQ();
+const boLive = (o) => !!o && !o.voided && o.appr !== 'NO';
+const boStat = (o) => (o.voided ? 'Cancelled' : o.appr === 'OK' ? 'Approved' : o.appr === 'NO' ? 'Disapproved' : 'For approval');
+const boKeep = () => {
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!o || o.voided || o.cleared || o.commissary !== com || o.date !== date) continue;
+@@TRP-REPLACE@@
+    if (!boLive(o) || o.cleared || o.commissary !== com || o.date !== date) continue;
+@@TRP-END@@
+@@TRP-FIND@@
+const boORow = (o) => [o.date || '', branchName(o.branch), o.commissary || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), o.voided ? 'Cancelled' : 'Placed', boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+const boOTotals = (list) => { const live = list.filter((o) => !o.voided); return { n: live.length, cancelled: list.length - live.length, total: live.reduce((t, o) => t + boTotal(o), 0) }; };
+@@TRP-REPLACE@@
+const boORow = (o) => [o.date || '', branchName(o.branch), o.commissary || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+const boOTotals = (list) => { const live = list.filter(boLive); return { n: live.length, cancelled: list.length - live.length, total: live.reduce((t, o) => t + boTotal(o), 0) }; };
+@@TRP-END@@
+@@TRP-FIND@@
+    <table><thead><tr>${BO_HEAD.map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = boORow(o); return `<tr${o.voided ? ' style="color:#888"' : ''}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3].map(esc).join('<br>')}</td><td>${esc(r[4])}</td><td class="r">${esc(r[5])}</td><td>${esc(r[6])}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="4"><b>Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled not counted)` : ''}</b></td><td></td><td class="r"><b>${T.total ? peso(T.total) : '-'}</b></td><td></td></tr></tfoot></table>`;
+@@TRP-REPLACE@@
+    <table><thead><tr>${BO_HEAD.map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = boORow(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3].map(esc).join('<br>')}</td><td>${esc(r[4])}</td><td class="r">${esc(r[5])}</td><td>${esc(r[6])}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="4"><b>Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}</b></td><td></td><td class="r"><b>${T.total ? peso(T.total) : '-'}</b></td><td></td></tr></tfoot></table>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    foot: [[clean(`Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled not counted)` : ''}`), '', '', '', '', clean(T.total ? peso(T.total) : '-'), '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+@@TRP-REPLACE@@
+    foot: [[clean(`Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}`), '', '', '', '', clean(T.total ? peso(T.total) : '-'), '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+@@TRP-END@@
+@@TRP-FIND@@
+    didParseCell: (h) => { if (h.section === 'body' && D.list[h.row.index]?.voided) h.cell.styles.textColor = 140; } });
+@@TRP-REPLACE@@
+    didParseCell: (h) => { if (h.section === 'body' && !boLive(D.list[h.row.index])) h.cell.styles.textColor = 140; } });
+@@TRP-END@@
+@@TRP-FIND@@
+  const live = shown.filter((o) => !o.voided), sumOf = (os) => { const s = { n: os.length, total: 0, items: {} }; for (const o of os) { s.total += boTotal(o); for (const l of o.items ?? []) { const k = tunaCanon(l.item); (s.items[k] ??= { item: l.item, qty: 0 }).qty += l.qty || 0; } } return s; };
+@@TRP-REPLACE@@
+  const live = shown.filter(boLive), sumOf = (os) => { const s = { n: os.length, total: 0, items: {} }; for (const o of os) { s.total += boTotal(o); for (const l of o.items ?? []) { const k = tunaCanon(l.item); (s.items[k] ??= { item: l.item, qty: 0 }).qty += l.qty || 0; } } return s; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const summary = `<h3 style="font-size:15px;margin:0 0 2px">Summary of orders per branch</h3><div class="tiny" style="margin-bottom:6px">${esc([fDate ? 'Date needed ' + fDate : 'All dates', fCom || (comF ? 'all commissaries' : ''), fBr ? branchName(fBr) : mine ? '' : 'all branches'].filter(Boolean).join(' · '))} · cancelled orders not counted</div>
+@@TRP-REPLACE@@
+  const summary = `<h3 style="font-size:15px;margin:0 0 2px">Summary of orders per branch</h3><div class="tiny" style="margin-bottom:6px">${esc([fDate ? 'Date needed ' + fDate : 'All dates', fCom || (comF ? 'all commissaries' : ''), fBr ? branchName(fBr) : mine ? '' : 'all branches'].filter(Boolean).join(' · '))} · cancelled and disapproved orders not counted</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+@@TRP-REPLACE@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      <td style="white-space:nowrap"><b style="color:${o.voided ? 'var(--muted)' : o.appr === 'OK' ? 'var(--good)' : o.appr === 'NO' ? 'var(--alert)' : 'var(--warn)'}">${o.appr === 'OK' && !o.voided ? '✓ ' : o.appr === 'NO' && !o.voided ? '✕ ' : ''}${esc(boStat(o))}</b>${!o.voided && o.apprByName ? `<div class="tiny">by ${esc(o.apprByName)}${o.apprAt ? ' · ' + esc(stampText(o.apprAt)) : ''}</div>` : ''}</td>
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="boPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="boPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanVoid(o) ? ` <button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '';   // nothing to list: the summary above already says so
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="boPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="boPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanAppr() && o.appr !== 'OK' ? ` <button class="btn sm" data-act="boAppr" data-v="${esc(o.id)}" aria-label="Approve the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Approve</button>` : ''}${!o.voided && boCanAppr() && o.appr !== 'NO' ? ` <button class="btn sm" data-act="boDisappr" data-v="${esc(o.id)}" aria-label="Disapprove the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Disapprove</button>` : ''}${!o.voided && boCanVoid(o) ? ` <button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '';   // nothing to list: the summary above already says so
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!o || o.voided || o.cleared || o.commissary !== com) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+@@TRP-REPLACE@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!boLive(o) || o.cleared || o.commissary !== com) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+@@TRP-END@@
+@@TRP-FIND@@
+const boSlipInfo = (o) => [['Branch', branchName(o.branch)], ['Commissary', o.commissary || '–'], ['Date needed', o.date], ['Ordered by', [o.byName, o.createdAt ? stampText(o.createdAt) : ''].filter(Boolean).join(' · ')], ...(o.note ? [['Notes', o.note]] : []), ...(o.voided ? [['Status', 'CANCELLED' + (o.voidedByName ? ' by ' + o.voidedByName : '')]] : [])];
+@@TRP-REPLACE@@
+const boSlipInfo = (o) => [['Branch', branchName(o.branch)], ['Commissary', o.commissary || '–'], ['Date needed', o.date], ['Ordered by', [o.byName, o.createdAt ? stampText(o.createdAt) : ''].filter(Boolean).join(' · ')], ...(o.note ? [['Notes', o.note]] : []), ...(o.voided ? [['Status', 'CANCELLED' + (o.voidedByName ? ' by ' + o.voidedByName : '')]] : [['Status', boStat(o) + (o.apprByName ? ' by ' + o.apprByName + (o.apprAt ? ' · ' + stampText(o.apprAt) : '') : '')]])];
+@@TRP-END@@
+@@TRP-FIND@@
+  save('brorder', id, o); toast('Branch order cancelled.');
+}
+@@TRP-REPLACE@@
+  save('brorder', id, o); toast('Branch order cancelled.');
+}
+function apprBranchOrder(id, ok) {   // Branch orders › Orders: Approve / Disapprove (patch256)
+  const o0 = S.brorder?.[id]; if (!o0 || o0.voided) return;
+  if (!boCanAppr()) return toast('Only Head Office can approve or disapprove branch orders.', true);
+  if (o0.appr === (ok ? 'OK' : 'NO')) return;
+  if (!askOk(`${ok ? 'Approve' : 'Disapprove'} the branch order of ${branchName(o0.branch)} for ${o0.date}?${ok ? '' : ' It will not be counted in the summary, Actual Production vs Branch order or Monitoring.'}`)) return;
+  const o = clone(o0), st = meStamp(); Object.assign(o, { appr: ok ? 'OK' : 'NO', apprAt: st.at, apprBy: st.by, apprByName: st.name });
+  save('brorder', id, o); toast(`Branch order ${ok ? 'approved' : 'disapproved'}: ${branchName(o.branch)}, ${o.date}.`);
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    const bo = Object.values(S.brorder ?? {}).filter((o) => o && !o.voided && !o.cleared && o.branch === b), boMonth = bo.filter((o) => String(o.date || '').startsWith(month)).length, last = bo.map((o) => o.date || '').sort().pop() || '';
+@@TRP-REPLACE@@
+    const bo = Object.values(S.brorder ?? {}).filter((o) => boLive(o) && !o.cleared && o.branch === b), boMonth = bo.filter((o) => String(o.date || '').startsWith(month)).length, last = bo.map((o) => o.date || '').sort().pop() || '';
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'sdPrint': return sdPrint();   // Suppliers › Per supplier
+@@TRP-REPLACE@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'boAppr': return apprBranchOrder(v, true);   // patch256
+    case 'boDisappr': return apprBranchOrder(v, false);
+    case 'sdPrint': return sdPrint();   // Suppliers › Per supplier
+@@TRP-END@@
