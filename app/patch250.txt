@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. (optional)</label><input id="tn-ref" maxlength="60" value="${v('tn-ref')}"></div>` : ''}
+@@TRP-REPLACE@@
+      <div class="field"><label for="tn-ref">DR / invoice / reference no. <span style="color:var(--alert)" aria-hidden="true">*</span></label><input id="tn-ref" maxlength="60" aria-required="true" value="${v('tn-ref')}"></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date received.', true);
+  let extra;
+@@TRP-REPLACE@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date received.', true);
+  if (src !== 'DIRECT' && !cleanText($('tn-ref')?.value, 60)) { $('tn-ref')?.focus(); return toast('Enter the DR / invoice / reference no. first.', true); }   // Receive delivery: required (patch250)
+  let extra;
+@@TRP-END@@

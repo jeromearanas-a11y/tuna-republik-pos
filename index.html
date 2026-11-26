@@ -7,10 +7,10 @@
 const N = 12, parts = Array.from({ length: N }, (_, i) => 'app/p' + String(i + 1).padStart(2, '0') + '.txt');
 const upto = (n) => ['app/patch.txt', ...Array.from({ length: n - 1 }, (_, i) => 'app/patch' + (i + 2) + '.txt')];   // app/patch.txt, patch2 … patchN
 const STAGES = [
+  { patches: upto(251), want: '06e6195d5551db03a31a4d3d84951cc89c307964e281b08d0286ae569a6a2977' },
+  { patches: upto(250), want: '02d60a3343ebf27e239b86d793c529c31926e948d99ac6cad5d24df8cb9e0d0c' },
   { patches: upto(249), want: '803eba1229855280b423dde4e0236c9eff42a59bd4a4e2e76bd137652ef0a5c6' },
   { patches: upto(248), want: '73e45824d7ccd9af908f41a9501ac3e827f6c56cdb4a3e1d87e333879bf9c43f' },
-  { patches: upto(247), want: 'adc27d85102d94dd2a7b64f6b2655820c190efedd12fa81e1c153534c61e3dcd' },
-  { patches: upto(246), want: 'f26a9847090b2918572396c1558041873aa39617be31245827eda39c87b4d9be' },
 ];
 const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });
 function apply(html, text) {

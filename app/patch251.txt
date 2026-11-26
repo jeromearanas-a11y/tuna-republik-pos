@@ -1,0 +1,41 @@
+@@TRP-FIND@@
+  const ftxt = [f.item ? 'Item: ' + f.item : '', f.kpb ? (f.kpb === 'none' ? 'no box size' : +f.kpb + ' kg boxes') : '', +f.bmin > 0 ? 'at least ' + +f.bmin + ' boxes' : '', +f.wmin > 0 ? 'at least ' + +f.wmin + ' kg' : ''].filter(Boolean).join(' · ');
+  const byCom = []; for (const s of list) { let c = byCom[byCom.length - 1]; if (!c || c.com !== s.com) byCom.push((c = { com: s.com, rows: [], del: new Set(), g: 0, boxes: 0 })); c.rows.push(s); s.del.forEach((d) => c.del.add(d)); c.g += s.g; c.boxes += s.boxes; }   // per commissary (patch241)
+@@TRP-REPLACE@@
+  const ftxt = [f.item ? 'Item: ' + f.item : '', f.kpb ? (f.kpb === 'none' ? 'no box size' : +f.kpb + ' kg boxes') : '', +f.bmin > 0 ? 'at least ' + +f.bmin + ' boxes' : '', +f.wmin > 0 ? 'at least ' + +f.wmin + ' kg' : ''].filter(Boolean).join(' · ');
+  const so = U.spSort, sk = so && SP_SORT[so.k] ? so.k : null;   // Product search column sort (patch251): within each commissary, by the chosen column
+  if (sk) { const val = SP_SORT[sk].v; list.sort((x, y) => x.com.localeCompare(y.com) || (() => { const a = val(x), b = val(y); return (typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) : a - b) * so.dir; })() || x.name.localeCompare(y.name) || x.item.localeCompare(y.item)); }
+  const byCom = []; for (const s of list) { let c = byCom[byCom.length - 1]; if (!c || c.com !== s.com) byCom.push((c = { com: s.com, rows: [], del: new Set(), g: 0, boxes: 0 })); c.rows.push(s); s.del.forEach((d) => c.del.add(d)); c.g += s.g; c.boxes += s.boxes; }   // per commissary (patch241)
+@@TRP-END@@
+@@TRP-FIND@@
+const sdItemsPlain = (m) => Object.entries(m).sort((a, b) => b[1].g - a[1].g || b[1].q - a[1].q).map(([it, v]) => `${it} ${v.unit === 'kg' || !v.q ? kg(v.g) : tunaQtyText(v.q, v.unit) + (v.g ? ' · ' + kg(v.g) : '')}`);
+const sdRefs = (s) => [...new Set((s.lines ?? []).map((l) => String(l.ref ?? '').trim()).filter(Boolean))];   // DR / invoice / reference nos. of a Product search row (patch248)
+@@TRP-REPLACE@@
+const sdItemsPlain = (m) => Object.entries(m).sort((a, b) => b[1].g - a[1].g || b[1].q - a[1].q).map(([it, v]) => `${it} ${v.unit === 'kg' || !v.q ? kg(v.g) : tunaQtyText(v.q, v.unit) + (v.g ? ' · ' + kg(v.g) : '')}`);
+// Product search: sortable columns (key: label, value, first direction 1 = A→Z / small first, -1 = big / newest first)
+const SP_SORT = { sup: { l: 'Supplier', v: (s) => s.name, d: 1 }, ref: { l: 'DR / Invoice / Ref. no.', v: (s) => sdRefs(s).join(', ') || String.fromCharCode(65535), d: 1 }, item: { l: 'Item', v: (s) => s.item, d: 1 },
+  kpb: { l: 'Kg per box', v: (s) => s.kpb ?? -1, d: -1 }, boxes: { l: 'Boxes', v: (s) => s.boxes || 0, d: -1 }, del: { l: 'Deliveries', v: (s) => s.del.size, d: -1 },
+  g: { l: 'Weight', v: (s) => s.g || s.q || 0, d: -1 }, last: { l: 'Last delivery (date & time)', v: (s) => (s.last || '') + String(s.lastAt || 0).padStart(14, '0'), d: -1 } };
+const sdRefs = (s) => [...new Set((s.lines ?? []).map((l) => String(l.ref ?? '').trim()).filter(Boolean))];   // DR / invoice / reference nos. of a Product search row (patch248)
+@@TRP-END@@
+@@TRP-FIND@@
+  const spSub = (s) => spRec(s).sort((a, b) => (b.date + b.at).localeCompare(a.date + a.at) || b.at - a.at).map((l) => `<tr class="noprint" style="background:var(--grid)"><td></td><td colspan="6" class="tiny">${esc(l.date)}${l.at ? ' ' + esc(clock(l.at)) : ''} · ${l.boxes ? `${l.boxes} × ${esc(sdKpb(l))} = ` : ''}${esc(l.g ? kg(l.g) : sdAmt({ ...l, q: l.q }))}${l.ref ? ' · ' + esc(l.ref) : ''}</td><td></td><td style="white-space:nowrap">${spBtns(l.id, l.item + ' of ' + l.date)}</td></tr>`).join('');
+  const supRows = csCom.map((c) => `<h4 style="font-size:14px;margin:8px 0 4px">${esc(c.com || 'No commissary')} <span class="tiny">· ${c.del.size} deliver${c.del.size === 1 ? 'y' : 'ies'} · ${kg(c.g)}${c.boxes ? ' · ' + c.boxes + ' box' + (c.boxes === 1 ? '' : 'es') : ''}</span></h4>
+@@TRP-REPLACE@@
+  const spSub = (s) => spRec(s).sort((a, b) => (b.date + b.at).localeCompare(a.date + a.at) || b.at - a.at).map((l) => `<tr class="noprint" style="background:var(--grid)"><td></td><td colspan="6" class="tiny">${esc(l.date)}${l.at ? ' ' + esc(clock(l.at)) : ''} · ${l.boxes ? `${l.boxes} × ${esc(sdKpb(l))} = ` : ''}${esc(l.g ? kg(l.g) : sdAmt({ ...l, q: l.q }))}${l.ref ? ' · ' + esc(l.ref) : ''}</td><td></td><td style="white-space:nowrap">${spBtns(l.id, l.item + ' of ' + l.date)}</td></tr>`).join('');
+  const spTh = (k, cls) => { const on = U.spSort?.k === k, dir = U.spSort?.dir; return `<th${cls ? ` class="${cls}"` : ''} aria-sort="${on ? (dir === -1 ? 'descending' : 'ascending') : 'none'}"><button class="thsort" data-act="spSort" data-v="${k}" title="Sort by ${esc(SP_SORT[k].l)}">${esc(SP_SORT[k].l)}${on ? (dir === -1 ? ' ▼' : ' ▲') : ''}</button></th>`; };   // patch251
+  const supRows = csCom.map((c) => `<h4 style="font-size:14px;margin:8px 0 4px">${esc(c.com || 'No commissary')} <span class="tiny">· ${c.del.size} deliver${c.del.size === 1 ? 'y' : 'ies'} · ${kg(c.g)}${c.boxes ? ' · ' + c.boxes + ' box' + (c.boxes === 1 ? '' : 'es') : ''}</span></h4>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table class="stk"><thead><tr><th>Supplier</th><th>DR / Invoice / Ref. no.</th><th>Item</th><th class="r">Kg per box</th><th class="r">Boxes</th><th class="r">Deliveries</th><th class="r">Weight</th><th>Last delivery (date &amp; time)</th>${spEd ? '<th></th>' : ''}</tr></thead><tbody>${c.rows.map((s, i) => `<tr${i && c.rows[i - 1].name !== s.name ? ' style="border-top:2px solid var(--axis)"' : ''}><td style="min-width:110px">${!i || c.rows[i - 1].name !== s.name ? `<b>${esc(s.name)}</b>` : ''}</td><td class="tiny" style="min-width:110px">${esc(sdRefText(s))}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td>${spEd ? `<td class="noprint" style="white-space:nowrap">${spActs(s)}</td>` : ''}</tr>${spEd && (U.spOpen ?? {})[s.k] && spRec(s).length > 1 ? spSub(s) : ''}`).join('')}</tbody></table></div>`).join('');
+@@TRP-REPLACE@@
+      <div class="scroll"><table class="stk"><thead><tr>${spTh('sup')}${spTh('ref')}${spTh('item')}${spTh('kpb', 'r')}${spTh('boxes', 'r')}${spTh('del', 'r')}${spTh('g', 'r')}${spTh('last')}${spEd ? '<th></th>' : ''}</tr></thead><tbody>${c.rows.map((s, i) => `<tr${i && c.rows[i - 1].name !== s.name ? ' style="border-top:2px solid var(--axis)"' : ''}><td style="min-width:110px">${!i || c.rows[i - 1].name !== s.name ? `<b>${esc(s.name)}</b>` : ''}</td><td class="tiny" style="min-width:110px">${esc(sdRefText(s))}</td><td style="min-width:110px">${esc(s.item)}</td><td class="r" style="white-space:nowrap"><b>${esc(sdKpb(s))}</b></td><td class="r">${s.boxes || '–'}</td><td class="r">${s.del.size}</td><td class="r" style="white-space:nowrap">${esc(sdAmt(s))}</td><td style="white-space:nowrap">${esc(sdWhen(s))}</td>${spEd ? `<td class="noprint" style="white-space:nowrap">${spActs(s)}</td>` : ''}</tr>${spEd && (U.spOpen ?? {})[s.k] && spRec(s).length > 1 ? spSub(s) : ''}`).join('')}</tbody></table></div>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'spClear': U.spF = {}; return render(true);
+    case 'spOpen': U.spOpen = { ...(U.spOpen ?? {}), [v]: !(U.spOpen ?? {})[v] }; return render(true);   // Per supplier: show the records of a row (Edit / Void, patch245)   // Per supplier filters (patch243)
+@@TRP-REPLACE@@
+    case 'spClear': U.spF = {}; return render(true);
+    case 'spSort': U.spSort = U.spSort?.k === v ? (U.spSort.dir === SP_SORT[v].d ? { k: v, dir: -SP_SORT[v].d } : null) : { k: v, dir: SP_SORT[v]?.d ?? 1 }; return render(true);   // Product search: tap a heading to sort, again to reverse, a third time for the usual order (patch251)
+    case 'spOpen': U.spOpen = { ...(U.spOpen ?? {}), [v]: !(U.spOpen ?? {})[v] }; return render(true);   // Per supplier: show the records of a row (Edit / Void, patch245)   // Per supplier filters (patch243)
+@@TRP-END@@
