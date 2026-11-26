@@ -1,0 +1,137 @@
+@@TRP-FIND@@
+const IDP_TILE_IN = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
+      <b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery</span>`;
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}
+@@TRP-REPLACE@@
+const IDP_TILE_IN = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
+      <b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery (one or more)</span>`;
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}
+@@TRP-END@@
+@@TRP-FIND@@
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}
+      <input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add the ID photo for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+// The photo box at the top of Add ID photo (always shown): choose the photo first, then the sale it belongs to.
+@@TRP-REPLACE@@
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}
+      <input type="file" accept="image/*" multiple data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add ID photos for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+// The photo box at the top of Add ID photo (always shown): choose the photo first, then the sale it belongs to.
+@@TRP-END@@
+@@TRP-FIND@@
+// The photo box at the top of Add ID photo (always shown): choose the photo first, then the sale it belongs to.
+let IDP_PICK = null;   // { file, url } chosen in the top photo box, not saved yet
+const idpPickClear = () => { if (IDP_PICK?.url) { try { URL.revokeObjectURL(IDP_PICK.url); } catch { /* ignore */ } } IDP_PICK = null; U.idpPickSale = ''; };
+function idpPickBox(rows) {
+@@TRP-REPLACE@@
+// The photo box at the top of Add ID photo (always shown): choose the photo first, then the sale it belongs to.
+let IDP_PICK = [];   // [{ file, url }] chosen in the top photo box, not saved yet
+const IDP_PICK_MAX = 8;   // photos per sale at one time
+const idpPickClear = () => { for (const p of IDP_PICK) { try { URL.revokeObjectURL(p.url); } catch { /* ignore */ } } IDP_PICK = []; U.idpPickSale = ''; };
+function idpPickBox(rows) {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!idpCanStore()) return `<button type="button" class="filebtn" style="${IDP_TILE_CSS}" data-act="idpPickNoSync">${IDP_TILE_IN}</button>`;
+  if (!IDP_PICK) return `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}<input type="file" accept="image/*" data-chg="idpPick" aria-label="Choose the ID photo from the gallery"></label>`;
+  const sel = U.idpPickSale ?? '';
+@@TRP-REPLACE@@
+  if (!idpCanStore()) return `<button type="button" class="filebtn" style="${IDP_TILE_CSS}" data-act="idpPickNoSync">${IDP_TILE_IN}</button>`;
+  if (!IDP_PICK.length) return `<label class="filebtn" style="${IDP_TILE_CSS}">${IDP_TILE_IN}<input type="file" accept="image/*" multiple data-chg="idpPick" aria-label="Choose ID photos from the gallery"></label>`;
+  const sel = U.idpPickSale ?? '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const opts = rows.map((x) => { const v = x.o.id + ':' + x.o.discounts.indexOf(x.d); return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(orderLabel(x.o))} · ${esc(x.d.idHolderName || x.d.name)} · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))}</option>`; }).join('');
+  return `<div style="border:2px dashed var(--brand);border-radius:12px;padding:12px;background:var(--brand-soft)">
+@@TRP-REPLACE@@
+  const opts = rows.map((x) => { const v = x.o.id + ':' + x.o.discounts.indexOf(x.d); return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(orderLabel(x.o))} · ${esc(x.d.idHolderName || x.d.name)} · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))}</option>`; }).join('');
+  const n = IDP_PICK.length, more = n < IDP_PICK_MAX;
+  const thumbs = IDP_PICK.map((p, i) => `<div style="position:relative"><img src="${esc(p.url)}" alt="Chosen photo ${i + 1}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;background:#fff;display:block"><button type="button" class="btn sm" data-act="idpPickDrop" data-v="${i}" aria-label="Remove photo ${i + 1}" title="Remove this photo" style="position:absolute;top:3px;right:3px;padding:0 8px;min-height:0;line-height:22px">×</button></div>`).join('');
+  return `<div style="border:2px dashed var(--brand);border-radius:12px;padding:12px;background:var(--brand-soft)">
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div style="border:2px dashed var(--brand);border-radius:12px;padding:12px;background:var(--brand-soft)">
+    <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${esc(IDP_PICK.url)}" alt="Chosen ID photo" style="width:140px;max-height:160px;object-fit:contain;border-radius:8px;background:#fff">
+      <div class="grow" style="min-width:200px">
+        ${rows.length ? `<div class="field"><label>Which sale is this ID for?</label><select data-chg="idpPickSale"><option value="">Choose the sale…</option>${opts}</select></div>` : '<div class="tiny">No Senior / PWD sale is missing its ID photo right now.</div>'}
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${rows.length ? '<button class="btn sm primary" data-act="idpPickSave">Save photo</button>' : ''}<label class="btn sm filebtn">Choose another<input type="file" accept="image/*" data-chg="idpPick" aria-label="Choose another photo"></label><button class="btn sm" data-act="idpPickCancel">Cancel</button></div>
+      </div></div></div>`;
+}
+@@TRP-REPLACE@@
+  return `<div style="border:2px dashed var(--brand);border-radius:12px;padding:12px;background:var(--brand-soft)">
+    <div class="tiny" style="margin-bottom:6px">${n} photo${n === 1 ? '' : 's'} chosen${more ? '' : ' (the most at one time)'}. The first one is saved as the ID photo, the rest as extra photos.</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${thumbs}</div>
+    <div style="margin-top:10px">
+        ${rows.length ? `<div class="field"><label>Which sale are these photos for?</label><select data-chg="idpPickSale"><option value="">Choose the sale…</option>${opts}</select></div>` : '<div class="tiny">No Senior / PWD sale is missing its ID photo right now.</div>'}
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${rows.length ? `<button class="btn sm primary" data-act="idpPickSave">${n === 1 ? 'Save photo' : 'Save ' + n + ' photos'}</button>` : ''}${more ? '<label class="btn sm filebtn">Add more<input type="file" accept="image/*" multiple data-chg="idpPick" aria-label="Add more photos"></label>' : ''}<button class="btn sm" data-act="idpPickCancel">Cancel</button></div>
+    </div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+async function idpAddTo(id, di, file) {
+@@TRP-REPLACE@@
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+async function idpAddMany(id, di, files) {
+  const list = [...files].filter((f) => isImage(f)).slice(0, IDP_PICK_MAX);
+  if (!list.length) return toast('Choose photos (JPEG or PNG).', true);
+  for (const f of list) await idpAddTo(id, di, f);
+  if (list.length > 1) toast(list.length + ' photos added to ' + orderLabel(idpOrder(id) ?? {}) + '.');
+}
+async function idpAddTo(id, di, file) {
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpFbEdit': if (!idpCanReview()) return toast('Only Head Office or the Administrator changes this account.', true); U.idpFbEdit = true; U.idpFbName = S.config?.idpFb?.name || IDP_FB_DEFAULT; U.idpFbLink = S.config?.idpFb?.link ?? ''; break;
+@@TRP-REPLACE@@
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpPickDrop': { const i = Number(v), p = IDP_PICK[i]; if (p) { try { URL.revokeObjectURL(p.url); } catch { /* ignore */ } IDP_PICK.splice(i, 1); } break; }   // remove one chosen photo
+    case 'idpFbEdit': if (!idpCanReview()) return toast('Only Head Office or the Administrator changes this account.', true); U.idpFbEdit = true; U.idpFbName = S.config?.idpFb?.name || IDP_FB_DEFAULT; U.idpFbLink = S.config?.idpFb?.link ?? ''; break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpPickSave': {   // TR Discount: save the photo from the top photo box to the chosen sale
+      if (!IDP_PICK) return toast('Choose a photo first.', true);
+      const [id, di] = String(U.idpPickSale ?? '').split(':');
+@@TRP-REPLACE@@
+    case 'idpPickSave': {   // TR Discount: save the photo from the top photo box to the chosen sale
+      if (!IDP_PICK.length) return toast('Choose a photo first.', true);
+      const [id, di] = String(U.idpPickSale ?? '').split(':');
+@@TRP-END@@
+@@TRP-FIND@@
+      const [id, di] = String(U.idpPickSale ?? '').split(':');
+      if (!id || !idpOrder(id)?.discounts?.[Number(di)]) return toast('Choose which sale this ID photo is for.', true);
+      const f = IDP_PICK.file; idpPickClear(); idpAddTo(id, Number(di), f); return;
+    }
+@@TRP-REPLACE@@
+      const [id, di] = String(U.idpPickSale ?? '').split(':');
+      if (!id || !idpOrder(id)?.discounts?.[Number(di)]) return toast('Choose which sale these photos are for.', true);
+      const fs = IDP_PICK.map((p) => p.file); idpPickClear(); idpAddMany(id, Number(di), fs); return;
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpPick') {   // TR Discount: photo chosen in the top photo box (saved after the sale is chosen)
+      const f = t.files?.[0]; t.value = ''; if (!f) return;
+      if (!isImage(f)) return toast('Choose a photo (JPEG or PNG).', true);
+      const keep = U.idpPickSale ?? ''; idpPickClear(); U.idpPickSale = keep; IDP_PICK = { file: f, url: URL.createObjectURL(f) }; render(true); return;
+    }
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpPick') {   // TR Discount: photos chosen in the top photo box (saved after the sale is chosen); "Add more" adds to them
+      const fs = [...(t.files ?? [])]; t.value = ''; if (!fs.length) return;
+      const ok = fs.filter((f) => isImage(f)), room = IDP_PICK_MAX - IDP_PICK.length;
+      if (!ok.length) return toast('Choose photos (JPEG or PNG).', true);
+      if (room <= 0) return toast('Up to ' + IDP_PICK_MAX + ' photos at one time.', true);
+      ok.slice(0, room).forEach((f) => IDP_PICK.push({ file: f, url: URL.createObjectURL(f) }));
+      if (ok.length > room) toast('Only ' + IDP_PICK_MAX + ' photos at one time; the rest were left out.', true);
+      else if (ok.length < fs.length) toast('Files that are not photos were left out.', true);
+      render(true); return;
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'idpPickSale') { U.idpPickSale = t.value; return; }
+    if (t.dataset?.chg === 'idpAdd') { const f = t.files?.[0], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (f) idpAddTo(id, di, f); return; }   // TR Discount: add a photo to a sale already made
+    if (t.dataset?.chg === 'idpChk' || t.dataset?.chg === 'idpQ') { U[t.dataset.chg] = t.value.slice(0, 60); render(true); return; }   // ID photos list: Check / search
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'idpPickSale') { U.idpPickSale = t.value; return; }
+    if (t.dataset?.chg === 'idpAdd') { const fs = [...(t.files ?? [])], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (fs.length === 1) idpAddTo(id, di, fs[0]); else if (fs.length) idpAddMany(id, di, fs); return; }   // TR Discount: add a photo to a sale already made
+    if (t.dataset?.chg === 'idpChk' || t.dataset?.chg === 'idpQ') { U[t.dataset.chg] = t.value.slice(0, 60); render(true); return; }   // ID photos list: Check / search
+@@TRP-END@@
