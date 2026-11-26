@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › Commissaries).</div>' : `
+@@TRP-REPLACE@@
+  const form = !hq ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary › Commissaries).</div>' : `
+@@TRP-END@@
+@@TRP-FIND@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-REPLACE@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}${commissaryCard()}${comResetCard()}</div>`;   // Commissaries moved here from their own tab (patch272)
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary'} › + Add product).</div>` : `
+@@TRP-REPLACE@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary'} › + Add product).</div>` : `
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › Commissaries.</div></div></div>`;
+@@TRP-REPLACE@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary › Commissaries.</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep', 'comlist'] },   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep', 'comlist'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-REPLACE@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary')) { const at = t.indexOf('tunarep') + 1; t.splice(at, 0, ...['comlist'].filter((x) => !t.includes(x))); }   // Commissaries and Suppliers follow List of Commissary (Ingredients & costing is in Finance since patch230)
+@@TRP-REPLACE@@
+  if (t.includes('commissary')) { const at = t.indexOf('tunarep') + 1; t.splice(at, 0, ...[].filter((x) => !t.includes(x))); }   // patch272: Commissaries is inside List of Commissary   // Commissaries and Suppliers follow List of Commissary (Ingredients & costing is in Finance since patch230)
+@@TRP-END@@
