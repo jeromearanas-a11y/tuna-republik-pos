@@ -1,0 +1,29 @@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">${idpCanReview() ? 'Tap Review to see the photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo.'} ${idpCanStore() ? 'Add ID photo / Add photo saves a photo to a sale that was already made; a new photo after a rejection sends the sale back to To review.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">${idpCanReview() ? 'Tap Review to see the photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo.'} ${idpCanStore() ? 'Add ID photo / Add photo saves a photo to a sale that was already made; a new photo after a rejection sends the sale back to To review.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+function idpAddBox() {
+  const rows = idpRows('0000-00-00', '9999-12-31', reportBranch()).filter((x) => !idpHasId(x.d)), show = rows.slice(0, 40), can = idpCanStore();
+  const why = (x) => (Array.isArray(x.d.photos) && x.d.photoSkip !== 'OLDER' ? 'Photo not taken' : 'Before photo check');
+  const item = (x) => `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ring);padding:8px 0">
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div></div>
+      ${idpAddBtn(x.o, x.o.discounts.indexOf(x.d), x.d)}</div>`;
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+    <div class="tiny" style="margin-bottom:6px">Senior / PWD sales with no ID photo yet: ${rows.length}</div>
+    ${show.length ? show.map(item).join('') : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add ID photo to take or choose the photo of the customer’s ID; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpAddBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-END@@
