@@ -2,6 +2,9 @@ TR Discount — stand-alone app at https://tr-discount.vercel.app (Vercel projec
 Since 2026-11-26 (dpl_CsQ5vYTQQ7zuvtyDfJfoHENsjN1q) it has its OWN code and no longer loads the POS website's code:
 POS updates do not change it. It works on the same live data as the POS (Supabase pos4_docs + private bucket id-photos):
 reads orders / users / config, writes orders (ID photos, reviews) and config (branchExtra). The Facebook / Messenger box was removed on 2026-11-26 (dpl_9RcUKhHU91bCWBTENV7SkuAJFVhh).
+Summary per branch and ID Summary were removed on 2026-11-26 (dpl_Ck3pNcPAwBHhGdBXmurXHD8V8Mgv): the page is now
+Branch / + Add branch / Refresh and the Add ID photo box only. The Approve / Reject photo window (modal, review()) is still
+in the code but nothing opens it any more (it was opened from ID Summary).
 
 Files
 - app.tmpl.html  the app (HTML + CSS + JS in one file). __KEY__ is the POS's public Supabase anon key.
@@ -12,7 +15,7 @@ Files
 
 Sign-in: 1) device = POS staff account (Supabase email/password, checked with rpc pos2_me);
 2) person = POS username + password from Settings › Users (PBKDF2 like the POS). Roles: Administrator / Head Office
-approve-reject and edit the Messenger account; Head Office / Accounting see all branches; others their own branch;
+approve-reject (no screen opens it now, see above); Head Office / Accounting see all branches; others their own branch;
 Kitchen / FB Loan / users without Reports cannot open it. Saving = read the latest record, change it, write it back.
 The POS website redirects its /idphotos here (POS vercel.json). The POS's own TR Discount page code (idp*) still exists
 inside the POS (Reports › TR Discount) but its links to this site were removed in patch280.

@@ -93,7 +93,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--ring)}
 //   with their POS username + password (Settings › Users). Their role decides what they may do.
 const SB_URL = 'https://bkecnvjjwotbpretrcxm.supabase.co';
 const SB_KEY = '__KEY__';   // public anon key (row-level security limits access to signed-in POS accounts)
-const TABLE = 'pos4_docs', BUCKET = 'id-photos', PHOTO_MAX = 8, SUM_STEP = 30, MISS_SHOW = 40;
+const TABLE = 'pos4_docs', BUCKET = 'id-photos', PHOTO_MAX = 8, MISS_SHOW = 40;
 const LOGO = 'logo.jpg';   // default Tuna Republik logo (the POS logo from Settings is used when there is one)
 
 const $ = (id) => document.getElementById(id);
@@ -197,7 +197,7 @@ const stampMe = () => ({ at: Date.now(), by: me()?.id ?? null, byName: me()?.nam
 const BASE_BRANCHES = ['Main', 'Makati', 'Cebu'];
 const branches = () => [...new Set([...BASE_BRANCHES, ...(S.config.branchExtra ?? []).filter((k) => typeof k === 'string' && k.trim())])];
 const branchName = (k) => S.config.branchNames?.[k] || k;
-const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', sumN: SUM_STEP, modal: null, rvNote: '', brOpen: false, brNew: '', menu: false };
+const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', modal: null, rvNote: '', brOpen: false, brNew: '', menu: false };
 const curBranch = () => (allBranches() ? (U.branch !== 'ALL' && branches().includes(U.branch) ? U.branch : null) : me()?.branch ?? null);
 
 // ---------- Senior / PWD discounts and their photos ----------
@@ -376,41 +376,6 @@ function addBox(all) {
     ${show.length ? `<div class="tiny" style="margin:12px 0 2px">Or add the photo straight to a sale:</div>${show.map(item).join('')}` : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
     ${miss.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${miss.length}.</div>` : ''}</div>`;
 }
-function branchSum(all) {
-  const z = () => ({ sales: 0, withId: 0, missing: 0, TODO: 0, APPROVED: 0, REJECTED: 0, photos: 0 }), by = {}, tot = z();
-  for (const x of all) {
-    const b = (by[x.o.branch] ??= z()), s = rvOf(x.d), h = hasId(x.d);
-    for (const t of [b, tot]) { t.sales++; t[h ? 'withId' : 'missing']++; if (s in t) t[s]++; t.photos += x.n; }
-  }
-  const keys = Object.keys(by).sort((a, b) => branchName(a).localeCompare(branchName(b)));
-  const cells = (t) => ['sales', 'withId', 'missing', 'TODO', 'APPROVED', 'REJECTED', 'photos'].map((k) => `<td class="r">${t[k]}</td>`).join('');
-  return `<div class="card"><h3>Summary per branch</h3>
-    ${keys.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Sales</th><th class="r">With photo</th><th class="r">Missing</th><th class="r">To review</th><th class="r">Approved</th><th class="r">Rejected</th><th class="r">Photos</th></tr></thead>
-      <tbody>${keys.map((k) => `<tr><td>${esc(branchName(k))}</td>${cells(by[k])}</tr>`).join('')}${keys.length > 1 ? `<tr class="total"><td>Total</td>${cells(tot)}</tr>` : ''}</tbody></table></div>` : '<div class="empty">No Senior / PWD sales for this branch yet.</div>'}
-    <div class="tiny" style="margin-top:6px">Senior / PWD discount sales, all dates. With photo = the sale has its ID photo; Photos = every photo uploaded (ID + extra).</div></div>`;
-}
-function thumb(p) {
-  const src = srcOf(p);
-  return src ? `<img class="thumb" src="${esc(src)}" alt="${esc(slotLabel(p.slot))}" loading="lazy">` : `<span class="thumb tiny">${URLS[p.ref]?.err ? '!' : p.store === 'cloud' ? '…' : '–'}</span>`;
-}
-function idSum(all) {
-  const up = all.filter((x) => x.n > 0), show = up.slice(0, U.sumN), cnt = {};
-  up.forEach((x) => { const s = rvOf(x.d); cnt[s] = (cnt[s] ?? 0) + 1; });
-  const photos = up.reduce((a, x) => a + x.n, 0);
-  needUrls(show.flatMap((x) => photosOf(x.d).slice(0, 4)));
-  const item = (x) => {
-    const ph = photosOf(x.d), last = ph.reduce((a, p) => Math.max(a, p.at ?? 0), 0), s = rvOf(x.d);
-    return `<div class="item"><div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${pill(s)}</div>
-      <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)}</div>
-      <div class="row wrapflex" style="margin-top:6px"><button type="button" class="thumbs" data-act="view" data-v="${esc(x.o.id)}" data-d="${x.di}" title="Open the photos">${ph.slice(0, 4).map(thumb).join('')}</button>
-        <div class="grow tiny" style="min-width:150px">${ph.length} photo${ph.length === 1 ? '' : 's'}${ph.length > 4 ? ' (tap to see all)' : ''} · by ${esc(x.by || '–')}${last ? ' · ' + esc(stampText(last)) : ''}${x.d.review ? '<br>' + rvLine(x.d) : ''}</div>
-        <button class="btn sm${s === 'TODO' && isHQ() ? ' primary' : ''}" data-act="view" data-v="${esc(x.o.id)}" data-d="${x.di}">${isHQ() ? 'Review' : 'View'}</button></div></div>`;
-  };
-  return `<div class="card"><h3>ID Summary</h3>
-    <div class="tiny" style="margin-bottom:6px">Photos uploaded: <b>${up.length}</b> sale${up.length === 1 ? '' : 's'} · <b>${photos}</b> photo${photos === 1 ? '' : 's'} · To review ${cnt.TODO ?? 0} · Approved ${cnt.APPROVED ?? 0} · Rejected ${cnt.REJECTED ?? 0}</div>
-    ${show.length ? show.map(item).join('') : '<div class="empty">No ID photos uploaded yet for this branch.</div>'}
-    ${up.length > show.length ? `<div class="row" style="margin-top:8px"><span class="tiny grow">Showing the newest ${show.length} of ${up.length}.</span><button class="btn sm" data-act="sumMore">Show more</button></div>` : ''}</div>`;
-}
 function modal() {
   const m = U.modal; if (!m) return '';
   const o = S.orders[m.id], d = o?.discounts?.[m.di];
@@ -435,7 +400,7 @@ function main() {
   const all = rows(curBranch());
   return `<div class="wrap">
     <div class="note">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is kept here.</div>
-    ${toolbar()}${addBox(all)}${branchSum(all)}${idSum(all)}</div>`;
+    ${toolbar()}${addBox(all)}</div>`;
 }
 function render() {
   const keep = document.activeElement?.id, pos = keep && document.activeElement.selectionStart;
@@ -524,7 +489,6 @@ document.addEventListener('click', async (e) => {
       const fs = U.pick.map((p) => p.file); U.pick.forEach((p) => URL.revokeObjectURL(p.url)); U.pick = []; U.pickSale = '';
       await addPhotos(id, Number(di), fs); return;
     }
-    case 'sumMore': U.sumN += SUM_STEP; break;
     case 'view': U.modal = { id: t.dataset.v, di: Number(t.dataset.d) }; U.rvNote = ''; break;
     case 'close': U.modal = null; U.rvNote = ''; break;
     case 'approve': if (U.modal) await review(U.modal.id, U.modal.di, 'APPROVED'); return;
@@ -535,7 +499,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset?.chg; if (!k) return;
-  if (k === 'branch') { U.branch = t.value; ls.set('trd.branch', t.value); U.pickSale = ''; U.sumN = SUM_STEP; render(); return; }
+  if (k === 'branch') { U.branch = t.value; ls.set('trd.branch', t.value); U.pickSale = ''; render(); return; }
   if (k === 'pickSale') { U.pickSale = t.value; return; }
   if (k === 'pick') {
     const fs = [...(t.files ?? [])]; t.value = ''; if (!fs.length) return;
