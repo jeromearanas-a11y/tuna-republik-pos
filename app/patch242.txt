@@ -1,0 +1,235 @@
+@@TRP-FIND@@
+.modal{background:var(--surface);border-radius:14px;border:1px solid var(--ring);width:min(100%,460px);max-height:92vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.modal.wide{width:min(100%,560px)}
+@@TRP-REPLACE@@
+.modal{background:var(--surface);border-radius:14px;border:1px solid var(--ring);width:min(100%,460px);max-height:92vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.idp{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.idp-slot{display:flex;gap:10px;align-items:center;border:1px solid var(--ring);border-radius:10px;padding:6px 8px}
+.idp-slot img,.idp-slot .idp-ph{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--page);border:1px solid var(--ring);font-size:22px}
+.idp-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.idp-big figure{margin:0}
+.idp-big img{width:100%;max-height:360px;object-fit:contain;border-radius:8px;background:#111;display:block}
+.idp-wait{height:160px;display:grid;place-items:center;text-align:center;padding:8px;border:1px dashed var(--ring);border-radius:8px}
+.modal.wide{width:min(100%,560px)}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px"><div class="field"><label>${esc(cfg.discounts[c].name)} ID holder name</label><input data-in="dname:${c}" value="${esc(s.name ?? '')}"></div>
+    <div class="field"><label>ID number</label><input data-in="did:${c}" value="${esc(s.id ?? '')}"></div></div>`).join('');
+  const t = cp?.pricing;
+@@TRP-REPLACE@@
+    <div class="grid2" style="gap:8px"><div class="field"><label>${esc(cfg.discounts[c].name)} ID holder name</label><input data-in="dname:${c}" value="${esc(s.name ?? '')}"></div>
+    <div class="field"><label>ID number</label><input data-in="did:${c}" value="${esc(s.id ?? '')}"></div></div>${idpBox(c, s)}`).join('');
+  const t = cp?.pricing;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (s.on && d.requiresId && (!(s.name ?? '').trim() || !(s.id ?? '').trim())) return `${d.name} needs the ID holder's name and ID number.`;
+  }
+@@TRP-REPLACE@@
+    if (s.on && d.requiresId && (!(s.name ?? '').trim() || !(s.id ?? '').trim())) return `${d.name} needs the ID holder's name and ID number.`;
+    if (s.on && d.requiresId) {
+      if (Object.keys(s.busy ?? {}).length) return 'Wait for the ID photo to finish saving.';
+      if (idpCanStore() && !idpOlder(c) && !(s.photos ?? []).some((p) => p.slot === 'ID')) return `${d.name}: take a photo of the ID first.`;
+    }
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+    discounts: cp.discounts.map((d) => ({ code: d.code, name: d.name, kind: d.kind, value: d.value, vatExempt: d.vatExempt, idHolderName: d.idHolderName, idNumber: d.idNumber,
+      amountCents: cp.pricing.discounts.find((a) => a.code === d.code)?.amountCents ?? 0, approvedByRole: ctx.role })),
+    pricing: cp.pricing, status: 'OPEN', kstatus: 'NEW', createdAt: now, kTimes: { NEW: now }, payments: [], createdByRole: ctx.role,
+@@TRP-REPLACE@@
+    discounts: cp.discounts.map((d) => ({ code: d.code, name: d.name, kind: d.kind, value: d.value, vatExempt: d.vatExempt, idHolderName: d.idHolderName, idNumber: d.idNumber,
+      amountCents: cp.pricing.discounts.find((a) => a.code === d.code)?.amountCents ?? 0, approvedByRole: ctx.role, ...(S.config.discounts[d.code]?.requiresId ? idpFields(d.code) : {}) })),
+    pricing: cp.pricing, status: 'OPEN', kstatus: 'NEW', createdAt: now, kTimes: { NEW: now }, payments: [], createdByRole: ctx.role,
+@@TRP-END@@
+@@TRP-FIND@@
+    unitCents: i.unitCents, qty: i.qty, isVatable: i.isVatable, costCents: i.costCents, mods: clone(i.mods), note: i.note, scDisc: true, locked: true, ...(ask !== undefined ? { askedCents: ask } : {}) }; });
+  U.discSel = {}; for (const d of o.discounts) U.discSel[d.code] = { on: true, name: d.idHolderName, id: d.idNumber };
+  Object.assign(U, { editId: id, orderView: 'new', type: o.type, table: o.table ?? U.table, cname: o.customerName, cphone: o.customerContact, addr: o.deliveryAddress ?? '', guests: String(o.guests), tab: 'order', cartOpen: true });
+@@TRP-REPLACE@@
+    unitCents: i.unitCents, qty: i.qty, isVatable: i.isVatable, costCents: i.costCents, mods: clone(i.mods), note: i.note, scDisc: true, locked: true, ...(ask !== undefined ? { askedCents: ask } : {}) }; });
+  U.discSel = {}; for (const d of o.discounts) U.discSel[d.code] = { on: true, name: d.idHolderName, id: d.idNumber, photos: clone(d.photos ?? []) };
+  Object.assign(U, { editId: id, orderView: 'new', type: o.type, table: o.table ?? U.table, cname: o.customerName, cphone: o.customerContact, addr: o.deliveryAddress ?? '', guests: String(o.guests), tab: 'order', cartOpen: true });
+@@TRP-END@@
+@@TRP-FIND@@
+function cancelEdit() { U.editId = null; U.cart = []; U.discSel = {}; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; }
+
+@@TRP-REPLACE@@
+function cancelEdit() { U.editId = null; U.cart = []; U.discSel = {}; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; }
+
+// ===== Senior/PWD ID photo check =====
+// A discount that needs an ID (Senior Citizen, PWD) also needs a photo of that ID, taken when the order is made. The photo goes
+// to the private 'id-photos' storage (website with live sync) or the page's file store (Claude page); the order keeps only
+// where each photo is, who took it and when. Reports › Senior/PWD ID photos lists every such sale with its photos.
+const IDP_SLOTS = [['ID', 'Photo of the ID', true], ['HOLDER', 'Customer holding the ID', false]];
+const IDP_BUCKET = 'id-photos', IDP_URL = {}, IDP_PREV = {};   // signed links (they last 10 minutes) and this device's previews, by photo ref
+const idpCanStore = () => !!ASSETS || !!(cloud()?.fileUp && cloud()?.me);
+const idpOf = (d) => (Array.isArray(d?.photos) ? d.photos.filter((p) => p && !p.removed) : []);
+const idpLabel = (slot) => IDP_SLOTS.find((s) => s[0] === slot)?.[1] ?? 'Photo';
+const idpIsId = (d) => !!(S.config.discounts[d?.code]?.requiresId || d?.idNumber);
+const idpOrder = (id) => S.orders[id] ?? null;
+// An order made before the photo check (no photos field) can still be edited without a new photo.
+const idpOlder = (code) => { const w = U.editId ? idpOrder(U.editId)?.discounts?.find((x) => x.code === code) : null; return !!w && !Array.isArray(w.photos); };
+const idpFields = (code) => { const ph = (U.discSel[code]?.photos ?? []).map((p) => ({ ...p })); return ph.some((p) => p.slot === 'ID') ? { photos: ph } : { photos: ph, photoSkip: idpOlder(code) ? 'OLDER' : 'NO_STORAGE' }; };
+const idpSrc = (p) => (p.store === 'asset' ? '/_blob/' + p.ref : IDP_PREV[p.ref] ?? (IDP_URL[p.ref]?.exp > Date.now() ? IDP_URL[p.ref].url : ''));
+async function idpPut(file) {
+  const blob = await shrinkImage(file, 1280);
+  if (ASSETS) { const r = await ASSETS.upload(blob); return { store: 'asset', ref: r.id, blob }; }
+  const c = cloud(); if (!(c?.fileUp && c?.me)) throw new Error('turn on live sync on this device (Share this device)');
+  const bucket = (c.buckets ?? []).includes(IDP_BUCKET) ? IDP_BUCKET : 'loan-files';   // a device still on the older live-sync file keeps it with the documents
+  return { store: 'cloud', bucket, ref: await c.fileUp(blob, 'id.jpg', bucket), blob };
+}
+async function idpTake(code, slot, file) {
+  const d = S.config.discounts[code], sel = U.discSel[code];
+  if (!d?.requiresId || !sel?.on || !IDP_SLOTS.some((s) => s[0] === slot)) return;
+  if (!isImage(file)) return toast('Take or choose a photo (JPEG or PNG).', true);
+  if (!idpCanStore()) return toast('This device cannot keep photos. Turn on live sync (Share this device).', true);
+  sel.busy = { ...(sel.busy ?? {}), [slot]: true }; render(true);
+  try {
+    const { blob, ...r } = await idpPut(file), st = meStamp(), cur = U.discSel[code];
+    if (!cur) return;
+    IDP_PREV[r.ref] = URL.createObjectURL(blob);
+    cur.photos = [...(cur.photos ?? []).filter((p) => p.slot !== slot), { id: 'ph' + uid(), slot, ...r, size: blob.size, at: st.at, by: st.by, byName: st.name }];
+    toast(idpLabel(slot) + ' saved.');
+  } catch (e) { toast('Could not save the photo: ' + (e?.message ?? e), true); }
+  finally { const cur = U.discSel[code]; if (cur?.busy) delete cur.busy[slot]; render(true); }
+}
+function idpBox(code, s) {
+  const can = idpCanStore(), ph = s.photos ?? [], older = idpOlder(code);
+  const slots = IDP_SLOTS.map(([k, label, req]) => {
+    const p = ph.find((x) => x.slot === k), busy = s.busy?.[k], src = p ? idpSrc(p) : '';
+    const must = req && !older && can, state = busy ? 'Saving…' : p ? 'Saved ' + clock(p.at) : must ? 'Required' : 'Not taken';
+    return `<div class="idp-slot">${src ? `<img src="${esc(src)}" alt="${esc(label)}">` : `<span class="idp-ph" aria-hidden="true">${p ? '✓' : '📷'}</span>`}
+      <div class="grow"><b>${esc(label)}</b>${req ? '' : ' <span class="tiny">(optional)</span>'}<div class="tiny"${must && !p && !busy ? ' style="color:var(--brand-text)"' : ''}>${state}</div></div>
+      ${can ? `<label class="btn sm${p || !req ? '' : ' primary'} filebtn">${busy ? 'Saving…' : p ? 'Retake' : 'Take photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpTake" data-v="${esc(code)}" data-d="${k}" aria-label="${esc(label)}"${busy ? ' disabled' : ''}></label>` : ''}</div>`;
+  }).join('');
+  return `<div class="idp">${slots}${can ? '' : '<div class="note">This device cannot keep ID photos (live sync is off). The sale will be marked "Photo not taken" in Reports.</div>'}</div>`;
+}
+// Report rows: one per ID discount, by the day the order was made.
+function idpRows(from, to, br) {
+  const out = [];
+  for (const o of allOrders()) {
+    const day = dayKey(o.createdAt); if (day < from || day > to || !branchMatch(o.branch, br)) continue;
+    for (const d of o.discounts ?? []) {
+      if (!idpIsId(d)) continue;
+      const ph = idpOf(d), check = ph.some((p) => p.slot === 'ID') ? 'ok' : Array.isArray(d.photos) && d.photoSkip !== 'OLDER' ? 'skip' : 'old';
+      out.push({ o, d, n: ph.length, check, by: [...new Set(ph.map((p) => p.byName).filter(Boolean))].join(', ') });
+    }
+  }
+  return out.sort((a, b) => b.o.createdAt - a.o.createdAt);
+}
+async function idpLoad(id) {
+  const o = idpOrder(id), c = cloud(); if (!o) return;
+  const need = (o.discounts ?? []).flatMap(idpOf).filter((p) => p.store === 'cloud' && !IDP_PREV[p.ref] && !(IDP_URL[p.ref]?.exp > Date.now()));
+  if (!need.length) return;
+  need.forEach((p) => { delete IDP_URL[p.ref]; });
+  if (!c?.fileUrl) { need.forEach((p) => { IDP_URL[p.ref] = { err: 'Open this on a device with live sync on to see the photo.' }; }); return renderModal(true); }
+  await Promise.all(need.map(async (p) => {
+    try { IDP_URL[p.ref] = { url: await c.fileUrl(p.ref, p.bucket), exp: Date.now() + 9 * 60000 }; }
+    catch (e) { IDP_URL[p.ref] = { err: 'Could not load the photo: ' + (e?.message ?? e) }; }
+  }));
+  renderModal(true);
+}
+function idpModal(o) {
+  const ds = (o.discounts ?? []).filter(idpIsId);
+  const body = ds.map((d) => {
+    const ph = idpOf(d);
+    const pics = ph.map((p) => {
+      const src = idpSrc(p), label = idpLabel(p.slot), err = IDP_URL[p.ref]?.err;
+      return `<figure>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(label)}"></a>` : `<div class="idp-wait tiny">${esc(err ?? 'Loading the photo…')}</div>`}
+        <figcaption class="tiny">${esc(label)} · ${esc(stampText(p.at))}${p.byName ? ' · ' + esc(p.byName) : ''}</figcaption></figure>`;
+    }).join('');
+    const none = Array.isArray(d.photos) && d.photoSkip !== 'OLDER' ? 'No photo was taken: the order was made on a device that could not keep photos (live sync off).' : 'This order was made before ID photos were asked for.';
+    return `<div class="card" style="padding:10px"><b>${esc(d.name)}</b> · ${esc(d.idHolderName || '–')} · ID no. ${esc(d.idNumber || '–')}<div class="tiny">Discount ${peso(d.amountCents ?? 0)}</div>
+      ${ph.length ? `<div class="idp-big">${pics}</div>` : `<div class="note">${none}</div>`}</div>`;
+  }).join('');
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="ID photos" style="width:min(100%,680px)"><h2 style="font-size:18px">ID photos · ${esc(orderLabel(o))}</h2>
+    <div class="tiny">${esc(branchName(o.branch))} · ${esc(stampText(o.createdAt))}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>
+    ${body || '<div class="empty">No Senior or PWD discount on this order.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+@@TRP-END@@
+@@TRP-FIND@@
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+@@TRP-REPLACE@@
+// A money cell is { c: cents }: shown as ₱1,234.00 on screen and 1234.00 in the file.
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement'], ['IDPHOTO', 'Senior/PWD ID photos']];
+// Management-level "Data review": the audit trail of what was imported, when, by whom. Managers and above only.
+@@TRP-END@@
+@@TRP-FIND@@
+// A report can be several tables (one per ticked period); every other report is one table.
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : [reportTable(kind)]);
+const money = (c) => ({ c });
+@@TRP-REPLACE@@
+// A report can be several tables (one per ticked period); every other report is one table.
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+const money = (c) => ({ c });
+@@TRP-END@@
+@@TRP-FIND@@
+  }
+  return { title: 'Voids and refunds', scope, head: ['When', 'Order', 'Branch', 'Type', 'Amount', 'Reason'], num: [4],
+@@TRP-REPLACE@@
+  }
+  if (kind === 'IDPHOTO') {
+    const list = idpRows(from, to, br), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const iscope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+    if (granArg === 'SUM') {
+      const by = {}; list.forEach((x) => { const b = (by[x.o.branch] ??= { n: 0, ok: 0, skip: 0, old: 0, ph: 0 }); b.n++; b[x.check]++; b.ph += x.n; });
+      return { title: 'ID photo summary per branch', scope: iscope, head: ['Branch', 'Senior/PWD sales', 'With ID photo', 'Photo not taken', 'Before photo check', 'Photos submitted', 'With photo %'], num: [1, 2, 3, 4, 5, 6],
+        rows: Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([b, v]) => [branchName(b), v.n, v.ok, v.skip, v.old, v.ph, pct(v.ok, v.n - v.old)]),
+        foot: ['Total', list.length, cnt.ok, cnt.skip, cnt.old, nPh(list), pct(cnt.ok, list.length - cnt.old)],
+        note: 'Senior Citizen and PWD discounts by branch. With photo % leaves out orders made before the photo check started. Photos submitted counts every photo (ID and customer holding the ID).' };
+    }
+    const CK = { ok: 'Photo OK', skip: 'Photo not taken', old: 'Before photo check' }, ST = { OPEN: 'Unpaid', PAID: 'Paid', VOIDED: 'Voided', REFUNDED: 'Refunded' };
+    return { title: 'ID photos per transaction', scope: iscope, head: ['When', 'Order', 'Check', 'Photos', 'Branch', 'Discount', 'ID holder', 'ID no.', 'Discount amount', 'Status', 'Photo taken by'], num: [3, 8],
+      rows: list.map((x) => [timeCell(x.o.createdAt), orderLabel(x.o), CK[x.check], x.n, x.o.branch, x.d.name, x.d.idHolderName || '–', x.d.idNumber || '–', money(x.d.amountCents ?? 0), ST[x.o.status] ?? x.o.status, x.by || '–']),
+      btns: list.map((x) => `<button class="btn sm${x.n ? ' primary' : ''}" data-act="idpView" data-v="${esc(x.o.id)}"${x.n ? '' : ' disabled'}>View</button>`),
+      foot: ['Total', list.length + (list.length === 1 ? ' sale' : ' sales'), `${cnt.ok} OK · ${cnt.skip} not taken`, nPh(list), '', '', '', '', money(list.reduce((s, x) => s + (x.d.amountCents ?? 0), 0)), '', ''],
+      note: `One line per Senior Citizen or PWD discount, by the day the order was made (all channels; voided orders included and marked). ${cnt.ok} with an ID photo, ${cnt.skip} without (made on a device that could not keep photos)${cnt.old ? `, ${cnt.old} made before the photo check started` : ''}. Tap View to see the photos.` };
+  }
+  return { title: 'Voids and refunds', scope, head: ['When', 'Order', 'Branch', 'Type', 'Amount', 'Reason'], num: [4],
+@@TRP-END@@
+@@TRP-FIND@@
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+  const tableCard = (t, ti) => { const tr = (cells, tag = 'td', style = '') => `<tr style="${style}">${cells.map((c, i) => `<${tag}${numCls(t, i)}${c && typeof c === 'object' ? ' style="white-space:nowrap"' : ''}>${esc(cellText(c))}</${tag}>`).join('')}</tr>`;
+    return `<div class="card rcard" data-rt="${ti}" style="margin-top:12px"><div class="printonly" style="margin-bottom:8px"><b style="font-size:18px">Tuna Republik</b><div>${esc(t.title)} · ${esc(t.scope)}</div><div class="tiny">Printed ${esc(stampText(Date.now()))}</div></div>
+@@TRP-REPLACE@@
+  const numCls = (t2, i) => (t2.num?.includes(i) ? ' class="r"' : '');
+  const tableCard = (t, ti) => { const tr = (cells, tag = 'td', style = '', lead) => `<tr style="${style}">${lead === undefined ? '' : `<${tag} class="noprint">${lead}</${tag}>`}${cells.map((c, i) => `<${tag}${numCls(t, i)}${c && typeof c === 'object' ? ' style="white-space:nowrap"' : ''}>${esc(cellText(c))}</${tag}>`).join('')}</tr>`;
+    return `<div class="card rcard" data-rt="${ti}" style="margin-top:12px"><div class="printonly" style="margin-bottom:8px"><b style="font-size:18px">Tuna Republik</b><div>${esc(t.title)} · ${esc(t.scope)}</div><div class="tiny">Printed ${esc(stampText(Date.now()))}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <h3 class="noprint" style="font-size:16px;margin-bottom:2px">${esc(t.title)}</h3><div class="tiny noprint" style="margin-bottom:8px">${esc(t.scope)}</div>
+      ${t.rows.length ? `<div class="scroll"><table><thead><tr>${t.head.map((h, i) => `<th${numCls(t, i)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => tr(r)).join('')}</tbody>${t.foot ? `<tfoot>${tr(t.foot, 'td', 'font-weight:700;border-top:2px solid var(--ink2)')}</tfoot>` : ''}</table></div>` : '<div class="empty">Nothing to report for this period.</div>'}
+      <div class="tiny" style="margin-top:8px">${esc(t.note)}</div>
+@@TRP-REPLACE@@
+      <h3 class="noprint" style="font-size:16px;margin-bottom:2px">${esc(t.title)}</h3><div class="tiny noprint" style="margin-bottom:8px">${esc(t.scope)}</div>
+      ${t.rows.length ? `<div class="scroll"><table><thead><tr>${t.btns ? '<th class="noprint"></th>' : ''}${t.head.map((h, i) => `<th${numCls(t, i)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r, ri) => tr(r, 'td', '', t.btns?.[ri])).join('')}</tbody>${t.foot ? `<tfoot>${tr(t.foot, 'td', 'font-weight:700;border-top:2px solid var(--ink2)', t.btns ? '' : undefined)}</tfoot>` : ''}</table></div>` : '<div class="empty">Nothing to report for this period.</div>'}
+      <div class="tiny" style="margin-top:8px">${esc(t.note)}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'staffEdit') html = staffEditModal();
+    else if (m.kind === 'staffMatch') html = staffMatchModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'staffEdit') html = staffEditModal();
+    else if (m.kind === 'idPhotos') html = idpOrder(m.id) ? idpModal(idpOrder(m.id)) : '';
+    else if (m.kind === 'staffMatch') html = staffMatchModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanFiles': if (!S.loans[v]) break; return openModal({ kind: 'loanFiles', id: v });
+    case 'loanFileOpen': return openLoanFile(v, d);
+@@TRP-REPLACE@@
+    case 'loanFiles': if (!S.loans[v]) break; return openModal({ kind: 'loanFiles', id: v });
+    case 'idpView': if (!idpOrder(v)) break; idpLoad(v); return openModal({ kind: 'idPhotos', id: v });
+    case 'loanFileOpen': return openLoanFile(v, d);
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpTake') { const f = t.files?.[0]; t.value = ''; if (f) idpTake(t.dataset.v, t.dataset.d, f); return; }   // Senior/PWD: photo of the ID
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+@@TRP-END@@

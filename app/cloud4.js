@@ -395,18 +395,19 @@
   }
 
   // FB Loan documents: a private Storage bucket (loan-files). Only signed-in POS accounts can upload or read; files
-  // open through links that expire after 10 minutes.
-  const FILES = 'loan-files';
-  async function fileUp(blob, name) {
+  // open through links that expire after 10 minutes. Senior/PWD ID photos use their own private bucket (id-photos).
+  const FILES = 'loan-files', BUCKETS = ['loan-files', 'id-photos'];
+  const bk = (b) => (BUCKETS.includes(b) ? b : FILES);
+  async function fileUp(blob, name, bucket) {
     if (!me) throw new Error('turn on live sync on this device (Share this device)');
     const ext = (String(name ?? '').match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'bin').toLowerCase();
     const path = new Date().toISOString().slice(0, 7) + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + '.' + ext;
-    const { error } = await sb.storage.from(FILES).upload(path, blob, { contentType: blob.type || undefined, upsert: false });
+    const { error } = await sb.storage.from(bk(bucket)).upload(path, blob, { contentType: blob.type || undefined, upsert: false });
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message);
     return path;
   }
-  async function fileUrl(path) {
-    const { data, error } = await sb.storage.from(FILES).createSignedUrl(path, 600);
+  async function fileUrl(path, bucket) {
+    const { data, error } = await sb.storage.from(bk(bucket)).createSignedUrl(path, 600);
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message);
     return data.signedUrl;
   }
@@ -418,7 +419,7 @@
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message || 'request failed');
     return data;
   }
-  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
+  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, buckets: BUCKETS.slice(), get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
   globalThis.claude = Object.assign(globalThis.claude ?? {}, {
     use: async (name) => (name === 'db' ? ready : null),
   });
