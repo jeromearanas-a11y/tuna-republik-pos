@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+const prKind = (item) => { const k = clientNameKey(tunaCanon(item || '')); return k === clientNameKey('Tuna Portion') ? 'pax' : [clientNameKey('Tuna Panga'), clientNameKey('Tuna Belly')].includes(k) ? 'pcs' : ''; };
+@@TRP-REPLACE@@
+const prKind = (item) => { const k = clientNameKey(tunaCanon(item || '')); return k === clientNameKey('Tuna Portion') ? 'pax' : [clientNameKey('Tuna Panga'), clientNameKey('Tuna Belly'), clientNameKey('Pompano')].includes(k) ? 'pcs' : ''; };   // Pompano too (patch240)
+@@TRP-END@@
+@@TRP-FIND@@
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">No. of boxes is optional. Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga and Tuna Belly: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-REPLACE@@
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">No. of boxes is optional. Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga, Tuna Belly and Pompano: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly ordered at their price per pc; other products carry no price in a branch order.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly / Pompano ordered at their price per pc; other products carry no price in a branch order.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+@@TRP-END@@
