@@ -1,0 +1,47 @@
+@@TRP-FIND@@
+}
+function viewComMonitor() {
+@@TRP-REPLACE@@
+}
+// Commissary › Monitoring › Stock Inventory – Production – Branch order (patch238): per product a commissary makes (Tuna Portion
+// in pax; Tuna Panga / Belly, Sisig, Nuggets… in pcs): stock on hand now, what Productions made there on the chosen date, what its
+// branches ordered for that date, and Balance = production − branch order (Short / Over / Matched). One commissary, one date.
+function monFlowCard(coms) {
+  return withLine('TUNA', () => {
+    const com = coms.includes(U.mfCom) ? U.mfCom : coms[0] ?? '', date = /^\d{4}-\d{2}-\d{2}$/.test(U.mfDate ?? '') ? U.mfDate : dayKey(Date.now());
+    const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+    const lv = tunaStockLv()[com] ?? {}, ord = boOrdered(com, date), act = boActual(com, date);
+    const stockOf = (it) => lv[tunaCanon(it)] ?? { g: 0, q: 0 }, hasStock = (it) => { const r = stockOf(it); return (r.g || 0) > 0 || (r.q || 0) > 0; };
+    const onHand = (it) => { const r = stockOf(it); return boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && (r.q || 0) > 0 ? ' · ' + +Number(r.q).toFixed(2) + ' pcs' : ''); };
+    const names = [...new Set([...boItems().map(tunaCanon), ...Object.keys(ord), ...Object.keys(act)])].filter((it) => ord[it] || act[it] || hasStock(it));
+    let short = 0;
+    const rows = names.map((it) => {
+      const o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(a - o).toFixed(2), [st, cls] = !o && !a ? ['', ''] : !o ? ['Not ordered', ''] : d < 0 ? ['Short', 'bad'] : d > 0 ? ['Over', 'warn'] : ['Matched', 'good'];
+      if (st === 'Short') short++;
+      const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${+q.toFixed(2)}`).join(' · ');
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div></td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + d : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td></tr>`;
+    }).join('');
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Stock Inventory – Production – Branch order</h2><span class="tiny">${names.length} product${names.length === 1 ? '' : 's'}${short ? ` · <b style="color:var(--alert)">${short} short</b>` : ''}</span></div>
+      <div class="grid2" style="gap:8px">
+        ${coms.length > 1 ? `<div class="field"><label for="mf-com">Commissary</label><select id="mf-com" data-chg="mfCom">${coms.map((c) => opt(c, c, c === com)).join('')}</select></div>` : `<div class="field"><label>Commissary</label><div style="padding:8px 0;font-weight:600">${esc(com)}</div></div>`}
+        <div class="field"><label for="mf-date">Date</label><input type="date" id="mf-date" data-chg="mfDate" value="${esc(date)}"></div></div>
+      ${rows ? `<div class="scroll"><table class="stk"><thead><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tiny">Stock inventory = on hand at ${esc(com)} now. Production = what Commissary Productions recorded there on ${esc(date)}. Branch order = what its branches ordered for ${esc(date)}. Balance = production − branch order.</div>`
+        : `<div class="tiny">No stock, production or branch orders at ${esc(com)} for ${esc(date)}.</div>`}</div>`;
+  });
+}
+function viewComMonitor() {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${monInvCard('TUNA', coms)}${monInvCard('NT', coms)}${monBranchCard(coms)}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${monFlowCard(coms)}${monInvCard('TUNA', coms)}${monInvCard('NT', coms)}${monBranchCard(coms)}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom' || t.dataset?.chg === 'boDate') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'boBranch' || t.dataset?.chg === 'boItem' || t.dataset?.chg === 'boCom' || t.dataset?.chg === 'boDate') { boKeep(); render(true); return; }   // Branch order: branch changed (its commissary shows)
+    if (t.dataset?.chg === 'mfCom' || t.dataset?.chg === 'mfDate') { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+@@TRP-END@@
