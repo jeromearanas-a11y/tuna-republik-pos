@@ -88,7 +88,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--ring)}
 // TR Discount — stand-alone app for Senior Citizen / PWD discount ID photos.
 // It has its own code (no POS screens) and works on the same live data as the POS website:
 // - Supabase table pos4_docs (collection, id, data): it reads orders, users and config, and writes orders (ID photos,
-//   reviews) and config (Facebook / Messenger account, added branches). Photos go to the private bucket id-photos.
+//   reviews) and config (added branches). Photos go to the private bucket id-photos.
 // - Two sign-ins, like the POS: the device signs in with the POS staff account (Supabase), then the person signs in
 //   with their POS username + password (Settings › Users). Their role decides what they may do.
 const SB_URL = 'https://bkecnvjjwotbpretrcxm.supabase.co';
@@ -197,7 +197,7 @@ const stampMe = () => ({ at: Date.now(), by: me()?.id ?? null, byName: me()?.nam
 const BASE_BRANCHES = ['Main', 'Makati', 'Cebu'];
 const branches = () => [...new Set([...BASE_BRANCHES, ...(S.config.branchExtra ?? []).filter((k) => typeof k === 'string' && k.trim())])];
 const branchName = (k) => S.config.branchNames?.[k] || k;
-const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', sumN: SUM_STEP, modal: null, rvNote: '', fbEdit: false, fbName: '', fbLink: '', brOpen: false, brNew: '', menu: false };
+const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', sumN: SUM_STEP, modal: null, rvNote: '', brOpen: false, brNew: '', menu: false };
 const curBranch = () => (allBranches() ? (U.branch !== 'ALL' && branches().includes(U.branch) ? U.branch : null) : me()?.branch ?? null);
 
 // ---------- Senior / PWD discounts and their photos ----------
@@ -312,18 +312,6 @@ async function saveConfig(change, ok) {
   } catch (e) { toast('Could not save: ' + errText(e), true); return false; }
 }
 
-// ---------- Facebook / Messenger account ----------
-const FB_DEFAULT = 'J CO Aranas';
-function fbUrl(v) {
-  const s = String(v ?? '').trim();
-  if (!s) return '';
-  if (/^[A-Za-z0-9.]{3,60}$/.test(s)) return 'https://m.me/' + s;
-  try {
-    const u = new URL(/^https?:\/\//i.test(s) ? s.replace(/^http:/i, 'https:') : 'https://' + s);
-    return u.protocol === 'https:' && /(^|\.)(facebook\.com|messenger\.com|m\.me|fb\.com|fb\.me)$/i.test(u.hostname) ? u.href : '';
-  } catch { return ''; }
-}
-
 // ---------- screens ----------
 function header() {
   const u = me(), r = roleOf(u);
@@ -365,20 +353,6 @@ function toolbar() {
       <div class="field grow" style="min-width:200px"><label>Branch</label>${pick}</div>
       ${canEditBranch() && !U.brOpen ? '<button class="btn" data-act="brOpen">+ Add branch</button>' : ''}<button class="btn" data-act="refresh">Refresh</button></div>${add}
     ${loadErr ? `<div class="tiny" style="color:var(--bad);margin-top:6px">${esc(loadErr)}</div>` : ''}</div>`;
-}
-function fbBox() {
-  const fb = S.config.idpFb ?? {}, name = fb.name || FB_DEFAULT, url = fbUrl(fb.link), can = isHQ();
-  if (U.fbEdit && can) {
-    return `<div class="card"><h3>Facebook / Messenger account</h3><div class="row wrapflex" style="align-items:flex-end">
-      <div class="field grow" style="min-width:180px"><label>Account name</label><input id="fb-name" data-in="fbName" value="${esc(U.fbName)}" maxlength="60"></div>
-      <div class="field grow" style="min-width:220px"><label>Messenger link or username</label><input id="fb-link" data-in="fbLink" value="${esc(U.fbLink)}" maxlength="200" placeholder="m.me/username or facebook.com/username"></div></div>
-      <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="fbSave">Save</button><button class="btn sm" data-act="fbCancel">Cancel</button></div></div>`;
-  }
-  return `<div class="card"><div class="row wrapflex">
-      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0866FF"/><path d="M6.5 14.6l3.2-3.4 1.9 1.6 3.3-3.4 1.4 1.1-3.6 3.8-1.9-1.6-3.1 3.2z" fill="#fff"/></svg>
-      <div class="grow" style="min-width:180px"><div class="tiny">Facebook / Messenger account</div><b style="font-size:16px">${esc(name)}</b><div class="tiny" style="word-break:break-all">${url ? esc(url) : can ? 'No Messenger link yet: tap Edit to add it.' : 'No Messenger link yet (Head Office adds it).'}</div></div>
-      ${url ? `<a class="btn sm primary" href="${esc(url)}" target="_blank" rel="noopener">Open Messenger</a>` : ''}${can ? '<button class="btn sm" data-act="fbEdit">Edit</button>' : ''}</div>
-    <div class="tiny" style="margin-top:6px">Send the customer’s ID photo or questions about a Senior / PWD discount to this account.</div></div>`;
 }
 const TILE_IN = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery (one or more)</span>`;
 function pickBox(miss) {
@@ -461,7 +435,7 @@ function main() {
   const all = rows(curBranch());
   return `<div class="wrap">
     <div class="note">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is kept here.</div>
-    ${toolbar()}${fbBox()}${addBox(all)}${branchSum(all)}${idSum(all)}</div>`;
+    ${toolbar()}${addBox(all)}${branchSum(all)}${idSum(all)}</div>`;
 }
 function render() {
   const keep = document.activeElement?.id, pos = keep && document.activeElement.selectionStart;
@@ -539,15 +513,6 @@ document.addEventListener('click', async (e) => {
       if (/^CL:/i.test(name) || branches().some((b) => b.toLowerCase() === name.toLowerCase() || branchName(b).toLowerCase() === name.toLowerCase())) return toast('That branch is already there.', true);
       const ok = await saveConfig((c) => { c.branchExtra = [...(c.branchExtra ?? []), name]; }, name + ' branch added.');
       if (ok) { U.brOpen = false; if (allBranches()) { U.branch = name; ls.set('trd.branch', name); } }
-      break;
-    }
-    case 'fbEdit': U.fbEdit = true; U.fbName = S.config.idpFb?.name || FB_DEFAULT; U.fbLink = S.config.idpFb?.link ?? ''; break;
-    case 'fbCancel': U.fbEdit = false; break;
-    case 'fbSave': {
-      if (!isHQ()) return toast('Only Head Office or the Administrator changes this account.', true);
-      const name = clean(U.fbName, 60) || FB_DEFAULT, link = String(U.fbLink ?? '').trim().slice(0, 200);
-      if (link && !fbUrl(link)) return toast('Use a Messenger or Facebook link (m.me/…, messenger.com/…, facebook.com/…) or just the username.', true);
-      if (await saveConfig((c) => { c.idpFb = { name, link, at: Date.now(), by: me()?.id ?? '' }; }, 'Facebook / Messenger account saved.')) U.fbEdit = false;
       break;
     }
     case 'pickDrop': { const i = Number(t.dataset.v), p = U.pick[i]; if (p) { URL.revokeObjectURL(p.url); U.pick.splice(i, 1); } break; }
