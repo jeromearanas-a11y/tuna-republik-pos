@@ -1,0 +1,186 @@
+@@TRP-FIND@@
+const idpOf = (d) => (Array.isArray(d?.photos) ? d.photos.filter((p) => p && !p.removed) : []);
+const idpLabel = (slot) => IDP_SLOTS.find((s) => s[0] === slot)?.[1] ?? 'Photo';
+const idpIsId = (d) => !!(S.config.discounts[d?.code]?.requiresId || d?.idNumber);
+@@TRP-REPLACE@@
+const idpOf = (d) => (Array.isArray(d?.photos) ? d.photos.filter((p) => p && !p.removed) : []);
+const idpLabel = (slot) => (slot === 'EXTRA' ? 'Extra photo' : IDP_SLOTS.find((s) => s[0] === slot)?.[1] ?? 'Photo');
+// ID photo review (TR Discount): Head Office or the Administrator approves or rejects each Senior/PWD discount's ID photo.
+// Kept on the order: discounts[].review { status APPROVED|REJECTED, reason, at, by, byName }, older ones in discounts[].reviews.
+const IDP_RV = [['TODO', 'To review'], ['MISSING', 'Missing photo'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['ALL', 'All']];
+const IDP_RV_LABEL = Object.fromEntries(IDP_RV);
+const IDP_RV_STYLE = { APPROVED: 'background:#e2f5e6;color:#1d6b33', REJECTED: 'background:#fde2e2;color:#8a1c1c', MISSING: 'background:#fff1d6;color:#7a4a00' };
+const idpCanReview = () => isHQ();
+const idpHasId = (d) => idpOf(d).some((p) => p.slot === 'ID');
+const idpRvOf = (d) => d?.review?.status ?? (idpHasId(d) ? 'TODO' : 'MISSING');
+const idpRvPill = (s) => `<span class="pill" style="${IDP_RV_STYLE[s] ?? ''}">${esc(IDP_RV_LABEL[s] ?? s)}</span>`;
+const idpRvLine = (d) => { const r = d.review; return r ? `${r.status === 'APPROVED' ? 'Approved' : 'Rejected'} by ${esc(r.byName || '–')} · ${esc(stampText(r.at))}${r.reason ? ' · “' + esc(r.reason) + '”' : ''}` : idpHasId(d) ? 'Not reviewed yet.' : 'No ID photo yet.'; };
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+async function idpAddTo(id, di, file) {
+  const d0 = idpOrder(id)?.discounts?.[di];
+  if (!d0 || !idpIsId(d0)) return;
+  if (!isImage(file)) return toast('Take or choose a photo (JPEG or PNG).', true);
+  if (!idpCanStore()) return toast('This device cannot keep photos. Turn on live sync (Share this device).', true);
+  toast('Saving the photo…');
+  try {
+    const { blob, ...r } = await idpPut(file), st = meStamp(), o = clone(idpOrder(id)), d = o?.discounts?.[di];
+    if (!d) return;
+    IDP_PREV[r.ref] = URL.createObjectURL(blob);
+    const ph = Array.isArray(d.photos) ? d.photos : [], slot = ph.some((p) => p && !p.removed && p.slot === 'ID') ? 'EXTRA' : 'ID';
+    d.photos = [...ph, { id: 'ph' + uid(), slot, ...r, size: blob.size, at: st.at, by: st.by, byName: st.name, added: true }];
+    delete d.photoSkip;
+    if (d.review?.status === 'REJECTED') { d.reviews = [...(d.reviews ?? []), d.review].slice(-10); delete d.review; }
+    save('orders', id, o); toast(idpLabel(slot) + ' added to ' + orderLabel(o) + '.');
+  } catch (e) { toast('Could not save the photo: ' + (e?.message ?? e), true); }
+  render(true); renderModal(true);
+}
+function idpReview(id, di, status) {
+  if (!idpCanReview()) return toast('Only Head Office or the Administrator approves or rejects ID photos.', true);
+  const o = clone(idpOrder(id)), d = o?.discounts?.[di];
+  if (!d || !['APPROVED', 'REJECTED'].includes(status)) return;
+  const reason = cleanText(U.idpRvNote, 200);
+  if (status === 'REJECTED' && !reason) return toast('Type the reason for rejecting.', true);
+  if (status === 'APPROVED' && !idpHasId(d)) return toast('There is no ID photo to approve yet. Add the ID photo first.', true);
+  const st = meStamp();
+  if (d.review) d.reviews = [...(d.reviews ?? []), d.review].slice(-10);
+  d.review = { status, reason, at: st.at, by: st.by, byName: st.name };
+  save('orders', id, o); U.idpRvNote = '';
+  toast(orderLabel(o) + (status === 'APPROVED' ? ' ID photo approved.' : ' ID photo rejected.'));
+  render(true); renderModal(true);
+}
+const idpIsId = (d) => !!(S.config.discounts[d?.code]?.requiresId || d?.idNumber);
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function idpModal(o) {
+@@TRP-REPLACE@@
+}
+function idpRvPart(o, d) {
+  const di = o.discounts.indexOf(d), s = idpRvOf(d);
+  const ctl = idpCanReview() ? `<div class="field" style="margin-top:6px"><label>Reason (needed to reject)</label><input data-in="idpRvNote" value="${esc(U.idpRvNote ?? '')}" maxlength="200" placeholder="e.g. ID number does not match, photo unreadable"></div>
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="idpRv" data-v="${esc(o.id)}" data-d="APPROVED:${di}"${idpHasId(d) ? '' : ' disabled'}>Approve</button><button class="btn danger grow" data-act="idpRv" data-v="${esc(o.id)}" data-d="REJECTED:${di}">Reject</button></div>` : '';
+  return `<div style="margin-top:8px;border-top:1px solid var(--ring);padding-top:8px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>Review</b> ${idpRvPill(s)}<div class="tiny">${idpRvLine(d)}</div></div>${idpAddBtn(o, di, d)}</div>${ctl}</div>`;
+}
+function idpModal(o) {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card" style="padding:10px"><b>${esc(d.name)}</b> · ${esc(d.idHolderName || '–')} · ID no. ${esc(d.idNumber || '–')}<div class="tiny">Discount ${peso(d.amountCents ?? 0)}</div>
+      ${ph.length ? `<div class="idp-big">${pics}</div>` : `<div class="note">${none}</div>`}</div>`;
+  }).join('');
+@@TRP-REPLACE@@
+    return `<div class="card" style="padding:10px"><b>${esc(d.name)}</b> · ${esc(d.idHolderName || '–')} · ID no. ${esc(d.idNumber || '–')}<div class="tiny">Discount ${peso(d.amountCents ?? 0)}</div>
+      ${ph.length ? `<div class="idp-big">${pics}</div>` : `<div class="note">${none}</div>`}${idpRvPart(o, d)}</div>`;
+  }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+      ${canEditBranch() ? '<button class="btn" data-act="idpBrOpen">+ Add branch</button>' : ''}<button class="btn" data-act="idpRefresh">Refresh</button></div>
+    ${idpFilterRow()}<div class="tiny" style="margin-top:6px">Every date is listed, newest first.</div></div>`;
+}
+@@TRP-REPLACE@@
+      ${canEditBranch() ? '<button class="btn" data-act="idpBrOpen">+ Add branch</button>' : ''}<button class="btn" data-act="idpRefresh">Refresh</button></div>
+    <div class="tiny" style="margin-top:6px">Every date is listed, newest first.</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="idpBrAdd">Add branch</button></div></div></div>`;
+function idpPageView() {
+@@TRP-REPLACE@@
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="idpBrAdd">Add branch</button></div></div></div>`;
+function idpReviewBox() {
+  const rows = idpRows('0000-00-00', '9999-12-31', reportBranch()), cnt = {};
+  rows.forEach((x) => { const s = idpRvOf(x.d); cnt[s] = (cnt[s] ?? 0) + 1; });
+  const f = IDP_RV.some((r) => r[0] === U.idpRvF) ? U.idpRvF : 'TODO', list = rows.filter((x) => f === 'ALL' || idpRvOf(x.d) === f), show = list.slice(0, 40);
+  const chips = IDP_RV.map(([k, v]) => `<button class="chip" data-act="idpRvF" data-v="${k}" aria-pressed="${f === k}">${v} (${k === 'ALL' ? rows.length : cnt[k] ?? 0})</button>`).join('');
+  const item = (x) => {
+    const s = idpRvOf(x.d), di = x.o.discounts.indexOf(x.d);
+    return `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ring);padding:8px 0">
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill(s)}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${x.n} photo${x.n === 1 ? '' : 's'}</div>
+        <div class="tiny">${idpRvLine(x.d)}</div></div>
+      <div class="row" style="gap:6px">${idpAddBtn(x.o, di, x.d)}<button class="btn sm${s === 'TODO' && idpCanReview() ? ' primary' : ''}" data-act="idpView" data-v="${esc(x.o.id)}">${idpCanReview() ? 'Review' : 'View'}</button></div></div>`;
+  };
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:6px">ID photo review</h3>
+    <div class="subtabs" style="margin:0 0 6px" aria-label="Review status">${chips}</div>
+    ${show.length ? show.map(item).join('') : `<div class="empty">No sales ${f === 'ALL' ? '' : 'marked “' + esc(IDP_RV_LABEL[f]) + '” '}for this branch.</div>`}
+    ${list.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${list.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${idpCanReview() ? 'Tap Review to see the photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo.'} ${idpCanStore() ? 'Add ID photo / Add photo saves a photo to a sale that was already made; a new photo after a rejection sends the sale back to To review.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+function idpPageView() {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'IDPHOTO') {
+    const allDates = idpOnly(), all = allDates ? idpRows('0000-00-00', '9999-12-31', br) : idpRows(from, to, br), list = granArg === 'SUM' ? all : idpFilt(all), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+@@TRP-REPLACE@@
+  if (kind === 'IDPHOTO') {
+    const allDates = idpOnly(), all = allDates ? idpRows('0000-00-00', '9999-12-31', br) : idpRows(from, to, br), list = granArg === 'SUM' || allDates ? all : idpFilt(all), cnt = { ok: 0, skip: 0, old: 0 }; list.forEach((x) => { cnt[x.check]++; });
+    const fnote = list.length !== all.length ? ` Filtered: ${list.length} of ${all.length} shown.` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+    if (granArg === 'SUM') {
+      const by = {}; list.forEach((x) => { const b = (by[x.o.branch] ??= { n: 0, ok: 0, skip: 0, old: 0, ph: 0 }); b.n++; b[x.check]++; b.ph += x.n; });
+      return { title: 'ID photo summary per branch', scope: iscope, head: ['Branch', 'Senior/PWD sales', 'With ID photo', 'Photo not taken', 'Before photo check', 'Photos submitted', 'With photo %'], num: [1, 2, 3, 4, 5, 6],
+        rows: Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([b, v]) => [branchName(b), v.n, v.ok, v.skip, v.old, v.ph, pct(v.ok, v.n - v.old)]),
+        foot: ['Total', list.length, cnt.ok, cnt.skip, cnt.old, nPh(list), pct(cnt.ok, list.length - cnt.old)],
+        note: 'Senior Citizen and PWD discounts by branch. With photo % leaves out orders made before the photo check started. Photos submitted counts every photo (ID and customer holding the ID).' };
+    }
+@@TRP-REPLACE@@
+    if (granArg === 'SUM') {
+      const by = {}, rv = { APPROVED: 0, REJECTED: 0, TODO: 0 };
+      list.forEach((x) => { const b = (by[x.o.branch] ??= { n: 0, ok: 0, skip: 0, old: 0, ph: 0, APPROVED: 0, REJECTED: 0, TODO: 0 }); b.n++; b[x.check]++; b.ph += x.n; const s = idpRvOf(x.d); if (s in rv) { b[s]++; rv[s]++; } });
+      return { title: 'ID photo summary per branch', scope: iscope, head: ['Branch', 'Senior/PWD sales', 'With ID photo', 'Photo not taken', 'Before photo check', 'Photos submitted', 'Approved', 'Rejected', 'To review', 'With photo %'], num: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        rows: Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([b, v]) => [branchName(b), v.n, v.ok, v.skip, v.old, v.ph, v.APPROVED, v.REJECTED, v.TODO, pct(v.ok, v.n - v.old)]),
+        foot: ['Total', list.length, cnt.ok, cnt.skip, cnt.old, nPh(list), rv.APPROVED, rv.REJECTED, rv.TODO, pct(cnt.ok, list.length - cnt.old)],
+        note: 'Senior Citizen and PWD discounts by branch. With photo % leaves out orders made before the photo check started. Photos submitted counts every photo (ID, customer holding the ID, and photos added later). Approved / Rejected / To review come from the ID photo review by Head Office or the Administrator.' };
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+    const CK = { ok: 'Photo OK', skip: 'Photo not taken', old: 'Before photo check' }, ST = { OPEN: 'Unpaid', PAID: 'Paid', VOIDED: 'Voided', REFUNDED: 'Refunded' };
+    return { title: 'ID photos per transaction', scope: iscope, head: ['When', 'Order', 'Check', 'Photos', 'Branch', 'Discount', 'ID holder', 'ID no.', 'Discount amount', 'Status', 'Photo taken by'], num: [3, 8],
+      rows: list.map((x) => [timeCell(x.o.createdAt), orderLabel(x.o), CK[x.check], x.n, x.o.branch, x.d.name, x.d.idHolderName || '–', x.d.idNumber || '–', money(x.d.amountCents ?? 0), ST[x.o.status] ?? x.o.status, x.by || '–']),
+      btns: list.map((x) => `<button class="btn sm${x.n ? ' primary' : ''}" data-act="idpView" data-v="${esc(x.o.id)}"${x.n ? '' : ' disabled'}>View</button>`),
+      foot: ['Total', list.length + (list.length === 1 ? ' sale' : ' sales'), `${cnt.ok} OK · ${cnt.skip} not taken`, nPh(list), '', '', '', '', money(list.reduce((s, x) => s + (x.d.amountCents ?? 0), 0)), '', ''],
+      note: `One line per Senior Citizen or PWD discount, by the day the order was made (all channels; voided orders included and marked). ${cnt.ok} with an ID photo, ${cnt.skip} without (made on a device that could not keep photos)${cnt.old ? `, ${cnt.old} made before the photo check started` : ''}. Tap View to see the photos.${fnote}` };
+@@TRP-REPLACE@@
+    const CK = { ok: 'Photo OK', skip: 'Photo not taken', old: 'Before photo check' }, ST = { OPEN: 'Unpaid', PAID: 'Paid', VOIDED: 'Voided', REFUNDED: 'Refunded' };
+    return { title: 'ID photos per transaction', scope: iscope, head: ['When', 'Order', 'Check', 'Review', 'Photos', 'Branch', 'Discount', 'ID holder', 'ID no.', 'Discount amount', 'Status', 'Photo taken by'], num: [4, 9],
+      rows: list.map((x) => [timeCell(x.o.createdAt), orderLabel(x.o), CK[x.check], IDP_RV_LABEL[idpRvOf(x.d)], x.n, x.o.branch, x.d.name, x.d.idHolderName || '–', x.d.idNumber || '–', money(x.d.amountCents ?? 0), ST[x.o.status] ?? x.o.status, x.by || '–']),
+      btns: list.map((x) => `<button class="btn sm${x.n ? ' primary' : ''}" data-act="idpView" data-v="${esc(x.o.id)}">${idpCanReview() ? 'Review' : 'View'}</button>`),
+      foot: ['Total', list.length + (list.length === 1 ? ' sale' : ' sales'), `${cnt.ok} OK · ${cnt.skip} not taken`, '', nPh(list), '', '', '', '', money(list.reduce((s, x) => s + (x.d.amountCents ?? 0), 0)), '', ''],
+      note: `One line per Senior Citizen or PWD discount, by the day the order was made (all channels; voided orders included and marked). ${cnt.ok} with an ID photo, ${cnt.skip} without (made on a device that could not keep photos)${cnt.old ? `, ${cnt.old} made before the photo check started` : ''}. Tap View to see the photos.${fnote}` };
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + ts.map((t, i) => tableCard(t, i)).join('');   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpReviewBox() + ts.map((t, i) => tableCard(t, i)).join('');   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpBrOpen': if (!canEditBranch()) return toast('Your role cannot add branches.', true); U.brNew = ''; U.brNewCluster = ''; return openModal({ kind: 'idpBranch' });
+@@TRP-REPLACE@@
+    case 'idpClear': U.idpChk = ''; U.idpQ = ''; break;
+    case 'idpRvF': U.idpRvF = v; break;
+    case 'idpRv': { const [st, di] = String(d ?? '').split(':'); return idpReview(v, Number(di), st); }
+    case 'idpBrOpen': if (!canEditBranch()) return toast('Your role cannot add branches.', true); U.brNew = ''; U.brNewCluster = ''; return openModal({ kind: 'idpBranch' });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'dashBranch') { U.dashBranch = val; render(true); return; }
+  if (key === 'repFrom') { U.repFrom = val || null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'dashBranch') { U.dashBranch = val; render(true); return; }
+  if (key === 'idpRvNote') { U.idpRvNote = val; return; }   // ID photo review: reason (typed in the pop-up, no redraw)
+  if (key === 'repFrom') { U.repFrom = val || null; render(true); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpChk' || t.dataset?.chg === 'idpQ') { U[t.dataset.chg] = t.value.slice(0, 60); render(true); return; }   // ID photos list: Check / search
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpAdd') { const f = t.files?.[0], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (f) idpAddTo(id, di, f); return; }   // TR Discount: add a photo to a sale already made
+    if (t.dataset?.chg === 'idpChk' || t.dataset?.chg === 'idpQ') { U[t.dataset.chg] = t.value.slice(0, 60); render(true); return; }   // ID photos list: Check / search
+@@TRP-END@@
