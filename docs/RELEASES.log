@@ -75,3 +75,4 @@
 2026-11-26  prod-p252  dpl_2ZidN6vPcfYGu2sKuuAa5paRNWLr  patch252: TR Discount ID photo review + no Check/Search on the page live
 2026-11-26  prod-p253  dpl_Gq76xgAZnSoAaxEDHKPGTpeVyd4k  patch253: Product search one row per DR / invoice / ref. no. live
 2026-11-26  prod-p254  dpl_AUSd6wDPtSspqTLdHmy8xuY93egR  patch254: TR Discount page without the ID photo review box live
+2026-11-26  prod-p255  dpl_6KqiCmzP3meJ5BM12pPE6CmiRrua  patch255: Product search rows per delivery (date & time) live
