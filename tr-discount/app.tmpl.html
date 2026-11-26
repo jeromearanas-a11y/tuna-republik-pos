@@ -365,7 +365,7 @@ function pickBox(miss) {
     <div class="tiny" style="margin-bottom:6px">${n} photo${n === 1 ? '' : 's'} chosen${more ? '' : ' (the most at one time)'}. The first one is saved as the ID photo, the rest as extra photos.</div>
     <div class="row wrapflex">${thumbs}</div>
     ${miss.length ? `<div class="field" style="margin-top:10px"><label>Which sale are these photos for?</label><select data-chg="pickSale"><option value="">Choose the sale…</option>${opts}</select></div>` : '<div class="tiny" style="margin-top:10px">No Senior / PWD sale is missing its ID photo right now.</div>'}
-    <div class="row wrapflex" style="margin-top:8px">${miss.length ? `<button class="btn sm primary" data-act="pickSave">${n === 1 ? 'Save photo' : 'Save ' + n + ' photos'}</button>` : ''}${more ? '<label class="btn sm filebtn">Add more<input type="file" accept="image/*" multiple data-chg="pick" aria-label="Add more photos"></label>' : ''}<button class="btn sm" data-act="pickCancel">Cancel</button></div></div>`;
+    <div class="row wrapflex" style="margin-top:8px">${miss.length ? `<button class="btn sm primary" data-act="pickSave">${n === 1 ? 'Save photo' : 'Save ' + n + ' photos'}</button>` : ''}${more ? '<label class="btn sm filebtn">Add more<input type="file" accept="image/*" multiple data-chg="pick" aria-label="Add more photos"></label>' : ''}<button class="btn sm" data-act="rvJump">Review photos</button><button class="btn sm" data-act="pickCancel">Cancel</button></div></div>`;
 }
 function addBox(all) {
   const miss = all.filter((x) => !hasId(x.d)), show = miss.slice(0, MISS_SHOW);
@@ -399,7 +399,7 @@ function reviewBox(all) {
   };
   const tabs = RV_TABS.map(([k, l]) => `<button class="btn sm" data-act="rvf" data-v="${k}" aria-pressed="${f === k}">${l} (${n[k]})</button>`).join('');
   const none = { TODO: 'No ID photo is waiting for review.', REJECTED: 'No rejected ID photo.', APPROVED: 'No approved ID photo yet.', ALL: 'No ID photo has been added yet.' }[f];
-  return `<div class="card"><h3>Review ID photos</h3>
+  return `<div class="card" id="rv-box" style="scroll-margin-top:80px"><h3>Review ID photos</h3>
     <div class="tiny" style="margin-bottom:8px">${hq ? 'Open a sale to see its photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo. Rejected ones need a new photo: open the sale and tap Add photo.'}</div>
     <div class="row wrapflex" role="group" aria-label="Show">${tabs}</div>
     ${show.length ? show.map(item).join('') : `<div class="empty">${none}</div>`}
@@ -520,6 +520,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'rvf': U.rvf = t.dataset.v; U.rvN = RV_STEP; ls.set('trd.rvf', U.rvf); break;
     case 'rvMore': U.rvN += RV_STEP; break;
+    case 'rvJump': $('rv-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
     case 'view': U.modal = { id: t.dataset.v, di: Number(t.dataset.d) }; U.rvNote = ''; break;
     case 'close': U.modal = null; U.rvNote = ''; break;
     case 'approve': if (U.modal) await review(U.modal.id, U.modal.di, 'APPROVED'); return;
