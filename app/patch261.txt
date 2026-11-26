@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+  const why = (x) => (Array.isArray(x.d.photos) && x.d.photoSkip !== 'OLDER' ? 'Photo not taken' : 'Before photo check');
+  const item = (x) => `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ring);padding:8px 0">
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+@@TRP-REPLACE@@
+  const why = (x) => (Array.isArray(x.d.photos) && x.d.photoSkip !== 'OLDER' ? 'Photo not taken' : 'Before photo check');
+  const item = (x) => `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ring);padding:8px 6px;border-radius:8px"${can ? ` data-idpdrop="${esc(x.o.id)}:${x.o.discounts.indexOf(x.d)}" title="Drag a photo of the ID onto this sale"` : ''}>
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div></div>
+      ${idpAddBtn(x.o, x.o.discounts.indexOf(x.d), x.d)}</div>`;
+@@TRP-REPLACE@@
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div>${can ? '<div class="tiny" style="color:var(--brand-text)">Drag a photo here, or tap Add ID photo</div>' : ''}</div>
+      ${idpAddBtn(x.o, x.o.discounts.indexOf(x.d), x.d)}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add ID photo to take or choose the photo of the customer’s ID; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Drag a photo of the customer’s ID from your computer onto a sale, or tap Add ID photo to take or choose one; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('change', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+@@TRP-REPLACE@@
+  document.addEventListener('change', (e) => loanDraftKeep(e.target), true);
+  // TR Discount › Add ID photo: drop a photo file onto a sale to save it as that sale's ID photo
+  const idpDropAt = (e) => e.target?.closest?.('[data-idpdrop]');
+  document.addEventListener('dragover', (e) => { const z = idpDropAt(e); if (!z) return; e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; z.style.outline = '2px dashed var(--brand)'; z.style.background = 'var(--brand-soft)'; });
+  document.addEventListener('dragleave', (e) => { const z = idpDropAt(e); if (z && !z.contains(e.relatedTarget)) { z.style.outline = ''; z.style.background = ''; } });
+  document.addEventListener('drop', (e) => {
+    const z = idpDropAt(e); if (!z) return;
+    e.preventDefault(); z.style.outline = ''; z.style.background = '';
+    const f = [...(e.dataTransfer?.files ?? [])].find((x) => isImage(x));
+    if (!f) return toast('Drop a photo file (JPEG or PNG).', true);
+    const [id, di] = String(z.dataset.idpdrop).split(':'); idpAddTo(id, Number(di), f);
+  });
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+@@TRP-END@@
