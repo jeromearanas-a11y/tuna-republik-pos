@@ -1,0 +1,65 @@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">${idpCanReview() ? 'Tap Review to see the photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo.'} ${idpCanStore() ? 'Add ID photo / Add photo saves a photo to a sale that was already made; a new photo after a rejection sends the sale back to To review.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">${idpCanReview() ? 'Tap Review to see the photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo.'} ${idpCanStore() ? 'Add ID photo / Add photo saves a photo to a sale that was already made; a new photo after a rejection sends the sale back to To review.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+// TR Discount: the Facebook / Messenger account staff send ID photos or questions to (default J CO Aranas).
+const IDP_FB_DEFAULT = 'J CO Aranas';
+function idpFbUrl(v) {   // Messenger link from what was typed: an https link on facebook.com / messenger.com / m.me / fb.com, or a username
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9.]{3,60}$/.test(s)) return 'https://m.me/' + s;
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s.replace(/^http:/i, 'https:') : 'https://' + s);
+    return u.protocol === 'https:' && /(^|\.)(facebook\.com|messenger\.com|m\.me|fb\.com|fb\.me)$/i.test(u.hostname) ? u.href : '';
+  } catch { return ''; }
+}
+function idpFbBox() {
+  const fb = S.config?.idpFb ?? {}, name = fb.name || IDP_FB_DEFAULT, url = idpFbUrl(fb.link), can = idpCanReview();
+  const icon = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0866FF"/><path d="M6.5 14.6l3.2-3.4 1.9 1.6 3.3-3.4 1.4 1.1-3.6 3.8-1.9-1.6-3.1 3.2z" fill="#fff"/></svg>';
+  if (U.idpFbEdit && can) {
+    return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:6px">Facebook / Messenger account</h3>
+      <div class="grid2" style="gap:8px"><div class="field"><label>Account name</label><input data-in="idpFbName" value="${esc(U.idpFbName ?? name)}" maxlength="60" placeholder="e.g. J CO Aranas"></div>
+      <div class="field"><label>Messenger link or username</label><input data-in="idpFbLink" value="${esc(U.idpFbLink ?? fb.link ?? '')}" maxlength="200" placeholder="e.g. m.me/username or facebook.com/username"></div></div>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm primary" data-act="idpFbSave">Save</button><button class="btn sm" data-act="idpFbCancel">Cancel</button></div></div>`;
+  }
+  return `<div class="card noprint" style="margin-top:12px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">
+      ${icon}<div class="grow" style="min-width:180px"><div class="tiny">Facebook / Messenger account</div><b style="font-size:16px">${esc(name)}</b>${url ? `<div class="tiny" style="word-break:break-all">${esc(url)}</div>` : `<div class="tiny">${can ? 'No Messenger link yet: tap Edit to add it.' : 'No Messenger link yet (Head Office adds it).'}</div>`}</div>
+      ${url ? `<a class="btn sm primary" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Open Messenger</a>` : ''}${can ? '<button class="btn sm" data-act="idpFbEdit">Edit</button>' : ''}</div>
+    <div class="tiny" style="margin-top:6px">Send the customer’s ID photo or questions about a Senior / PWD discount to this account.</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpAddBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="repTblSave" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center" ${DOWNLOADS ? '' : 'disabled'}>${exportTile('csv', 'sm')}Save</button><button class="btn primary sm" data-act="repTblPrint" data-v="${ti}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print</button></div></div>`; };
+  if (only) return idpToolbar() + idpFbBox() + idpAddBox();   // TR Discount page: toolbar only (patch257); the ID photo lists stay in Reports › TR Discount   // (the ID photo review box was taken off the page in patch254; Review / Approve / Reject stay in each sale's photo pop-up)   // TR Discount page: toolbar instead of the Reports box
+  return `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px"><h2 style="font-size:18px">Reports</h2>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpPickSave': {   // TR Discount: save the photo from the top photo box to the chosen sale
+@@TRP-REPLACE@@
+    case 'idpPickCancel': idpPickClear(); break;
+    case 'idpFbEdit': if (!idpCanReview()) return toast('Only Head Office or the Administrator changes this account.', true); U.idpFbEdit = true; U.idpFbName = S.config?.idpFb?.name || IDP_FB_DEFAULT; U.idpFbLink = S.config?.idpFb?.link ?? ''; break;
+    case 'idpFbCancel': U.idpFbEdit = false; break;
+    case 'idpFbSave': {   // TR Discount: save the Facebook / Messenger account (shared settings)
+      if (!idpCanReview()) return toast('Only Head Office or the Administrator changes this account.', true);
+      const name = cleanText(U.idpFbName, 60) || IDP_FB_DEFAULT, link = String(U.idpFbLink ?? '').trim().slice(0, 200);
+      if (link && !idpFbUrl(link)) return toast('Use a Messenger or Facebook link (m.me/…, messenger.com/…, facebook.com/…) or just the username.', true);
+      const c = clone(S.config); c.idpFb = { name, link, at: Date.now(), by: ctx.user?.id ?? '' }; saveConfig(c);
+      U.idpFbEdit = false; toast('Facebook / Messenger account saved.'); break;
+    }
+    case 'idpPickSave': {   // TR Discount: save the photo from the top photo box to the chosen sale
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brNew') { U.brNew = val; return; }
+  if (key === 'brName') { U.brName = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'brNew') { U.brNew = val; return; }
+  if (key === 'idpFbName' || key === 'idpFbLink') { U[key] = val; return; }   // TR Discount › Facebook / Messenger account
+  if (key === 'brName') { U.brName = val; return; }
+@@TRP-END@@
