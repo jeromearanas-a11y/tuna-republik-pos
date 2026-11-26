@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+    ${bsi ? `<div class="tiny" style="margin:0 0 8px">Stock goes into <b>${esc(to)}</b>, the commissary chosen at the top.</div>` : ''}<div class="grid2" style="gap:8px">
+      ${bsi ? `<input type="hidden" id="tn-to" value="${esc(to)}">` : `<div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>`}
+      ${full || bsi ? '' : (() => { const brs = tnBranches(to), br = brs.includes(d['tn-br']) ? d['tn-br'] : ''; return `<div class="field"><label for="tn-br">Branch</label>${brs.length ? `<select id="tn-br">${opt('', 'Choose branch…', !br)}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select>` : `<select id="tn-br" disabled>${opt('', `No branches under ${to || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`}</div>`; })()}
+@@TRP-REPLACE@@
+    ${!full ? `<div class="tiny" style="margin:0 0 8px">Stock goes into <b>${esc(to)}</b>, the commissary chosen at the top.</div>` : ''}<div class="grid2" style="gap:8px">
+      ${!full ? `<input type="hidden" id="tn-to" value="${esc(to)}">` : `<div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by a commissary for a branch (dated today). Deliveries from a supplier or from another commissary are recorded in Commissary › Suppliers › Receive delivery. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by the commissary chosen at the top (dated today). Deliveries from a supplier or from another commissary are recorded in Commissary › Suppliers › Receive delivery. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${(() => { const brs = tnBranches(to), br = val('te-br', e.branch); return `<div class="field"><label for="te-br">Branch</label><select id="te-br">${opt('', brs.length ? 'Not set' : `No branches under ${to} yet`, !brs.includes(br))}${brs.map((b) => opt(b, branchName(b), b === br)).join('')}</select></div>`; })()}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  const item = $('te-item')?.value ?? '', to = $('te-to')?.value ?? '', date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60), branch = $('te-br')?.value || null;
+@@TRP-REPLACE@@
+  const item = $('te-item')?.value ?? '', to = $('te-to')?.value ?? '', date = $('te-date')?.value ?? '', ref = cleanText($('te-ref')?.value, 60), branch = $('te-br') ? $('te-br').value || null : to === e.commissary ? e.branch ?? null : null;   // no Branch box (patch236): keep the old one in the same commissary
+@@TRP-END@@
