@@ -1,0 +1,27 @@
+@@TRP-FIND@@
+const tnPortion = (it) => [it, tunaCanon(it)].some((x) => /^tuna portions?$/i.test(String(x ?? '').trim()));   // Tuna Portion: kg, or kg x price per kg (patch275)
+@@TRP-REPLACE@@
+const tnPortion = (it) => [it, tunaCanon(it)].some((x) => /^tuna portions?$/i.test(String(x ?? '').trim()));   // Tuna Portion: kg (kg x price per kg) or pcs (pcs x price per pc), like the other items (patch277)
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<div class="field" style="margin-bottom:4px"><label>${bsi ? 'Tuna items · Tuna Loin: kg · Tuna Portion: kg, or kg × price (No. of kg × price per kg) · every other item: choose kg (No. of kg × price per kg) or pcs (No. of pcs × price per pc)' : stkNT() ? 'Non-tuna items · No. of box · kg per box · Total (No. of box × kg per box) · items counted in pcs: No. of pcs' : 'Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs'}${!bsi && lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+      ${lines.map((ln, i) => { const u = tunaUnitOf(ln.item), m = bsi && ln.item ? (tnKgOnly(ln.item) ? (tnPortion(ln.item) && ln.u === 'kgp' ? 'pp' : 'kg') : ln.u === 'pc' ? 'ppc' : 'pp') : '', lm = { ...ln, m }; return `<div class="row" data-tnline="${i}" data-tnm="${m}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-REPLACE@@
+      return `<div class="field" style="margin-bottom:4px"><label>${bsi ? 'Tuna items · Tuna Loin: kg · every other item (Tuna Portion too): choose kg (No. of kg × price per kg) or pcs (No. of pcs × price per pc)' : stkNT() ? 'Non-tuna items · No. of box · kg per box · Total (No. of box × kg per box) · items counted in pcs: No. of pcs' : 'Tuna items · No. of box · kg per box · Total (No. of box × kg per box) · Sisig and Nuggets: No. of pcs'}${!bsi && lines.some((l) => l.item && !['kg', 'pc'].includes(tunaUnitOf(l.item))) ? ' · qty' : ''}</label></div>
+      ${lines.map((ln, i) => { const u = tunaUnitOf(ln.item), m = bsi && ln.item ? (tnKgOnly(ln.item) && !tnPortion(ln.item) ? 'kg' : ln.u === 'pc' ? 'ppc' : 'pp') : '', lm = { ...ln, m }; return `<div class="row" data-tnline="${i}" data-tnm="${m}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field" style="margin:0;flex:1 1 170px;min-width:0"><select class="tn-li" data-chg="tnLineItem" aria-label="${stkNT() ? 'Non-tuna' : 'Tuna'} item, line ${i + 1}">${opt('', 'Choose item…', !ln.item)}${tnItemOpts(items, ln.item, opt, bsi)}</select></div>${bsi && ln.item ? (tnKgOnly(ln.item) ? (tnPortion(ln.item) ? `<div class="field" style="margin:0;flex:0 0 auto"><select class="tn-lu" data-chg="tnLineItem" aria-label="kg or kg times price, line ${i + 1}">${opt('', 'kg', m !== 'pp')}${opt('kgp', 'kg × price', m === 'pp')}</select></div>` : '<span class="pill" title="Tuna Loin is stocked in by kg">kg</span>') : `<div class="field" style="margin:0;flex:0 0 auto"><select class="tn-lu" data-chg="tnLineItem" aria-label="kg or pcs, line ${i + 1}">${opt('kg', 'kg', m !== 'ppc')}${opt('pc', 'pcs', m === 'ppc')}</select></div>`) : ''}
+@@TRP-REPLACE@@
+        <div class="field" style="margin:0;flex:1 1 170px;min-width:0"><select class="tn-li" data-chg="tnLineItem" aria-label="${stkNT() ? 'Non-tuna' : 'Tuna'} item, line ${i + 1}">${opt('', 'Choose item…', !ln.item)}${tnItemOpts(items, ln.item, opt, bsi)}</select></div>${bsi && ln.item ? (tnKgOnly(ln.item) && !tnPortion(ln.item) ? '<span class="pill" title="Tuna Loin is stocked in by kg">kg</span>' : `<div class="field" style="margin:0;flex:0 0 auto"><select class="tn-lu" data-chg="tnLineItem" aria-label="kg or pcs, line ${i + 1}">${opt('kg', 'kg', m !== 'ppc')}${opt('pc', 'pcs', m === 'ppc')}</select></div>`) : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${e.mode ? (tnKgOnly(item) && e.mode !== 'KGP' ? `<div class="field"><label for="te-kg">kg</label><input id="te-kg" inputmode="decimal" value="${esc(val('te-kg', e.mode === 'KG' && e.grams ? String(e.grams / 1000) : ''))}"></div>`
+@@TRP-REPLACE@@
+    ${e.mode ? (tnKgOnly(item) && e.mode === 'KG' ? `<div class="field"><label for="te-kg">kg</label><input id="te-kg" inputmode="decimal" value="${esc(val('te-kg', e.mode === 'KG' && e.grams ? String(e.grams / 1000) : ''))}"></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+    if (tnKgOnly(item) && e0.mode !== 'KGP') { const kRaw = ($('te-kg')?.value ?? '').trim(), g = gramsFromKg(kRaw); if (!kRaw || !(g > 0) || g > 100000000) return toast('Enter the kg.', true); next = { ...base, mode: 'KG', boxes: null, kgPerBox: null, grams: g, qty: null, priceCents: null, totalCents: null }; }
+@@TRP-REPLACE@@
+    if (tnKgOnly(item) && e0.mode === 'KG') { const kRaw = ($('te-kg')?.value ?? '').trim(), g = gramsFromKg(kRaw); if (!kRaw || !(g > 0) || g > 100000000) return toast('Enter the kg.', true); next = { ...base, mode: 'KG', boxes: null, kgPerBox: null, grams: g, qty: null, priceCents: null, totalCents: null }; }
+@@TRP-END@@
