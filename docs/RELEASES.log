@@ -87,3 +87,4 @@
 2026-11-26  prod-p264  dpl_EU1swUvbtmDLtbYmdxbomKYg8x27  patch264: Commissary Stock-in after Monitoring live
 2026-11-26  prod-p265  dpl_F9W9sNUQEHY6a6yGLXtj1xSFcfx8  patch265: Commissary Monitoring renamed Dashboard live
 2026-11-26  prod-p266  dpl_FkasAzVC84JsPKirbeHCTMRnFGfH  patch266: TR Discount moved to https://tr-discount.vercel.app (POS /idphotos redirects there)
+2026-11-26  prod-p267  dpl_41qCu8DRtUqUL5owQgchXv39VayS  patch267: Commissary Stock-in kg x price per kg + From Supplier box live
