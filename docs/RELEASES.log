@@ -62,3 +62,5 @@
 2026-11-26  prod-p238  dpl_GH14EkJmkTsi1Z59y3b3vHZwgQdL  patch238: Monitoring Stock Inventory - Production - Branch order live
 2026-11-26  prod-p239  dpl_2TJddsZ16orUXa1kyvDjZiGp71NU  patch239: Per supplier split by kg per box live
 2026-11-26  prod-p240  dpl_CrdCgcguM4ca7g4CrFZQJo2zoaAV  patch240: Pompano like Tuna Panga/Belly live
+2026-11-26  prod-p241  dpl_Epz7nogDaiWq98RLoAMzaqFZ6LMS  patch241: Per supplier by item and box per commissary live (shipped with 242)
+2026-11-26  prod-p242  dpl_Epz7nogDaiWq98RLoAMzaqFZ6LMS  patch242: Senior/PWD ID photo check + report live
