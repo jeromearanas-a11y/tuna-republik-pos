@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Supplier deliveries per supplier</b><div class="tiny" style="margin-bottom:10px">${esc(p.title)} · ${esc(p.period)} · printed ${esc(stampText(Date.now()))}</div>
+@@TRP-REPLACE@@
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Product search</b><div class="tiny" style="margin-bottom:10px">${esc(p.title)} · ${esc(p.period)} · printed ${esc(stampText(Date.now()))}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Supplier deliveries per supplier', M, 44);
+@@TRP-REPLACE@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Product search', M, 44);
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = `supplier-deliveries-${p.title.toLowerCase()}-${p.per.toLowerCase()}-${p.r.from}.pdf`, buf = doc.output('arraybuffer');
+  if (view) return pdfViewer(`Supplier deliveries per supplier · ${p.title} · ${p.period}`, buf, name);
+@@TRP-REPLACE@@
+  const name = `product-search-${p.title.toLowerCase()}-${p.per.toLowerCase()}-${p.r.from}.pdf`, buf = doc.output('arraybuffer');
+  if (view) return pdfViewer(`Product search · ${p.title} · ${p.period}`, buf, name);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 0"><h3 style="font-size:15px">Per supplier</h3><div class="row noprint" style="gap:6px"><button class="btn sm" data-act="sdPrint">Print</button><button class="btn sm" data-act="sdPdf" data-v="view">View PDF</button><button class="btn sm" data-act="sdPdf">Save PDF</button></div></div>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 0"><h3 style="font-size:15px">Product search</h3><div class="row noprint" style="gap:6px"><button class="btn sm" data-act="sdPrint">Print</button><button class="btn sm" data-act="sdPdf" data-v="view">View PDF</button><button class="btn sm" data-act="sdPdf">Save PDF</button></div></div>
+@@TRP-END@@
