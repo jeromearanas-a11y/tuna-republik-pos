@@ -48,6 +48,7 @@ input,select{min-height:44px;padding:8px 10px;border:1px solid var(--ring);borde
 .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .btn.danger{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
+.btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--page)}
 .linkbtn{background:none;border:0;padding:0;color:var(--brand-text);text-decoration:underline;cursor:pointer;font-size:13px}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--ring)}
 .pill.todo{background:var(--brand-soft);color:var(--brand-text)}
@@ -93,7 +94,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--ring)}
 //   with their POS username + password (Settings › Users). Their role decides what they may do.
 const SB_URL = 'https://bkecnvjjwotbpretrcxm.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrZWNudmpqd290YnByZXRyY3htIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNTMyMDksImV4cCI6MjEwNzkyOTIwOX0.yoh_sq9QViuueAAM1iBv60TC80ZcDOG_dl1s7kPXyno';   // public anon key (row-level security limits access to signed-in POS accounts)
-const TABLE = 'pos4_docs', BUCKET = 'id-photos', PHOTO_MAX = 8, MISS_SHOW = 40;
+const TABLE = 'pos4_docs', BUCKET = 'id-photos', PHOTO_MAX = 8, MISS_SHOW = 40, RV_STEP = 30;
 const LOGO = 'logo.jpg';   // default Tuna Republik logo (the POS logo from Settings is used when there is one)
 
 const $ = (id) => document.getElementById(id);
@@ -197,7 +198,7 @@ const stampMe = () => ({ at: Date.now(), by: me()?.id ?? null, byName: me()?.nam
 const BASE_BRANCHES = ['Main', 'Makati', 'Cebu'];
 const branches = () => [...new Set([...BASE_BRANCHES, ...(S.config.branchExtra ?? []).filter((k) => typeof k === 'string' && k.trim())])];
 const branchName = (k) => S.config.branchNames?.[k] || k;
-const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', modal: null, rvNote: '', brOpen: false, brNew: '', menu: false };
+const U = { branch: ls.get('trd.branch') || 'ALL', pick: [], pickSale: '', modal: null, rvNote: '', brOpen: false, brNew: '', menu: false, rvf: ls.get('trd.rvf') || 'TODO', rvN: RV_STEP };
 const curBranch = () => (allBranches() ? (U.branch !== 'ALL' && branches().includes(U.branch) ? U.branch : null) : me()?.branch ?? null);
 
 // ---------- Senior / PWD discounts and their photos ----------
@@ -299,7 +300,7 @@ async function review(id, di, status) {
     const st = stampMe();
     if (d.review) d.reviews = [...(d.reviews ?? []), d.review].slice(-10);
     d.review = { status, reason, at: st.at, by: st.by, byName: st.byName };
-    await putRow('orders', id, o); U.rvNote = '';
+    await putRow('orders', id, o); U.rvNote = ''; U.modal = null;
     toast(orderLabel(o) + (status === 'APPROVED' ? ' ID photo approved.' : ' ID photo rejected.'));
   } catch (e) { toast('Could not save: ' + errText(e), true); }
   render();
@@ -376,6 +377,34 @@ function addBox(all) {
     ${show.length ? `<div class="tiny" style="margin:12px 0 2px">Or add the photo straight to a sale:</div>${show.map(item).join('')}` : '<div class="empty">Every Senior / PWD sale for this branch has its ID photo.</div>'}
     ${miss.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${miss.length}.</div>` : ''}</div>`;
 }
+const RV_TABS = [['TODO', 'To review'], ['REJECTED', 'Rejected'], ['APPROVED', 'Approved'], ['ALL', 'All']];
+function reviewBox(all) {
+  const withPh = all.filter((x) => hasId(x.d) || x.d.review);
+  const n = { TODO: 0, REJECTED: 0, APPROVED: 0, ALL: withPh.length };
+  withPh.forEach((x) => { const s = rvOf(x.d); if (n[s] != null) n[s]++; });
+  const f = n[U.rvf] != null ? U.rvf : 'TODO';
+  const list = f === 'ALL' ? withPh : withPh.filter((x) => rvOf(x.d) === f), show = list.slice(0, U.rvN);
+  const firsts = show.map((x) => photosOf(x.d).find((p) => p.slot === 'ID') ?? photosOf(x.d)[0]).filter(Boolean);
+  needUrls(firsts);
+  const hq = isHQ();
+  const item = (x) => {
+    const p = photosOf(x.d).find((q) => q.slot === 'ID') ?? photosOf(x.d)[0], src = p ? srcOf(p) : '', s = rvOf(x.d);
+    const pic = src ? `<img class="thumb" src="${esc(src)}" alt="ID photo ${esc(orderLabel(x.o))}">` : `<span class="thumb tiny">${p ? '…' : '–'}</span>`;
+    return `<div class="item row" style="align-items:flex-start;gap:10px">
+      <button type="button" class="thumbs" data-act="view" data-v="${esc(x.o.id)}" data-d="${x.di}" aria-label="Open the ID photos of ${esc(orderLabel(x.o))}">${pic}</button>
+      <div class="grow"><div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${pill(s)}</div>
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${x.n} photo${x.n === 1 ? '' : 's'}${x.by ? ' by ' + esc(x.by) : ''}</div>
+        ${x.d.review ? `<div class="tiny">${rvLine(x.d)}</div>` : ''}</div>
+      <button class="btn sm${hq && s === 'TODO' ? ' primary' : ''}" data-act="view" data-v="${esc(x.o.id)}" data-d="${x.di}">${hq && s !== 'APPROVED' ? 'Review' : 'View'}</button></div>`;
+  };
+  const tabs = RV_TABS.map(([k, l]) => `<button class="btn sm" data-act="rvf" data-v="${k}" aria-pressed="${f === k}">${l} (${n[k]})</button>`).join('');
+  const none = { TODO: 'No ID photo is waiting for review.', REJECTED: 'No rejected ID photo.', APPROVED: 'No approved ID photo yet.', ALL: 'No ID photo has been added yet.' }[f];
+  return `<div class="card"><h3>Review ID photos</h3>
+    <div class="tiny" style="margin-bottom:8px">${hq ? 'Open a sale to see its photos, then Approve or Reject (a reason is needed to reject).' : 'Head Office or the Administrator approves or rejects each ID photo. Rejected ones need a new photo: open the sale and tap Add photo.'}</div>
+    <div class="row wrapflex" role="group" aria-label="Show">${tabs}</div>
+    ${show.length ? show.map(item).join('') : `<div class="empty">${none}</div>`}
+    ${list.length > show.length ? `<div class="row" style="justify-content:space-between;margin-top:8px"><span class="tiny">Showing ${show.length} of ${list.length}</span><button class="btn sm" data-act="rvMore">Show more</button></div>` : ''}</div>`;
+}
 function modal() {
   const m = U.modal; if (!m) return '';
   const o = S.orders[m.id], d = o?.discounts?.[m.di];
@@ -400,7 +429,7 @@ function main() {
   const all = rows(curBranch());
   return `<div class="wrap">
     <div class="note">The 20% Senior Citizen / PWD discount needs the government ID (OSCA ID, PWD ID, passport or other government ID), not a store or private discount card. Each sale's ID photo is kept here.</div>
-    ${toolbar()}${addBox(all)}</div>`;
+    ${toolbar()}${addBox(all)}${reviewBox(all)}</div>`;
 }
 function render() {
   const keep = document.activeElement?.id, pos = keep && document.activeElement.selectionStart;
@@ -489,6 +518,8 @@ document.addEventListener('click', async (e) => {
       const fs = U.pick.map((p) => p.file); U.pick.forEach((p) => URL.revokeObjectURL(p.url)); U.pick = []; U.pickSale = '';
       await addPhotos(id, Number(di), fs); return;
     }
+    case 'rvf': U.rvf = t.dataset.v; U.rvN = RV_STEP; ls.set('trd.rvf', U.rvf); break;
+    case 'rvMore': U.rvN += RV_STEP; break;
     case 'view': U.modal = { id: t.dataset.v, di: Number(t.dataset.d) }; U.rvNote = ''; break;
     case 'close': U.modal = null; U.rvNote = ''; break;
     case 'approve': if (U.modal) await review(U.modal.id, U.modal.di, 'APPROVED'); return;
@@ -499,7 +530,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target, k = t.dataset?.chg; if (!k) return;
-  if (k === 'branch') { U.branch = t.value; ls.set('trd.branch', t.value); U.pickSale = ''; render(); return; }
+  if (k === 'branch') { U.branch = t.value; ls.set('trd.branch', t.value); U.pickSale = ''; U.rvN = RV_STEP; render(); return; }
   if (k === 'pickSale') { U.pickSale = t.value; return; }
   if (k === 'pick') {
     const fs = [...(t.files ?? [])]; t.value = ''; if (!fs.length) return;

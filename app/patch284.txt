@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+  const pool = Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from)));
+  const recent = pool.filter((e) => !e.voided).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30), removedN = pool.length - pool.filter((e) => !e.voided).length;
+  const hist = (recent.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+      ${recent.map((e) => `<tr>${hq ? `<td style="white-space:nowrap">${e.source !== 'ADJUST' ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button></td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents && e.mode !== 'KGP' ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>${e.priceCents && e.mode !== 'KGP' ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+  const pool = tnRecentPool(cur);
+  const recent = pool.filter((e) => !e.voided).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30), removedN = pool.length - pool.filter((e) => !e.voided).length, edCol = hq || recent.some(tnCanEdit);
+  const hist = (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecPrint">Print</button><button class="btn sm" data-act="tnRecPdf">Save PDF</button></div><div class="scroll"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+      ${recent.map((e) => `<tr>${edCol ? `<td style="white-space:nowrap">${tnCanEdit(e) ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}${hq ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td style="white-space:nowrap">${e.createdAt ? esc(clock(e.createdAt)) : '–'}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents && e.mode !== 'KGP' ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>${e.priceCents && e.mode !== 'KGP' ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), to = val('te-to', e.commissary), toList = coms.includes(to) ? coms : [to, ...coms], u = tunaUnitOf(item);
+@@TRP-REPLACE@@
+  const coms = branchClusters(), toOk = coms.filter((c) => isHQ() || comOK(c)), to = val('te-to', e.commissary), toList = toOk.includes(to) ? toOk : [to, ...toOk], u = tunaUnitOf(item);
+@@TRP-END@@
+@@TRP-FIND@@
+function saveTunaEdit() {
+  if (!needHQ()) return;
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+@@TRP-REPLACE@@
+function saveTunaEdit() {
+  if (!tnCanEdit(S.tunain?.[U.modal?.id])) return toast('Only Head Office or the receiving commissary can edit this stock in.', true);
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!coms.includes(to) && to !== e.commissary) return toast('Choose the commissary receiving the stock.', true);
+  let from = null, supplier = null;
+@@TRP-REPLACE@@
+  if (!coms.includes(to) && to !== e.commissary) return toast('Choose the commissary receiving the stock.', true);
+  if (!isHQ() && !comOK(to)) return toast('Choose a commissary you work in.', true);
+  let from = null, supplier = null;
+@@TRP-END@@
+@@TRP-FIND@@
+  save('brorder', id, o); toast(`Branch order ${ok ? 'approved' : 'disapproved'}: ${branchName(o.branch)}, ${o.date}.`);
+}
+@@TRP-REPLACE@@
+  save('brorder', id, o); toast(`Branch order ${ok ? 'approved' : 'disapproved'}: ${branchName(o.branch)}, ${o.date}.`);
+}
+// Recent stock in (patch284): Edit for Head Office, or for staff of the commissary that received it (Void stays Head Office only);
+// Time column = when it was recorded; Print / Save PDF list the rows shown (latest 30 of the commissary and line in view)
+const tnCanEdit = (e) => !!e && !e.voided && ['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e.source) && (isHQ() || comOK(e.commissary));
+const tnRecCom = () => { const keep = COM_FORCE; COM_FORCE = inCom(); try { return comCluster(); } finally { COM_FORCE = keep; } };   // the commissary the Stock-in page shows
+const tnRecentPool = (cur) => Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from)));
+const tnRecentList = () => tnRecentPool(tnRecCom()).filter((e) => !e.voided).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+const TN_REC_HEAD = ['Date', 'Time', 'Item', 'To · branch', 'From', 'No. of box', 'Kilos per box', 'Total weight (kg)', 'Ref. / by'];
+const tnRecRow = (e) => [e.date ?? '', e.createdAt ? clock(e.createdAt) : '', e.item ?? '', [e.commissary, e.branch ? branchName(e.branch) : ''].filter(Boolean).join(' · '),
+  e.source === 'COMMISSARY' ? (e.from ?? '') + ' (commissary)' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '-' : e.supplier || 'Supplier',
+  e.boxes ? String(e.boxes) : '-', e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '-',
+  [(e.source === 'ADJUST' && e.grams > 0 ? '+' : '') + (!e.grams && e.qty ? '' : kg(e.grams)), e.qty ? (e.source === 'ADJUST' && e.qty > 0 ? '+' : '') + (e.priceCents && e.mode !== 'KGP' ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item))) : '',
+    e.priceCents && e.mode !== 'KGP' ? `× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}` : '', e.mode === 'KGP' && e.priceCents ? `× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}` : ''].filter(Boolean).join(' · '),
+  [e.ref || e.note, e.byName, e.editedAt ? 'edited by ' + (e.editedByName || '?') : ''].filter(Boolean).join(' · ')];
+const tnRecLabel = () => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${tnRecCom() ?? 'All commissaries'} · latest ${tnRecentList().length}`;
+function tnRecPrint() {
+  const list = tnRecentList(), doc = globalThis.document; if (!doc) return;
+  if (!list.length) return toast('No stock in to print.', true);
+  doc.getElementById('printone')?.remove();
+  const box = doc.createElement('div'); box.id = 'printone';
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Recent stock in</b><div class="tiny" style="margin-bottom:10px">${esc(tnRecLabel())} · printed ${esc(stampText(Date.now()))}</div>
+    <table><thead><tr>${TN_REC_HEAD.map((h, i) => `<th${i >= 5 && i <= 7 ? ' class="r"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${list.map((e) => `<tr>${tnRecRow(e).map((c, i) => `<td${i >= 5 && i <= 7 ? ' class="r"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  doc.body.appendChild(box);
+  const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('one');
+}
+async function tnRecPdf() {
+  const list = tnRecentList(); if (!list.length) return toast('No stock in to save.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view. Use Print and choose Save as PDF.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection, or use Print and choose Save as PDF.', true); }
+  const doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36, clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›]/g, '');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Recent stock in', M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(tnRecLabel()), M, 60);
+  doc.autoTable({ head: [TN_REC_HEAD.map(clean)], body: list.map((e) => tnRecRow(e).map(clean)), startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 8.5, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, columnStyles: { 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' } } });
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(Date.now())), M, doc.internal.pageSize.getHeight() - 16); doc.setTextColor(0);
+  const name = `stock-in-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() ?? 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.pdf`;
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaEdit': if (!isHQ()) return toast('Only Head Office can do this.', true); return openModal({ kind: 'tunaEdit', id: v });
+@@TRP-REPLACE@@
+    case 'tunaEdit': if (!tnCanEdit(S.tunain?.[v])) return toast('Only Head Office or the receiving commissary can edit this stock in.', true); return openModal({ kind: 'tunaEdit', id: v });
+    case 'tnRecPrint': return tnRecPrint();
+    case 'tnRecPdf': return tnRecPdf();
+@@TRP-END@@
