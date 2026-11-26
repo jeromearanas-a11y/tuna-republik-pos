@@ -1,7 +1,7 @@
 TR Discount — stand-alone app at https://tr-discount.vercel.app (Vercel project "tr-discount", prj_I5ZIgeCZbdxCue7qyPvpXiQdLE04).
 Since 2026-11-26 (dpl_CsQ5vYTQQ7zuvtyDfJfoHENsjN1q) it has its OWN code and no longer loads the POS website's code:
 POS updates do not change it. It works on the same live data as the POS (Supabase pos4_docs + private bucket id-photos):
-reads orders / users / config, writes orders (ID photos, reviews) and config (Facebook / Messenger account, branchExtra).
+reads orders / users / config, writes orders (ID photos, reviews) and config (branchExtra). The Facebook / Messenger box was removed on 2026-11-26 (dpl_9RcUKhHU91bCWBTENV7SkuAJFVhh).
 
 Files
 - app.tmpl.html  the app (HTML + CSS + JS in one file). __KEY__ is the POS's public Supabase anon key.
