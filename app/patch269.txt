@@ -1,0 +1,59 @@
+@@TRP-FIND@@
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="btn sm primary filebtn">Add ID photo<input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Choose the ID photo from the gallery for ${esc(orderLabel(o))}"></label>` : '');
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+@@TRP-REPLACE@@
+const idpAddBtn = (o, di, d, sm = true) => (idpCanStore() ? `<label class="btn${sm ? ' sm' : ''}${idpHasId(d) ? '' : ' primary'} filebtn">${idpHasId(d) ? 'Add photo' : 'Add ID photo'}<input type="file" accept="image/*" capture="environment" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add a photo to ${esc(orderLabel(o))}"></label>` : '');
+const idpGalBtn = (o, di) => (idpCanStore() ? `<label class="filebtn" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:104px;padding:12px;border:2px dashed var(--brand);border-radius:12px;background:var(--brand-soft);color:var(--brand-text);text-align:center;cursor:pointer">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
+      <b style="font-size:15px">Add photo</b><span class="tiny" style="color:inherit">Tap to choose the ID photo from the gallery</span>
+      <input type="file" accept="image/*" data-chg="idpAdd" data-v="${esc(o.id)}" data-d="${di}" aria-label="Add the ID photo for ${esc(orderLabel(o))} from the gallery"></label>` : '');
+// Add a photo to a sale that was already made (missing ID photo, or one more photo). A new photo after a rejection puts the sale back to "To review".
+@@TRP-END@@
+@@TRP-FIND@@
+  const why = (x) => (Array.isArray(x.d.photos) && x.d.photoSkip !== 'OLDER' ? 'Photo not taken' : 'Before photo check');
+  const item = (x) => `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--ring);padding:8px 6px;border-radius:8px">
+      <div class="grow" style="min-width:220px"><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div></div>
+@@TRP-REPLACE@@
+  const why = (x) => (Array.isArray(x.d.photos) && x.d.photoSkip !== 'OLDER' ? 'Photo not taken' : 'Before photo check');
+  const item = (x) => `<div style="border-top:1px solid var(--ring);padding:10px 4px">
+      <div><b>${esc(orderLabel(x.o))}</b> · ${esc(branchName(x.o.branch))} · ${esc(stampText(x.o.createdAt))} ${idpRvPill('MISSING')}
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div></div>
+      ${idpGalBtn(x.o, x.o.discounts.indexOf(x.d))}</div>`;
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+@@TRP-REPLACE@@
+        <div class="tiny">${esc(x.d.name)} · ${esc(x.d.idHolderName || '–')} · ID no. ${esc(x.d.idNumber || '–')} · ${peso(x.d.amountCents ?? 0)} · ${why(x)}</div></div>
+      ${can ? `<div style="margin-top:8px">${idpGalBtn(x.o, x.o.discounts.indexOf(x.d))}</div>` : ''}</div>`;
+  return `<div class="card noprint" style="margin-top:12px"><h3 style="font-size:16px;margin-bottom:2px">Add ID photo</h3>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap Add ID photo to choose the photo of the customer’s ID from the gallery; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-REPLACE@@
+    ${rows.length > show.length ? `<div class="tiny">Showing the newest ${show.length} of ${rows.length}.</div>` : ''}
+    <div class="tiny" style="margin-top:6px">${can ? 'Tap the Add photo box under a sale to choose the photo of the customer’s ID from the gallery; the sale then leaves this list.' : 'Adding photos needs live sync on this device (Share this device).'}</div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}<a class="btn sm" href="${idpOwnSite() ? POS_SITE : './'}" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div>
+    </header>
+@@TRP-REPLACE@@
+      <div class="ctl">${userPicker()}${ctx.user ? '' : `<select data-in="role" aria-label="Role">${Object.entries(ROLES).filter(([, r]) => !r.fbl).map(([k, r]) => `<option value="${k}" ${ctx.role === k ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+        <select data-in="branch" aria-label="Branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>`}</div></div>
+    </header>
+@@TRP-END@@
+@@TRP-FIND@@
+// TR Discount website: https://tr-discount.vercel.app (its own address; device sign-in there is separate from the POS)
+const POS_SITE = 'https://tuna-republik-pos-app.vercel.app/';
+const idpOwnSite = () => /^tr-discount[.-]/.test(globalThis.location?.hostname ?? '');
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+@@TRP-REPLACE@@
+// TR Discount website: https://tr-discount.vercel.app (its own address; device sign-in there is separate from the POS)
+const isOnlineOrder = (o) => o?.source === 'ONLINE';
+@@TRP-END@@
