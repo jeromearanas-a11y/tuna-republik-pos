@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  if (!tabs.includes(U.tab)) U.tab = tabs[0];
+@@TRP-REPLACE@@
+  if (!tabs.includes(U.tab)) U.tab = tabs.includes('dashboard') ? 'dashboard' : tabs[0];   // patch286: open on the Dashboard when this sign-in has it
+@@TRP-END@@
