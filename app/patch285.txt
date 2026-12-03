@@ -1,0 +1,9 @@
+@@TRP-FIND@@
+  const periodExps = exps.filter((e) => e.date >= from && e.date <= to && branchMatch(e.branch, br)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const kpi = (l, v, sub = '') => `<div class="card tile"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">Financial report</h2>
+@@TRP-REPLACE@@
+  const periodExps = exps.filter((e) => e.date >= from && e.date <= to && branchMatch(e.branch, br)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const kpi = (l, v, sub = '') => `<div class="card tile fill fl-blue"><span class="muted">${l}</span><span class="v">${v}</span>${sub ? `<span class="tiny">${sub}</span>` : ''}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">Financial report</h2>
+@@TRP-END@@
