@@ -1,0 +1,85 @@
+@@TRP-FIND@@
+.mrow.mq-off{display:none}
+@media (max-width:560px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-REPLACE@@
+.mrow.mq-off{display:none}
+tr.mq-off{display:none}   /* patch288: Finance › COGS search hides table rows */
+@media (max-width:560px){.mrow{grid-template-columns:56px minmax(0,1fr)}.mrow .acts{grid-column:1/-1;justify-content:flex-start}}
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function cogsMenuCards() {
+@@TRP-REPLACE@@
+}
+// patch288: search boxes for table 2 (Cost per Menu) and table 3 (COGS): menu item name, category or price; rows filter as you type,
+// the COGS total row adds up the matching items, and Print / PDF follow the search.
+const cmQWords = (w) => String(U['cmQ' + w] ?? '').toLowerCase().replace(/[₱,]/g, ' ').split(/\s+/).filter(Boolean);
+const cmHay = (r) => String((r.name || '') + ' ' + (r.category || '')).toLowerCase();
+const cmHit = (r, words) => menuHit(cmHay(r), r.priceCents, words);
+const cmTot = (rows) => rows.reduce((t, r) => ({ qty: t.qty + r.qty, sales: t.sales + r.sales, cogs: t.cogs + r.cogs, gp: t.gp + r.gp }), { qty: 0, sales: 0, cogs: 0, gp: 0 });
+const cmTotCells = (T, f) => `<td colspan="2">${f ? 'Total of matching items' : 'Total'}</td><td class="r">${T.qty}</td><td class="r">${peso(T.sales)}</td><td></td><td class="r">${peso(T.cogs)}</td><td class="r">${cmPct(T.cogs, T.sales)}</td><td class="r">${peso(T.gp)}</td>`;
+function cmSearchBox(w, rows) {
+  const words = cmQWords(w), shown = rows.filter((r) => cmHit(r, words)).length;
+  return `<div class="row noprint" style="gap:10px;align-items:flex-end;margin:0 0 8px"><div class="field" style="margin:0;flex:1 1 220px;max-width:360px"><label for="cmq-${w}">Search menu item</label><input id="cmq-${w}" type="search" data-in="cmQ${w}" autocomplete="off" placeholder="Name, category or price" value="${esc(U['cmQ' + w] ?? '')}"></div><span class="tiny" id="cmq-${w}-count" style="padding-bottom:10px">${menuQText(shown, rows.length, words)}</span></div>
+    <div class="empty" id="cmq-${w}-none" style="display:${words.length && !shown ? '' : 'none'}">No menu item matches. Check the spelling, or type the first digits of the price, e.g. 250.</div>`;
+}
+function cmFilterRows(w) {
+  const words = cmQWords(w), t = { qty: 0, sales: 0, cogs: 0, gp: 0 };
+  let shown = 0, n = 0;
+  document.querySelectorAll(`tr[data-cq="${w}"]`).forEach((r) => {
+    const ok = menuHit(r.dataset.mn, r.dataset.mp, words); r.classList.toggle('mq-off', !ok);
+    if (r.dataset.cd) return; n++; if (!ok) return; shown++;
+    if (r.dataset.cv) { const [q, s, c, g] = r.dataset.cv.split('|').map(Number); t.qty += q; t.sales += s; t.cogs += c; t.gp += g; }
+  });
+  const c = $('cmq-' + w + '-count'); if (c) c.textContent = menuQText(shown, n, words);
+  const e = $('cmq-' + w + '-none'); if (e) e.style.display = words.length && !shown ? '' : 'none';
+  const tot = $('cmq-tot'); if (w === 'cogs' && tot) tot.innerHTML = cmTotCells(t, words.length);
+}
+function cogsMenuCards() {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><div class="cm-item">${cmThumb(r)}<div><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}${sub}</div>${acts}</div></div></td><td>${cmMenuName(r)}</td><td class="r">${cmPrice(r)}</td><td class="r"><b>${peso(r.c.costCents)}</b></td>
+@@TRP-REPLACE@@
+    const qa = ` data-cq="cost" data-mn="${esc(cmHay(r))}" data-mp="${r.priceCents || 0}"`, off = cmHit(r, cmQWords('cost')) ? '' : ' class="mq-off"';
+    return `<tr${qa}${off}><td><div class="cm-item">${cmThumb(r)}<div><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}${sub}</div>${acts}</div></div></td><td>${cmMenuName(r)}</td><td class="r">${cmPrice(r)}</td><td class="r"><b>${peso(r.c.costCents)}</b></td>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${open ? `<tr><td colspan="7">${recipeLinesTable(r.recipeId)}</td></tr>` : ''}`;
+@@TRP-REPLACE@@
+      ${open ? `<tr${qa} data-cd="1"${off}><td colspan="7">${recipeLinesTable(r.recipeId)}</td></tr>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const step2 = `<div class="card" style="margin-top:12px">${head('2. Cost per Menu (today\'s ingredient prices)', 'cost')}
+    ${D.costRows.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th>Menu</th><th class="r">Price</th><th class="r">Cost per plate</th><th class="r">Food cost %</th><th class="r">Gross profit / plate</th><th>Cost from</th></tr></thead><tbody>${D.costRows.map(costRow).join('')}</tbody></table></div>` : '<div class="tiny">No menu items for these choices.</div>'}
+@@TRP-REPLACE@@
+  const step2 = `<div class="card" style="margin-top:12px">${head('2. Cost per Menu (today\'s ingredient prices)', 'cost')}
+    ${D.costRows.length ? cmSearchBox('cost', D.costRows) : ''}
+    ${D.costRows.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th>Menu</th><th class="r">Price</th><th class="r">Cost per plate</th><th class="r">Food cost %</th><th class="r">Gross profit / plate</th><th>Cost from</th></tr></thead><tbody>${D.costRows.map(costRow).join('')}</tbody></table></div>` : '<div class="tiny">No menu items for these choices.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  const cogsRow = (r) => `<tr${r.qty ? '' : ' style="color:var(--muted, #888)"'}><td><div class="cm-item">${cmThumb(r)}<div><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}</div></div></div></td><td>${cmMenuName(r)}</td><td class="r">${r.qty}</td><td class="r">${peso(r.sales)}</td><td class="r">${peso(r.c.costCents)}</td><td class="r"><b>${peso(r.cogs)}</b></td><td class="r">${cmPct(r.cogs, r.sales)}</td><td class="r">${peso(r.gp)}</td></tr>`;
+@@TRP-REPLACE@@
+  const cogsRow = (r) => `<tr data-cq="cogs" data-mn="${esc(cmHay(r))}" data-mp="${r.priceCents || 0}" data-cv="${r.qty}|${r.sales}|${r.cogs}|${r.gp}"${cmHit(r, cmQWords('cogs')) ? '' : ' class="mq-off"'}${r.qty ? '' : ' style="color:var(--muted, #888)"'}><td><div class="cm-item">${cmThumb(r)}<div><b>${esc(r.name)}</b><div class="tiny">${esc(r.category)}</div></div></div></td><td>${cmMenuName(r)}</td><td class="r">${r.qty}</td><td class="r">${peso(r.sales)}</td><td class="r">${peso(r.c.costCents)}</td><td class="r"><b>${peso(r.cogs)}</b></td><td class="r">${cmPct(r.cogs, r.sales)}</td><td class="r">${peso(r.gp)}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${D.cogsRows.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th>Menu</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost per plate</th><th class="r">COGS</th><th class="r">Food cost %</th><th class="r">Gross profit</th></tr></thead><tbody>${D.cogsRows.map(cogsRow).join('')}
+      <tr style="font-weight:700;border-top:2px solid var(--ink)"><td colspan="2">Total</td><td class="r">${D.T.qty}</td><td class="r">${peso(D.T.sales)}</td><td></td><td class="r">${peso(D.T.cogs)}</td><td class="r">${cmPct(D.T.cogs, D.T.sales)}</td><td class="r">${peso(D.T.gp)}</td></tr></tbody></table></div>` : '<div class="tiny">No menu items for these choices.</div>'}
+@@TRP-REPLACE@@
+    ${D.cogsRows.length ? cmSearchBox('cogs', D.cogsRows) : ''}${D.cogsRows.length ? `<div class="scroll"><table><thead><tr><th>Menu item</th><th>Menu</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost per plate</th><th class="r">COGS</th><th class="r">Food cost %</th><th class="r">Gross profit</th></tr></thead><tbody>${D.cogsRows.map(cogsRow).join('')}
+      <tr id="cmq-tot" style="font-weight:700;border-top:2px solid var(--ink)">${(() => { const qw = cmQWords('cogs'); return cmTotCells(qw.length ? cmTot(D.cogsRows.filter((r) => cmHit(r, qw))) : D.T, qw.length); })()}</tr></tbody></table></div>` : '<div class="tiny">No menu items for these choices.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (w === 'cost') return { title: 'Cost per Menu', sub: `${CM_MENU[D.menuF]}${D.cat ? ' · ' + D.cat : ''} · today's ingredient prices`, right: [3, 4, 5, 6], foot: null,
+@@TRP-REPLACE@@
+  const qw = cmQWords(w);   // patch288: Print / PDF show only the rows that match the search
+  if (qw.length) { const f = (rows) => rows.filter((r) => cmHit(r, qw)), cogsRows = f(D.cogsRows); D = { ...D, costRows: f(D.costRows), cogsRows, T: cmTot(cogsRows), qLabel: ' · search "' + String(U['cmQ' + w]).trim() + '"' }; D.label += D.qLabel; }
+  if (w === 'cost') return { title: 'Cost per Menu', sub: `${CM_MENU[D.menuF]}${D.cat ? ' · ' + D.cat : ''} · today's ingredient prices${D.qLabel || ''}`, right: [3, 4, 5, 6], foot: null,
+@@TRP-END@@
+@@TRP-FIND@@
+function onInput(key, val) {
+  if (key === 'menuQ') { U.menuQ = val; menuFilterRows(); return; }   // Settings › Menu search: rows only
+@@TRP-REPLACE@@
+function onInput(key, val) {
+  if (key === 'cmQcost' || key === 'cmQcogs') { U[key] = val; cmFilterRows(key.slice(3)); return; }   // patch288: Finance › COGS search, rows only
+  if (key === 'menuQ') { U.menuQ = val; menuFilterRows(); return; }   // Settings › Menu search: rows only
+@@TRP-END@@
