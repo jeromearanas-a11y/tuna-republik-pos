@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+.tab[aria-current="page"] .ico{box-shadow:0 0 0 2px #fff}
+@media (max-width:900px){
+@@TRP-REPLACE@@
+.tab[aria-current="page"] .ico{box-shadow:0 0 0 2px #fff}
+/* patch287: a menu icon hops and wiggles when the mouse pointer touches its button */
+@keyframes icohop{0%{transform:none}35%{transform:translateY(-5px) scale(1.14) rotate(-8deg)}65%{transform:translateY(-1px) scale(1.1) rotate(6deg)}100%{transform:translateY(-2px) scale(1.08)}}
+@media (hover:hover){.tab .ico{transition:transform .2s ease}.tab:hover .ico{transform:translateY(-2px) scale(1.08);animation:icohop .5s ease-out}}
+@media (max-width:900px){
+@@TRP-END@@
