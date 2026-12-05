@@ -395,8 +395,9 @@
   }
 
   // FB Loan documents: a private Storage bucket (loan-files). Only signed-in POS accounts can upload or read; files
-  // open through links that expire after 10 minutes. Senior/PWD ID photos use their own private bucket (id-photos).
-  const FILES = 'loan-files', BUCKETS = ['loan-files', 'id-photos'];
+  // open through links that expire after 10 minutes. Senior/PWD ID photos use their own private bucket (id-photos),
+  // sign-in photos of the User activity log too (login-photos).
+  const FILES = 'loan-files', BUCKETS = ['loan-files', 'id-photos', 'login-photos'];
   const bk = (b) => (BUCKETS.includes(b) ? b : FILES);
   async function fileUp(blob, name, bucket) {
     if (!me) throw new Error('turn on live sync on this device (Share this device)');
@@ -411,6 +412,22 @@
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message);
     return data.signedUrl;
   }
+  // Settings > Users > User activity log: its own table (public.pos4_actlog), read on demand and not kept in the
+  // device's copy of the shared data, so a long log never fills the phone. Rows can be added and read, never changed.
+  async function logAdd(row) {
+    if (!me) throw new Error('turn on live sync on this device (Share this device)');
+    const { error } = await sb.from('pos4_actlog').insert(row);
+    if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message);
+  }
+  async function logList({ from, to, limit } = {}) {
+    if (!me) throw new Error('turn on live sync on this device (Share this device)');
+    let q = sb.from('pos4_actlog').select('id,at,kind,user_id,user_name,role,branch,device,photo,photo_note').order('at', { ascending: false }).limit(Math.min(Math.max(+limit || 100, 1), 1000));
+    if (from) q = q.gte('at', from);
+    if (to) q = q.lt('at', to);
+    const { data, error } = await q;
+    if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message);
+    return data ?? [];
+  }
   // Ordering by QR code (website /order): a customer's phone is not signed in, so it may call only the public
   // pos4_pub_* database functions (online menu, photos, payment QR, place an order, its own order's progress).
   async function pub(fn, args) {
@@ -419,7 +436,7 @@
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message || 'request failed');
     return data;
   }
-  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, buckets: BUCKETS.slice(), get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
+  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
   globalThis.claude = Object.assign(globalThis.claude ?? {}, {
     use: async (name) => (name === 'db' ? ready : null),
   });

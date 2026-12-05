@@ -1,0 +1,269 @@
+@@TRP-FIND@@
+.tab[aria-current="page"] .ico{box-shadow:0 0 0 2px #fff}
+/* patch287: a menu icon hops and wiggles when the mouse pointer touches its button */
+@@TRP-REPLACE@@
+.tab[aria-current="page"] .ico{box-shadow:0 0 0 2px #fff}
+/* patch289: User activity log: camera corner while the sign-in photo is taken, photo thumbnails */
+.al-snap{position:fixed;right:12px;bottom:12px;z-index:90;background:#fff;border:1px solid var(--ring);border-radius:12px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#222}
+.al-snap video{width:120px;height:90px;object-fit:cover;border-radius:8px;transform:scaleX(-1);background:#000}
+.al-ph{width:56px;height:56px;object-fit:cover;border-radius:8px;display:block;background:#eee}
+.al-photo{max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto}
+/* patch287: a menu icon hops and wiggles when the mouse pointer touches its button */
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+
+// Choosing a person: with a password set, ask for it first; without one, sign in straight away.
+@@TRP-REPLACE@@
+
+// ===== patch289: Settings › Users › User activity log =====
+// Every sign-in takes a photo with this device's front camera (the browser asks once for the camera). Sign-ins, sign-outs
+// and wrong passwords go to their own table on the website (TRCloud.logAdd / logList, photos in the private login-photos
+// bucket), not into the shared data, so a long log never fills a phone. Entries are never changed or deleted. Offline,
+// entries wait on the device and are sent later; without live sync only this device's latest entries are kept.
+const AL_BUCKET = 'login-photos', AL_LOCAL = 'tr.actlog', AL_QUEUE = 'tr.actlog.q', AL_URL = {};
+const AL_KIND = { IN: 'Signed in', OUT: 'Signed out', FAIL: 'Wrong password' };
+const AL_PILL = { IN: 'good', OUT: '', FAIL: 'bad' };
+const AL_NOTE = { BLOCKED: 'Camera blocked', NO_CAMERA: 'No camera', NO_ANSWER: 'Camera not allowed', FAILED: 'Photo failed', BUSY: 'Camera busy', OLD: 'Older photo not kept' };
+const AL = { rows: null, key: '', busy: false, err: '', more: false, limit: 200, view: [] };
+const alCloud = () => { const c = cloud(); return c?.logAdd && c?.me ? c : null; };
+const alRead = (k) => { try { const v = JSON.parse(localStorage.getItem(k) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const alWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+function alDevice() {
+  const ua = globalThis.navigator?.userAgent ?? '';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device';
+  const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  let tag = dev.get('devTag', ''); if (!tag) { tag = Math.random().toString(36).slice(2, 6).toUpperCase(); dev.set('devTag', tag); }
+  return os + ' · ' + br + ' · ' + tag;
+}
+// The photo: open the front camera, show a small preview corner for a moment, keep one frame (up to 480 px), close the camera.
+async function alSnap() {
+  const md = globalThis.navigator?.mediaDevices;
+  if (!md?.getUserMedia || !globalThis.document) return { note: 'NO_CAMERA' };
+  let stream = null, late = false;
+  const box = document.createElement('div'); box.className = 'al-snap'; box.setAttribute('role', 'status');
+  box.innerHTML = '<video muted playsinline autoplay></video><span>Sign-in photo…</span>';
+  try {
+    const ask = md.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    ask.then((s) => { if (late) s.getTracks().forEach((t) => t.stop()); }, () => {});
+    stream = await Promise.race([ask, new Promise((r) => setTimeout(() => r(null), 20000))]);
+    if (!stream) { late = true; return { note: 'NO_ANSWER' }; }
+    document.body.appendChild(box);
+    const v = box.querySelector('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
+    await v.play().catch(() => {});
+    for (let i = 0; i < 40 && !v.videoWidth; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!v.videoWidth) return { note: 'FAILED' };
+    await new Promise((r) => setTimeout(r, 700));   // let the camera adjust to the light
+    const s = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.72));
+    return blob ? { blob } : { note: 'FAILED' };
+  } catch (e) { return { note: e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'BLOCKED' : 'NO_CAMERA' }; }
+  finally { stream?.getTracks().forEach((t) => t.stop()); box.remove(); }
+}
+let alSnapping = false;
+// kind IN (with photo), OUT or FAIL. Never stops anyone from working: every error is swallowed.
+async function alLog(kind, u, extra = {}) {
+  try {
+    const row = { at: new Date().toISOString(), kind, user_id: u?.id ?? null, user_name: String(u?.name ?? extra.name ?? '').slice(0, 80),
+      role: u ? String(ROLES[u.role]?.label ?? u.role).slice(0, 40) : null, branch: u?.branch ?? extra.branch ?? null, device: alDevice() };
+    const id = globalThis.crypto?.randomUUID?.(); if (id) row.id = id;   // the same entry sent twice is saved once
+    let blob = null;
+    if (kind === 'IN') {
+      if (alSnapping) row.photo_note = 'BUSY';   // a sign-in a moment after another one
+      else { alSnapping = true; try { const r = await alSnap(); blob = r.blob ?? null; if (!blob) row.photo_note = r.note; } finally { alSnapping = false; } }
+    }
+    await alSave(row, blob);
+    AL.rows = null; scheduleRender();
+  } catch { /* the log never blocks the POS */ }
+}
+async function alSend(row, blob) {
+  const c = alCloud(); if (!c) throw new Error('no internet connection');
+  if (blob && !row.photo) {
+    try { row.photo = await c.fileUp(blob, 'in.jpg', AL_BUCKET); AL_URL[row.photo] = { url: URL.createObjectURL(blob), exp: Infinity }; }
+    catch (e) { if (/internet/i.test(e?.message ?? '')) throw e; row.photo_note = 'FAILED'; }
+  }
+  try { await c.logAdd(row); } catch (e) { if (!/duplicate/i.test(e?.message ?? '')) throw e; }
+}
+async function alSave(row, blob) {
+  const data = blob ? await blobToDataUrl(blob).catch(() => null) : null;
+  if (alCloud()) {
+    try { await alSend(row, blob); return; } catch { /* offline: keep it on this device and send it later */ }
+    const q = [...alRead(AL_QUEUE), { row, data }].slice(-200);
+    q.forEach((x, i) => { if (x.data && i < q.length - 10) { x.data = null; x.row.photo_note = 'OLD'; } });   // photos of the latest 10 only
+    if (!alWrite(AL_QUEUE, q)) alWrite(AL_QUEUE, q.map((x) => ({ row: x.row, data: null })));
+    return;
+  }
+  const l = [{ ...row, id: row.id ?? 'l' + uid(), data }, ...alRead(AL_LOCAL)].slice(0, 300);   // no live sync: this device only
+  l.forEach((x, i) => { if (x.data && i >= 5) { x.data = null; x.photo_note = 'OLD'; } });
+  if (!alWrite(AL_LOCAL, l)) alWrite(AL_LOCAL, l.map((x) => ({ ...x, data: null })));
+}
+let alFlushing = false;
+async function alFlush() {
+  if (alFlushing || !alCloud()) return;
+  const q = alRead(AL_QUEUE); if (!q.length) return;
+  alFlushing = true;
+  try {
+    while (q.length) {
+      const { row, data } = q[0], blob = data ? await (await fetch(data)).blob() : null;
+      await alSend(row, blob); q.shift(); alWrite(AL_QUEUE, q);
+    }
+  } catch { /* still offline */ } finally { alFlushing = false; }
+}
+const alDay0 = (d) => new Date(d + 'T00:00:00+08:00').getTime();   // Manila day start
+function alRange() {
+  const today = dayKey(Date.now()), a = U.alFrom || dayKey(Date.now() - 6 * 864e5), b = U.alTo || today;
+  return a <= b ? [a, b] : [b, a];
+}
+async function alLoad(force) {
+  const [from, to] = alRange(), key = from + '|' + to + '|' + AL.limit;
+  if (AL.busy || (!force && AL.key === key && AL.rows)) return;
+  AL.busy = true; AL.err = ''; AL.key = key;
+  const f = new Date(alDay0(from)).toISOString(), t = new Date(alDay0(to) + 864e5).toISOString(), inR = (r) => r.at >= f && r.at < t;
+  try {
+    const c = alCloud(); let rows;
+    if (c?.logList) { rows = await c.logList({ from: f, to: t, limit: AL.limit + 1 }); AL.more = rows.length > AL.limit; rows = rows.slice(0, AL.limit); }
+    else { rows = alRead(AL_LOCAL).filter(inR); AL.more = false; }
+    const wait = alRead(AL_QUEUE).map((x) => ({ ...x.row, data: x.data, waiting: true })).filter(inR);
+    AL.rows = [...wait, ...rows].sort((a, b) => (a.at < b.at ? 1 : -1));
+  } catch (e) { AL.err = e?.message ?? String(e); AL.rows = AL.rows ?? []; }
+  finally { AL.busy = false; }
+  if (alRange().join('|') + '|' + AL.limit !== AL.key) return alLoad();   // the dates changed while loading
+  render(true); alUrls();
+}
+async function alUrls() {
+  const c = cloud(); if (!c?.fileUrl) return;
+  const need = (AL.rows ?? []).filter((r) => r.photo && !r.data && !(AL_URL[r.photo]?.exp > Date.now())).slice(0, 80);
+  if (!need.length) return;
+  need.forEach((r) => { AL_URL[r.photo] = { exp: Date.now() + 30000 }; });   // loading
+  await Promise.all(need.map(async (r) => {
+    try { AL_URL[r.photo] = { url: await c.fileUrl(r.photo, AL_BUCKET), exp: Date.now() + 9 * 60000 }; }
+    catch { AL_URL[r.photo] = { err: true, exp: Date.now() + 60000 }; }
+  }));
+  render(true);
+}
+const alSrc = (r) => r.data || AL_URL[r.photo]?.url || '';
+function alCard() {
+  if (!canManageUsers()) return '';
+  if (!AL.rows && !AL.busy) Promise.resolve().then(() => alLoad());
+  const [from, to] = alRange(), c = alCloud();
+  const mine = (AL.rows ?? []).filter((r) => isHQ() || r.branch === ctx.branch);
+  const people = [...new Map(mine.filter((r) => r.user_id).map((r) => [r.user_id, r.user_name || '?'])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  if (U.alWho && !people.some((p) => p[0] === U.alWho)) people.push([U.alWho, S.users[U.alWho]?.name ?? '?']);
+  const rows = AL.view = mine.filter((r) => (!U.alWho || r.user_id === U.alWho) && (!U.alKind || r.kind === U.alKind));
+  const nIn = rows.filter((r) => r.kind === 'IN').length, nPh = rows.filter((r) => r.kind === 'IN' && (r.photo || r.data)).length;
+  const ph = (r, i) => {
+    if (r.kind !== 'IN') return '<span class="tiny muted">–</span>';
+    const src = alSrc(r);
+    if (src) return `<button type="button" class="linkbtn" data-act="alPhoto" data-v="${i}" aria-label="Open the sign-in photo of ${esc(r.user_name)}" style="padding:0"><img class="al-ph" src="${esc(src)}" alt=""></button>`;
+    if (r.photo) return `<span class="tiny muted">${AL_URL[r.photo]?.err ? 'Could not load' : 'Loading…'}</span>`;
+    return `<span class="tiny muted">${esc(AL_NOTE[r.photo_note] ?? 'No photo')}</span>`;
+  };
+  const body = rows.map((r, i) => `<tr><td>${esc(dayKey(r.at))}<div class="tiny">${esc(clock(r.at))}</div></td><td>${ph(r, i)}</td><td><b>${esc(r.user_name || (r.kind === 'FAIL' ? 'Unknown username' : '–'))}</b>${r.role ? `<div class="tiny">${esc(r.role)}</div>` : ''}</td><td>${r.branch ? esc(branchName(r.branch)) : '–'}</td><td><span class="pill ${AL_PILL[r.kind] ?? ''}">${esc(AL_KIND[r.kind] ?? r.kind)}</span>${r.waiting ? '<div class="tiny">Waiting to send</div>' : ''}</td><td class="tiny">${esc(r.device || '–')}</td></tr>`).join('');
+  return `<div class="card" style="margin-top:12px" id="al-card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="font-size:18px">User activity log</h2><button class="btn sm" data-act="alRefresh"${AL.busy ? ' disabled' : ''}>${AL.busy ? 'Loading…' : 'Refresh'}</button></div>
+    <p class="muted" style="margin:4px 0 8px">Every sign-in, sign-out and wrong password${isHQ() ? '' : ' at ' + esc(branchName(ctx.branch))}. Each sign-in takes a photo with the device's front camera. Entries cannot be changed or deleted.</p>
+    ${c ? '' : `<div class="note">${cloud() ? 'Live sync is off on this device, so only sign-ins made on this device are listed (the latest 300, photos of the latest 5). Turn on Share this device to keep the full log for every device.' : 'This view keeps only sign-ins made on this device (the latest 300, photos of the latest 5).'}</div>`}
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0">
+      <div class="field"><label for="al-from">From</label><input id="al-from" type="date" data-in="alFrom" value="${esc(from)}"></div>
+      <div class="field"><label for="al-to">To</label><input id="al-to" type="date" data-in="alTo" value="${esc(to)}"></div>
+      <div class="field"><label for="al-who">Person</label><select id="al-who" data-chg="alWho"><option value="">Everyone</option>${people.map(([id, n]) => `<option value="${esc(id)}"${U.alWho === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="field"><label for="al-kind">Activity</label><select id="al-kind" data-chg="alKind"><option value="">All</option>${Object.entries(AL_KIND).map(([k, n]) => `<option value="${k}"${U.alKind === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+    </div>
+    ${AL.err ? `<div class="note">Could not load the log: ${esc(AL.err)}</div>` : ''}
+    <div class="tiny" style="margin-bottom:6px">${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} · ${nIn} sign-in${nIn === 1 ? '' : 's'}, ${nPh} with a photo</div>
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>Photo</th><th>User</th><th>Branch</th><th>Activity</th><th>Device</th></tr></thead><tbody>${body}</tbody></table></div>` : `<div class="empty">${AL.busy && !AL.rows ? 'Loading…' : 'No activity in these dates.'}</div>`}
+    ${AL.more ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="alMore">Show more</button></div>' : ''}</div>`;
+}
+function alPhotoModal() {
+  const m = U.modal;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Sign-in photo"><h2 style="font-size:18px;margin:0">Sign-in photo</h2>
+    <img class="al-photo" src="${esc(m.src)}" alt="Sign-in photo of ${esc(m.who)}"><div class="tiny" style="text-align:center">${esc(m.cap)}</div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+// Choosing a person: with a password set, ask for it first; without one, sign in straight away.
+@@TRP-END@@
+@@TRP-FIND@@
+  U.signInFor = null; dev.set('uid', id); U.sel = null; U.tab = null; U.modal = null; render(true);
+@@TRP-REPLACE@@
+  const prev = ctx.user; if (prev && prev.id !== id) alLog('OUT', prev);   // patch289: activity log
+  U.signInFor = null; dev.set('uid', id); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ok) { U.pwFails = (U.pwFails ?? 0) + 1; if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; return toast('Too many wrong passwords. Wait 30 seconds.', true); } return toast(byName ? 'Wrong username or password.' : 'Wrong password.', true); }
+  U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); U.sel = null; U.tab = null; U.modal = null; render(true);
+@@TRP-REPLACE@@
+  if (!ok) { alLog('FAIL', u ?? null, { branch: ctx.branch }); U.pwFails = (U.pwFails ?? 0) + 1; if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; return toast('Too many wrong passwords. Wait 30 seconds.', true); } return toast(byName ? 'Wrong username or password.' : 'Wrong password.', true); }
+  const prev = ctx.user; if (prev && prev.id !== u.id) alLog('OUT', prev);   // patch289: activity log
+  U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row"><button class="btn grow" data-act="signInCancel">Back</button><button class="btn primary grow" data-act="signInGo">Sign in</button></div></div></main>`;
+@@TRP-REPLACE@@
+      <div class="row"><button class="btn grow" data-act="signInCancel">Back</button><button class="btn primary grow" data-act="signInGo">Sign in</button></div><div class="tiny">📷 This device's camera takes a photo each time you sign in, for the user activity log.</div></div></main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${open.length ? `<p class="muted" style="margin:8px 0 0">No password yet? Choose your name:</p>${open.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(branchName(u.branch))}</span></button>`).join('')}` : ''}
+      <div class="note">A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.</div></div></main>`;
+@@TRP-REPLACE@@
+      ${open.length ? `<p class="muted" style="margin:8px 0 0">No password yet? Choose your name:</p>${open.map((u) => `<button class="btn" style="justify-content:space-between;display:flex" data-act="signIn" data-v="${u.id}"><b>${esc(u.name)}</b><span class="muted">${esc(ROLES[u.role].label)} · ${esc(branchName(u.branch))}</span></button>`).join('')}` : ''}
+      <div class="tiny">📷 This device's camera takes a photo each time you sign in, for the user activity log.</div>
+      <div class="note">A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.</div></div></main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'idPhotos') html = idpOrder(m.id) ? idpModal(idpOrder(m.id)) : '';
+    else if (m.kind === 'idpBranch') html = canEditBranch() ? idpBranchModal() : '';
+@@TRP-REPLACE@@
+    else if (m.kind === 'idPhotos') html = idpOrder(m.id) ? idpModal(idpOrder(m.id)) : '';
+    else if (m.kind === 'alPhoto') html = alPhotoModal();
+    else if (m.kind === 'idpBranch') html = canEditBranch() ? idpBranchModal() : '';
+@@TRP-END@@
+@@TRP-FIND@@
+      if (lockedDown()) { dev.set('uid', ''); toast('Sign in to return to the POS.'); } break;
+@@TRP-REPLACE@@
+      if (lockedDown()) { if (ctx.user) alLog('OUT', ctx.user); dev.set('uid', ''); toast('Sign in to return to the POS.'); } break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'signInCancel': U.signInFor = null; render(true); return;
+    case 'menuAdd': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: null });
+@@TRP-REPLACE@@
+    case 'signInCancel': U.signInFor = null; render(true); return;
+    case 'alRefresh': alFlush().finally(() => alLoad(true)); return;   // patch289: User activity log
+    case 'alMore': AL.limit += 200; alLoad(true); return;
+    case 'alPhoto': { const r = AL.view[+v]; if (r && alSrc(r)) { U.modal = { kind: 'alPhoto', src: alSrc(r), who: r.user_name || '', cap: (r.user_name || '') + ' · ' + stampText(Date.parse(r.at)) + (r.device ? ' · ' + r.device : '') }; renderModal(true); } return; }
+    case 'menuAdd': if (!isMgr()) return toast('A manager role is needed to edit the menu.', true); return openModal({ kind: 'menuItem', prodId: null });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'omDay') { U.omDay = val || null; render(true); return; }
+  if (key === 'q') { U.q = val; const g = $('products'); if (g) g.innerHTML = productGrid(visibleMenu(val)); return; }
+@@TRP-REPLACE@@
+  if (key === 'omDay') { U.omDay = val || null; render(true); return; }
+  if (key === 'alFrom' || key === 'alTo') { U[key] = val || null; alLoad(); return; }   // patch289: User activity log dates
+  if (key === 'q') { U.q = val; const g = $('products'); if (g) g.innerHTML = productGrid(visibleMenu(val)); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'user') { if (!val) { dev.set('uid', ''); U.sel = null; U.signInFor = null; render(true); return; } return startSignIn(val); }
+@@TRP-REPLACE@@
+  if (key === 'user') { if (!val) { if (ctx.user) alLog('OUT', ctx.user); dev.set('uid', ''); U.sel = null; U.signInFor = null; render(true); return; } return startSignIn(val); }
+@@TRP-END@@
+@@TRP-FIND@@
+function init() {
+  document.addEventListener('click', (e) => { const el = e.target.closest?.('[data-act]'); if (el && el.type !== 'checkbox') act(el.dataset.act, el); });
+@@TRP-REPLACE@@
+function init() {
+  setInterval(() => alFlush(), 60000); setTimeout(() => alFlush(), 5000);   // patch289: send activity-log entries made offline
+  document.addEventListener('click', (e) => { const el = e.target.closest?.('[data-act]'); if (el && el.type !== 'checkbox') act(el.dataset.act, el); });
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'idpPickSale') { U.idpPickSale = t.value; return; }
+    if (t.dataset?.chg === 'idpAdd') { const fs = [...(t.files ?? [])], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (fs.length === 1) idpAddTo(id, di, fs[0]); else if (fs.length) idpAddMany(id, di, fs); return; }   // TR Discount: add a photo to a sale already made
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'idpPickSale') { U.idpPickSale = t.value; return; }
+    if (t.dataset?.chg === 'alWho' || t.dataset?.chg === 'alKind') { U[t.dataset.chg] = t.value; render(true); return; }   // patch289
+    if (t.dataset?.chg === 'idpAdd') { const fs = [...(t.files ?? [])], id = t.dataset.v, di = Number(t.dataset.d); t.value = ''; if (fs.length === 1) idpAddTo(id, di, fs[0]); else if (fs.length) idpAddMany(id, di, fs); return; }   // TR Discount: add a photo to a sale already made
+@@TRP-END@@
