@@ -1,0 +1,75 @@
+@@TRP-FIND@@
+// Branches: the three built-in ones plus any a manager adds in Settings › Branch. A branch's key (stored on orders, stock,
+@@TRP-REPLACE@@
+// Branches: the three built-in ones plus any a manager adds in Settings › Branch/Commissary. A branch's key (stored on orders, stock,
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">The branch is added to the whole POS, the same as Settings › Branch.</div>
+@@TRP-REPLACE@@
+    <div class="tiny">The branch is added to the whole POS, the same as Settings › Branch/Commissary.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="bo-branch">Branch</label>${all ? (brs.length ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<select id="bo-branch" disabled>${opt('', `No branches under ${selCom || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch › Edit › Commissary.</div>`) : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="bo-branch">Branch</label>${all ? (brs.length ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<select id="bo-branch" disabled>${opt('', `No branches under ${selCom || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch/Commissary › Edit › Commissary.</div>`) : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:-2px 0 8px">${all && brs.length ? '' : com ? `Commissary: <b>${esc(com)}</b>` : all ? '' : 'This branch is not under a commissary yet (Settings › Branch › Edit › Commissary); the order is kept but not compared with production.'}</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:-2px 0 8px">${all && brs.length ? '' : com ? `Commissary: <b>${esc(com)}</b>` : all ? '' : 'This branch is not under a commissary yet (Settings › Branch/Commissary › Edit › Commissary); the order is kept but not compared with production.'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${hq && s.remainingGrams > 0 && !comBranches().length ? '<div class="tiny">No branches under this commissary yet. Put branches under it in Settings › Branch › Edit.</div>' : ''}${hq && s.remainingGrams > 0 && comBranches().length ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${comBranches().map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${hq && s.remainingGrams > 0 && !comBranches().length ? '<div class="tiny">No branches under this commissary yet. Put branches under it in Settings › Branch/Commissary › Edit.</div>' : ''}${hq && s.remainingGrams > 0 && comBranches().length ? `<div class="row"><div class="field"><label>Branch</label><select id="a-br-${b.id}">${comBranches().map((x) => `<option value="${esc(x)}">${esc(branchName(x))}</option>`).join('')}</select></div><div class="field"><label>Weight (kg)</label><input id="a-kg-${b.id}" inputmode="decimal"></div><button class="btn primary" data-act="allocate" data-v="${b.id}">Allocate</button></div>` : ''}` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">Loans, Principal, Interest, Paid and Outstanding count approved loans. Pending = waiting for review or approval. Rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch.</div></div>
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Loans, Principal, Interest, Paid and Outstanding count approved loans. Pending = waiting for review or approval. Rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch/Commissary.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Settings › Branch: which branch this device works for; managers add and rename branches =====
+@@TRP-REPLACE@@
+// ===== Settings › Branch/Commissary: which branch this device works for; managers add and rename branches =====
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0 0 4px">Each commissary supplies its own branches. Put a branch under a commissary in Settings › Branch › Edit › Commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0 0 4px">Each commissary supplies its own branches. Put a branch under a commissary in Settings › Branch/Commissary › Edit › Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!brs.length) return `<div class="card list" style="margin-bottom:12px"><h2 style="font-size:16px">Inventory per branch</h2><div class="tiny">No branches under ${esc(coms.length === 1 ? coms[0] : 'these commissaries')} yet. Put a branch under a commissary in Settings › Branch › Edit.</div></div>`;
+@@TRP-REPLACE@@
+  if (!brs.length) return `<div class="card list" style="margin-bottom:12px"><h2 style="font-size:16px">Inventory per branch</h2><div class="tiny">No branches under ${esc(coms.length === 1 ? coms[0] : 'these commissaries')} yet. Put a branch under a commissary in Settings › Branch/Commissary › Edit.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const note = cur ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under ' + cur + ' yet. Put branches under it in Settings › Branch › Edit.') : !cl.length ? 'No commissaries yet.' : comAllowed() ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under your commissaries yet.') : 'Showing all branches';
+@@TRP-REPLACE@@
+  const note = cur ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under ' + cur + ' yet. Put branches under it in Settings › Branch/Commissary › Edit.') : !cl.length ? 'No commissaries yet.' : comAllowed() ? (inc.length ? 'Showing ' + inc.map(branchName).join(', ') : 'No branches under your commissaries yet.') : 'Showing all branches';
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch (managers also add and rename)
+@@TRP-REPLACE@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch/Commissary (managers also add and rename)
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'idpBrAdd': {   // TR Discount page: add a branch (same rules as Settings › Branch), then show it
+@@TRP-REPLACE@@
+    case 'idpBrAdd': {   // TR Discount page: add a branch (same rules as Settings › Branch/Commissary), then show it
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'brPdf': return brPdf();   // patch305: Settings › Branch › Save to PDF / Excel
+@@TRP-REPLACE@@
+    case 'brPdf': return brPdf();   // patch305: Settings › Branch/Commissary › Save to PDF / Excel
+@@TRP-END@@
