@@ -1,0 +1,39 @@
+@@TRP-FIND@@
+      <table class="stk" aria-label="Summary of Branches"><thead><tr><th>Type</th><th class="r">Branches</th></tr></thead><tbody><tr><td>Company owned</td><td class="r">${sm.co}</td></tr><tr><td>Franchisee<div class="tiny">${sm.owners} franchisee${sm.owners === 1 ? '' : 's'}</div></td><td class="r">${sm.fr}</td></tr><tr><td><b>Total branches</b></td><td class="r"><b>${sm.total}</b></td></tr><tr><td>Commissaries</td><td class="r">${sm.cm}</td></tr></tbody></table>`;   // patch305
+  const saveBtns = `<div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="brPdf">Save to PDF</button><button class="btn sm" data-act="brXlsx">Save to Excel</button></div>`;
+@@TRP-REPLACE@@
+      <table class="stk" aria-label="Summary of Branches"><thead><tr><th>Type</th><th class="r">Branches</th></tr></thead><tbody><tr><td>Company owned</td><td class="r">${sm.co}</td></tr><tr><td>Franchisee<div class="tiny">${sm.owners} franchisee${sm.owners === 1 ? '' : 's'}</div></td><td class="r">${sm.fr}</td></tr><tr><td><b>Total branches</b></td><td class="r"><b>${sm.total}</b></td></tr><tr><td>Commissaries</td><td class="r">${sm.cm}</td></tr></tbody></table>`;   // patch305
+  const frs = brFranchisees(), frBox = `<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;margin:16px 0 6px"><b style="font-size:15px">List of Franchisee</b><span class="tiny">${sm.owners} franchisee${sm.owners === 1 ? '' : 's'}</span></div>
+      <table class="stk" aria-label="List of Franchisee"><thead><tr><th>Franchisee</th><th class="r">Branches</th></tr></thead><tbody>${frs.length ? frs.map((o) => `<tr><td>${o.name ? `<b>${esc(o.name)}</b>` : '<span class="muted">No franchisee yet</span>'}<div class="tiny">${esc(o.list.map(branchName).join(', '))}</div></td><td class="r">${o.list.length}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td class="r"><b>${sm.fr}</b></td></tr>` : '<tr><td colspan="2" class="tiny">No franchisee branches yet.</td></tr>'}</tbody></table>`;   // patch307: under the Summary of Branches
+  const saveBtns = `<div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="brPdf">Save to PDF</button><button class="btn sm" data-act="brXlsx">Save to Excel</button></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px;justify-content:space-between;flex-wrap:wrap"><div class="row" style="gap:10px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${saveBtns}</div>${add}<div class="row" style="gap:20px;flex-wrap:wrap;align-items:flex-start;margin-top:6px"><div style="flex:1 1 240px;min-width:0">${sumBox}</div><div style="flex:3 1 440px;min-width:0">${comTbl()}</div></div>${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}</div></div>`;   // patch305: New branch, then Summary + List of Commissary, then the two tables
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px;justify-content:space-between;flex-wrap:wrap"><div class="row" style="gap:10px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${saveBtns}</div>${add}<div class="row" style="gap:20px;flex-wrap:wrap;align-items:flex-start;margin-top:6px"><div style="flex:1 1 240px;min-width:0">${sumBox}${frBox}</div><div style="flex:3 1 440px;min-width:0">${comTbl()}</div></div>${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}</div></div>`;   // patch305: New branch, then Summary + List of Commissary, then the two tables
+@@TRP-END@@
+@@TRP-FIND@@
+function brSupplies(b) { const c = branchInfo(b).cluster; return c ? myBranches().filter((x) => x !== b && !brIsHO(x) && brKind(branchInfo(x).own) !== 'COMMISSARY' && branchInfo(x).cluster === c) : []; }
+function brSummary() {
+@@TRP-REPLACE@@
+function brSupplies(b) { const c = branchInfo(b).cluster; return c ? myBranches().filter((x) => x !== b && !brIsHO(x) && brKind(branchInfo(x).own) !== 'COMMISSARY' && branchInfo(x).cluster === c) : []; }
+function brFranchisees() {   // patch307: List of Franchisee: each franchisee (A to Z) with their branches; branches with no franchisee last
+  const out = [];
+  for (const b of brList('FRANCHISE')) { const name = String(branchInfo(b).franchisee ?? '').trim(), o = out.find((x) => x.name.toLowerCase() === name.toLowerCase()); if (o) o.list.push(b); else out.push({ name, list: [b] }); }
+  return out.sort((a, b) => brByName(a.name, b.name));
+}
+function brSummary() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const co = brList('COMPANY'), fr = brList('FRANCHISE'), cm = brList('COMMISSARY'), owners = new Set(fr.map((b) => branchInfo(b).franchisee).filter(Boolean)).size;
+@@TRP-REPLACE@@
+  const co = brList('COMPANY'), fr = brList('FRANCHISE'), cm = brList('COMMISSARY'), owners = brFranchisees().filter((o) => o.name).length;
+@@TRP-END@@
+@@TRP-FIND@@
+    { title: 'Summary of Branches', head: ['Type', 'Branches'], rows: [['Company owned', s.co], ['Franchisee', s.fr], ['Total branches', s.total], ['Commissaries', s.cm], ['Franchisees (owners)', s.owners]] },
+    { title: 'List of Commissary', head: ['No.', 'Commissary', 'Address', 'Contact no.', 'Commissary group', 'Supplies these branches'], rows: brList('COMMISSARY').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).cluster || '', brSupplies(b).map(branchName).join(', ')]) },
+@@TRP-REPLACE@@
+    { title: 'Summary of Branches', head: ['Type', 'Branches'], rows: [['Company owned', s.co], ['Franchisee', s.fr], ['Total branches', s.total], ['Commissaries', s.cm], ['Franchisees (owners)', s.owners]] },
+    { title: 'List of Franchisee', head: ['No.', 'Franchisee', 'Branches', 'Branch names'], rows: brFranchisees().map((o, n) => [n + 1, o.name || 'No franchisee yet', o.list.length, o.list.map(branchName).join(', ')]) },   // patch307
+    { title: 'List of Commissary', head: ['No.', 'Commissary', 'Address', 'Contact no.', 'Commissary group', 'Supplies these branches'], rows: brList('COMMISSARY').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).cluster || '', brSupplies(b).map(branchName).join(', ')]) },
+@@TRP-END@@
