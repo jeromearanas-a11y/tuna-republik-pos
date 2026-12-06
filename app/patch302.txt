@@ -1,0 +1,23 @@
+@@TRP-FIND@@
+  const own = (b) => brKind(branchInfo(b).own);
+  const kindOpts = (o) => `<option value="COMPANY" ${o === 'COMPANY' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${o === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option><option value="COMMISSARY" ${o === 'COMMISSARY' ? 'selected' : ''}>Commissary</option>`;
+@@TRP-REPLACE@@
+  const own = (b) => brKind(branchInfo(b).own);
+  const isHO = (b) => /^\s*head office\s*$/i.test(branchName(b));   // patch302: Head Office is not listed in the branch tables
+  const kindOpts = (o) => `<option value="COMPANY" ${o === 'COMPANY' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${o === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option><option value="COMMISSARY" ${o === 'COMMISSARY' ? 'selected' : ''}>Commissary</option>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const comRow = (b, no) => { const nm = branchName(b), info = branchInfo(b), sup = info.cluster ? myBranches().filter((x) => x !== b && own(x) !== 'COMMISSARY' && branchInfo(x).cluster === info.cluster) : [];
+@@TRP-REPLACE@@
+  const comRow = (b, no) => { const nm = branchName(b), info = branchInfo(b), sup = info.cluster ? myBranches().filter((x) => x !== b && !isHO(x) && own(x) !== 'COMMISSARY' && branchInfo(x).cluster === info.cluster) : [];
+@@TRP-END@@
+@@TRP-FIND@@
+  const comTbl = () => { const list = myBranches().filter((b) => own(b) === 'COMMISSARY');
+@@TRP-REPLACE@@
+  const comTbl = () => { const list = myBranches().filter((b) => !isHO(b) && own(b) === 'COMMISSARY');
+@@TRP-END@@
+@@TRP-FIND@@
+  const tbl = (kind, title) => { const list = myBranches().filter((b) => own(b) === kind), fr = kind === 'FRANCHISE';
+@@TRP-REPLACE@@
+  const tbl = (kind, title) => { const list = myBranches().filter((b) => !isHO(b) && own(b) === kind), fr = kind === 'FRANCHISE';
+@@TRP-END@@
