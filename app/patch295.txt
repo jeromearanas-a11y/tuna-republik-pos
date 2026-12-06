@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+.stkbox.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+@media (max-width:560px){.stkboxes{grid-template-columns:1fr}}
+@@TRP-REPLACE@@
+.stkbox.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+/* patch295: Commissary Stock-in: the Commissary picker and the Tuna / Non-Tuna boxes sit together in one box */
+.stkgroup{margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.stkgroup>*{margin-bottom:0!important}
+@media (max-width:560px){.stkboxes{grid-template-columns:1fr}}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker(true)}${stkBoxes()}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-REPLACE@@
+  const grp = `<div class="card stkgroup" aria-label="Commissary, Tuna and Non-Tuna">${clusterPicker(true)}${stkBoxes()}</div>`;   // patch295: Commissary, Tuna and Non-Tuna in one box
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-END@@
