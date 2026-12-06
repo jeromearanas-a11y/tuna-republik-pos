@@ -1,0 +1,41 @@
+@@TRP-FIND@@
+  // patch296: Branches are listed in two tables, Company owned and Franchisee (Branch, Address, Contact no., Commissary, Today's sales)
+@@TRP-REPLACE@@
+  // patch296: Branches are listed in two tables, Company owned and Franchisee (Branch, Commissary); patch311: no Address / Contact no. columns
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label>Phone (optional)</label><input data-in="brPhone" value="${esc(U.brPhone ?? info.phone ?? '')}" maxlength="30" inputmode="tel"></div>
+        <div class="field"><label>Commissary (supplies this branch)</label>${commissarySelect('brCluster', U.brCluster ?? info.cluster ?? '')}</div>
+        <div class="field" style="grid-column:1/-1"><label>Address (optional)</label><input data-in="brAddr" value="${esc(U.brAddr ?? info.address ?? '')}" maxlength="120"></div></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Commissary (supplies this branch)</label>${commissarySelect('brCluster', U.brCluster ?? info.cluster ?? '')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td><td>${esc(info.cluster || '–')}</td><td>${sup.length ? esc(sup.map(branchName).join(', ')) : '<span class="tiny">None yet</span>'}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.cluster || '–')}</td><td>${sup.length ? esc(sup.map(branchName).join(', ')) : '<span class="tiny">None yet</span>'}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="List of Commissary"><thead><tr><th class="r">No.</th><th>Commissary</th><th>Address</th><th>Contact no.</th><th>Commissary group</th><th>Supplies these branches</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => comRow(b, i + 1)).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="List of Commissary"><thead><tr><th class="r">No.</th><th>Commissary</th><th>Commissary group</th><th>Supplies these branches</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => comRow(b, i + 1)).join('')}</tbody></table></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th><th>Address</th><th>Contact no.</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+    { title: 'List of Commissary', head: ['No.', 'Commissary', 'Address', 'Contact no.', 'Commissary group', 'Supplies these branches'], rows: brList('COMMISSARY').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).cluster || '', brSupplies(b).map(branchName).join(', ')]) },
+    { title: 'Company owned', head: ['No.', 'Branch', 'Address', 'Contact no.', 'Commissary'], rows: brList('COMPANY').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).cluster || '']) },
+    { title: 'Franchisee', head: ['No.', 'Branch', 'Address', 'Contact no.', 'Franchisee', 'Commissary'], rows: brList('FRANCHISE').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).franchisee || '', i(b).cluster || '']) },
+@@TRP-REPLACE@@
+    { title: 'List of Commissary', head: ['No.', 'Commissary', 'Commissary group', 'Supplies these branches'], rows: brList('COMMISSARY').map((b, n) => [n + 1, branchName(b), i(b).cluster || '', brSupplies(b).map(branchName).join(', ')]) },
+    { title: 'Company owned', head: ['No.', 'Branch', 'Commissary'], rows: brList('COMPANY').map((b, n) => [n + 1, branchName(b), i(b).cluster || '']) },
+    { title: 'Franchisee', head: ['No.', 'Branch', 'Franchisee', 'Commissary'], rows: brList('FRANCHISE').map((b, n) => [n + 1, branchName(b), i(b).franchisee || '', i(b).cluster || '']) },
+@@TRP-END@@
