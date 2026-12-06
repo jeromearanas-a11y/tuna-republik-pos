@@ -301,3 +301,4 @@ patch308 (2026-12-06): Settings: the "Branch" sub-tab is now called "Branch/Comm
 patch309 (2026-12-06): Settings › Branch/Commissary: the Summary of Branches box has a very light gray fill (adapts in dark mode); the same table in Save to PDF has light gray rows.
 patch310 (2026-12-06): Settings › Branch/Commissary: the "This device's branch" box moved below the Branches list (Branches now first).
 patch311 (2026-12-06): Settings › Branch/Commissary: Address and Contact no. removed from List of Commissary, Company owned and Franchisee tables, the Edit card, Save to PDF and Save to Excel. Saved addresses/phones are kept untouched.
+patch312 (2026-12-06): Settings › Branch/Commissary: List of Franchisee sorted by number of branches (most first, ties A to Z, "No franchisee yet" last; same order in PDF and Excel) and given a No. column before Franchisee.

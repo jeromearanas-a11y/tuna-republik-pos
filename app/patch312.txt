@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+      <table class="stk" aria-label="List of Franchisee"><thead><tr><th>Franchisee</th><th class="r">Branches</th></tr></thead><tbody>${frs.length ? frs.map((o) => `<tr><td>${o.name ? `<b>${esc(o.name)}</b>` : '<span class="muted">No franchisee yet</span>'}<div class="tiny">${esc(o.list.map(branchName).join(', '))}</div></td><td class="r">${o.list.length}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td class="r"><b>${sm.fr}</b></td></tr>` : '<tr><td colspan="2" class="tiny">No franchisee branches yet.</td></tr>'}</tbody></table>`;   // patch307: under the Summary of Branches
+@@TRP-REPLACE@@
+      <table class="stk" aria-label="List of Franchisee"><thead><tr><th class="r">No.</th><th>Franchisee</th><th class="r">Branches</th></tr></thead><tbody>${frs.length ? frs.map((o, n) => `<tr><td class="r" style="width:1%;color:var(--ink2)">${n + 1}</td><td>${o.name ? `<b>${esc(o.name)}</b>` : '<span class="muted">No franchisee yet</span>'}<div class="tiny">${esc(o.list.map(branchName).join(', '))}</div></td><td class="r">${o.list.length}</td></tr>`).join('') + `<tr><td></td><td><b>Total</b></td><td class="r"><b>${sm.fr}</b></td></tr>` : '<tr><td colspan="3" class="tiny">No franchisee branches yet.</td></tr>'}</tbody></table>`;   // patch307: under the Summary of Branches; patch312: No. column
+@@TRP-END@@
+@@TRP-FIND@@
+function brFranchisees() {   // patch307: List of Franchisee: each franchisee (A to Z) with their branches; branches with no franchisee last
+@@TRP-REPLACE@@
+function brFranchisees() {   // patch307: List of Franchisee: each franchisee with their branches; patch312: most branches first, ties A to Z; branches with no franchisee last
+@@TRP-END@@
+@@TRP-FIND@@
+  return out.sort((a, b) => brByName(a.name, b.name));
+@@TRP-REPLACE@@
+  return out.sort((a, b) => (!a.name) - (!b.name) || b.list.length - a.list.length || brByName(a.name, b.name));
+@@TRP-END@@
