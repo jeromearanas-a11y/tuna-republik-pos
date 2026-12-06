@@ -1,0 +1,29 @@
+@@TRP-FIND@@
+  const pick = `<div class="card list" style="gap:10px"><div class="row" style="gap:10px">${tabIcon('admin')}<b style="font-size:16px">This device's branch</b></div>
+      <div class="seg" style="grid-template-columns:repeat(${Math.min(myBranches().length || 1, 3)},1fr)">${myBranches().map((b) => `<button data-act="branchPick" data-v="${esc(b)}" aria-pressed="${ctx.branch === b}" ${fixed ? 'disabled' : ''}>${esc(branchName(b))}</button>`).join('')}</div>
+      <div class="tiny" style="color:var(--ink2)">${fixed ? `Set by ${esc(ctx.user.name)}'s staff record. Change it in Settings › Users.` : 'Orders, stock and reports on this device follow this branch. Saved on this device only.'}</div></div>`;
+@@TRP-REPLACE@@
+  // patch298: "This device's branch" box starts minimized (header + current branch); Show opens the picker
+  const pickOpen = !!U.brPickOpen;
+  const pick = `<div class="card list" style="gap:10px;align-self:start" aria-label="This device's branch"><div class="row" style="gap:10px;justify-content:space-between;flex-wrap:wrap"><div class="row" style="gap:10px">${tabIcon('admin')}<b style="font-size:16px">This device's branch</b>${pickOpen ? '' : ` <span class="pill">${esc(branchName(ctx.branch))}</span>`}</div><button class="btn sm" data-act="brPickBox" aria-expanded="${pickOpen}">${pickOpen ? 'Minimize' : 'Show'}</button></div>
+      ${pickOpen ? `<div class="seg" style="grid-template-columns:repeat(${Math.min(myBranches().length || 1, 3)},1fr)">${myBranches().map((b) => `<button data-act="branchPick" data-v="${esc(b)}" aria-pressed="${ctx.branch === b}" ${fixed ? 'disabled' : ''}>${esc(branchName(b))}</button>`).join('')}</div>
+      <div class="tiny" style="color:var(--ink2)">${fixed ? `Set by ${esc(ctx.user.name)}'s staff record. Change it in Settings › Users.` : 'Orders, stock and reports on this device follow this branch. Saved on this device only.'}</div>` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${nm !== b ? `<div class="tiny">first named ${esc(b)}</div>` : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td><td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${nm !== b ? `<div class="tiny">first named ${esc(b)}</div>` : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th>Branch</th><th>Address</th><th>Contact no.</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th><th class="r">Today</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b) => row(b, fr)).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th>Branch</th><th>Address</th><th>Contact no.</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${fr ? '<th class="r">Today</th>' : ''}${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b) => row(b, fr)).join('')}</tbody></table></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRenameCancel': U.brEdit = null; break;
+    case 'branchRenameSave': renameBranch(v); break;
+@@TRP-REPLACE@@
+    case 'branchRenameCancel': U.brEdit = null; break;
+    case 'brPickBox': U.brPickOpen = !U.brPickOpen; break;   // patch298
+    case 'branchRenameSave': renameBranch(v); break;
+@@TRP-END@@
