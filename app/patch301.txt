@@ -1,0 +1,35 @@
+@@TRP-FIND@@
+    return `<div class="list" style="gap:8px;padding:10px 12px;margin:4px 0 12px;border:1px solid var(--brand);border-radius:12px"><b>Edit ${esc(nm)}</b>
+@@TRP-REPLACE@@
+    return `<div id="br-edit" class="list" style="gap:8px;padding:10px 12px;margin:4px 0 8px;border:1px solid var(--brand);border-radius:12px;scroll-margin:80px"><b>Edit ${esc(nm)}</b>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div></div>`; })() : '';
+  const row = (b, fr, no) => { const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;   // patch299: row number, no "first named" line
+@@TRP-REPLACE@@
+        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div></div>`; })() : '';
+  // patch301: the edit card sits in a full-width row right under the branch being edited
+  const edRow = (b) => (edit && U.brEdit === b ? `<tr><td colspan="9" style="padding:0 0 4px">${edit}</td></tr>` : '');
+  const row = (b, fr, no) => { const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;   // patch299: row number, no "first named" line
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td><td>${esc(info.cluster || '–')}</td><td>${sup.length ? esc(sup.map(branchName).join(', ')) : '<span class="tiny">None yet</span>'}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td><td>${esc(info.cluster || '–')}</td><td>${sup.length ? esc(sup.map(branchName).join(', ')) : '<span class="tiny">None yet</span>'}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${edit}${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${comTbl()}${add}</div></div>`;
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${comTbl()}${add}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; break;
+@@TRP-REPLACE@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? '';
+      render(true); { const e = $('br-edit'); if (e) { e.scrollIntoView({ block: 'center' }); e.querySelector('input')?.focus({ preventScroll: true }); } } return;   // patch301
+@@TRP-END@@
