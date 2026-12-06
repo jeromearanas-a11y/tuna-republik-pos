@@ -1,0 +1,27 @@
+@@TRP-FIND@@
+.al-photo{max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto}
+/* patch287: a menu icon hops and wiggles when the mouse pointer touches its button */
+@@TRP-REPLACE@@
+.al-photo{max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto}
+/* patch290: Commissary - the top bar is not frozen: it scrolls away with the page (on phones the module strip too) */
+.top.unfz{position:static}
+.shell.unfz .tabs{top:8px}
+@media (max-width:600px){.shell.unfz .tabs{position:static}}
+/* patch287: a menu icon hops and wiggles when the mouse pointer touches its button */
+@@TRP-END@@
+@@TRP-FIND@@
+    $('app').innerHTML = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik · Commissary</b>${syncLabel()}</div></div><div class="ctl">${userPicker()}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div></header>
+@@TRP-REPLACE@@
+    $('app').innerHTML = `<header class="top unfz"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik · Commissary</b>${syncLabel()}</div></div><div class="ctl">${userPicker()}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div></header>
+@@TRP-END@@
+@@TRP-FIND@@
+  $('app').innerHTML = `<header class="top"><div class="top-row">
+@@TRP-REPLACE@@
+  const unfz = comOnly() || curMod === 'commissary' ? ' unfz' : '';   // patch290: Commissary header is not frozen
+  $('app').innerHTML = `<header class="top${unfz}"><div class="top-row">
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell">
+@@TRP-REPLACE@@
+    <div class="shell${unfz}">
+@@TRP-END@@
