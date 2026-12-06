@@ -1,0 +1,78 @@
+@@TRP-FIND@@
+  const rows = myBranches().map((b) => {
+    const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;
+    if (mgr && U.brEdit === b) return `<div class="list" style="gap:8px;padding:10px 0;border-top:1px solid var(--ring)"><b>Edit ${esc(nm)}</b>
+@@TRP-REPLACE@@
+  // patch296: Branches are listed in two tables, Company owned and Franchisee (Branch, Address, Contact no., Commissary, Today's sales)
+  const own = (b) => (branchInfo(b).own === 'FRANCHISE' ? 'FRANCHISE' : 'COMPANY');
+  const edit = mgr && U.brEdit && myBranches().includes(U.brEdit) ? (() => { const b = U.brEdit, nm = branchName(b), info = branchInfo(b), o = (U.brOwn ?? own(b)) === 'FRANCHISE' ? 'FRANCHISE' : 'COMPANY';
+    return `<div class="list" style="gap:8px;padding:10px 12px;margin:4px 0 12px;border:1px solid var(--brand);border-radius:12px"><b>Edit ${esc(nm)}</b>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="grid2" style="gap:8px"><div class="field"><label>Branch name</label><input data-in="brName" value="${esc(U.brName ?? nm)}" maxlength="30"></div>
+        <div class="field"><label>Phone (optional)</label><input data-in="brPhone" value="${esc(U.brPhone ?? info.phone ?? '')}" maxlength="30" inputmode="tel"></div>
+@@TRP-REPLACE@@
+        <div class="grid2" style="gap:8px"><div class="field"><label>Branch name</label><input data-in="brName" value="${esc(U.brName ?? nm)}" maxlength="30"></div>
+        <div class="field"><label for="br-own">Company owned or Franchisee</label><select id="br-own" data-in="brOwn"><option value="COMPANY" ${o === 'COMPANY' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${o === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option></select></div>
+        <div class="field"><label>Franchisee name (franchisee branches only)</label><input data-in="brFr" value="${esc(U.brFr ?? info.franchisee ?? '')}" maxlength="60"></div>
+        <div class="field"><label>Phone (optional)</label><input data-in="brPhone" value="${esc(U.brPhone ?? info.phone ?? '')}" maxlength="30" inputmode="tel"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div></div>`;
+    const tools = mgr ? `<button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button>` : '';
+    const contact = [info.address, info.phone].filter(Boolean).map(esc).join(' · ');
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ring)"><div><b>${esc(nm)}</b>${info.cluster ? ` <span class="pill">${commissaryList().includes(info.cluster) ? 'Commissary: ' : ''}${esc(info.cluster)}</span>` : ''}${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${contact ? `<div class="tiny">${contact}</div>` : ''}<div class="tiny">Today ${peso(sales)} · ${tx} sale${tx === 1 ? '' : 's'}${nm !== b ? ' · first named ' + esc(b) : ''}</div></div>${tools}</div>`;
+  }).join('');
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-REPLACE@@
+        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="branchRenameSave" data-v="${esc(b)}">Save</button><button class="btn sm" data-act="branchRenameCancel">Cancel</button></div></div>`; })() : '';
+  const row = (b, fr) => { const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${nm !== b ? `<div class="tiny">first named ${esc(b)}</div>` : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td><td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+  const tbl = (kind, title) => { const list = myBranches().filter((b) => own(b) === kind), fr = kind === 'FRANCHISE';
+    return `<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;margin:12px 0 6px"><b style="font-size:15px">${title}</b><span class="tiny">${list.length} branch${list.length === 1 ? '' : 'es'}</span></div>
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th>Branch</th><th>Address</th><th>Contact no.</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th><th class="r">Today</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b) => row(b, fr)).join('')}</tbody></table></div>`
+        : `<div class="tiny" style="padding:6px 0">No ${fr ? 'franchisee' : 'company-owned'} branches yet.${mgr ? ` Tap Edit on a branch and choose ${fr ? 'Franchisee' : 'Company owned'}.` : ''}</div>`}`; };
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label for="br-newown">Company owned or Franchisee</label><select id="br-newown" data-in="brNewOwn"><option value="COMPANY" ${U.brNewOwn !== 'FRANCHISE' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${U.brNewOwn === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option></select></div><div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${rows}${add}</div></div>`;
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${edit}${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${add}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const c = clone(S.config); c.branchExtra = [...(c.branchExtra ?? []), name];
+  if (cluster) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { cluster } };
+  saveConfig(c); syncBranches(); U.brNew = ''; U.brNewCluster = ''; toast(name + ' branch added' + (cluster ? ' to ' + cluster : '') + '.');
+@@TRP-REPLACE@@
+  const c = clone(S.config), fr = U.brNewOwn === 'FRANCHISE'; c.branchExtra = [...(c.branchExtra ?? []), name];   // patch296: fr = Franchisee
+  if (cluster || fr) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { ...(cluster ? { cluster } : {}), ...(fr ? { own: 'FRANCHISE' } : {}) } };
+  saveConfig(c); syncBranches(); U.brNew = ''; U.brNewCluster = ''; U.brNewOwn = undefined; toast(name + ' branch added' + (cluster ? ' to ' + cluster : '') + '.');
+@@TRP-END@@
+@@TRP-FIND@@
+  const info = branchInfo(key), address = cleanText(U.brAddr ?? info.address, 120), phone = cleanText(U.brPhone ?? info.phone, 30), cluster = cleanText(U.brCluster ?? info.cluster, 40);
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) }; c.branchInfo = { ...(c.branchInfo ?? {}) };
+@@TRP-REPLACE@@
+  const info = branchInfo(key), address = cleanText(U.brAddr ?? info.address, 120), phone = cleanText(U.brPhone ?? info.phone, 30), cluster = cleanText(U.brCluster ?? info.cluster, 40);
+  const fr = (U.brOwn ?? info.own) === 'FRANCHISE', franchisee = fr ? cleanText(U.brFr ?? info.franchisee, 60) : '';   // patch296: Company owned / Franchisee
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) }; c.branchInfo = { ...(c.branchInfo ?? {}) };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (address || phone || cluster) c.branchInfo[key] = { address, phone, cluster }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = U.brCluster = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-REPLACE@@
+  if (address || phone || cluster || fr) c.branchInfo[key] = { address, phone, cluster, ...(fr ? { own: 'FRANCHISE', ...(franchisee ? { franchisee } : {}) } : {}) }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = U.brCluster = U.brOwn = U.brFr = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; break;
+@@TRP-REPLACE@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = branchInfo(v).own === 'FRANCHISE' ? 'FRANCHISE' : 'COMPANY'; U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brNewCluster') { U.brNewCluster = val; return; }
+  if (key === 'actual') { updateVariance(); return; }
+@@TRP-REPLACE@@
+  if (key === 'brNewCluster') { U.brNewCluster = val; return; }
+  if (key === 'brOwn' || key === 'brNewOwn' || key === 'brFr') { U[key] = val; return; }   // patch296: Company owned / Franchisee
+  if (key === 'actual') { updateVariance(); return; }
+@@TRP-END@@
