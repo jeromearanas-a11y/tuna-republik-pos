@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:16px">Branches</b></div>${edit}${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${add}</div></div>`;
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${edit}${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${add}</div></div>`;
+@@TRP-END@@
