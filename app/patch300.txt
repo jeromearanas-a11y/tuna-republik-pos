@@ -1,0 +1,62 @@
+@@TRP-FIND@@
+  const own = (b) => (branchInfo(b).own === 'FRANCHISE' ? 'FRANCHISE' : 'COMPANY');
+  const edit = mgr && U.brEdit && myBranches().includes(U.brEdit) ? (() => { const b = U.brEdit, nm = branchName(b), info = branchInfo(b), o = (U.brOwn ?? own(b)) === 'FRANCHISE' ? 'FRANCHISE' : 'COMPANY';
+@@TRP-REPLACE@@
+  // patch300: a third kind, Commissary, listed apart in "List of Commissary"
+  const own = (b) => brKind(branchInfo(b).own);
+  const kindOpts = (o) => `<option value="COMPANY" ${o === 'COMPANY' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${o === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option><option value="COMMISSARY" ${o === 'COMMISSARY' ? 'selected' : ''}>Commissary</option>`;
+  const edit = mgr && U.brEdit && myBranches().includes(U.brEdit) ? (() => { const b = U.brEdit, nm = branchName(b), info = branchInfo(b), o = brKind(U.brOwn ?? own(b));
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field"><label for="br-own">Company owned or Franchisee</label><select id="br-own" data-in="brOwn"><option value="COMPANY" ${o === 'COMPANY' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${o === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option></select></div>
+@@TRP-REPLACE@@
+        <div class="field"><label for="br-own">Company owned, Franchisee or Commissary</label><select id="br-own" data-in="brOwn">${kindOpts(o)}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+  const tbl = (kind, title) => { const list = myBranches().filter((b) => own(b) === kind), fr = kind === 'FRANCHISE';
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+  const comRow = (b, no) => { const nm = branchName(b), info = branchInfo(b), sup = info.cluster ? myBranches().filter((x) => x !== b && own(x) !== 'COMMISSARY' && branchInfo(x).cluster === info.cluster) : [];
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td><td>${esc(info.cluster || '–')}</td><td>${sup.length ? esc(sup.map(branchName).join(', ')) : '<span class="tiny">None yet</span>'}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+  const comTbl = () => { const list = myBranches().filter((b) => own(b) === 'COMMISSARY');
+    return `<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;margin:12px 0 6px"><b style="font-size:15px">List of Commissary</b><span class="tiny">${list.length} commissar${list.length === 1 ? 'y' : 'ies'}</span></div>
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="List of Commissary"><thead><tr><th class="r">No.</th><th>Commissary</th><th>Address</th><th>Contact no.</th><th>Commissary group</th><th>Supplies these branches</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => comRow(b, i + 1)).join('')}</tbody></table></div>`
+        : `<div class="tiny" style="padding:6px 0">No commissary branches yet.${mgr ? ' Tap Edit on a branch and choose Commissary.' : ''}</div>`}`; };
+  const tbl = (kind, title) => { const list = myBranches().filter((b) => own(b) === kind), fr = kind === 'FRANCHISE';
+@@TRP-END@@
+@@TRP-FIND@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label for="br-newown">Company owned or Franchisee</label><select id="br-newown" data-in="brNewOwn"><option value="COMPANY" ${U.brNewOwn !== 'FRANCHISE' ? 'selected' : ''}>Company owned</option><option value="FRANCHISE" ${U.brNewOwn === 'FRANCHISE' ? 'selected' : ''}>Franchisee</option></select></div><div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-REPLACE@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label for="br-newown">Company owned, Franchisee or Commissary</label><select id="br-newown" data-in="brNewOwn">${kindOpts(brKind(U.brNewOwn))}</select></div><div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${edit}${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${add}</div></div>`;
+}
+@@TRP-REPLACE@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${edit}${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${comTbl()}${add}</div></div>`;
+}
+function brKind(o) { return o === 'FRANCHISE' || o === 'COMMISSARY' ? o : 'COMPANY'; }   // patch300: Company owned / Franchisee / Commissary
+@@TRP-END@@
+@@TRP-FIND@@
+  const c = clone(S.config), fr = U.brNewOwn === 'FRANCHISE'; c.branchExtra = [...(c.branchExtra ?? []), name];   // patch296: fr = Franchisee
+  if (cluster || fr) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { ...(cluster ? { cluster } : {}), ...(fr ? { own: 'FRANCHISE' } : {}) } };
+@@TRP-REPLACE@@
+  const c = clone(S.config), k = brKind(U.brNewOwn), fr = k !== 'COMPANY'; c.branchExtra = [...(c.branchExtra ?? []), name];   // patch296/300: fr = Franchisee or Commissary
+  if (cluster || fr) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { ...(cluster ? { cluster } : {}), ...(fr ? { own: k } : {}) } };
+@@TRP-END@@
+@@TRP-FIND@@
+  const fr = (U.brOwn ?? info.own) === 'FRANCHISE', franchisee = fr ? cleanText(U.brFr ?? info.franchisee, 60) : '';   // patch296: Company owned / Franchisee
+@@TRP-REPLACE@@
+  const k = brKind(U.brOwn ?? info.own), fr = k === 'FRANCHISE', franchisee = fr ? cleanText(U.brFr ?? info.franchisee, 60) : '';   // patch296/300: Company owned / Franchisee / Commissary
+@@TRP-END@@
+@@TRP-FIND@@
+  if (address || phone || cluster || fr) c.branchInfo[key] = { address, phone, cluster, ...(fr ? { own: 'FRANCHISE', ...(franchisee ? { franchisee } : {}) } : {}) }; else delete c.branchInfo[key];
+@@TRP-REPLACE@@
+  if (address || phone || cluster || k !== 'COMPANY') c.branchInfo[key] = { address, phone, cluster, ...(fr ? { own: 'FRANCHISE', ...(franchisee ? { franchisee } : {}) } : k === 'COMMISSARY' ? { own: 'COMMISSARY' } : {}) }; else delete c.branchInfo[key];
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = branchInfo(v).own === 'FRANCHISE' ? 'FRANCHISE' : 'COMPANY'; U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; break;
+@@TRP-REPLACE@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; break;
+@@TRP-END@@
