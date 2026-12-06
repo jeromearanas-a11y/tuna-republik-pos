@@ -1,0 +1,23 @@
+@@TRP-FIND@@
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label for="br-newown">Company owned, Franchisee or Commissary</label><select id="br-newown" data-in="brNewOwn">${kindOpts(brKind(U.brNewOwn))}</select></div><div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-REPLACE@@
+  const frNames = [...new Set(myBranches().map((b) => branchInfo(b).franchisee).filter(Boolean))].sort((a, b) => a.localeCompare(b));   // patch303: franchisees already on file
+  const frPick = U.brNewFrPick ?? '', frNew = !frNames.length || frPick === '__new';
+  const newFr = brKind(U.brNewOwn) === 'FRANCHISE' ? `<div class="field grow" style="min-width:170px"><label for="br-newfr">Franchisee</label>${frNames.length ? `<select id="br-newfr" data-in="brNewFrPick"><option value="" ${frPick === '' ? 'selected' : ''}>Choose a franchisee…</option>${frNames.map((n) => `<option value="${esc(n)}" ${frPick === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="__new" ${frPick === '__new' ? 'selected' : ''}>+ New franchisee</option></select>` : ''}${frNew ? `<input data-in="brNewFr" value="${esc(U.brNewFr ?? '')}" maxlength="60" placeholder="New franchisee name"${frNames.length ? ' style="margin-top:6px"' : ' id="br-newfr"'}>` : ''}</div>` : '';
+  const add = mgr ? `<div class="row" style="gap:8px;margin-top:10px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:140px"><label>New branch</label><input data-in="brNew" value="${esc(U.brNew ?? '')}" maxlength="30" placeholder="e.g. Davao"></div><div class="field grow" style="min-width:150px"><label for="br-newown">Company owned, Franchisee or Commissary</label><select id="br-newown" data-in="brNewOwn">${kindOpts(brKind(U.brNewOwn))}</select></div>${newFr}<div class="field grow" style="min-width:150px"><label>Commissary</label>${commissarySelect('brNewCluster', U.brNewCluster ?? '')}</div><button class="btn primary" data-act="branchAdd">Add branch</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (cluster || fr) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { ...(cluster ? { cluster } : {}), ...(fr ? { own: k } : {}) } };
+  saveConfig(c); syncBranches(); U.brNew = ''; U.brNewCluster = ''; U.brNewOwn = undefined; toast(name + ' branch added' + (cluster ? ' to ' + cluster : '') + '.');
+@@TRP-REPLACE@@
+  const franchisee = k === 'FRANCHISE' ? cleanText(U.brNewFrPick && U.brNewFrPick !== '__new' ? U.brNewFrPick : U.brNewFr, 60) : '';   // patch303: picked from the list, or a new name
+  if (k === 'FRANCHISE' && !franchisee) return toast('Choose a franchisee for this branch, or add a new one.', true);
+  if (cluster || fr) c.branchInfo = { ...(c.branchInfo ?? {}), [name]: { ...(cluster ? { cluster } : {}), ...(fr ? { own: k } : {}), ...(franchisee ? { franchisee } : {}) } };
+  saveConfig(c); syncBranches(); U.brNew = ''; U.brNewCluster = ''; U.brNewOwn = undefined; U.brNewFr = ''; U.brNewFrPick = undefined; toast(name + ' branch added' + (cluster ? ' to ' + cluster : '') + '.');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brOwn' || key === 'brNewOwn' || key === 'brFr') { U[key] = val; return; }   // patch296: Company owned / Franchisee
+@@TRP-REPLACE@@
+  if (key === 'brNewOwn' || key === 'brNewFrPick') { U[key] = val; render(true); if (val === '__new') document.querySelector('[data-in="brNewFr"]')?.focus(); else if (key === 'brNewOwn' && val === 'FRANCHISE') $('br-newfr')?.focus(); return; }   // patch303: show the Franchisee list
+  if (key === 'brOwn' || key === 'brFr' || key === 'brNewFr') { U[key] = val; return; }   // patch296: Company owned / Franchisee
+@@TRP-END@@
