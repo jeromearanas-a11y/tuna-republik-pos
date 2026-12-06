@@ -1,0 +1,12 @@
+@@TRP-FIND@@
+  const row = (b, fr) => { const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}${nm !== b ? `<div class="tiny">first named ${esc(b)}</div>` : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+@@TRP-REPLACE@@
+  const row = (b, fr, no) => { const nm = branchName(b), info = branchInfo(b), sales = agg.byBranch?.[b] ?? 0, tx = agg.branchTx?.[b] ?? 0;   // patch299: row number, no "first named" line
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td><td>${esc(info.address || '–')}</td><td style="white-space:nowrap">${esc(info.phone || '–')}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${fr ? `<td class="r">${peso(sales)}<div class="tiny">${tx} sale${tx === 1 ? '' : 's'}</div></td>` : ''}${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th>Branch</th><th>Address</th><th>Contact no.</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${fr ? '<th class="r">Today</th>' : ''}${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b) => row(b, fr)).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th><th>Address</th><th>Contact no.</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${fr ? '<th class="r">Today</th>' : ''}${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-END@@
