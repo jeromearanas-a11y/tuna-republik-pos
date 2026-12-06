@@ -1,0 +1,48 @@
+@@TRP-FIND@@
+      <td>${s.n ? `<button class="btn sm" data-act="lLgSched" data-v="${l.id}" aria-pressed="${open}">${open ? 'Showing' : 'Schedule'}</button>` : ''}</td></tr>`;
+@@TRP-REPLACE@@
+      <td class="noprint" style="white-space:nowrap">${s.n ? `<button class="btn sm" data-act="lLgSched" data-v="${l.id}" aria-pressed="${open}">${open ? 'Showing' : 'Schedule'}</button>` : ''}${loanEditBtn(l)}${loanRemoveBtn(l)}</td></tr>`;   // patch306: Edit / Remove a loan cycle
+@@TRP-END@@
+@@TRP-FIND@@
+  const cycTable = cyc.length ? `<h3 style="font-size:14px;margin:4px 0 6px">Loan cycles</h3><div class="scroll"><table><thead><tr><th>Cycle</th><th>Released</th><th>Purpose</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Loan term</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Weekly total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th class="r">Principal balance</th><th class="r">Interest balance</th><th></th></tr></thead><tbody>${cyc.map(cycRow).join('')}</tbody>
+    <tfoot><tr><td colspan="3"><b>Total · ${cyc.length} cycle${cyc.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(T((c) => c.P))}</b></td><td class="r"><b>${peso(T((c) => c.I))}</b></td><td></td><td></td><td></td><td></td><td class="r"><b>${peso(T((c) => c.pp))}</b></td><td class="r"><b>${peso(T((c) => c.ip))}</b></td><td class="r"><b>${peso(T((c) => c.pBal))}</b></td><td class="r"><b>${peso(T((c) => c.iBal))}</b></td><td></td></tr></tfoot></table></div>` : '<div class="tiny">No approved loans yet, so nothing has been released.</div>';
+@@TRP-REPLACE@@
+  const cycHead = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 6px"><h3 style="font-size:14px">Loan cycles</h3>${canMakeLoan() && loanModOk('APPLY') && allowedTabs().includes('loans') ? '<button class="btn sm primary noprint" data-act="lLgAdd">+ Add loan cycle</button>' : ''}</div>`;   // patch306
+  const cycTable = cyc.length ? `${cycHead}<div class="scroll"><table><thead><tr><th>Cycle</th><th>Released</th><th>Purpose</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Loan term</th><th class="r">Principal amortization</th><th class="r">Interest amortization</th><th class="r">Weekly total</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th class="r">Principal balance</th><th class="r">Interest balance</th><th></th></tr></thead><tbody>${cyc.map(cycRow).join('')}</tbody>
+    <tfoot><tr><td colspan="3"><b>Total · ${cyc.length} cycle${cyc.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(T((c) => c.P))}</b></td><td class="r"><b>${peso(T((c) => c.I))}</b></td><td></td><td></td><td></td><td></td><td class="r"><b>${peso(T((c) => c.pp))}</b></td><td class="r"><b>${peso(T((c) => c.ip))}</b></td><td class="r"><b>${peso(T((c) => c.pBal))}</b></td><td class="r"><b>${peso(T((c) => c.iBal))}</b></td><td></td></tr></tfoot></table></div>` : cycHead + '<div class="tiny">No approved loans yet, so nothing has been released.</div>';
+@@TRP-END@@
+@@TRP-FIND@@
+// FB Loan Dashboard: the scroll panel (Latest activity and below) fills the window under the boxes and tiles
+function fitLoanScroll(keep) {
+@@TRP-REPLACE@@
+// FB Loan Dashboard and Commissary screens: the panel under the boxes is part of the page, so nothing is frozen
+function fitLoanScroll() {
+@@TRP-END@@
+@@TRP-FIND@@
+  // patch292: Commissary screens scroll as one page, so the title and the Dashboard / Stock-in / ... row scroll away too
+  if (curModule()?.key === 'commissary') { e.style.maxHeight = 'none'; e.style.overflow = 'visible'; return; }
+  const top = e.getBoundingClientRect().top + (globalThis.scrollY || 0);
+  let h = Math.max(180, Math.floor((globalThis.innerHeight || 800) - top - 12)); e.style.maxHeight = h + 'px';
+  const extra = (globalThis.document.documentElement.scrollHeight || 0) - (globalThis.innerHeight || 0);   // page padding below the panel
+  if (extra > 0 && h > 180) { h = Math.max(180, h - extra); e.style.maxHeight = h + 'px'; }
+  if (keep) e.scrollTop = keep;
+@@TRP-REPLACE@@
+  // patch292: Commissary screens scroll as one page; patch306: the FB Loan Dashboard too, so the Dashboard / Application / ... row, title and tiles scroll away with the page
+  e.style.maxHeight = 'none'; e.style.overflow = 'visible';
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lLgSched': U.lLgOpen = v; break;   // Application › Loan ledger: which cycle's amortization schedule shows
+    case 'loanLgCsv': return exportLoanLedgerApp();
+@@TRP-REPLACE@@
+    case 'lLgSched': U.lLgOpen = v; break;   // Application › Loan ledger: which cycle's amortization schedule shows
+    case 'lLgAdd': {   // patch306: Loan cycles › + Add loan cycle: a new loan application for this client on FB Loan › Application
+      if (!canMakeLoan() || !loanModOk('APPLY') || !allowedTabs().includes('loans')) return toast('Only an FB Loan Maker or Head Office adds a loan.', true);
+      const { o } = loanLgClient(loanCtx()); if (!o) return toast('Choose a staff member first.', true);
+      const last = o.loans.slice().sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0], cl = o.loans.map((l) => clientById(l.clientId)).find(Boolean) ?? clientByName(o.name), np = nameParts(last);
+      U.lKind = 'NEW'; U.lClient = cl?.id ?? null; U.lDraft = cl ? null : { 'l-nlast': np.last, 'l-nfirst': np.first, 'l-nmid': np.mid };
+      U.tab = 'loans'; if (!MODULES.find((m) => m.key === U.navMod)?.tabs.includes('loans')) U.navMod = moduleOf('loans').key;
+      render(true); globalThis.scrollTo?.(0, 0);
+      return toast('New loan for ' + o.name + ': fill in the application. Once approved it becomes the ' + loanOrd(loanCycles(o.loans).length + 1) + ' loan cycle.');
+    }
+    case 'loanLgCsv': return exportLoanLedgerApp();
+@@TRP-END@@
