@@ -1,0 +1,29 @@
+@@TRP-FIND@@
+/* patch290: Commissary - the top bar is not frozen: it scrolls away with the page (on phones the module strip too) */
+.top.unfz{position:static}
+.shell.unfz .tabs{top:8px}
+@media (max-width:600px){.shell.unfz .tabs{position:static}}
+@@TRP-REPLACE@@
+/* patch291: the top bar is not frozen in any module (patch290 did Commissary only): it scrolls away with the page.
+   The left module menu still stays in view; on phones the module strip scrolls away too. The order panel sits near the top. */
+header.top{position:static}
+.shell .tabs{top:8px}
+@media (max-width:600px){.shell .tabs{position:static}}
+@media (min-width:901px){.shell .card.cart{top:12px;max-height:calc(100vh - 24px)}}
+@@TRP-END@@
+@@TRP-FIND@@
+    $('app').innerHTML = `<header class="top unfz"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik · Commissary</b>${syncLabel()}</div></div><div class="ctl">${userPicker()}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div></header>
+@@TRP-REPLACE@@
+    $('app').innerHTML = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik · Commissary</b>${syncLabel()}</div></div><div class="ctl">${userPicker()}<a class="btn sm" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Main POS</a></div></div></header>
+@@TRP-END@@
+@@TRP-FIND@@
+  const unfz = comOnly() || curMod === 'commissary' ? ' unfz' : '';   // patch290: Commissary header is not frozen
+  $('app').innerHTML = `<header class="top${unfz}"><div class="top-row">
+@@TRP-REPLACE@@
+  $('app').innerHTML = `<header class="top"><div class="top-row">
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell${unfz}">
+@@TRP-REPLACE@@
+    <div class="shell">
+@@TRP-END@@
