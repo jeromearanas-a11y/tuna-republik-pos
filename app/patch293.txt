@@ -1,0 +1,9 @@
+@@TRP-FIND@@
+      return `<div class="card list" role="listbox" aria-label="Suppliers" style="margin:0 0 10px;gap:4px;max-height:260px;overflow:auto"><div class="row" style="justify-content:space-between;align-items:center"><b>${stkNT() ? 'Non-tuna' : 'Tuna'} suppliers</b><button class="btn sm" data-act="tnSupBox">Close</button></div>
+        ${sl.length ? sl.map((x) => `<button class="btn" role="option" aria-selected="${d['tn-sup'] === x.name}" data-act="tnSupPick" data-v="${esc(x.name)}" style="width:100%;justify-content:flex-start;text-align:left${d['tn-sup'] === x.name ? ';border-color:var(--brand)' : ''}">${d['tn-sup'] === x.name ? '✓ ' : ''}${esc(x.name)}</button>`).join('') : `<div class="note">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them under Suppliers further down this page.</div>`}</div>`; })() : ''}
+@@TRP-REPLACE@@
+      // patch293: the supplier list opens as a box in front of the screen (it used to open inside the form)
+      return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Choose supplier"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:18px;margin:0">Choose ${stkNT() ? 'non-tuna' : 'tuna'} supplier</h2><button class="btn sm" data-act="tnSupBox">Close</button></div>
+        <div role="listbox" aria-label="Suppliers" style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">
+        ${sl.length ? sl.map((x) => `<button class="btn" role="option" aria-selected="${d['tn-sup'] === x.name}" data-act="tnSupPick" data-v="${esc(x.name)}" style="width:100%;justify-content:flex-start;text-align:left${d['tn-sup'] === x.name ? ';border-color:var(--brand)' : ''}">${d['tn-sup'] === x.name ? '✓ ' : ''}${esc(x.name)}</button>`).join('') : `<div class="note">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them under Suppliers further down this page.</div>`}</div></div></div>`; })() : ''}
+@@TRP-END@@
