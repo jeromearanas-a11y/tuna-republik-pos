@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+  const comTbl = () => { const list = myBranches().filter((b) => !isHO(b) && own(b) === 'COMMISSARY');
+@@TRP-REPLACE@@
+  const comTbl = () => { const list = brList('COMMISSARY');   // patch305
+@@TRP-END@@
+@@TRP-FIND@@
+  const byName = (a, b) => (!a) - (!b) || String(a ?? '').localeCompare(String(b ?? ''), undefined, { sensitivity: 'base', numeric: true });   // patch304: A to Z, blanks last
+  const tbl = (kind, title) => { const fr = kind === 'FRANCHISE', key = (b) => (fr ? branchInfo(b).franchisee : branchInfo(b).cluster) || '';
+    const list = myBranches().filter((b) => !isHO(b) && own(b) === kind).sort((a, b) => byName(key(a), key(b)) || byName(branchName(a), branchName(b)));   // patch304: Franchisee by franchisee name, Company owned by commissary name
+@@TRP-REPLACE@@
+  const tbl = (kind, title) => { const fr = kind === 'FRANCHISE', list = brList(kind);   // patch304/305: Franchisee by franchisee name, Company owned by commissary name
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}${comTbl()}${add}</div></div>`;
+@@TRP-REPLACE@@
+  const sm = brSummary(), sumBox = `<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;margin:12px 0 6px"><b style="font-size:15px">Summary of Branches</b><span class="tiny">Head Office not counted</span></div>
+      <table class="stk" aria-label="Summary of Branches"><thead><tr><th>Type</th><th class="r">Branches</th></tr></thead><tbody><tr><td>Company owned</td><td class="r">${sm.co}</td></tr><tr><td>Franchisee<div class="tiny">${sm.owners} franchisee${sm.owners === 1 ? '' : 's'}</div></td><td class="r">${sm.fr}</td></tr><tr><td><b>Total branches</b></td><td class="r"><b>${sm.total}</b></td></tr><tr><td>Commissaries</td><td class="r">${sm.cm}</td></tr></tbody></table>`;   // patch305
+  const saveBtns = `<div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="brPdf">Save to PDF</button><button class="btn sm" data-act="brXlsx">Save to Excel</button></div>`;
+  return `<div class="sysgrid">${pick}<div class="card list" style="gap:0;grid-column:1/-1;padding:18px 20px" aria-label="Branches"><div class="row" style="gap:10px;margin-bottom:8px;justify-content:space-between;flex-wrap:wrap"><div class="row" style="gap:10px">${tabIcon('dashboard')}<b style="font-size:18px">Branches</b></div>${saveBtns}</div>${add}<div class="row" style="gap:20px;flex-wrap:wrap;align-items:flex-start;margin-top:6px"><div style="flex:1 1 240px;min-width:0">${sumBox}</div><div style="flex:3 1 440px;min-width:0">${comTbl()}</div></div>${tbl('COMPANY', 'Company owned')}${tbl('FRANCHISE', 'Franchisee')}</div></div>`;   // patch305: New branch, then Summary + List of Commissary, then the two tables
+@@TRP-END@@
+@@TRP-FIND@@
+function brKind(o) { return o === 'FRANCHISE' || o === 'COMMISSARY' ? o : 'COMPANY'; }   // patch300: Company owned / Franchisee / Commissary
+function addBranch() {
+@@TRP-REPLACE@@
+function brKind(o) { return o === 'FRANCHISE' || o === 'COMMISSARY' ? o : 'COMPANY'; }   // patch300: Company owned / Franchisee / Commissary
+// patch305: the Branch page lists, shared by the tables, Summary of Branches, Save to PDF and Save to Excel
+function brIsHO(b) { return /^\s*head office\s*$/i.test(branchName(b)); }
+function brByName(a, b) { return (!a) - (!b) || String(a ?? '').localeCompare(String(b ?? ''), undefined, { sensitivity: 'base', numeric: true }); }   // A to Z, blanks last
+function brList(kind) {   // Company owned by commissary name, Franchisee by franchisee name, commissaries as entered
+  const list = myBranches().filter((b) => !brIsHO(b) && brKind(branchInfo(b).own) === kind);
+  if (kind === 'COMMISSARY') return list;
+  const key = (b) => (kind === 'FRANCHISE' ? branchInfo(b).franchisee : branchInfo(b).cluster) || '';
+  return list.sort((a, b) => brByName(key(a), key(b)) || brByName(branchName(a), branchName(b)));
+}
+function brSupplies(b) { const c = branchInfo(b).cluster; return c ? myBranches().filter((x) => x !== b && !brIsHO(x) && brKind(branchInfo(x).own) !== 'COMMISSARY' && branchInfo(x).cluster === c) : []; }
+function brSummary() {
+  const co = brList('COMPANY'), fr = brList('FRANCHISE'), cm = brList('COMMISSARY'), owners = new Set(fr.map((b) => branchInfo(b).franchisee).filter(Boolean)).size;
+  return { co: co.length, fr: fr.length, cm: cm.length, owners, total: co.length + fr.length };
+}
+function brTables() {
+  const s = brSummary(), i = (b) => branchInfo(b);
+  return [
+    { title: 'Summary of Branches', head: ['Type', 'Branches'], rows: [['Company owned', s.co], ['Franchisee', s.fr], ['Total branches', s.total], ['Commissaries', s.cm], ['Franchisees (owners)', s.owners]] },
+    { title: 'List of Commissary', head: ['No.', 'Commissary', 'Address', 'Contact no.', 'Commissary group', 'Supplies these branches'], rows: brList('COMMISSARY').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).cluster || '', brSupplies(b).map(branchName).join(', ')]) },
+    { title: 'Company owned', head: ['No.', 'Branch', 'Address', 'Contact no.', 'Commissary'], rows: brList('COMPANY').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).cluster || '']) },
+    { title: 'Franchisee', head: ['No.', 'Branch', 'Address', 'Contact no.', 'Franchisee', 'Commissary'], rows: brList('FRANCHISE').map((b, n) => [n + 1, branchName(b), i(b).address || '', i(b).phone || '', i(b).franchisee || '', i(b).cluster || '']) },
+  ];
+}
+function brXlsx() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view. Use Save to PDF instead.', true);
+  const now = Date.now(), name = `branches-${dayKey(now)}.xlsx`;
+  const sheets = brTables().map((t) => ({ name: t.title, rows: [[{ b: 'Tuna Republik' }], [{ b: t.title }], ['As of ' + stampText(now) + ' · Head Office not counted'], [], t.head.map((h) => ({ b: h })), ...t.rows] }));
+  Promise.resolve(saveFile(name, xlsxBuild(sheets))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+async function brPdf() {
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36, H = doc.internal.pageSize.getHeight();
+  const clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›]/g, '');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Branches', M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean('As of ' + stampText(now) + ' · Head Office not counted'), M, 60);
+  let y = 84;
+  for (const [k, t] of brTables().entries()) {
+    if (y > H - 90) { doc.addPage(); y = 44; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(t.title, M, y);
+    doc.autoTable({ head: [t.head], body: t.rows.length ? t.rows.map((r) => r.map((c) => clean(c === '' ? '-' : c))) : [[{ content: 'None yet', colSpan: t.head.length }]], startY: y + 6, theme: 'grid', margin: { left: M, right: M },
+      styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' },
+      ...(k === 0 ? { tableWidth: 260, columnStyles: { 1: { halign: 'right' } } } : { columnStyles: { 0: { halign: 'right', cellWidth: 30 }, 1: { fontStyle: 'bold' } } }) });
+    y = doc.lastAutoTable.finalY + 26;
+  }
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.setTextColor(0);
+  const name = `branches-${dayKey(now)}.pdf`, buf = doc.output('arraybuffer');
+  if (!DOWNLOADS) return pdfViewer('Branches', buf, name);
+  Promise.resolve(saveFile(name, buf)).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+function addBranch() {
+@@TRP-END@@
+@@TRP-FIND@@
+      break;
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? '';
+@@TRP-REPLACE@@
+      break;
+    case 'brPdf': return brPdf();   // patch305: Settings › Branch › Save to PDF / Excel
+    case 'brXlsx': return brXlsx();
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? '';
+@@TRP-END@@
