@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+  if (full) return form;
+  // Recent stock in: voided entries leave the list but stay on record; Edit / Void sit in the first column so they show without scrolling sideways
+@@TRP-REPLACE@@
+  if (full) return form;
+  // patch294: Commissary Stock-in: the stock-in form opens as a box in front of the screen when "Commissary Stock-in" is clicked
+  const fbox = (title) => !hq || !coms.length ? form : U.tnFormOpen ? `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${title}" style="width:min(100%,880px)"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:18px;margin:0">${title}</h2><button class="btn sm" data-act="tnFormBox">Close</button></div>${form}</div></div>`
+    : '<div class="row" style="margin-top:8px"><button class="btn primary" data-act="tnFormBox">Open Stock-in form</button></div>';
+  // Recent stock in: voided entries leave the list but stay on record; Edit / Void sit in the first column so they show without scrolling sideways
+@@TRP-END@@
+@@TRP-FIND@@
+    ${tunaProducts().length ? form : '<div class="note">Add your non-tuna products first: + Add product under Lamas or Tabon ug Luy-a below.</div>'}</div>
+@@TRP-REPLACE@@
+    ${tunaProducts().length ? fbox('Non-tuna · Commissary Stock-in') : '<div class="note">Add your non-tuna products first: + Add product under Lamas or Tabon ug Luy-a below.</div>'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${form}</div>
+@@TRP-REPLACE@@
+    ${fbox('Tuna · Commissary Stock-in')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  U.tnDraft = null; U.tnLines = null; render(true);
+@@TRP-REPLACE@@
+  U.tnDraft = null; U.tnLines = null; U.tnFormOpen = false; render(true);   // patch294: the form box closes once the stock in is recorded
+@@TRP-END@@
+@@TRP-FIND@@
+      U.stkLine = nl; U.tab = t; if (U.modTab && U.navMod) U.modTab[U.navMod] = t; break;
+@@TRP-REPLACE@@
+      U.stkLine = nl; U.tab = t; U.tnFormOpen = t === 'commissary'; U.tnSupOpen = false; if (U.modTab && U.navMod) U.modTab[U.navMod] = t; break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tnSupBox': tunaKeep(); U.tnSupOpen = !U.tnSupOpen; return render(true);   // Commissary Stock-in › From Supplier (patch267)
+    case 'tnSupPick': tunaKeep(); U.tnDraft = { ...(U.tnDraft ?? {}), 'tn-sup': v }; U.tnSupOpen = false; return render(true);
+@@TRP-REPLACE@@
+    case 'tnSupBox': tunaKeep(); U.tnSupOpen = !U.tnSupOpen; return render(true);   // Commissary Stock-in › From Supplier (patch267)
+    case 'tnFormBox': if (U.tnFormOpen) tunaKeep(); U.tnFormOpen = !U.tnFormOpen; U.tnSupOpen = false; return render(true);   // patch294: Commissary Stock-in form box (open / Close; typed values are kept)
+    case 'tnSupPick': tunaKeep(); U.tnDraft = { ...(U.tnDraft ?? {}), 'tn-sup': v }; U.tnSupOpen = false; return render(true);
+@@TRP-END@@
