@@ -1,0 +1,9 @@
+@@TRP-FIND@@
+  const e = globalThis.document?.getElementById?.('loanscroll'); if (!e) return;
+  const top = e.getBoundingClientRect().top + (globalThis.scrollY || 0);
+@@TRP-REPLACE@@
+  const e = globalThis.document?.getElementById?.('loanscroll'); if (!e) return;
+  // patch292: Commissary screens scroll as one page, so the title and the Dashboard / Stock-in / ... row scroll away too
+  if (curModule()?.key === 'commissary') { e.style.maxHeight = 'none'; e.style.overflow = 'visible'; return; }
+  const top = e.getBoundingClientRect().top + (globalThis.scrollY || 0);
+@@TRP-END@@
