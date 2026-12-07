@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+.tile.kpi-blue{background:#E6F2FF;border-color:#B8D8FB}
+.loanbox:has(.lb-n) .lb-t{padding-right:16px}
+@@TRP-REPLACE@@
+.tile.kpi-blue{background:#E6F2FF;border-color:#B8D8FB}
+.tile.tile-row2{grid-column-start:1}
+.loanbox:has(.lb-n) .lb-t{padding-right:16px}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('No. of clients', String(cliAll.size), n(cliOpen, 'with an open loan', 'with open loans'), 'kpi-blue')}${loanKpi('Outstanding Balance', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'), 'kpi-blue')}${loanKpi('Total Loan', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'), 'kpi-blue')}${loanKpi('Collected', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'), 'kpi-blue')}${loanKpi('Deducted this month', peso(dedIn(month)), month, 'kpi-blue')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions', 'kpi-blue')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>${cliNote}
+@@TRP-REPLACE@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('No. of clients', String(cliAll.size), n(cliOpen, 'with an open loan', 'with open loans'), 'kpi-blue')}${loanKpi('Outstanding Balance', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'), 'kpi-blue')}${loanKpi('Total Loan', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'), 'kpi-blue')}${loanKpi('Collected', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'), 'kpi-blue')}${loanKpi('Deducted this month', peso(dedIn(month)), month, 'kpi-blue')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions', 'kpi-blue')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)), 'tile-row2')}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>${cliNote}
+@@TRP-END@@
