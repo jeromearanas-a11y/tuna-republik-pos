@@ -1,0 +1,23 @@
+@@TRP-FIND@@
+  const cliAll = new Set([...clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => clientNameKey(c.name)), ...x.every.map((l) => clientNameKey(l.staff))].filter(Boolean)), cliOpen = new Set(open.map((l) => clientNameKey(l.staff))).size;
+  return `${loanHead('Dashboard', x)}
+@@TRP-REPLACE@@
+  const cliAll = new Set([...clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => clientNameKey(c.name)), ...x.every.map((l) => clientNameKey(l.staff))].filter(Boolean)), cliOpen = new Set(open.map((l) => clientNameKey(l.staff))).size;
+  // patch315: note under the tiles: why No. of clients (people) and open loans (loans) differ
+  const cliNote = (() => {
+    const nm = new Map(), per = new Map();
+    [...open.map((l) => l.staff), ...clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => c.name), ...x.every.map((l) => l.staff)].forEach((s) => { const k = clientNameKey(s); if (k && !nm.has(k)) nm.set(k, String(s).trim()); });
+    open.forEach((l) => { const k = clientNameKey(l.staff); if (k) per.set(k, (per.get(k) || 0) + 1); });
+    const multi = [...per].filter(([, c]) => c > 1).sort((a, b) => b[1] - a[1] || nm.get(a[0]).localeCompare(nm.get(b[0])));
+    const none = [...cliAll].filter((k) => !per.has(k)).map((k) => nm.get(k) ?? k).sort((a, b) => a.localeCompare(b));
+    if (!multi.length && !none.length) return '';
+    const names = (arr) => esc(arr.slice(0, 12).join(', ')) + (arr.length > 12 ? ` +${arr.length - 12} more` : '');
+    return `<div class="card tiny" style="margin-bottom:12px;line-height:1.6"><b>Note:</b> No. of clients (${cliAll.size}) counts people; open loans (${open.length}) counts loans. ${n(per.size, 'client has', 'clients have')} an open loan.${multi.length ? `<br>${n(multi.length, 'client has', 'clients have')} more than one open loan: ${names(multi.map(([k, c]) => `${nm.get(k)} (${c})`))}.` : ''}${none.length ? `<br>${n(none.length, 'client has', 'clients have')} no open loan: ${names(none)}.` : ''}</div>`;
+  })();
+  return `${loanHead('Dashboard', x)}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('No. of clients', String(cliAll.size), n(cliOpen, 'with an open loan', 'with open loans'), 'kpi-blue')}${loanKpi('Outstanding Balance', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'), 'kpi-blue')}${loanKpi('Total Loan', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'), 'kpi-blue')}${loanKpi('Collected', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'), 'kpi-blue')}${loanKpi('Deducted this month', peso(dedIn(month)), month, 'kpi-blue')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions', 'kpi-blue')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>
+@@TRP-REPLACE@@
+    <div class="tiles" style="margin-bottom:12px">${loanKpi('No. of clients', String(cliAll.size), n(cliOpen, 'with an open loan', 'with open loans'), 'kpi-blue')}${loanKpi('Outstanding Balance', peso(tot(open, loanBalance)), n(open.length, 'open loan', 'open loans'), 'kpi-blue')}${loanKpi('Total Loan', peso(tot(x.approved, (l) => l.amountCents)), n(x.approved.length, 'approved loan', 'approved loans'), 'kpi-blue')}${loanKpi('Collected', peso(tot(x.approved, loanPaid)), n(off.length, 'loan paid off', 'loans paid off'), 'kpi-blue')}${loanKpi('Deducted this month', peso(dedIn(month)), month, 'kpi-blue')}${loanKpi('Next payday', peso(nextPayday), 'Planned deductions', 'kpi-blue')}${loanKpi('For review', String(rev.length), peso(tot(rev, (l) => l.amountCents)))}${loanKpi('For approval', String(apr.length), peso(tot(apr, (l) => l.amountCents)))}</div>${cliNote}
+@@TRP-END@@
