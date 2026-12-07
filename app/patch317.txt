@@ -1,0 +1,22 @@
+@@TRP-FIND@@
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${t.int ? money0(t.int) : '–'}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td><td class="r">${t.open} · ${t.off}</td><td class="r">${t.pend}${t.pend ? `<div class="tiny">${money0(t.pendAmt)}</div>` : ''}</td>`;
+  const sumRows = order.map((c) => {
+@@TRP-REPLACE@@
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${t.int ? money0(t.int) : '–'}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td><td class="r">${t.open} · ${t.off}</td><td class="r">${t.pend}${t.pend ? `<div class="tiny">${money0(t.pendAmt)}</div>` : ''}</td>`;
+  let no = 0;   // patch317: running branch number for the No. column
+  const sumRows = order.map((c) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr style="background:var(--brand-soft)"><td><b>${esc(c)}</b><div class="tiny">${brs.length} branch${brs.length === 1 ? '' : 'es'}</div></td>${cells(sub).replace(/<td class="r">/g, '<td class="r" style="font-weight:700">')}</tr>`
+      + brs.map((b) => `<tr><td style="padding-left:22px">${esc(branchName(b))}</td>${cells(byBr[b])}</tr>`).join('');
+@@TRP-REPLACE@@
+    return `<tr style="background:var(--brand-soft)"><td></td><td><b>${esc(c)}</b><div class="tiny">${brs.length} branch${brs.length === 1 ? '' : 'es'}</div></td>${cells(sub).replace(/<td class="r">/g, '<td class="r" style="font-weight:700">')}</tr>`
+      + brs.map((b) => `<tr><td class="r" style="width:1%;color:var(--ink2)">${++no}</td><td style="padding-left:22px">${esc(branchName(b))}</td>${cells(byBr[b])}</tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+        <tbody>${sumRows}<tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total</td>${cells(total)}</tr></tbody></table></div>
+@@TRP-REPLACE@@
+      <div class="scroll"><table><thead><tr><th class="r" style="width:1%">No.</th><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+        <tbody>${sumRows}<tr style="font-weight:700;border-top:2px solid var(--ink)"><td></td><td>Total</td>${cells(total)}</tr></tbody></table></div>
+@@TRP-END@@
