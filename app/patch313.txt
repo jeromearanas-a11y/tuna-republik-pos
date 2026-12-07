@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+  const tbl = (kind, title) => { const fr = kind === 'FRANCHISE', list = brList(kind);   // patch304/305: Franchisee by franchisee name, Company owned by commissary name
+    return `<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;margin:12px 0 6px"><b style="font-size:15px">${title}</b><span class="tiny">${list.length} branch${list.length === 1 ? '' : 'es'}</span></div>
+      ${list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+  const tbl = (kind, title) => { const fr = kind === 'FRANCHISE', list = brList(kind), open = !!U.brOpen?.has(kind) || list.includes(U.brEdit);   // patch304/305: Franchisee by franchisee name, Company owned by commissary name; patch313: minimized by default
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px"><b style="font-size:15px">${title}</b><div class="row" style="gap:8px;align-items:center"><span class="tiny">${list.length} branch${list.length === 1 ? '' : 'es'}</span><button class="btn sm minbtn noprint" data-act="brToggle" data-v="${kind}" aria-expanded="${open}" title="${open ? 'Minimize this list' : 'Maximize this list'}"><svg viewBox="0 0 24 24" aria-hidden="true">${open ? '<path d="M5 12h14"/>' : '<rect x="5" y="5" width="14" height="14" rx="2"/>'}</svg>${open ? 'Minimize' : 'Maximize'}</button></div></div>
+      ${!open ? '' : list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dashToggle': dashToggle(v); break;
+    case 'dashCheck': dashCheckToggle(v?.dataset?.v ?? v); break;
+@@TRP-REPLACE@@
+    case 'dashToggle': dashToggle(v); break;
+    case 'brToggle': { const o = (U.brOpen ??= new Set()); if (o.has(v)) o.delete(v); else o.add(v); break; }   // patch313: open / close Company owned or Franchisee list
+    case 'dashCheck': dashCheckToggle(v?.dataset?.v ?? v); break;
+@@TRP-END@@
