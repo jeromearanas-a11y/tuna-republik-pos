@@ -1,0 +1,25 @@
+@@TRP-FIND@@
+// Minimize / Show for FB Loan sections (kept on this device): 'open' = Open loans, 'list' = Loan listing, 'br:<branch>' = one branch card
+@@TRP-REPLACE@@
+// Minimize / Show for FB Loan sections (kept on this device): 'open2' = Open loans (patch314; was 'open'), 'removed' = Removed loans (patch314), 'list' = Loan listing, 'br:<branch>' = one branch card
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between;align-items:center;margin:22px 0 10px"><h2 style="font-size:18px">Open loans</h2>${loanMinBtn('open', 'Open loans')}</div>${loanMin('open') ? `<div class="tiny">Minimized: ${open.length} open loan${open.length === 1 ? '' : 's'}, ${peso(tot(open, loanBalance))} outstanding.</div>` : viewLoanOut()}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    ${sec('Loan listing summary')}${viewLoanSum()}
+    ${loanRemovedCard()}
+@@TRP-REPLACE@@
+    ${sec('Loan listing summary')}${viewLoanSum()}
+    <div class="row" style="justify-content:space-between;align-items:center;margin:22px 0 10px"><h2 style="font-size:18px">Open loans</h2>${loanMinBtn('open2', 'Open loans')}</div>${loanMin('open2') ? `<div class="tiny">Minimized: ${open.length} open loan${open.length === 1 ? '' : 's'}, ${peso(tot(open, loanBalance))} outstanding.</div>` : viewLoanOut()}
+    ${loanRemovedCard()}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card" style="margin-top:22px"><h3 style="font-size:15px;margin-bottom:4px">Removed loans</h3><div class="tiny" style="margin-bottom:8px">Loans taken off FB Loan one by one. Restore puts a loan back as it was.</div>
+      <div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th>Removed</th><th></th></tr></thead><tbody>${list.map((l) => `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${dayKey(l.archived.at)} · ${esc(l.archived.name || '?')}${why(l)}</td><td class="right"><button class="btn sm" data-act="loanRestoreOne" data-v="${l.id}">Restore</button></td></tr>`).join('')}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+  const min = loanMin('removed');   // patch314: minimized by default
+  return `<div class="card" style="margin-top:22px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><h3 style="font-size:15px">Removed loans</h3>${loanMinBtn('removed', 'Removed loans')}</div>${min ? `<div class="tiny">Minimized: ${list.length} removed loan${list.length === 1 ? '' : 's'}.</div></div>` : `<div class="tiny" style="margin-bottom:8px">Loans taken off FB Loan one by one. Restore puts a loan back as it was.</div>
+      <div class="scroll"><table><thead><tr><th>Staff</th><th>Branch</th><th>Date</th><th class="r">Loan</th><th>Removed</th><th></th></tr></thead><tbody>${list.map((l) => `<tr><td>${esc(l.staff)}${exTag(l)}</td><td>${esc(branchName(l.branch))}</td><td>${l.date}</td><td class="r">${peso(l.amountCents)}</td><td>${dayKey(l.archived.at)} · ${esc(l.archived.name || '?')}${why(l)}</td><td class="right"><button class="btn sm" data-act="loanRestoreOne" data-v="${l.id}">Restore</button></td></tr>`).join('')}</tbody></table></div></div>`}`;
+@@TRP-END@@
