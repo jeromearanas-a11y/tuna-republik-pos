@@ -134,3 +134,4 @@
 2026-12-06  prod-p311  dpl_4ghMijBYncnjhfYC8Rk824LMCjAP  patch311 LIVE: Branch/Commissary tables without Address / Contact no.
 2026-12-06  prod-p312  dpl_2DGk3fLnNB8UYBx33B2TjKkmyBjq  patch312 LIVE: List of Franchisee sorted by branches + No. column
 2026-12-07  prod-p313  dpl_CFMh8WBKfRvncSZCLebYpSyJPuzU  patch313 LIVE: Company owned and Franchisee lists minimized by default
+2026-12-07  prod-p314  dpl_FeuK21ohe5H9E586Mj32RPLBXUgc  patch314 LIVE: FB Loan Open loans moved down, Open + Removed loans minimized by default
