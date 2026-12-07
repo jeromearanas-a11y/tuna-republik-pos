@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+  let no = 0;   // patch317: running branch number for the No. column
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    return (none ? '' : `<tr style="background:var(--brand-soft)"><td></td><td><b>${esc(c)}</b><div class="tiny">${brs.length} branch${brs.length === 1 ? '' : 'es'}</div></td>${cells(sub).replace(/<td class="r">/g, '<td class="r" style="font-weight:700">')}</tr>`)
+      + brs.map((b) => `<tr><td class="r" style="width:1%;color:var(--ink2)">${++no}</td><td${none ? '' : ' style="padding-left:22px"'}>${esc(branchName(b))}</td>${cells(byBr[b])}</tr>`).join('');
+@@TRP-REPLACE@@
+    return (none ? '' : `<tr style="background:var(--brand-soft)"><td><b>${esc(c)}</b><div class="tiny">${brs.length} branch${brs.length === 1 ? '' : 'es'}</div></td>${cells(sub).replace(/<td class="r">/g, '<td class="r" style="font-weight:700">')}</tr>`)
+      + brs.map((b) => `<tr><td${none ? '' : ' style="padding-left:22px"'}>${esc(branchName(b))}</td>${cells(byBr[b])}</tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table><thead><tr><th class="r" style="width:1%">No.</th><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+        <tbody>${sumRows}<tr style="font-weight:700;border-top:2px solid var(--ink)"><td></td><td>Total</td>${cells(total)}</tr></tbody></table></div>
+@@TRP-REPLACE@@
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+        <tbody>${sumRows}<tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total</td>${cells(total)}</tr></tbody></table></div>
+@@TRP-END@@
