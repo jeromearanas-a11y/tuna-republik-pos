@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+}
+function viewLoanRepay() {
+@@TRP-REPLACE@@
+}
+// patch320: Repayment summary per week (Monday start), month and year, split by how it was paid; cancelled repayments left out
+const REP_PER = [['WEEK', 'Weekly'], ['MONTH', 'Monthly'], ['YEAR', 'Annual']];
+function repSummary(x) {
+  const per = REP_PER.some(([k]) => k === U.repPer) ? U.repPer : 'WEEK';
+  const wk = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10); };
+  const key = (d) => (per === 'YEAR' ? d.slice(0, 4) : per === 'MONTH' ? d.slice(0, 7) : wk(d));
+  const lab = (k) => (per === 'YEAR' ? k : per === 'MONTH' ? new Date(k + '-01T00:00:00Z').toLocaleDateString('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : (() => { const e = new Date(Date.parse(k + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10), d = (v, y) => new Date(v + 'T00:00:00Z').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); return d(k, k.slice(0, 4) !== e.slice(0, 4)) + ' – ' + d(e, 1); })());
+  const by = {}, blank = () => ({ n: 0, ppl: new Set(), PAYROLL: 0, CASH: 0, EWALLET: 0, t: 0 });
+  for (const l of x.approved) for (const q of l.payments ?? []) {
+    if (q.voided || !/^\d{4}-\d{2}-\d{2}$/.test(q.date ?? '')) continue;
+    const r = (by[key(q.date)] ??= blank()), m = REPAY_METHODS[q.method] ? q.method : 'PAYROLL';
+    r.n++; r.ppl.add(l.id); r[m] += q.amountCents; r.t += q.amountCents;
+  }
+  const cap = per === 'YEAR' ? 0 : 12, all = Object.keys(by).sort().reverse(), ks = cap ? all.slice(0, cap) : all;
+  const tot = blank(); for (const k of ks) { const r = by[k]; tot.n += r.n; for (const id of r.ppl) tot.ppl.add(id); for (const m of ['PAYROLL', 'CASH', 'EWALLET', 't']) tot[m] += r[m]; }
+  const cells = (r) => `<td class="r">${r.n}</td><td class="r">${r.ppl.size}</td><td class="r">${money0(r.PAYROLL)}</td><td class="r">${money0(r.CASH)}</td><td class="r">${money0(r.EWALLET)}</td><td class="r"><b>${money0(r.t)}</b></td>`;
+  const what = per === 'WEEK' ? 'week' : per === 'MONTH' ? 'month' : 'year';
+  return `<div class="card" style="margin-bottom:12px"><h3 style="font-size:15px;margin-bottom:8px">Repayment summary</h3>
+      <div class="seg" style="grid-template-columns:repeat(3,1fr);max-width:420px;margin-bottom:10px" role="group" aria-label="Repayment summary period">${REP_PER.map(([k, v]) => `<button data-act="repPer" data-v="${k}" aria-pressed="${per === k}">${v}</button>`).join('')}</div>
+      ${ks.length ? `<div class="scroll"><table><thead><tr><th>${per === 'WEEK' ? 'Week' : per === 'MONTH' ? 'Month' : 'Year'}</th><th class="r">Repayments</th><th class="r">Loans</th><th class="r">Payroll deduction</th><th class="r">Cash</th><th class="r">GCash / Bank</th><th class="r">Total</th></tr></thead>
+        <tbody>${ks.map((k) => `<tr><td style="white-space:nowrap">${esc(lab(k))}</td>${cells(by[k])}</tr>`).join('')}<tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total</td>${cells(tot)}</tr></tbody></table></div>
+      <div class="tiny" style="margin-top:6px">${cap && all.length > cap ? `Latest ${cap} ${what}s shown. ` : ''}${per === 'WEEK' ? 'Weeks start Monday. ' : ''}By date paid. Cancelled repayments are left out.</div>` : '<div class="tiny">No repayments yet.</div>'}</div>`;
+}
+function viewLoanRepay() {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanHead('Loan repayment', x)}${form}
+@@TRP-REPLACE@@
+  return `${loanHead('Loan repayment', x)}${form}${repSummary(x)}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'loanMin': loanMinToggle(v); break;   // Minimize / Show an FB Loan section
+@@TRP-REPLACE@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'repPer': U.repPer = REP_PER.some(([k]) => k === v) ? v : 'WEEK'; break;   // patch320: Repayment summary Weekly | Monthly | Annual
+    case 'loanMin': loanMinToggle(v); break;   // Minimize / Show an FB Loan section
+@@TRP-END@@
