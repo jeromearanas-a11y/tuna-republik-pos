@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${t.int ? money0(t.int) : '–'}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td><td class="r">${t.open} · ${t.off}</td><td class="r">${t.pend}${t.pend ? `<div class="tiny">${money0(t.pendAmt)}</div>` : ''}</td>`;
+@@TRP-REPLACE@@
+  const cells = (t) => `<td class="r">${t.n}</td><td class="r">${money0(t.lent)}</td><td class="r">${t.int ? money0(t.int) : '–'}</td><td class="r">${money0(t.paid)}</td><td class="r"><b>${money0(t.bal)}</b></td>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th><th class="r">Open · paid off</th><th class="r">Pending</th></tr></thead>
+@@TRP-REPLACE@@
+      <div class="scroll"><table><thead><tr><th>Commissary / branch</th><th class="r">Loans</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Paid</th><th class="r">Outstanding</th></tr></thead>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">Loans, Principal, Interest, Paid and Outstanding count approved loans. Pending = waiting for review or approval. Rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch/Commissary.</div></div>
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Loans, Principal, Interest, Paid and Outstanding count approved loans. Pending, rejected and cancelled loans are left out. A branch's commissary is set in Settings › Branch/Commissary.</div></div>
+@@TRP-END@@
