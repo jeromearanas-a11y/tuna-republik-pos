@@ -1,0 +1,8 @@
+@@TRP-FIND@@
+      ${(() => { const o = repLoanOptions(open, sel); return `<div class="field"><label for="rp-q">Search loan</label><input id="rp-q" type="search" data-in="repQ" value="${esc(U.repQ ?? '')}" placeholder="Family name, first name or branch" autocomplete="off"><div class="tiny" id="rp-count" style="margin-top:4px">${o.count}</div></div>
+      <div class="field"><label>Open loans per client</label><div id="rp-list" style="max-height:420px;overflow:auto">${repClientList(open, sel)}</div></div>
+      <div class="field"><label for="rp-loan">Loan</label><select id="rp-loan" data-chg="repLoan">${o.html}</select></div>`; })()}
+@@TRP-REPLACE@@
+      ${(() => { const o = repLoanOptions(open, sel); return `<div class="field"><label>Open loans per client</label><div id="rp-list" style="max-height:420px;overflow:auto">${repClientList(open, sel)}</div></div>
+      <div class="field"><label for="rp-loan">Loan</label><input id="rp-q" type="search" data-in="repQ" value="${esc(U.repQ ?? '')}" placeholder="Search family name, first name or branch" aria-label="Search loan by family name, first name or branch" autocomplete="off" style="margin-bottom:6px"><div class="tiny" id="rp-count" style="margin-bottom:6px">${o.count}</div><select id="rp-loan" data-chg="repLoan">${o.html}</select></div>`; })()}
+@@TRP-END@@
