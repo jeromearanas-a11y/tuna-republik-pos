@@ -1,0 +1,78 @@
+@@TRP-FIND@@
+// FB Loan › Reports › List of clients: every Client Profile (photo, contact no., family / first / middle name, position, TR branch, home address)
+@@TRP-REPLACE@@
+// FB Loan › Reports › List of clients: every client — each Client Profile (photo, contact no., family / first / middle name, position, TR branch, home address)
+// and (patch325) everyone with a loan but no Client Profile yet, from their latest loan (name, position, branch)
+const clientKey = (n) => String(n ?? '').trim().toLowerCase();
+function clientLoanOnly(x) {
+  const prof = clientList(), ids = new Set(prof.map((c) => c.id)), names = new Set(prof.map((c) => clientKey(c.name))), by = {};
+  x.every.forEach((l) => { const k = clientKey(l.staff); if (!k || (l.clientId && ids.has(l.clientId)) || names.has(k)) return; const o = (by[k] ??= { l, loans: 0 }); o.loans++; if ((l.createdAt ?? 0) >= (o.l.createdAt ?? 0)) o.l = l; });
+  return Object.values(by).map(({ l, loans }) => { const p = nameParts(l); return { loanOnly: true, id: l.id, name: l.staff, nameLast: p.last, nameFirst: p.first, nameMiddle: p.mid, position: l.position || '', phone: '', address: '', branch: l.branch, loans }; });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const q = String(U.clQ ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return clientList().filter((c) => branchMatch(c.branch, x.br) && q.every((w) => [c.nameLast, c.nameFirst, c.nameMiddle, c.phone, c.position, branchName(c.branch), c.address].join(' ').toLowerCase().includes(w)))
+@@TRP-REPLACE@@
+  const q = String(U.clQ ?? '').toLowerCase().split(/\s+/).filter(Boolean), show = U.clShow;
+  const prof = clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => ({ ...c, loans: x.every.filter((l) => l.clientId === c.id || clientKey(l.staff) === clientKey(c.name)).length }));
+  return [...prof, ...clientLoanOnly(x)].filter((c) => (show === 'PROFILE' ? !c.loanOnly : show === 'NOPROFILE' ? c.loanOnly : true) && q.every((w) => [c.nameLast, c.nameFirst, c.nameMiddle, c.phone, c.position, branchName(c.branch), c.address].join(' ').toLowerCase().includes(w)))
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function clientReportRows(list) {
+@@TRP-REPLACE@@
+}
+const clientCountText = (list, x) => { const np = list.filter((c) => c.loanOnly).length; return `${list.length} client${list.length === 1 ? '' : 's'}${np && np < list.length ? ` · ${list.length - np} with a Client Profile · ${np} with no profile yet` : ''}${x.br ? ' · ' + branchName(x.br) : ''}`; };
+function clientReportRows(list) {
+@@TRP-END@@
+@@TRP-FIND@@
+    <td style="white-space:nowrap">${esc(c.phone || '–')}</td><td><b>${esc(c.nameLast || '')}</b></td><td>${esc(c.nameFirst || '')}</td><td>${esc(c.nameMiddle || '–')}</td><td>${esc(c.position || '–')}</td><td>${esc(branchName(c.branch))}</td><td class="tiny">${esc(c.address || '–')}</td>${can ? `<td class="noprint" style="white-space:nowrap"><button class="btn sm" data-act="clientEdit" data-v="${c.id}">Edit</button> <button class="btn sm danger" data-act="clientRemove" data-v="${c.id}">Remove</button></td>` : ''}</tr>`; }).join('')
+    : `<tr><td colspan="${can ? 9 : 8}" class="tiny">${clientList().length ? 'No client matches.' : 'No client profiles yet. Add one with + Add client, or on FB Loan › Application (+ New client profile).'}</td></tr>`;
+@@TRP-REPLACE@@
+    <td style="white-space:nowrap">${esc(c.phone || '–')}</td><td><b>${esc(c.nameLast || '')}</b></td><td>${esc(c.nameFirst || '')}</td><td>${esc(c.nameMiddle || '–')}</td><td>${esc(c.position || '–')}</td><td>${esc(branchName(c.branch))}</td><td class="tiny">${c.loanOnly ? '<span class="pill">No profile yet</span>' : esc(c.address || '–')}</td><td class="r">${c.loans || '–'}</td>${can ? `<td class="noprint" style="white-space:nowrap">${c.loanOnly ? `<button class="btn sm" data-act="clientFromLoan" data-v="${c.id}">+ Make profile</button>` : `<button class="btn sm" data-act="clientEdit" data-v="${c.id}">Edit</button> <button class="btn sm danger" data-act="clientRemove" data-v="${c.id}">Remove</button>`}</td>` : ''}</tr>`; }).join('')
+    : `<tr><td colspan="${can ? 10 : 9}" class="tiny">${clientList().length || loanCtx().every.length ? 'No client matches.' : 'No clients yet. Add one with + Add client, or on FB Loan › Application (+ New client profile).'}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = [['Family name', 'First name', 'Middle name', 'Contact No.', 'Position', 'TR Branch', 'Home Address'], ...list.map((c) => [c.nameLast || '', c.nameFirst || '', c.nameMiddle || '', c.phone || '', c.position || '', branchName(c.branch), c.address || ''])];
+@@TRP-REPLACE@@
+  const rows = [['Family name', 'First name', 'Middle name', 'Contact No.', 'Position', 'TR Branch', 'Home Address', 'Loans', 'Client Profile'], ...list.map((c) => [c.nameLast || '', c.nameFirst || '', c.nameMiddle || '', c.phone || '', c.position || '', branchName(c.branch), c.address || '', c.loans || 0, c.loanOnly ? 'No' : 'Yes'])];
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="field" style="margin:0;min-width:220px;flex:1;max-width:420px"><label for="cl-q">Search</label><input id="cl-q" data-in="clQ" value="${esc(U.clQ ?? '')}" placeholder="Name, contact no., position, branch, address" autocomplete="off"></div>
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+@@TRP-REPLACE@@
+      <div class="row" style="justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><div class="field" style="margin:0;min-width:220px;flex:1;max-width:420px"><label for="cl-q">Search</label><input id="cl-q" data-in="clQ" value="${esc(U.clQ ?? '')}" placeholder="Name, contact no., position, branch, address" autocomplete="off"></div>
+        <div class="field" style="margin:0"><label for="cl-show">Show</label><select id="cl-show" data-chg="clShow">${[['ALL', 'All clients'], ['PROFILE', 'With a Client Profile'], ['NOPROFILE', 'No profile yet']].map(([k, v]) => `<option value="${k}" ${(U.clShow ?? 'ALL') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-bottom:6px" id="cl-count">${list.length} client${list.length === 1 ? '' : 's'}${x.br ? ' · ' + esc(branchName(x.br)) : ''}</div>
+      <div class="scroll"><table><thead><tr><th>Photo</th><th>Contact No.</th><th>Family name</th><th>First name</th><th>Middle name</th><th>Position</th><th>TR Branch</th><th>Home Address</th>${can ? '<th class="noprint"></th>' : ''}</tr></thead><tbody id="cl-rows">${clientReportRows(list)}</tbody></table></div>
+      <div class="tiny" style="margin-top:8px">Add a client here with + Add client, or on FB Loan › Application (+ New client profile) before a new customer's first loan. Remove hides the profile from this list; the client's loans are not changed.</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-bottom:6px" id="cl-count">${esc(clientCountText(list, x))}</div>
+      <div class="scroll"><table><thead><tr><th>Photo</th><th>Contact No.</th><th>Family name</th><th>First name</th><th>Middle name</th><th>Position</th><th>TR Branch</th><th>Home Address</th><th class="r">Loans</th>${can ? '<th class="noprint"></th>' : ''}</tr></thead><tbody id="cl-rows">${clientReportRows(list)}</tbody></table></div>
+      <div class="tiny" style="margin-top:8px">Add a client here with + Add client, or on FB Loan › Application (+ New client profile) before a new customer's first loan. Remove hides the profile from this list; the client's loans are not changed. Everyone with a loan shows here; "No profile yet" means they have loans but no Client Profile (name, position and branch come from their latest loan)${can ? ': + Make profile opens a new profile with those filled in. Keep the first and family name as on the loan so the loans stay with the profile' : ''}. Loans = loans not cancelled, in the branch shown.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'clientsCsv': return exportClients();
+    case 'lDisbMonth': U.lDisbOpen = U.lDisbOpen === v ? null : v; break;
+@@TRP-REPLACE@@
+    case 'clientsCsv': return exportClients();
+    case 'clientFromLoan': { if (!canClient()) return toast('Client profiles are made by an FB Loan Maker or Head Office.', true); const l = S.loans[v]; if (!l) return; CL_PHOTO = null; const p = nameParts(l); return openModal({ kind: 'client', id: null, pre: { last: p.last, first: p.first, mid: p.mid, pos: l.position || '', branch: l.branch } }); }
+    case 'lDisbMonth': U.lDisbOpen = U.lDisbOpen === v ? null : v; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = l.length + ' client' + (l.length === 1 ? '' : 's') + (x.br ? ' · ' + branchName(x.br) : ''); return; }
+@@TRP-REPLACE@@
+  if (key === 'clQ') { U.clQ = val; const x = loanCtx(), l = clientReportList(x), t = $('cl-rows'), n = $('cl-count'); if (t) t.innerHTML = clientReportRows(l); if (n) n.textContent = clientCountText(l, x); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'lColBy') { U.lColBy = t.value || 'LOAN'; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'lColBy') { U.lColBy = t.value || 'LOAN'; render(true); return; }
+    if (t.dataset?.chg === 'clShow') { U.clShow = t.value || 'ALL'; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+@@TRP-END@@
