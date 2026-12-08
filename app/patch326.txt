@@ -1,0 +1,44 @@
+@@TRP-FIND@@
+}
+function clientReportList(x) {
+@@TRP-REPLACE@@
+}
+function clientAll(x) {
+  const prof = clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => ({ ...c, loans: x.every.filter((l) => l.clientId === c.id || clientKey(l.staff) === clientKey(c.name)).length }));
+  return [...prof, ...clientLoanOnly(x)];
+}
+const clientShowOk = (c) => (U.clShow === 'PROFILE' ? !c.loanOnly : U.clShow === 'NOPROFILE' ? c.loanOnly : true);
+// patch326: List of clients › Branch filter: each branch that has clients (with the Show filter), and how many
+function clientBranchOpts(x) { const n = {}; clientAll(x).filter(clientShowOk).forEach((c) => { n[c.branch] = (n[c.branch] ?? 0) + 1; }); return Object.entries(n).sort((a, b) => branchName(a[0]).localeCompare(branchName(b[0]))); }
+const clientBr = (x) => (U.clBr && clientBranchOpts(x).some(([b]) => b === U.clBr) ? U.clBr : '');
+function clientReportList(x) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const q = String(U.clQ ?? '').toLowerCase().split(/\s+/).filter(Boolean), show = U.clShow;
+  const prof = clientList().filter((c) => branchMatch(c.branch, x.br)).map((c) => ({ ...c, loans: x.every.filter((l) => l.clientId === c.id || clientKey(l.staff) === clientKey(c.name)).length }));
+  return [...prof, ...clientLoanOnly(x)].filter((c) => (show === 'PROFILE' ? !c.loanOnly : show === 'NOPROFILE' ? c.loanOnly : true) && q.every((w) => [c.nameLast, c.nameFirst, c.nameMiddle, c.phone, c.position, branchName(c.branch), c.address].join(' ').toLowerCase().includes(w)))
+@@TRP-REPLACE@@
+  const q = String(U.clQ ?? '').toLowerCase().split(/\s+/).filter(Boolean), br = clientBr(x);
+  return clientAll(x).filter((c) => clientShowOk(c) && (!br || c.branch === br) && q.every((w) => [c.nameLast, c.nameFirst, c.nameMiddle, c.phone, c.position, branchName(c.branch), c.address].join(' ').toLowerCase().includes(w)))
+@@TRP-END@@
+@@TRP-FIND@@
+const clientCountText = (list, x) => { const np = list.filter((c) => c.loanOnly).length; return `${list.length} client${list.length === 1 ? '' : 's'}${np && np < list.length ? ` · ${list.length - np} with a Client Profile · ${np} with no profile yet` : ''}${x.br ? ' · ' + branchName(x.br) : ''}`; };
+@@TRP-REPLACE@@
+const clientCountText = (list, x) => { const np = list.filter((c) => c.loanOnly).length; return `${list.length} client${list.length === 1 ? '' : 's'}${np && np < list.length ? ` · ${list.length - np} with a Client Profile · ${np} with no profile yet` : ''}${clientBr(x) || x.br ? ' · ' + branchName(clientBr(x) || x.br) : ''}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="field" style="margin:0"><label for="cl-show">Show</label><select id="cl-show" data-chg="clShow">${[['ALL', 'All clients'], ['PROFILE', 'With a Client Profile'], ['NOPROFILE', 'No profile yet']].map(([k, v]) => `<option value="${k}" ${(U.clShow ?? 'ALL') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+@@TRP-REPLACE@@
+        <div class="field" style="margin:0"><label for="cl-show">Show</label><select id="cl-show" data-chg="clShow">${[['ALL', 'All clients'], ['PROFILE', 'With a Client Profile'], ['NOPROFILE', 'No profile yet']].map(([k, v]) => `<option value="${k}" ${(U.clShow ?? 'ALL') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        ${(() => { const o = clientBranchOpts(x), br = clientBr(x); return `<div class="field" style="margin:0"><label for="cl-fbr">Branch</label><select id="cl-fbr" data-chg="clBr"><option value="">All branches (${o.reduce((t, [, n]) => t + n, 0)})</option>${o.map(([b, n]) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))} (${n})</option>`).join('')}</select></div>`; })()}
+        <div class="row noprint" style="gap:6px">${can ? '<button class="btn sm primary" data-act="clientNew">+ Add client</button>' : ''}<button class="btn sm" data-act="printPage">Print</button><button class="btn sm" data-act="clientsCsv">Save CSV</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'clShow') { U.clShow = t.value || 'ALL'; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'clShow') { U.clShow = t.value || 'ALL'; render(true); return; }
+    if (t.dataset?.chg === 'clBr') { U.clBr = t.value || ''; render(true); return; }
+    if (t.dataset?.chg === 'lDisbYear') { U.lDisbYear = t.value || null; U.lDisbOpen = null; render(true); return; }
+@@TRP-END@@
