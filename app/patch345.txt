@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+.hbar i{display:block;height:16px;background:var(--m1);border-radius:0 4px 4px 0;flex:none;min-width:2px}
+.skubox{max-width:620px;width:100%;border:1px solid var(--ring);border-radius:12px;background:var(--surface);padding:12px 14px;margin-block:10px}
+@@TRP-REPLACE@@
+.hbar i{display:block;height:16px;background:var(--m1);border-radius:0 4px 4px 0;flex:none;min-width:2px}
+.rchk{appearance:none;-webkit-appearance:none;width:16px;height:16px;box-sizing:border-box;margin:0;border:2px solid var(--ink2);border-radius:50%;display:inline-grid;place-items:center;flex:none;cursor:pointer;background:none}.rchk:checked{border-color:var(--brand)}.rchk:checked::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand)}.rchk:focus-visible{outline:2px solid var(--brand);outline-offset:2px}label:has(>.rchk:checked){color:var(--brand-text);font-weight:700}
+.skubox{max-width:620px;width:100%;border:1px solid var(--ring);border-radius:12px;background:var(--surface);padding:12px 14px;margin-block:10px}
+@@TRP-END@@
+@@TRP-FIND@@
+.skutbl{max-width:720px}.skusend{max-width:560px}.skuxfer{max-width:640px}.skuent{max-width:640px}.skuprod{max-width:560px}.dchkbox{max-width:380px;padding:8px 12px}.prodbox,.brtbox{max-width:640px}.prodbox .card{box-shadow:none;border-width:0 0 1px;border-radius:0;padding-inline:0}.prodbox .card:last-child{border-bottom-width:0}
+@@TRP-REPLACE@@
+.skutbl{max-width:720px}.skusend{max-width:560px}.skuxfer{max-width:640px}.skuent{max-width:640px}.skuprod{max-width:560px}.dchkbox{max-width:480px;padding:8px 12px}.prodbox,.brtbox{max-width:640px}.prodbox .card{box-shadow:none;border-width:0 0 1px;border-radius:0;padding-inline:0}.prodbox .card:last-child{border-bottom-width:0}
+@@TRP-END@@
+@@TRP-FIND@@
+  const boxes = `<div class="skubox dchkbox noprint"><h3 style="font-size:14px;margin-bottom:2px">Show sales for</h3><div class="row" style="gap:6px 16px;flex-wrap:wrap">${DASH_PERIODS.map(([k, l]) => `<label style="display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" style="width:22px;height:22px" data-chg="dashCheck" data-v="${k}" ${on.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`;
+@@TRP-REPLACE@@
+  const boxes = `<div class="skubox dchkbox noprint"><h3 style="font-size:14px;margin-bottom:2px">Show sales for</h3><div class="row" style="gap:6px 16px;flex-wrap:wrap">${DASH_PERIODS.map(([k, l]) => `<label style="display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" class="rchk" data-chg="dashCheck" data-v="${k}" ${on.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card dashopt noprint" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="flex:1 1 320px"><label>Show</label><div class="seg" style="grid-template-columns:repeat(5,1fr)" role="group" aria-label="Dashboard period">${DASH_MODES.map(([k, l]) => `<button data-act="dashMode" data-v="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>${dates}</div>${note}</div>`;
+@@TRP-REPLACE@@
+  // patch345: Show (Daily / Weekly / Monthly / Yearly / Period) is now small round bullets instead of boxes
+  return `<div class="card dashopt noprint" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="flex:1 1 320px"><label>Show</label><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;min-height:40px" role="radiogroup" aria-label="Dashboard period">${DASH_MODES.map(([k, l]) => `<button data-act="dashMode" data-v="${k}" role="radio" aria-checked="${mode === k}" style="display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:6px 2px;min-height:36px;font-size:14px;font-weight:${mode === k ? 700 : 500};color:${mode === k ? 'var(--brand-text)' : 'var(--ink2)'};cursor:pointer"><span aria-hidden="true" style="width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid ${mode === k ? 'var(--brand)' : 'var(--ink2)'};display:inline-grid;place-items:center;flex:none">${mode === k ? '<span style="width:6px;height:6px;border-radius:50%;background:var(--brand)"></span>' : ''}</span>${l}</button>`).join('')}</div></div>${dates}</div>${note}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const delta = prevTotal ? ((a.totalCents / prevTotal - 1) * 100) : null, what = rng.from === rng.to ? 'day' : 'period';
+  const topBranch = Object.entries(a.byBranch).sort((x, y) => y[1] - x[1])[0];
+@@TRP-REPLACE@@
+  const delta = prevTotal ? ((a.totalCents / prevTotal - 1) * 100) : null, what = rng.from === rng.to ? 'day' : 'period';
+  // patch345: Minimize all / Maximize all removed from Sales overview (each box keeps its own minimize button)
+  const topBranch = Object.entries(a.byBranch).sort((x, y) => y[1] - x[1])[0];
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row"><div class="seg noprint" style="grid-template-columns:1fr 1fr;align-self:flex-end" aria-label="Boxes"><button class="minbtn" data-act="dashAll" data-v="min"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Minimize all</button><button class="minbtn" data-act="dashAll" data-v="max"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Maximize all</button></div>
+    ${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-REPLACE@@
+    <div class="row">${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-END@@
