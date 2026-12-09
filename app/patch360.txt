@@ -1,0 +1,62 @@
+@@TRP-FIND@@
+const uBrOpts = (c, sel) => uClBranches(c).map((b) => `<option value="${esc(b)}" ${b === sel ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('');
+function userModal() {
+@@TRP-REPLACE@@
+const uBrOpts = (c, sel) => uClBranches(c).map((b) => `<option value="${esc(b)}" ${b === sel ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('');
+// patch360: Settings › Users › Module access: a ticked module lists its screens under it; untick a screen to hide it from this person
+const uSubs = (role, t) => (ROLE_SUBS[t] ?? []).filter((x) => !(ROLES[role]?.hide ?? []).includes(x));
+const uHidden = (u) => [...(u.comHide ?? []), ...(u.subHide ?? [])];
+function userModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them. For Head Office and managers, unticking FB Loan hides FB Loan, and unticking both Menu and Users hides Settings.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>`).join('')}</div></div>
+@@TRP-REPLACE@@
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them. A ticked module lists its screens under it: untick a screen to hide just that one. For Head Office and managers, unticking FB Loan hides FB Loan, and unticking both Menu and Users hides Settings.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<div><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" data-chg="uTab" data-v="${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>${uSubs(u.role, t).length ? `<div id="u-sub-${t}" style="display:${mine.includes(t) ? 'grid' : 'none'};gap:2px;margin:0 0 6px 28px;padding-left:8px;border-left:2px solid var(--ring)">${uSubs(u.role, t).map((x) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="u-s-${t}-${x}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${uHidden(u).includes(x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL[x] ?? x)}</label>`).join('')}</div>` : ''}</div>`).join('')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Hide in Commissary</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${COM_SUBTABS.map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-comhide-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${(u.comHide ?? []).includes(t) ? 'checked' : ''}> ${esc(SUBTAB_LABEL[t] ?? t)}</label>`).join('')}</div></div>` : ''}
+@@TRP-REPLACE@@
+    ` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  }
+  // password: roles that manage money and staff must have one; others may
+@@TRP-REPLACE@@
+  }
+  // patch360: screens unticked under a ticked module (Commissary ones are kept in comHide, the rest in subHide)
+  const subUI = roleTabs.some((t) => typeof $('u-tab-' + t)?.checked === 'boolean');
+  const subOff = roleTabs.filter((t) => $('u-tab-' + t)?.checked).flatMap((t) => uSubs(role, t).filter((x) => $('u-s-' + t + '-' + x) && !$('u-s-' + t + '-' + x).checked));
+  if ($('u-tab-loans')?.checked && uSubs(role, 'loans').length && uSubs(role, 'loans').every((x) => subOff.includes(x))) return toast('Keep at least one FB Loan screen ticked.', true);
+  // password: roles that manage money and staff must have one; others may
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-comhome')) { const ch = cleanText($('u-comhome').value, 40); delete doc.comHome; if (ch) doc.comHome = ch; }   // patch358: the user's own commissary
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-REPLACE@@
+  if ($('u-comhome')) { const ch = cleanText($('u-comhome').value, 40); delete doc.comHome; if (ch) doc.comHome = ch; }   // patch358: the user's own commissary
+  if (subUI) { delete doc.comHide; delete doc.subHide; const ch = subOff.filter((x) => COM_SUBTABS.includes(x)), sh = subOff.filter((x) => !COM_SUBTABS.includes(x)); if (ch.length) doc.comHide = ch; if (sh.length) doc.subHide = sh; }   // patch360
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com), ch = COM_SUBTABS.filter((t) => $('u-comhide-' + t)?.checked); delete doc.comLock; delete doc.comLocks; delete doc.comHide; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } if (ch.length) doc.comHide = ch; }   // Commissary access / Hide in Commissary
+@@TRP-REPLACE@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch/Commissary (managers also add and rename)
+  if (ctx.can.custom && ctx.can.hide?.length) for (const x of ctx.can.hide) if (t.includes(x) && t.length > 1) t.splice(t.indexOf(x), 1);   // patch330: Settings › Users › Roles sub-screens
+@@TRP-REPLACE@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch/Commissary (managers also add and rename)
+  if (Array.isArray(ctx.user?.subHide)) for (const x of ctx.user.subHide) if (t.includes(x) && t.length > 1) t.splice(t.indexOf(x), 1);   // patch360: Settings › Users › Module access screens
+  if (ctx.can.custom && ctx.can.hide?.length) for (const x of ctx.can.hide) if (t.includes(x) && t.length > 1) t.splice(t.indexOf(x), 1);   // patch330: Settings › Users › Roles sub-screens
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'roleTab') { const sb = $('r-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch330: Add/Edit role sub-screens
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'uTab') { const sb = $('u-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch360: a user's module screens
+    if (t.dataset?.chg === 'roleTab') { const sb = $('r-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch330: Add/Edit role sub-screens
+@@TRP-END@@
