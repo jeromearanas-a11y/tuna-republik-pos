@@ -1,0 +1,103 @@
+@@TRP-FIND@@
+const REPAY_METHODS = { PAYROLL: 'Payroll deduction', CASH: 'Cash', EWALLET: 'GCash / Bank transfer' };
+const canRepay = () => loanRole() === 'MAKER' || canManageLoanUsers();
+@@TRP-REPLACE@@
+const REPAY_METHODS = { PAYROLL: 'Payroll deduction', CASH: 'Cash', EWALLET: 'GCash / Bank transfer' };
+// patch337: Payroll period (a Monday–Sunday payroll week) beside "How it was paid"; kept only for Payroll deduction
+const payPerWk = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return Number.isFinite(t) ? new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10) : ''; };
+const payPerLab = (k) => { const e = new Date(Date.parse(k + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10), d = (v, y) => new Date(v + 'T00:00:00Z').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' }); return d(k, k.slice(0, 4) !== e.slice(0, 4)) + ' – ' + d(e, 1); };
+const payPerOpts = (date, sel) => {
+  const now = payPerWk(dayKey(Date.now())), b = payPerWk(date) || now, t = Date.parse(b + 'T00:00:00Z'), ks = [];
+  for (let i = 2; i >= -10; i--) ks.push(new Date(t + i * 7 * 86400000).toISOString().slice(0, 10));
+  const on = /^\d{4}-\d{2}-\d{2}$/.test(sel || '') ? sel : b; if (!ks.includes(on)) ks.push(on);
+  return ks.sort((x, y) => y.localeCompare(x)).map((k) => `<option value="${k}" ${k === on ? 'selected' : ''}>${esc(payPerLab(k) + (k === now ? ' (this week)' : ''))}</option>`).join('');
+};
+const PAYPER_NA = '<option value="">For payroll deduction only</option>';
+const payPerField = (p, method, date, sel) => `<div class="field"><label for="${p}-period">Payroll period</label><select id="${p}-period" ${method === 'PAYROLL' ? '' : 'disabled'}>${method === 'PAYROLL' ? payPerOpts(date, sel) : PAYPER_NA}</select></div>`;
+const repHow = (q) => (REPAY_METHODS[q.method] ?? 'Payroll deduction') + (q.period ? ' · ' + payPerLab(q.period) : '');
+const canRepay = () => loanRole() === 'MAKER' || canManageLoanUsers();
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="re-date">Date paid</label><input type="date" id="re-date" value="${esc(q.date)}"></div>
+    <div class="field"><label for="re-method">How it was paid</label><select id="re-method">${Object.entries(REPAY_METHODS).map(([k, v]) => `<option value="${k}" ${(q.method || 'PAYROLL') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="re-date">Date paid</label><input type="date" id="re-date" value="${esc(q.date)}" data-chg="payPer" data-v="re"></div>
+    <div class="grid2" style="gap:8px"><div class="field"><label for="re-method">How it was paid</label><select id="re-method" data-chg="payPer" data-v="re">${Object.entries(REPAY_METHODS).map(([k, v]) => `<option value="${k}" ${(q.method || 'PAYROLL') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    ${payPerField('re', q.method || 'PAYROLL', q.date, q.period || '')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (amt === q.amountCents && date === q.date && method === (q.method || 'PAYROLL') && note === (q.note || '')) { U.modal = null; renderModal(true); return toast('Nothing changed.'); }
+@@TRP-REPLACE@@
+  const period = method === 'PAYROLL' ? ($('re-period')?.value ?? '') : '';   // patch337
+  if (method === 'PAYROLL' && !/^\d{4}-\d{2}-\d{2}$/.test(period)) return toast('Choose the payroll period.', true);
+  if (amt === q.amountCents && date === q.date && method === (q.method || 'PAYROLL') && period === (q.period || '') && note === (q.note || '')) { U.modal = null; renderModal(true); return toast('Nothing changed.'); }
+@@TRP-END@@
+@@TRP-FIND@@
+  q.edits = [...(q.edits ?? []), { at: st.at, by: st.by, name: st.name, from: { amountCents: q.amountCents, date: q.date, method: q.method || 'PAYROLL', note: q.note || '' } }];
+  Object.assign(q, { amountCents: amt, date, method, note, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+@@TRP-REPLACE@@
+  q.edits = [...(q.edits ?? []), { at: st.at, by: st.by, name: st.name, from: { amountCents: q.amountCents, date: q.date, method: q.method || 'PAYROLL', period: q.period || '', note: q.note || '' } }];
+  Object.assign(q, { amountCents: amt, date, method, note, editedAt: st.at, editedBy: st.by, editedByName: st.name }); if (period) q.period = period; else delete q.period;
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">${esc(l.staff)} · ${esc(q.date)} · ${peso(q.amountCents)} · ${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">${esc(l.staff)} · ${esc(q.date)} · ${peso(q.amountCents)} · ${esc(repHow(q))}</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    for (const q of l.payments ?? []) if (!q.voided) ev.push({ d: q.date, o: 3, at: q.at ?? 0, l, ref, part: (REPAY_METHODS[q.method] ?? 'Payroll deduction') + (q.note ? ' · ' + q.note : ''), dr: 0, cr: q.amountCents });
+@@TRP-REPLACE@@
+    for (const q of l.payments ?? []) if (!q.voided) ev.push({ d: q.date, o: 3, at: q.at ?? 0, l, ref, part: repHow(q) + (q.note ? ' · ' + q.note : ''), dr: 0, cr: q.amountCents });
+@@TRP-END@@
+@@TRP-FIND@@
+    for (const r of c.split) ev.push({ d: r.q.date, sk: r.q.date < d ? d : r.q.date, o: 3, at: r.q.at ?? 0, cy, part: (REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''), pc: 0, ic: 0, pp: r.prin, ip: r.int });
+@@TRP-REPLACE@@
+    for (const r of c.split) ev.push({ d: r.q.date, sk: r.q.date < d ? d : r.q.date, o: 3, at: r.q.at ?? 0, cy, part: repHow(r.q) + (r.q.note ? ' · ' + r.q.note : ''), pc: 0, ic: 0, pp: r.prin, ip: r.int });
+@@TRP-END@@
+@@TRP-FIND@@
+      const lines = c.rows.map((r) => { const s = loanSched(r.l); return `<tr><td>${r.q.date}</td><td>${who(r.l.staff)}</td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc((REPAY_METHODS[r.q.method] ?? 'Payroll deduction') + (r.q.note ? ' · ' + r.q.note : ''))}</td><td class="r">${peso(r.l.amountCents)}<div class="tiny">${s.n ? s.n + ' weeks · ' : ''}weekly ${pc(s.wkP)} + ${pc(s.wkI)}</div></td>${coll(r)}</tr>`; }).join('');
+@@TRP-REPLACE@@
+      const lines = c.rows.map((r) => { const s = loanSched(r.l); return `<tr><td>${r.q.date}</td><td>${who(r.l.staff)}</td><td>${esc(branchName(r.l.branch))}</td><td class="tiny">${esc(repHow(r.q) + (r.q.note ? ' · ' + r.q.note : ''))}</td><td class="r">${peso(r.l.amountCents)}<div class="tiny">${s.n ? s.n + ' weeks · ' : ''}weekly ${pc(s.wkP)} + ${pc(s.wkI)}</div></td>${coll(r)}</tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+        ...c.rows.map((r) => { const s = loanSched(r.l); return [r.q.date, r.l.staff, branchName(r.l.branch), REPAY_METHODS[r.q.method] ?? 'Payroll deduction', r.q.note ?? '', m2(r.l.amountCents), s.n || '', m2(s.wkP), m2(s.wkI), m2(r.amt), m2(r.prin), m2(r.int)]; }),
+@@TRP-REPLACE@@
+        ...c.rows.map((r) => { const s = loanSched(r.l); return [r.q.date, r.l.staff, branchName(r.l.branch), repHow(r.q), r.q.note ?? '', m2(r.l.amountCents), s.n || '', m2(s.wkP), m2(s.wkI), m2(r.amt), m2(r.prin), m2(r.int)]; }),
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="rp-date">Date paid</label><input type="date" id="rp-date" value="${today}"></div></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label for="rp-method">How it was paid</label><select id="rp-method">${Object.entries(REPAY_METHODS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="field"><label for="rp-note">Reference / note (optional)</label><input id="rp-note" maxlength="120" placeholder="e.g. OR no., GCash ref., 15th payroll"></div></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="rp-date">Date paid</label><input type="date" id="rp-date" value="${today}" data-chg="payPer" data-v="rp"></div></div>
+      <div class="grid2" style="gap:8px"><div class="field"><label for="rp-method">How it was paid</label><select id="rp-method" data-chg="payPer" data-v="rp">${Object.entries(REPAY_METHODS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      ${payPerField('rp', 'PAYROLL', today, '')}</div>
+      <div class="field"><label for="rp-note">Reference / note (optional)</label><input id="rp-note" maxlength="120" placeholder="e.g. OR no., GCash ref."></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${loanAv(q.l, 32)}<span><b>${esc(q.l.staff)}</b>${exTag(q.l)}</span></div></td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.editedAt ? `<div class="tiny">edited by ${esc(q.editedByName || '?')}</div>` : ''}${q.voided ? `<div class="tiny">cancelled by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right" style="white-space:nowrap">${canChangeRepay(q) ? `<button class="btn sm" data-act="repayEdit" data-v="${q.l.id}" data-d="${q.id}">Edit</button> <button class="btn sm danger" data-act="repayCancel" data-v="${q.l.id}" data-d="${q.id}">Cancel</button>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${loanAv(q.l, 32)}<span><b>${esc(q.l.staff)}</b>${exTag(q.l)}</span></div></td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}${q.period ? `<div class="tiny">${esc(payPerLab(q.period))}</div>` : ''}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.editedAt ? `<div class="tiny">edited by ${esc(q.editedByName || '?')}</div>` : ''}${q.voided ? `<div class="tiny">cancelled by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right" style="white-space:nowrap">${canChangeRepay(q) ? `<button class="btn sm" data-act="repayEdit" data-v="${q.l.id}" data-d="${q.id}">Edit</button> <button class="btn sm danger" data-act="repayCancel" data-v="${q.l.id}" data-d="${q.id}">Cancel</button>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date paid.', true);
+  const st = meStamp();
+@@TRP-REPLACE@@
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date paid.', true);
+  const period = method === 'PAYROLL' ? ($('rp-period')?.value ?? '') : '';   // patch337
+  if (method === 'PAYROLL' && !/^\d{4}-\d{2}-\d{2}$/.test(period)) return toast('Choose the payroll period.', true);
+  const st = meStamp();
+@@TRP-END@@
+@@TRP-FIND@@
+  l.payments = [...(l.payments ?? []), { id: 'p' + uid(), date, amountCents: amt, method, note: cleanText($('rp-note')?.value, 120), at: st.at, byRole: ctx.role, by: st.by, byName: st.name }];
+@@TRP-REPLACE@@
+  l.payments = [...(l.payments ?? []), { id: 'p' + uid(), date, amountCents: amt, method, ...(period ? { period } : {}), note: cleanText($('rp-note')?.value, 120), at: st.at, byRole: ctx.role, by: st.by, byName: st.name }];
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'fuCluster') { const b = $('fu-brs'); if (b) b.innerHTML = fuBrList(t.value); return; }   // patch336
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'payPer') { const p = t.dataset.v, sl = $(p + '-period'); if (sl) { const pay = $(p + '-method')?.value === 'PAYROLL'; sl.disabled = !pay; sl.innerHTML = pay ? payPerOpts($(p + '-date')?.value ?? '', t.id === p + '-date' ? '' : sl.value) : PAYPER_NA; } return; }   // patch337
+    if (t.dataset?.chg === 'fuCluster') { const b = $('fu-brs'); if (b) b.innerHTML = fuBrList(t.value); return; }   // patch336
+@@TRP-END@@
