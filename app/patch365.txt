@@ -1,0 +1,91 @@
+@@TRP-FIND@@
+const TN_STORES = ['Jentec Storage', 'Antongalon Storage'];
+const tnStoreOf = (v) => (typeof v === 'string' && v.startsWith('STORE:') && TN_STORES.includes(v.slice(6)) ? v.slice(6) : '');
+@@TRP-REPLACE@@
+const TN_STORES = ['Jentec Storage', 'Antongalon Storage'];   // the starting List of Cold Storage (patch365: config.coldStores once edited)
+const coldStoreList = () => (Array.isArray(S.config?.coldStores) ? S.config.coldStores.filter((s) => typeof s === 'string' && s) : TN_STORES.slice());
+const tnStoreOf = (v) => (typeof v === 'string' && v.startsWith('STORE:') && coldStoreList().includes(v.slice(6)) ? v.slice(6) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1"><div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Another commissary', src === 'COMMISSARY') : ''}${TN_STORES.map((s) => opt('STORE:' + s, s, src === 'STORE:' + s)).join('')}</select></div>
+@@TRP-REPLACE@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1"><div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Another commissary', src === 'COMMISSARY') : ''}${coldStoreList().map((s) => opt('STORE:' + s, s, src === 'STORE:' + s)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}${commissaryCard()}${comResetCard()}</div>`;   // Commissaries moved here from their own tab (patch272)
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${tunaStockSection('stock')}${commissaryCard()}${coldStoreCard()}${comResetCard()}</div>`;   // Commissaries moved here from their own tab (patch272)
+@@TRP-END@@
+@@TRP-FIND@@
+      ${direct ? '' : stor ? `<div class="field"><label for="te-stor">From (storage)</label><select id="te-stor">${(TN_STORES.includes(e.storage) ? TN_STORES : [e.storage, ...TN_STORES]).map((s) => opt(s, s, s === val('te-stor', e.storage))).join('')}</select></div>` : sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-REPLACE@@
+      ${direct ? '' : stor ? `<div class="field"><label for="te-stor">From (storage)</label><select id="te-stor">${(coldStoreList().includes(e.storage) ? coldStoreList() : [e.storage, ...coldStoreList()]).map((s) => opt(s, s, s === val('te-stor', e.storage))).join('')}</select></div>` : sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  else if (stor) { storage = $('te-stor')?.value ?? ''; if (!TN_STORES.includes(storage) && storage !== e.storage) return toast('Choose the storage.', true); }   // patch362
+@@TRP-REPLACE@@
+  else if (stor) { storage = $('te-stor')?.value ?? ''; if (!coldStoreList().includes(storage) && storage !== e.storage) return toast('Choose the storage.', true); }   // patch362
+@@TRP-END@@
+@@TRP-FIND@@
+  saveConfig(c); toast(name + ' commissary removed.');
+}
+@@TRP-REPLACE@@
+  saveConfig(c); toast(name + ' commissary removed.');
+}
+// patch365: Commissary › List of Commissary & Cold Storage › List of Cold Storage. These are the Stock-in › From choices
+// besides Supplier / Another commissary (config.coldStores; until first edited: TN_STORES). Saved stock-ins keep their name.
+function coldStoreCard() {
+  const list = coldStoreList(), can = isHQ();
+  const rows = list.map((s, i) => {
+    if (can && U.csEdit === s) return `<div class="row" style="align-items:flex-end;gap:8px;padding:8px 0;border-top:1px solid var(--grid);flex-wrap:wrap"><b style="padding-bottom:10px">${i + 1}.</b><div class="field grow" style="margin:0;min-width:160px"><label for="cs-edit">Cold storage name</label><input id="cs-edit" data-in="csEditVal" value="${esc(U.csEditVal ?? s)}" maxlength="40" autocomplete="off"></div><button class="btn sm" data-act="csEditCancel">Cancel</button><button class="btn sm primary" data-act="csEditSave">Save</button></div>`;
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--grid)"><b>${i + 1}. ${esc(s)}</b>${can ? `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="csEdit" data-v="${esc(s)}">Edit</button><button class="btn sm" data-act="csRemove" data-v="${esc(s)}">Remove</button></div>` : ''}</div>`;
+  }).join('');
+  return `<div class="card list" style="margin-bottom:12px;gap:4px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">List of Cold Storage <span class="tiny">(${list.length})</span></h2></div>
+    <p class="muted" style="margin:0 0 4px">Cold storages show in Commissary Stock-in › From. Stock-ins already saved keep the name they were saved with.</p>
+    ${rows || '<div class="tiny">No cold storages yet.</div>'}
+    ${can ? `<div class="row" style="gap:8px;align-items:flex-end;margin-top:8px"><div class="field grow" style="margin:0"><label for="cs-new">New cold storage</label><input id="cs-new" data-in="csNew" value="${esc(U.csNew ?? '')}" maxlength="40" autocomplete="off" placeholder="e.g. Bunawan Storage"></div><button class="btn primary" data-act="csAdd">Add</button></div>` : ''}</div>`;
+}
+function saveColdStores(list, msg) { const c = clone(S.config); c.coldStores = list; saveConfig(c); toast(msg); }
+function addColdStore() {
+  if (!isHQ()) return toast('Only Head Office can add cold storages.', true);
+  const name = cleanText(U.csNew, 40); if (!name) return toast('Enter the cold storage name.', true);
+  if (coldStoreList().some((s) => s.toLowerCase() === name.toLowerCase())) return toast(name + ' is already on the list.', true);
+  U.csNew = ''; saveColdStores([...coldStoreList(), name], name + ' added to the List of Cold Storage.');
+}
+function saveColdStoreEdit() {
+  if (!isHQ()) return toast('Only Head Office can edit cold storages.', true);
+  const old = U.csEdit, list = coldStoreList(), i = list.indexOf(old); if (i < 0) { U.csEdit = null; return; }
+  const name = cleanText(U.csEditVal ?? old, 40); if (!name) return toast('Enter the cold storage name.', true);
+  if (list.some((s) => s !== old && s.toLowerCase() === name.toLowerCase())) return toast(name + ' is already on the list.', true);
+  U.csEdit = null; U.csEditVal = undefined;
+  if (name === old) return toast('No change.');
+  saveColdStores(list.map((s, k) => (k === i ? name : s)), old + ' renamed to ' + name + '.');
+}
+function removeColdStore(name) {
+  if (!isHQ()) return toast('Only Head Office can remove cold storages.', true);
+  if (!coldStoreList().includes(name)) return;
+  if (!askOk('Remove ' + name + ' from the List of Cold Storage? Stock-ins already saved from it stay as they are.')) return;
+  saveColdStores(coldStoreList().filter((s) => s !== name), name + ' removed from the List of Cold Storage.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'comAdd': addCommissary(); break;
+    case 'supAdd': return addSupplier();
+@@TRP-REPLACE@@
+    case 'comAdd': addCommissary(); break;
+    case 'csAdd': addColdStore(); break;   // patch365
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; break;
+    case 'csEditCancel': U.csEdit = null; U.csEditVal = undefined; break;
+    case 'csEditSave': saveColdStoreEdit(); break;
+    case 'csRemove': removeColdStore(v); break;
+    case 'supAdd': return addSupplier();
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'comNew') { U.comNew = val; return; }
+  if (key === 'comEditVal') { U.comEditVal = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'comNew') { U.comNew = val; return; }
+  if (key === 'csNew') { U.csNew = val; return; }   // patch365
+  if (key === 'csEditVal') { U.csEditVal = val; return; }
+  if (key === 'comEditVal') { U.comEditVal = val; return; }
+@@TRP-END@@
