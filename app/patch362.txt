@@ -1,0 +1,108 @@
+@@TRP-FIND@@
+}
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (tables per commissary + recent stock in); 'delivery' = Suppliers › Receive delivery (form only)
+@@TRP-REPLACE@@
+}
+// patch362: Commissary Stock-in › From: storages (stock comes in from them like a delivery; storage stock is not tracked; not a supplier purchase)
+const TN_STORES = ['Jentec Storage', 'Antongalon Storage'];
+const tnStoreOf = (v) => (typeof v === 'string' && v.startsWith('STORE:') && TN_STORES.includes(v.slice(6)) ? v.slice(6) : '');
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (tables per commissary + recent stock in); 'delivery' = Suppliers › Receive delivery (form only)
+@@TRP-END@@
+@@TRP-FIND@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : myCom(coms), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : 'SUPPLIER';
+@@TRP-REPLACE@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : myCom(coms), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : !full && tnStoreOf(U.tnSrc) ? U.tnSrc : 'SUPPLIER';   // patch362: or a storage
+@@TRP-END@@
+@@TRP-FIND@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1">${coms.length > 1 ? `<div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${opt('COMMISSARY', 'Another commissary', src === 'COMMISSARY')}</select></div>` : '<input type="hidden" id="tn-src" value="SUPPLIER">'}
+@@TRP-REPLACE@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1"><div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Another commissary', src === 'COMMISSARY') : ''}${TN_STORES.map((s) => opt('STORE:' + s, s, src === 'STORE:' + s)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      : `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>`}
+@@TRP-REPLACE@@
+      : tnStoreOf(src) ? '' : `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${!full && U.tnSupOpen && src !== 'COMMISSARY' ? (() => { const sl = supplierList(stkNT() ? 'NONTUNA' : 'TUNA');   // Commissary Stock-in › From Supplier: list of suppliers (patch267)
+@@TRP-REPLACE@@
+    ${!full && U.tnSupOpen && src === 'SUPPLIER' ? (() => { const sl = supplierList(stkNT() ? 'NONTUNA' : 'TUNA');   // Commissary Stock-in › From Supplier: list of suppliers (patch267)
+@@TRP-END@@
+@@TRP-FIND@@
+      ${recent.map((e) => `<tr>${edCol ? `<td style="white-space:nowrap">${tnCanEdit(e) ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}${hq ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td style="white-space:nowrap">${e.createdAt ? esc(clock(e.createdAt)) : '–'}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents && e.mode !== 'KGP' ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>${e.priceCents && e.mode !== 'KGP' ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      ${recent.map((e) => `<tr>${edCol ? `<td style="white-space:nowrap">${tnCanEdit(e) ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}${hq ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td style="white-space:nowrap">${e.createdAt ? esc(clock(e.createdAt)) : '–'}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : e.source === 'STORAGE' ? esc(e.storage || 'Storage') : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents && e.mode !== 'KGP' ? e.qty + ' pcs' : tunaQtyText(e.qty, tunaUnitOf(e.item)))}</div>${e.priceCents && e.mode !== 'KGP' ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-REPLACE@@
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : $('tn-si') && tnStoreOf($('tn-src').value) ? 'STORAGE' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+  if (src === 'DIRECT') extra = {};   // Stock-in: no supplier (deliveries are recorded in Suppliers)
+  else if (src === 'SUPPLIER') {
+@@TRP-REPLACE@@
+  if (src === 'DIRECT') extra = {};   // Stock-in: no supplier (deliveries are recorded in Suppliers)
+  else if (src === 'STORAGE') extra = { storage: tnStoreOf($('tn-src').value) };   // patch362: from Jentec / Antongalon Storage
+  else if (src === 'SUPPLIER') {
+@@TRP-END@@
+@@TRP-FIND@@
+  const total = lines.reduce((t, l) => t + l.grams, 0), who = src === 'COMMISSARY' ? extra.from : extra.supplier;
+@@TRP-REPLACE@@
+  const total = lines.reduce((t, l) => t + l.grams, 0), who = src === 'COMMISSARY' ? extra.from : src === 'STORAGE' ? extra.storage : extra.supplier;
+@@TRP-END@@
+@@TRP-FIND@@
+const TE_FIELDS = ['te-item', 'te-to', 'te-br', 'te-sup', 'te-from', 'te-box', 'te-kpb', 'te-qty', 'te-kg', 'te-price', 'te-date', 'te-ref'];
+@@TRP-REPLACE@@
+const TE_FIELDS = ['te-item', 'te-to', 'te-br', 'te-sup', 'te-stor', 'te-from', 'te-box', 'te-kpb', 'te-qty', 'te-kg', 'te-price', 'te-date', 'te-ref'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e.source)) return '';
+@@TRP-REPLACE@@
+  const e = S.tunain?.[U.modal?.id]; if (!e || e.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT', 'STORAGE'].includes(e.source)) return '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const fromList = coms.filter((c) => c !== to), from = val('te-from', e.from), sup = e.source === 'SUPPLIER', direct = e.source === 'DIRECT';
+@@TRP-REPLACE@@
+  const fromList = coms.filter((c) => c !== to), from = val('te-from', e.from), sup = e.source === 'SUPPLIER', direct = e.source === 'DIRECT', stor = e.source === 'STORAGE';
+@@TRP-END@@
+@@TRP-FIND@@
+      ${direct ? '' : sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-REPLACE@@
+      ${direct ? '' : stor ? `<div class="field"><label for="te-stor">From (storage)</label><select id="te-stor">${(TN_STORES.includes(e.storage) ? TN_STORES : [e.storage, ...TN_STORES]).map((s) => opt(s, s, s === val('te-stor', e.storage))).join('')}</select></div>` : sup ? `<div class="field"><label for="te-sup">From (supplier)</label><input id="te-sup" list="te-sup-list" maxlength="60" autocomplete="off" value="${esc(val('te-sup', e.supplier))}">${supDatalist('te-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+  const e = clone(e0), sup = e.source === 'SUPPLIER', direct = e.source === 'DIRECT', coms = branchClusters();
+@@TRP-REPLACE@@
+  const e0 = S.tunain?.[U.modal?.id]; if (!e0 || e0.voided || !['SUPPLIER', 'COMMISSARY', 'DIRECT', 'STORAGE'].includes(e0.source)) { U.modal = null; return renderModal(true); }
+  const e = clone(e0), sup = e.source === 'SUPPLIER', direct = e.source === 'DIRECT', stor = e.source === 'STORAGE', coms = branchClusters();
+@@TRP-END@@
+@@TRP-FIND@@
+  let from = null, supplier = null;
+@@TRP-REPLACE@@
+  let from = null, supplier = null, storage = null;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (direct) { /* stock in without a supplier */ }
+  else if (sup) { supplier = cleanText($('te-sup')?.value, 60); if (!supplier) return toast('Enter the supplier name.', true); }
+@@TRP-REPLACE@@
+  if (direct) { /* stock in without a supplier */ }
+  else if (stor) { storage = $('te-stor')?.value ?? ''; if (!TN_STORES.includes(storage) && storage !== e.storage) return toast('Choose the storage.', true); }   // patch362
+  else if (sup) { supplier = cleanText($('te-sup')?.value, 60); if (!supplier) return toast('Enter the supplier name.', true); }
+@@TRP-END@@
+@@TRP-FIND@@
+  const base = { item, commissary: to, branch, ...(sup ? { supplier } : direct ? {} : { from }) };
+@@TRP-REPLACE@@
+  const base = { item, commissary: to, branch, ...(sup ? { supplier } : direct ? {} : stor ? { storage } : { from }) };
+@@TRP-END@@
+@@TRP-FIND@@
+const tnCanEdit = (e) => !!e && !e.voided && ['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e.source) && (isHQ() || comOK(e.commissary));
+@@TRP-REPLACE@@
+const tnCanEdit = (e) => !!e && !e.voided && ['SUPPLIER', 'COMMISSARY', 'DIRECT', 'STORAGE'].includes(e.source) && (isHQ() || comOK(e.commissary));
+@@TRP-END@@
+@@TRP-FIND@@
+  e.source === 'COMMISSARY' ? (e.from ?? '') + ' (commissary)' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '-' : e.supplier || 'Supplier',
+@@TRP-REPLACE@@
+  e.source === 'COMMISSARY' ? (e.from ?? '') + ' (commissary)' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '-' : e.source === 'STORAGE' ? e.storage || 'Storage' : e.supplier || 'Supplier',
+@@TRP-END@@
