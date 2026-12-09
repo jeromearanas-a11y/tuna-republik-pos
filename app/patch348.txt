@@ -1,0 +1,62 @@
+@@TRP-FIND@@
+        <div class="field"><label>Commissary (supplies this branch)</label>${commissarySelect('brCluster', U.brCluster ?? info.cluster ?? '')}</div></div>
+@@TRP-REPLACE@@
+        <div class="field"><label>Commissary (supplies this branch)</label>${commissarySelect('brCluster', U.brCluster ?? info.cluster ?? '')}</div>${o === 'COMPANY' ? brAreaField(U.brArea ?? info.area ?? '') : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : ''}<td>${esc(info.cluster || '–')}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : `<td>${esc(info.area || '–')}</td>`}<td>${esc(info.cluster || '–')}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${!open ? '' : list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th>${fr ? '<th>Franchisee</th>' : ''}<th>Commissary</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-REPLACE@@
+      ${!open ? '' : list.length ? `<div class="scroll"><table class="stk" aria-label="${title} branches"><thead><tr><th class="r">No.</th><th>Branch</th>${fr ? '<th>Franchisee</th>' : '<th>Cluster</th>'}<th>Commissary</th>${mgr ? '<th></th>' : ''}</tr></thead><tbody>${list.map((b, i) => row(b, fr, i + 1)).join('')}</tbody></table></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function brKind(o) { return o === 'FRANCHISE' || o === 'COMMISSARY' ? o : 'COMPANY'; }   // patch300: Company owned / Franchisee / Commissary
+@@TRP-REPLACE@@
+}
+// patch348: Cluster (e.g. Cebu North) on Company owned branches, kept in branchInfo[b].area; separate from Commissary (branchInfo[b].cluster)
+function brAreas() { return [...new Set(BRANCHES.map((b) => String(branchInfo(b).area ?? '').trim()).filter(Boolean))].sort((a, b) => brByName(a, b)); }
+function brAreaField(cur) {
+  const L = brAreas(), sel = U.brArea === '__new' || (!L.length && U.brArea === '__new') ? '__new' : cur, isNew = sel === '__new';
+  return `<div class="field"><label for="br-area">Cluster (company-owned branches)</label><select id="br-area" data-in="brArea"><option value="" ${!sel ? 'selected' : ''}>No cluster</option>${[...L, ...(cur && cur !== '__new' && !L.includes(cur) ? [cur] : [])].map((a) => `<option value="${esc(a)}" ${sel === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}<option value="__new" ${isNew ? 'selected' : ''}>+ New cluster</option></select>${isNew ? `<input data-in="brAreaNew" value="${esc(U.brAreaNew ?? '')}" maxlength="40" placeholder="New cluster name, e.g. Cebu North" style="margin-top:6px">` : ''}</div>`;
+}
+function brKind(o) { return o === 'FRANCHISE' || o === 'COMMISSARY' ? o : 'COMPANY'; }   // patch300: Company owned / Franchisee / Commissary
+@@TRP-END@@
+@@TRP-FIND@@
+    { title: 'Company owned', head: ['No.', 'Branch', 'Commissary'], rows: brList('COMPANY').map((b, n) => [n + 1, branchName(b), i(b).cluster || '']) },
+@@TRP-REPLACE@@
+    { title: 'Company owned', head: ['No.', 'Branch', 'Cluster', 'Commissary'], rows: brList('COMPANY').map((b, n) => [n + 1, branchName(b), i(b).area || '', i(b).cluster || '']) },
+@@TRP-END@@
+@@TRP-FIND@@
+  const k = brKind(U.brOwn ?? info.own), fr = k === 'FRANCHISE', franchisee = fr ? cleanText(U.brFr ?? info.franchisee, 60) : '';   // patch296/300: Company owned / Franchisee / Commissary
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) }; c.branchInfo = { ...(c.branchInfo ?? {}) };
+@@TRP-REPLACE@@
+  const k = brKind(U.brOwn ?? info.own), fr = k === 'FRANCHISE', franchisee = fr ? cleanText(U.brFr ?? info.franchisee, 60) : '';   // patch296/300: Company owned / Franchisee / Commissary
+  let area = k === 'COMPANY' ? cleanText(U.brArea === '__new' ? U.brAreaNew : (U.brArea ?? info.area), 40) : '';   // patch348: Cluster, Company owned only
+  if (k === 'COMPANY' && U.brArea === '__new' && !area) return toast('Type the new cluster name, or choose one from the list.', true);
+  area = brAreas().find((a) => a.toLowerCase() === area.toLowerCase()) ?? area;
+  const c = clone(S.config); c.branchNames = { ...(c.branchNames ?? {}) }; c.branchInfo = { ...(c.branchInfo ?? {}) };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (address || phone || cluster || k !== 'COMPANY') c.branchInfo[key] = { address, phone, cluster, ...(fr ? { own: 'FRANCHISE', ...(franchisee ? { franchisee } : {}) } : k === 'COMMISSARY' ? { own: 'COMMISSARY' } : {}) }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = U.brCluster = U.brOwn = U.brFr = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-REPLACE@@
+  if (address || phone || cluster || area || k !== 'COMPANY') c.branchInfo[key] = { address, phone, cluster, ...(area ? { area } : {}), ...(fr ? { own: 'FRANCHISE', ...(franchisee ? { franchisee } : {}) } : k === 'COMMISSARY' ? { own: 'COMMISSARY' } : {}) }; else delete c.branchInfo[key];
+  saveConfig(c); U.brEdit = null; U.brName = U.brAddr = U.brPhone = U.brCluster = U.brOwn = U.brFr = U.brArea = U.brAreaNew = undefined; toast(name + ' saved. Past records stay with the branch.');
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? '';
+@@TRP-REPLACE@@
+    case 'branchRename': if (!canEditBranch()) return toast('Your role cannot edit branches.', true); U.brEdit = v; U.brName = branchName(v); U.brOwn = brKind(branchInfo(v).own); U.brFr = branchInfo(v).franchisee ?? ''; U.brAddr = branchInfo(v).address ?? ''; U.brPhone = branchInfo(v).phone ?? ''; U.brCluster = branchInfo(v).cluster ?? ''; U.brArea = branchInfo(v).area ?? ''; U.brAreaNew = '';
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brOwn' || key === 'brFr' || key === 'brNewFr') { U[key] = val; return; }   // patch296: Company owned / Franchisee
+@@TRP-REPLACE@@
+  if (key === 'brOwn' || key === 'brArea') { U[key] = val; render(true); if (val === '__new') document.querySelector('[data-in="brAreaNew"]')?.focus(); return; }   // patch348: Cluster shows for Company owned
+  if (key === 'brAreaNew') { U.brAreaNew = val; return; }
+  if (key === 'brFr' || key === 'brNewFr') { U[key] = val; return; }   // patch296: Company owned / Franchisee
+@@TRP-END@@
