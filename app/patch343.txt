@@ -1,0 +1,11 @@
+@@TRP-FIND@@
+  const rr = (U.rsR ??= {})[per] ?? {}, fmtK = (v) => (!v ? '' : per === 'YEAR' ? (/^\d{4}$/.test(v) ? v : '') : per === 'MONTH' ? (/^\d{4}-\d{2}$/.test(v) ? v : '') : /^\d{4}-\d{2}-\d{2}$/.test(v) ? wk(v) : '');
+@@TRP-REPLACE@@
+  // patch343: From / To date boxes removed — the summary always shows the latest periods again
+  const rr = {}, fmtK = (v) => (!v ? '' : per === 'YEAR' ? (/^\d{4}$/.test(v) ? v : '') : per === 'MONTH' ? (/^\d{4}-\d{2}$/.test(v) ? v : '') : /^\d{4}-\d{2}-\d{2}$/.test(v) ? wk(v) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      ${rangeRow}${ks.length ? `<div class="scroll"><table><thead><tr><th>${per === 'WEEK' ? 'Week' : per === 'MONTH' ? 'Month' : 'Year'}</th><th class="r">Repayments</th><th class="r">Loans</th><th class="r">Payroll deduction</th><th class="r">Cash</th><th class="r">GCash / Bank</th><th class="r">Total</th></tr></thead>
+@@TRP-REPLACE@@
+      ${ks.length ? `<div class="scroll"><table><thead><tr><th>${per === 'WEEK' ? 'Week' : per === 'MONTH' ? 'Month' : 'Year'}</th><th class="r">Repayments</th><th class="r">Loans</th><th class="r">Payroll deduction</th><th class="r">Cash</th><th class="r">GCash / Bank</th><th class="r">Total</th></tr></thead>
+@@TRP-END@@
