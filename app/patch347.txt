@@ -1,0 +1,110 @@
+@@TRP-FIND@@
+const LOAN_POSITIONS = ['Construction Staff', 'Washer', 'Dining Staff', 'Kitchen Staff', 'Counter Staff', 'Cashier', 'Supervisor', 'Store Manager', 'SSM', 'HO Staff'];   // patch346: + Cashier
+const positionOpts = (sel) => `<option value="">Choose…</option>${[...LOAN_POSITIONS, ...(sel && !LOAN_POSITIONS.includes(sel) ? [sel] : [])].map((v) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}`;
+@@TRP-REPLACE@@
+// patch347: Staff positions are one list kept in config.staffPositions (Settings › Users › Staff positions); until Head Office edits it
+// the default below is used. Settings › Users (Position on each user) and FB Loan (Application, Edit loan, Client Profile) all pick from it.
+const POS_DEFAULT = ['Construction Staff', 'Washer', 'Dining Staff', 'Kitchen Staff', 'Counter Staff', 'Cashier', 'Supervisor', 'Store Manager', 'SSM', 'HO Staff'];
+const staffPositions = () => (Array.isArray(S.config?.staffPositions) && S.config.staffPositions.length ? S.config.staffPositions : POS_DEFAULT);
+const positionOpts = (sel) => { const L = staffPositions(); return `<option value="">Choose…</option>${[...L, ...(sel && !L.includes(sel) ? [sel] : [])].map((v) => `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const u of Object.values(S.users)) if (u.active && u.role !== 'FBLOAN' && u.name) by.set(u.name.trim().toLowerCase(), { name: u.name.trim(), branch: u.branch && BRANCHES.includes(u.branch) ? u.branch : '' });
+@@TRP-REPLACE@@
+  for (const u of Object.values(S.users)) if (u.active && u.role !== 'FBLOAN' && u.name) by.set(u.name.trim().toLowerCase(), { name: u.name.trim(), branch: u.branch && BRANCHES.includes(u.branch) ? u.branch : '', position: u.position || '' });
+@@TRP-END@@
+@@TRP-FIND@@
+  const position = [...LOAN_POSITIONS].sort((a, b) => b.length - a.length).find((p) => new RegExp('\\b' + p.toLowerCase().replace(/\s+/g, '\\s+') + '\\b').test(low)) || '';
+@@TRP-REPLACE@@
+  const position = [...staffPositions()].sort((a, b) => b.length - a.length).find((p) => new RegExp('\\b' + p.toLowerCase().replace(/\s+/g, '\\s+') + '\\b').test(low)) || '';
+@@TRP-END@@
+@@TRP-FIND@@
+    const ok = (l) => /^[A-Za-zÑñ.,'\- ]+$/.test(l) && !OCR_NOT_NAME.test(l) && !LOAN_POSITIONS.some((p) => p.toLowerCase() === l.toLowerCase()) && !BRANCHES.some((b) => branchName(b).toLowerCase() === l.toLowerCase());
+@@TRP-REPLACE@@
+    const ok = (l) => /^[A-Za-zÑñ.,'\- ]+$/.test(l) && !OCR_NOT_NAME.test(l) && !staffPositions().some((p) => p.toLowerCase() === l.toLowerCase()) && !BRANCHES.some((b) => branchName(b).toLowerCase() === l.toLowerCase());
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0"><label for="sp-fp">Position</label>${sel('sp-fp', 'spFPos', U.spPos || '', [['', 'All positions'], ...LOAN_POSITIONS.map((p) => [p, p])])}</div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0"><label for="sp-fp">Position</label>${sel('sp-fp', 'spFPos', U.spPos || '', [['', 'All positions'], ...staffPositions().map((p) => [p, p])])}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${userRemoveBtn(u)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Position</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${esc(u.position ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${userRemoveBtn(u)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${posCard()}${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+}
+// ===== patch347: Staff positions (Head Office keeps the list; everyone with Users sees it) =====
+const posCan = () => canManageUsers() && isHQ();
+function posCard() {
+  const can = posCan(), users = Object.values(S.users).filter((u) => !u.removed);
+  const rows = staffPositions().map((p, i) => `<tr><td style="vertical-align:middle"><b>${esc(p)}</b></td><td class="r" style="vertical-align:middle">${users.filter((u) => u.position === p).length}</td>${can ? `<td class="right" style="vertical-align:middle"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm primary" data-act="posEdit" data-v="${i}">Edit</button><button class="btn sm" data-act="posDelete" data-v="${i}">Remove</button></div></td>` : ''}</tr>`).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Staff positions</h2>${can ? '<button class="btn primary sm" data-act="posAdd">+ Add position</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">The jobs people do, such as Cashier or Kitchen Staff. Pick one for each user with Edit above. FB Loan uses the same list on Application, Edit loan and Client Profile.${can ? '' : ' Head Office manages this list.'}</p>
+    <div class="scroll" style="max-width:560px"><table><thead><tr><th>Position</th><th class="r">Users</th>${can ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function posModal() {
+  const i = U.modal.id, cur = i == null ? '' : staffPositions()[i] ?? '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="${i == null ? 'Add position' : 'Edit position'}"><h2 style="font-size:18px">${i == null ? 'Add position' : 'Edit ' + esc(cur)}</h2>
+    <div class="field" style="flex:none"><label for="pos-name">Position name</label><input id="pos-name" value="${esc(cur)}" maxlength="40" placeholder="e.g. Cashier"></div>
+    ${i == null ? '' : '<div class="tiny" style="flex:none">Users with this position move to the new name. Saved loans and client profiles keep the name they were saved with.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="posSave">Save</button></div></div></div>`;
+}
+function savePos() {
+  if (!posCan()) return toast('Only Head Office can change staff positions.', true);
+  const i = U.modal?.id ?? null, list = [...staffPositions()], old = i == null ? null : list[i], name = cleanText($('pos-name')?.value, 40);
+  if (!name) return toast('Enter the position name.', true);
+  if (i != null && old == null) return toast('That position is no longer on the list.', true);
+  if (list.some((p, k) => k !== i && p.toLowerCase() === name.toLowerCase())) return toast('That position is already on the list.', true);
+  if (i == null) list.push(name); else list[i] = name;
+  const c = clone(S.config); c.staffPositions = list; saveConfig(c);
+  if (old && old !== name) for (const u of Object.values(S.users)) if (!u.removed && u.position === old && canEditUser(u)) save('users', u.id, { ...u, position: name, updatedAt: Date.now(), byRole: ctx.role });
+  U.modal = null; render(true); toast(i == null ? name + ' added.' : old === name ? 'Saved.' : old + ' renamed to ' + name + '.');
+}
+function deletePos(i) {
+  if (!posCan()) return toast('Only Head Office can change staff positions.', true);
+  const list = [...staffPositions()], p = list[i]; if (p == null) return;
+  if (list.length < 2) return toast('Keep at least one position.', true);
+  const n = Object.values(S.users).filter((u) => !u.removed && u.position === p).length;
+  if (!askOk('Remove ' + p + ' from the list?' + (n ? ' ' + n + (n === 1 ? ' user keeps' : ' users keep') + ' it until you pick another.' : '') + ' Saved loans and client profiles keep it.')) return;
+  list.splice(i, 1); const c = clone(S.config); c.staffPositions = list; saveConfig(c); render(true); toast(p + ' removed from the list.');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="u-level">Level</label><select id="u-level"><option value="">Not set</option>${userLevels(u.level).map((l) => `<option value="${esc(l)}" ${(u.level ?? '') === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+    <div class="field"><label>Role</label><select id="u-role" data-chg="uRole">${roles.map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${esc(ROLES[r].label)}</option>`).join('')}</select></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="u-level">Level</label><select id="u-level"><option value="">Not set</option>${userLevels(u.level).map((l) => `<option value="${esc(l)}" ${(u.level ?? '') === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+    <div class="field"><label for="u-pos">Position</label><select id="u-pos"><option value="">Not set</option>${[...staffPositions(), ...(u.position && !staffPositions().includes(u.position) ? [u.position] : [])].map((p) => `<option value="${esc(p)}" ${(u.position ?? '') === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+    <div class="field"><label>Role</label><select id="u-role" data-chg="uRole">${roles.map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${esc(ROLES[r].label)}</option>`).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-REPLACE@@
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+  if ($('u-pos')) { const position = cleanText($('u-pos').value, 40); delete doc.position; if (position) doc.position = position; }   // patch347
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+  } catch (e) {
+@@TRP-REPLACE@@
+    else if (m.kind === 'role') html = m.id && !ROLES[m.id] ? '' : roleModal();
+    else if (m.kind === 'staffPos') html = posModal();
+  } catch (e) {
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'roleSave': return saveRole();
+    case 'roleDelete': deleteRole(v); break;
+@@TRP-REPLACE@@
+    case 'roleSave': return saveRole();
+    case 'posAdd': if (!posCan()) return toast('Only Head Office can change staff positions.', true); return openModal({ kind: 'staffPos', id: null });
+    case 'posEdit': if (!posCan()) return toast('Only Head Office can change staff positions.', true); return openModal({ kind: 'staffPos', id: +v });
+    case 'posSave': return savePos();
+    case 'posDelete': deletePos(+v); break;
+    case 'roleDelete': deleteRole(v); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', role: t.value }; renderModal(true); return; }
+@@TRP-END@@
