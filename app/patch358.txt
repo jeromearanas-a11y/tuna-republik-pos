@@ -1,0 +1,54 @@
+@@TRP-FIND@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : (coms[0] ?? ''), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : 'SUPPLIER';
+@@TRP-REPLACE@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : myCom(coms), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : 'SUPPLIER';
+@@TRP-END@@
+@@TRP-FIND@@
+  const com = coms.includes(d.com) ? d.com : (cur && coms.includes(cur) ? cur : coms[0] ?? ''), lv = tunaStockLv()[com] ?? {};
+@@TRP-REPLACE@@
+  const com = coms.includes(d.com) ? d.com : (cur && coms.includes(cur) ? cur : myCom(coms)), lv = tunaStockLv()[com] ?? {};
+@@TRP-END@@
+@@TRP-FIND@@
+  const own = allBranches() ? null : branchInfo(ctx.branch).cluster, com = coms.includes(U.bvCom) ? U.bvCom : (comCluster() ?? (coms.includes(own) ? own : coms[0]) ?? ''), date = /^\d{4}-\d{2}-\d{2}$/.test(U.bvDate ?? '') ? U.bvDate : dayKey(Date.now());
+@@TRP-REPLACE@@
+  const own = allBranches() ? null : branchInfo(ctx.branch).cluster, com = coms.includes(U.bvCom) ? U.bvCom : (comCluster() ?? (coms.includes(own) ? own : myCom(coms))), date = /^\d{4}-\d{2}-\d{2}$/.test(U.bvDate ?? '') ? U.bvDate : dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+  const selCom = all ? (coms.includes(d.com) ? d.com : (comCluster() ?? (coms.includes(branchInfo(d.branch ?? ctx.branch).cluster) ? branchInfo(d.branch ?? ctx.branch).cluster : coms[0]) ?? '')) : null;
+@@TRP-REPLACE@@
+  const selCom = all ? (coms.includes(d.com) ? d.com : (comCluster() ?? (coms.includes(branchInfo(d.branch ?? ctx.branch).cluster) ? branchInfo(d.branch ?? ctx.branch).cluster : myCom(coms)))) : null;
+@@TRP-END@@
+@@TRP-FIND@@
+const comLock = () => { const a = comAllowed(); return a && a.length === 1 ? a[0] : null; };
+const userComs = (u) => (Array.isArray(u?.comLocks) ? u.comLocks : u?.comLock ? [u.comLock] : []);   // what a user doc has ticked
+@@TRP-REPLACE@@
+const comLock = () => { const a = comAllowed(); return a && a.length === 1 ? a[0] : null; };
+const myCom = (coms) => { const h = ctx.user?.comHome; return h && coms.includes(h) ? h : (coms[0] ?? ''); };   // patch358: Commissary screens open on the user's own commissary (Settings › Users › Commissary), else the first
+const userComs = (u) => (Array.isArray(u?.comLocks) ? u.comLocks : u?.comLock ? [u.comLock] : []);   // what a user doc has ticked
+@@TRP-END@@
+@@TRP-FIND@@
+    const com = coms.includes(U.mfCom) ? U.mfCom : coms[0] ?? '', date = /^\d{4}-\d{2}-\d{2}$/.test(U.mfDate ?? '') ? U.mfDate : dayKey(Date.now());
+@@TRP-REPLACE@@
+    const com = coms.includes(U.mfCom) ? U.mfCom : myCom(coms), date = /^\d{4}-\d{2}-\d{2}$/.test(U.mfDate ?? '') ? U.mfDate : dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="u-branch">Branch</label>${isHQ() ? `<select id="u-branch">${uBrOpts(uCl(u.branch), u.branch)}</select>` : `<select id="u-branch"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them. For Head Office and managers, unticking FB Loan hides FB Loan, and unticking both Menu and Users hides Settings.</div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="u-branch">Branch</label>${isHQ() ? `<select id="u-branch">${uBrOpts(uCl(u.branch), u.branch)}</select>` : `<select id="u-branch"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+    <div class="field"><label for="u-comhome">Commissary</label><select id="u-comhome"><option value="">Not set</option>${[...commissaryList(), ...(u.comHome && !commissaryList().includes(u.comHome) ? [u.comHome] : [])].map((c) => `<option value="${esc(c)}" ${u.comHome === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><div class="tiny">From Commissary › List of Commissary. Their Commissary screens open on it first.</div></div>
+    <div class="field"><label>Module access</label><div class="tiny" style="margin-bottom:4px">The role sets the most this person can open. Untick a module to take it away from them. For Head Office and managers, unticking FB Loan hides FB Loan, and unticking both Menu and Users hides Settings.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-pos')) { const position = cleanText($('u-pos').value, 40); delete doc.position; if (position) doc.position = position; }   // patch347
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-REPLACE@@
+  if ($('u-pos')) { const position = cleanText($('u-pos').value, 40); delete doc.position; if (position) doc.position = position; }   // patch347
+  if ($('u-comhome')) { const ch = cleanText($('u-comhome').value, 40); delete doc.comHome; if (ch) doc.comHome = ch; }   // patch358: the user's own commissary
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-END@@
