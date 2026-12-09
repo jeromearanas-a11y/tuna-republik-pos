@@ -1,0 +1,11 @@
+@@TRP-FIND@@
+    const w = u.clusterAccess ? dev.get('cbr', '') : '';
+    return w && w !== u.branch && cbList(u.clusterAccess).includes(w) ? w : u.branch;
+@@TRP-REPLACE@@
+    return u.branch;   // patch357: header working-branch picker removed, so everyone works in their home branch
+@@TRP-END@@
+@@TRP-FIND@@
+  if (ctx.user) { const rl = ctx.can.fbl ? LOAN_ROLES[ctx.user.loanRole] : ROLES[ctx.user.role]?.label; return `<span class="pill" title="Signed in as" aria-label="Signed in as ${esc(ctx.user.name)}">👤 <b>${esc(ctx.user.name)}</b>${rl ? ' · ' + esc(rl) : ''}</span><button class="btn sm" data-act="signOut">Sign out</button>${ctx.can.fbl ? '' : cbPick()}`; }   // patch352: no name box in the top bar once signed in; patch355/356: every signed-in user sees their name and role before Sign out
+@@TRP-REPLACE@@
+  if (ctx.user) { const rl = ctx.can.fbl ? LOAN_ROLES[ctx.user.loanRole] : ROLES[ctx.user.role]?.label; return `<span class="pill" title="Signed in as" aria-label="Signed in as ${esc(ctx.user.name)}">👤 <b>${esc(ctx.user.name)}</b>${rl ? ' · ' + esc(rl) : ''}</span><button class="btn sm" data-act="signOut">Sign out</button>`; }   // patch357: no working-branch box after Sign out   // patch352: no name box in the top bar once signed in; patch355/356: every signed-in user sees their name and role before Sign out
+@@TRP-END@@
