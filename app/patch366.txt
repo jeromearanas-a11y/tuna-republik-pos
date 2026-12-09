@@ -1,0 +1,70 @@
+@@TRP-FIND@@
+const PW_SRV = { stat: null, at: 0, busy: false, shown: null, pending: null, timer: 0 };
+@@TRP-REPLACE@@
+const PW_SRV = { stat: null, at: 0, busy: false, shown: null, pending: null, timer: 0, si: null, siTimer: 0 };
+@@TRP-END@@
+@@TRP-FIND@@
+}
+async function pwSrvSet(id, pw) {   // the owner saves one password on the server (asks for the Owner key)
+@@TRP-REPLACE@@
+}
+// patch366: the owner can also see the saved passwords on the sign-in screen (before anyone signs in), with the Owner key.
+// Kept apart from the Users-list view (PW_SRV.shown); cleared after 2 minutes, on Hide, or as soon as anyone signs in.
+function pwSiHide(quiet) { PW_SRV.si = null; clearTimeout(PW_SRV.siTimer); if (!quiet) render(true); }
+async function pwSiShow() {
+  if (!pwSrv()) return toast('This needs the device to share live data, online.', true);
+  const v = await askSecret('Owner: show passwords', ['Owner key'], 'Only the Owner key opens this. The passwords show for 2 minutes, on this screen only.'); if (!v) return;
+  let r; try { r = await pwSrvCall('pos4_staff_pwview', { p_key: v[0] }); } catch (e) { return toast('Could not load the passwords: ' + e.message, true); }
+  if (!r?.ok) return toast(OWNER_MSG[r?.why] ?? 'Could not load the passwords.', true);
+  PW_SRV.si = { pw: r.pw ?? {}, pending: r.pending ?? [] }; clearTimeout(PW_SRV.siTimer); PW_SRV.siTimer = setTimeout(() => { if (PW_SRV.si) pwSiHide(); }, 120000); render(true);
+}
+function pwSiList() {
+  const si = PW_SRV.si; if (!si) return '';
+  const rows = activeUsers().map((u) => `<tr><td><b>${esc(u.username || u.name)}</b><div class="tiny">${esc(u.name)}</div></td><td>${si.pw[u.id] != null ? `<code style="font-size:14px;user-select:all;white-space:nowrap">${esc(si.pw[u.id])}</code>` : si.pending.includes(u.id) ? '<span class="tiny muted">Shows after their next sign-in</span>' : '<span class="pill warn">None</span>'}</td></tr>`).join('');
+  return `<div class="card list" style="max-width:480px;margin:0 auto 24px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Passwords (owner view)</h2><button class="btn sm" data-act="pwSiHide">🙈 Hide</button></div>
+    <div class="tiny">Hides by itself in 2 minutes, or as soon as someone signs in.</div>
+    <div class="scroll"><table class="stk"><thead><tr><th>User</th><th>Password</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+const siPwBox = (extra) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><input id="si-pw" type="password" data-in="siPw" autocomplete="current-password"${extra} style="flex:1;min-width:0"><button type="button" class="btn" data-act="siPwEye" aria-label="Show password" aria-pressed="false" title="Show / hide what you type">👁</button></div>`;
+async function pwSrvSet(id, pw) {   // the owner saves one password on the server (asks for the Owner key)
+@@TRP-END@@
+@@TRP-FIND@@
+const TN_STORES = ['Jentec Storage', 'Antongalon Storage'];   // the starting List of Cold Storage (patch365: config.coldStores once edited)
+@@TRP-REPLACE@@
+const TN_STORES = ['TRI Antongalon Cold Storage'];   // the starting List of Cold Storage (patch365: config.coldStores once edited; patch366: Jentec + Antongalon combined)
+@@TRP-END@@
+@@TRP-FIND@@
+  U.signInFor = null; dev.set('uid', id); dev.set('cbr', ''); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-REPLACE@@
+  pwSiHide(true); U.signInFor = null; dev.set('uid', id); dev.set('cbr', ''); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-END@@
+@@TRP-FIND@@
+  U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); dev.set('cbr', ''); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-REPLACE@@
+  pwSiHide(true); U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); dev.set('cbr', ''); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label>Password</label><input id="si-pw" type="password" data-in="siPw" autocomplete="current-password" autofocus></div>
+@@TRP-REPLACE@@
+      <div class="field"><label>Password</label>${siPwBox(' autofocus')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="si-pw">Password</label><input id="si-pw" type="password" data-in="siPw" autocomplete="current-password"></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="si-pw">Password</label>${siPwBox('')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="note">${pwSrv() ? '🔒 Passwords are checked by the server. Only the owner sets or resets them.' : 'A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.'}</div></div></main>`;
+@@TRP-REPLACE@@
+      <div class="note">${pwSrv() ? '🔒 Passwords are checked by the server. Only the owner sets or resets them.' + (PW_SRV.si ? '' : ' <div class="row" style="margin-top:6px"><button class="btn sm" data-act="pwSiShow">👁 Owner: show passwords</button></div>') : 'A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.'}</div></div>${pwSrv() ? pwSiList() : ''}</main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'signInGo': return signInGo();
+    case 'pwOwnerSet': pwOwnerSetUp(); return;   // patch364
+@@TRP-REPLACE@@
+    case 'signInGo': return signInGo();
+    case 'pwSiShow': pwSiShow(); return;   // patch366
+    case 'pwSiHide': pwSiHide(); return;
+    case 'siPwEye': { const p = $('si-pw'); if (!p) return; const show = p.type === 'password'; p.type = show ? 'text' : 'password'; el?.setAttribute?.('aria-pressed', String(show)); if (el) el.textContent = show ? '🙈' : '👁'; p.focus(); return; }
+    case 'pwOwnerSet': pwOwnerSetUp(); return;   // patch364
+@@TRP-END@@
