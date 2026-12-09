@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+  if (ctx.can.fbl && ctx.user) return `<select data-in="user" aria-label="Signed in as"><option value="">Sign out</option><option value="${ctx.user.id}" selected>${esc(ctx.user.name)} · FB Loan ${esc(LOAN_ROLES[ctx.user.loanRole] ?? '')}</option></select>`;
+@@TRP-REPLACE@@
+  if (ctx.user) return `<button class="btn sm" data-act="signOut">Sign out</button>${ctx.can.fbl ? '' : cbPick()}`;   // patch352: no name box in the top bar once signed in
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dvSave': if (U.modal?.kind === 'data' && U.modal.pending) dvSave(); return;
+    case 'saveOrders': return saveFile(`orders-${isHQ() || allBranches() ? 'all' : ctx.branch}-${fileDay()}.csv`, ordersCsv());
+@@TRP-REPLACE@@
+    case 'dvSave': if (U.modal?.kind === 'data' && U.modal.pending) dvSave(); return;
+    case 'signOut': if (ctx.user) alLog('OUT', ctx.user); dev.set('uid', ''); U.sel = null; U.signInFor = null; render(true); return;   // patch352
+    case 'saveOrders': return saveFile(`orders-${isHQ() || allBranches() ? 'all' : ctx.branch}-${fileDay()}.csv`, ordersCsv());
+@@TRP-END@@
