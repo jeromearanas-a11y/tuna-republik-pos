@@ -1,0 +1,41 @@
+@@TRP-FIND@@
+  const cap = per === 'YEAR' ? 0 : 12, all = Object.keys(by).sort().reverse(), ks = cap ? all.slice(0, cap) : all;
+@@TRP-REPLACE@@
+  // patch338: small From / To boxes choose the dates shown (Weekly: any day of the week, Monthly: month, Annual: year); kept per period in U.rsR
+  const rr = (U.rsR ??= {})[per] ?? {}, fmtK = (v) => (!v ? '' : per === 'YEAR' ? (/^\d{4}$/.test(v) ? v : '') : per === 'MONTH' ? (/^\d{4}-\d{2}$/.test(v) ? v : '') : /^\d{4}-\d{2}-\d{2}$/.test(v) ? wk(v) : '');
+  let rf = fmtK(rr.f), rt = fmtK(rr.t); if (rf && rt && rf > rt) [rf, rt] = [rt, rf];
+  const custom = !!(rf || rt), inR = (k) => (!rf || k >= rf) && (!rt || k <= rt);
+  const cap = custom ? (per === 'WEEK' ? 104 : per === 'MONTH' ? 120 : 0) : per === 'YEAR' ? 0 : 12, all = Object.keys(by).filter(inR).sort().reverse(), ks = cap ? all.slice(0, cap) : all;
+  const sun = (k) => new Date(Date.parse(k + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10);
+  const fv = rr.f ?? (ks.length ? ks[ks.length - 1] : ''), tv = rr.t ?? (ks.length ? (per === 'WEEK' ? sun(ks[0]) : ks[0]) : '');
+  const ty = per === 'YEAR' ? 'type="number" inputmode="numeric" min="2000" max="2100" step="1" placeholder="YYYY"' : per === 'MONTH' ? 'type="month" placeholder="YYYY-MM"' : 'type="date"';
+  const nm = per === 'WEEK' ? ' (week of)' : per === 'MONTH' ? ' month' : ' year';
+  const box = (sd, lb, v) => `<div class="field" style="margin:0;width:${per === 'YEAR' ? 110 : 165}px"><label for="rs-${sd}" class="tiny">${lb}</label><input id="rs-${sd}" ${ty} value="${esc(v)}" data-chg="rsRange" data-v="${sd}" style="padding:6px 8px;font-size:13px"></div>`;
+  const rangeRow = Object.keys(by).length ? `<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin:-2px 0 10px" role="group" aria-label="Repayment summary dates">${box('f', 'From' + nm, fv)}${box('t', 'To' + nm, tv)}${custom ? '<button class="btn sm" data-act="rsReset">Show latest</button>' : ''}</div>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+      ${ks.length ? `<div class="scroll"><table><thead><tr><th>${per === 'WEEK' ? 'Week' : per === 'MONTH' ? 'Month' : 'Year'}</th><th class="r">Repayments</th><th class="r">Loans</th><th class="r">Payroll deduction</th><th class="r">Cash</th><th class="r">GCash / Bank</th><th class="r">Total</th></tr></thead>
+@@TRP-REPLACE@@
+      ${rangeRow}${ks.length ? `<div class="scroll"><table><thead><tr><th>${per === 'WEEK' ? 'Week' : per === 'MONTH' ? 'Month' : 'Year'}</th><th class="r">Repayments</th><th class="r">Loans</th><th class="r">Payroll deduction</th><th class="r">Cash</th><th class="r">GCash / Bank</th><th class="r">Total</th></tr></thead>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">${cap && all.length > cap ? `Latest ${cap} ${what}s shown. ` : ''}${per === 'WEEK' ? 'Weeks start Monday. ' : ''}By date paid. Cancelled repayments are left out.</div>` : '<div class="tiny">No repayments yet.</div>'}</div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">${custom ? `${what[0].toUpperCase() + what.slice(1)}s from ${rf ? lab(rf) : 'the first'} to ${rt ? lab(rt) : 'the latest'}. ` : ''}${cap && all.length > cap ? `Latest ${cap} ${what}s shown. ` : ''}${per === 'WEEK' ? 'Weeks start Monday. ' : ''}By date paid. Cancelled repayments are left out.</div>` : `<div class="tiny">${custom ? 'No repayments in these dates.' : 'No repayments yet.'}</div>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'repPer': U.repPer = REP_PER.some(([k]) => k === v) ? v : 'WEEK'; break;   // patch320: Repayment summary Weekly | Monthly | Annual
+@@TRP-REPLACE@@
+    case 'lPend': U.lPend = v === 'FOR_REVIEW' || v === 'FOR_APPROVAL' ? v : 'ALL'; break;
+    case 'rsReset': { const per = REP_PER.some(([k]) => k === U.repPer) ? U.repPer : 'WEEK'; if (U.rsR) delete U.rsR[per]; break; }   // patch338: Repayment summary dates back to the latest
+    case 'repPer': U.repPer = REP_PER.some(([k]) => k === v) ? v : 'WEEK'; break;   // patch320: Repayment summary Weekly | Monthly | Annual
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'payPer') { const p = t.dataset.v, sl = $(p + '-period'); if (sl) { const pay = $(p + '-method')?.value === 'PAYROLL'; sl.disabled = !pay; sl.innerHTML = pay ? payPerOpts($(p + '-date')?.value ?? '', t.id === p + '-date' ? '' : sl.value) : PAYPER_NA; } return; }   // patch337
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'rsRange') { const per = REP_PER.some(([k]) => k === U.repPer) ? U.repPer : 'WEEK', v = String(t.value || '').trim(), r = ((U.rsR ??= {})[per] ??= {}); if (!v) delete r[t.dataset.v]; else if (per === 'YEAR' ? /^\d{4}$/.test(v) : per === 'MONTH' ? /^\d{4}-\d{2}$/.test(v) : /^\d{4}-\d{2}-\d{2}$/.test(v)) r[t.dataset.v] = v; else return toast(per === 'YEAR' ? 'Enter a 4-digit year, e.g. 2026.' : per === 'MONTH' ? 'Enter the month as YYYY-MM, e.g. 2026-12.' : 'Choose a date.', true); render(true); return; }   // patch338
+    if (t.dataset?.chg === 'payPer') { const p = t.dataset.v, sl = $(p + '-period'); if (sl) { const pay = $(p + '-method')?.value === 'PAYROLL'; sl.disabled = !pay; sl.innerHTML = pay ? payPerOpts($(p + '-date')?.value ?? '', t.id === p + '-date' ? '' : sl.value) : PAYPER_NA; } return; }   // patch337
+@@TRP-END@@
