@@ -1,0 +1,83 @@
+@@TRP-FIND@@
+const coldStoreList = () => (Array.isArray(S.config?.coldStores) ? S.config.coldStores.filter((s) => typeof s === 'string' && s) : TN_STORES.slice());
+@@TRP-REPLACE@@
+const coldStoreList = () => (Array.isArray(S.config?.coldStores) ? S.config.coldStores.filter((s) => typeof s === 'string' && s) : TN_STORES.slice()).sort((a, b) => a.localeCompare(b));   // patch367: sorted by name
+@@TRP-END@@
+@@TRP-FIND@@
+    if (U.cCluster === old) U.cCluster = name;
+    for (const [id, u] of Object.entries(S.users ?? {})) { const l = userComs(u); if (!l.includes(old)) continue;   // keep their Commissary access on the renamed commissary
+@@TRP-REPLACE@@
+    if (U.cCluster === old) U.cCluster = name;
+    if (c.coldStoreCom) c.coldStoreCom = Object.fromEntries(Object.entries(c.coldStoreCom).map(([k, x]) => [k, x === old ? name : x]));   // patch367: its cold storages move with it
+    for (const [id, u] of Object.entries(S.users ?? {})) { const l = userComs(u); if (!l.includes(old)) continue;   // keep their Commissary access on the renamed commissary
+@@TRP-END@@
+@@TRP-FIND@@
+// besides Supplier / Another commissary (config.coldStores; until first edited: TN_STORES). Saved stock-ins keep their name.
+function coldStoreCard() {
+@@TRP-REPLACE@@
+// besides Supplier / Another commissary (config.coldStores; until first edited: TN_STORES). Saved stock-ins keep their name.
+const csComOf = (s) => { const c = S.config?.coldStoreCom?.[s]; return typeof c === 'string' && commissaryList().includes(c) ? c : ''; };   // patch367: the commissary a cold storage is under
+const csComSel = (id, key, cur) => `<select id="${id}" data-in="${key}"><option value="">No commissary</option>${commissaryList().map((c) => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+function coldStoreCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+    if (can && U.csEdit === s) return `<div class="row" style="align-items:flex-end;gap:8px;padding:8px 0;border-top:1px solid var(--grid);flex-wrap:wrap"><b style="padding-bottom:10px">${i + 1}.</b><div class="field grow" style="margin:0;min-width:160px"><label for="cs-edit">Cold storage name</label><input id="cs-edit" data-in="csEditVal" value="${esc(U.csEditVal ?? s)}" maxlength="40" autocomplete="off"></div><button class="btn sm" data-act="csEditCancel">Cancel</button><button class="btn sm primary" data-act="csEditSave">Save</button></div>`;
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--grid)"><b>${i + 1}. ${esc(s)}</b>${can ? `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="csEdit" data-v="${esc(s)}">Edit</button><button class="btn sm" data-act="csRemove" data-v="${esc(s)}">Remove</button></div>` : ''}</div>`;
+@@TRP-REPLACE@@
+    if (can && U.csEdit === s) return `<div class="row" style="align-items:flex-end;gap:8px;padding:8px 0;border-top:1px solid var(--grid);flex-wrap:wrap"><b style="padding-bottom:10px">${i + 1}.</b><div class="field grow" style="margin:0;min-width:160px"><label for="cs-edit">Cold storage name</label><input id="cs-edit" data-in="csEditVal" value="${esc(U.csEditVal ?? s)}" maxlength="40" autocomplete="off"></div><div class="field grow" style="margin:0;min-width:160px"><label for="cs-edit-com">Commissary</label>${csComSel('cs-edit-com', 'csEditCom', U.csEditCom ?? csComOf(s))}</div><button class="btn sm" data-act="csEditCancel">Cancel</button><button class="btn sm primary" data-act="csEditSave">Save</button></div>`;
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--grid)"><div><b>${i + 1}. ${esc(s)}</b><div class="tiny">${csComOf(s) ? 'Commissary: ' + esc(csComOf(s)) : 'No commissary yet'}</div></div>${can ? `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="csEdit" data-v="${esc(s)}">Edit</button><button class="btn sm" data-act="csRemove" data-v="${esc(s)}">Remove</button></div>` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0 0 4px">Cold storages show in Commissary Stock-in › From. Stock-ins already saved keep the name they were saved with.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0 0 4px">Sorted by name, with the commissary each one is under. Cold storages show in Commissary Stock-in › From. Stock-ins already saved keep the name they were saved with.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${can ? `<div class="row" style="gap:8px;align-items:flex-end;margin-top:8px"><div class="field grow" style="margin:0"><label for="cs-new">New cold storage</label><input id="cs-new" data-in="csNew" value="${esc(U.csNew ?? '')}" maxlength="40" autocomplete="off" placeholder="e.g. Bunawan Storage"></div><button class="btn primary" data-act="csAdd">Add</button></div>` : ''}</div>`;
+}
+function saveColdStores(list, msg) { const c = clone(S.config); c.coldStores = list; saveConfig(c); toast(msg); }
+@@TRP-REPLACE@@
+    ${can ? `<div class="row" style="gap:8px;align-items:flex-end;margin-top:8px"><div class="field grow" style="margin:0"><label for="cs-new">New cold storage</label><input id="cs-new" data-in="csNew" value="${esc(U.csNew ?? '')}" maxlength="40" autocomplete="off" placeholder="e.g. Bunawan Storage"></div><div class="field grow" style="margin:0"><label for="cs-new-com">Commissary</label>${csComSel('cs-new-com', 'csNewCom', U.csNewCom ?? '')}</div><button class="btn primary" data-act="csAdd">Add</button></div>` : ''}</div>`;
+}
+function saveColdStores(list, msg, com) { const c = clone(S.config); c.coldStores = list; if (com) c.coldStoreCom = com; saveConfig(c); toast(msg); }
+const csComMap = () => ({ ...(S.config?.coldStoreCom ?? {}) });
+@@TRP-END@@
+@@TRP-FIND@@
+  U.csNew = ''; saveColdStores([...coldStoreList(), name], name + ' added to the List of Cold Storage.');
+@@TRP-REPLACE@@
+  const com = csComMap(), cm = commissaryList().includes(U.csNewCom) ? U.csNewCom : ''; delete com[name]; if (cm) com[name] = cm;
+  U.csNew = ''; U.csNewCom = undefined; saveColdStores([...coldStoreList(), name], name + ' added to the List of Cold Storage' + (cm ? ' under ' + cm : '') + '.', com);
+@@TRP-END@@
+@@TRP-FIND@@
+  U.csEdit = null; U.csEditVal = undefined;
+  if (name === old) return toast('No change.');
+  saveColdStores(list.map((s, k) => (k === i ? name : s)), old + ' renamed to ' + name + '.');
+@@TRP-REPLACE@@
+  const cm = U.csEditCom === undefined ? csComOf(old) : commissaryList().includes(U.csEditCom) ? U.csEditCom : '';
+  U.csEdit = null; U.csEditVal = undefined; U.csEditCom = undefined;
+  if (name === old && cm === csComOf(old)) return toast('No change.');
+  const com = csComMap(); delete com[old]; if (cm) com[name] = cm;
+  saveColdStores(list.map((s, k) => (k === i ? name : s)), name === old ? name + (cm ? ' is now under ' + cm + '.' : ' has no commissary now.') : old + ' renamed to ' + name + '.', com);
+@@TRP-END@@
+@@TRP-FIND@@
+  saveColdStores(coldStoreList().filter((s) => s !== name), name + ' removed from the List of Cold Storage.');
+@@TRP-REPLACE@@
+  const com = csComMap(); delete com[name];
+  saveColdStores(coldStoreList().filter((s) => s !== name), name + ' removed from the List of Cold Storage.', com);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; break;
+    case 'csEditCancel': U.csEdit = null; U.csEditVal = undefined; break;
+@@TRP-REPLACE@@
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; U.csEditCom = undefined; break;
+    case 'csEditCancel': U.csEdit = null; U.csEditVal = undefined; U.csEditCom = undefined; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'csEditVal') { U.csEditVal = val; return; }
+  if (key === 'comEditVal') { U.comEditVal = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'csEditVal') { U.csEditVal = val; return; }
+  if (key === 'csNewCom') { U.csNewCom = val; return; }   // patch367
+  if (key === 'csEditCom') { U.csEditCom = val; return; }
+  if (key === 'comEditVal') { U.comEditVal = val; return; }
+@@TRP-END@@
