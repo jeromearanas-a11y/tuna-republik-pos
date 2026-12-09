@@ -1,0 +1,71 @@
+@@TRP-FIND@@
+  get branch() { return this.user?.branch ?? dev.get('branch', 'Main'); },
+@@TRP-REPLACE@@
+  get branch() {   // patch335: a user with cluster access works in any branch of that cluster (header picker, this device)
+    const u = this.user; if (!u) return dev.get('branch', 'Main');
+    const w = u.clusterAccess ? dev.get('cbr', '') : '';
+    return w && w !== u.branch && cbList(u.clusterAccess).includes(w) ? w : u.branch;
+  },
+@@TRP-END@@
+@@TRP-FIND@@
+const lockedDown = () => activeAdmins().length > 0;
+function userPicker() {
+@@TRP-REPLACE@@
+const lockedDown = () => activeAdmins().length > 0;
+// patch335: header Branch picker for a user with cluster access (every branch of their cluster; Head Office and Accounting already see all)
+const hasClusterAcc = (u) => !!u?.clusterAccess && !ROLES[u.role]?.hq && !ROLES[u.role]?.acct;
+// read from the saved branch list itself, so it is right even before the first full screen refresh
+function cbList(c) { return [...new Set([...BASE_BRANCHES, ...(S.config?.branchExtra ?? [])])].filter((b) => typeof b === 'string' && (S.config?.branchInfo?.[b]?.cluster ?? '') === c); }
+function cbPick() {
+  const u = ctx.user; if (!hasClusterAcc(u)) return '';
+  const list = cbList(u.clusterAccess); if (list.length < 2) return '';
+  return `<select data-in="cbr" aria-label="Working branch, ${esc(u.clusterAccess)} cluster" title="${esc(u.clusterAccess)} cluster">${list.map((b) => `<option value="${esc(b)}" ${ctx.branch === b ? 'selected' : ''}>${esc(branchName(b))}${b === u.branch ? ' (home)' : ''}</option>`).join('')}</select>`;
+}
+function userPicker() {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<select data-in="user" aria-label="Signed in as"><option value="">${lockedDown() ? 'Sign out' : 'Demo mode'}</option><option value="*">Sign in with username…</option>${list.map((u) => `<option value="${u.id}" ${ctx.user?.id === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(ROLES[u.role].label)}</option>`).join('')}</select>`;
+}
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return (et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>') + (u.comLock ? '<div class="tiny">' + esc(u.comLock) + ' only</div>' : ''); };
+@@TRP-REPLACE@@
+  return `<select data-in="user" aria-label="Signed in as"><option value="">${lockedDown() ? 'Sign out' : 'Demo mode'}</option><option value="*">Sign in with username…</option>${list.map((u) => `<option value="${u.id}" ${ctx.user?.id === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(ROLES[u.role].label)}</option>`).join('')}</select>${cbPick()}`;
+}
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return (et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>') + (u.comLock ? '<div class="tiny">' + esc(u.comLock) + ' only</div>' : '') + (hasClusterAcc(u) ? '<div class="tiny">All ' + esc(u.clusterAccess) + ' branches</div>' : ''); };
+@@TRP-END@@
+@@TRP-FIND@@
+    ${isHQ() ? `<div class="field"><label for="u-cluster">Cluster</label><select id="u-cluster" data-chg="uCluster">${uClusters().map((c) => `<option value="${esc(c)}" ${c === uCl(u.branch) ? 'selected' : ''}>${esc(c || 'No cluster')} (${uClBranches(c).length} branch${uClBranches(c).length === 1 ? '' : 'es'})</option>`).join('')}</select><div class="tiny">Choose the cluster, then a branch under it.</div></div>` : ''}
+@@TRP-REPLACE@@
+    ${isHQ() ? `<div class="field"><label for="u-cluster">Cluster</label><select id="u-cluster" data-chg="uCluster">${uClusters().map((c) => `<option value="${esc(c)}" ${c === uCl(u.branch) ? 'selected' : ''}>${esc(c || 'No cluster')} (${uClBranches(c).length} branch${uClBranches(c).length === 1 ? '' : 'es'})</option>`).join('')}</select><div class="tiny">Choose the cluster, then a branch under it.</div>
+      <label style="display:flex;gap:8px;align-items:center;min-height:36px;margin-top:4px"><input type="checkbox" id="u-clacc" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${u.clusterAccess ? 'checked' : ''}> Can open every branch in this cluster</label><div class="tiny">They switch branch from the header; the branch above stays their home branch. Head Office and Accounting already see every branch.</div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com), ch = COM_SUBTABS.filter((t) => $('u-comhide-' + t)?.checked); delete doc.comLock; delete doc.comLocks; delete doc.comHide; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } if (ch.length) doc.comHide = ch; }   // Commissary access / Hide in Commissary
+@@TRP-REPLACE@@
+  const level = cleanText($('u-level')?.value, 30); delete doc.level; if (level) doc.level = level;
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com), ch = COM_SUBTABS.filter((t) => $('u-comhide-' + t)?.checked); delete doc.comLock; delete doc.comLocks; delete doc.comHide; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } if (ch.length) doc.comHide = ch; }   // Commissary access / Hide in Commissary
+@@TRP-END@@
+@@TRP-FIND@@
+  U.signInFor = null; dev.set('uid', id); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-REPLACE@@
+  U.signInFor = null; dev.set('uid', id); dev.set('cbr', ''); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-END@@
+@@TRP-FIND@@
+  U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-REPLACE@@
+  U.pwFails = 0; U.signInFor = null; dev.set('uid', u.id); dev.set('cbr', ''); U.sel = null; U.tab = null; U.modal = null; render(true); alLog('IN', u);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key.startsWith('monQ:')) { const line = key.slice(5) === 'NT' ? 'NT' : 'TUNA'; monState(line).q = val; monRefresh(line); return; }   // Monitoring search: rows only
+@@TRP-REPLACE@@
+  if (key === 'branch') { if (U.editId) cancelEdit(); dev.set('branch', val); U.sel = null; render(true); return; }
+  if (key === 'cbr') { if (U.editId) cancelEdit(); dev.set('cbr', val); U.sel = null; U.modal = null; render(true); toast('Working in ' + branchName(ctx.branch) + '.'); return; }   // patch335
+  if (key.startsWith('monQ:')) { const line = key.slice(5) === 'NT' ? 'NT' : 'TUNA'; monState(line).q = val; monRefresh(line); return; }   // Monitoring search: rows only
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', role: t.value }; renderModal(true); return; }
+@@TRP-END@@
