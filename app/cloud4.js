@@ -436,7 +436,15 @@
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message || 'request failed');
     return data;
   }
-  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
+  // patch364: staff-only database functions (POS passwords: pos4_staff_*). The server checks that this device is signed in
+  // with the POS staff account; the passwords themselves stay in a locked table that only those functions can reach.
+  async function staff(fn, args) {
+    if (!/^pos4_staff_[a-z]+$/.test(String(fn))) throw new Error('not allowed');
+    const { data, error } = await sb.rpc(fn, args ?? {});
+    if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message || 'request failed');
+    return data;
+  }
+  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, staff, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
   globalThis.claude = Object.assign(globalThis.claude ?? {}, {
     use: async (name) => (name === 'db' ? ready : null),
   });

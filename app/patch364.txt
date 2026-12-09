@@ -1,0 +1,222 @@
+@@TRP-FIND@@
+  return diff === 0;
+}
+@@TRP-REPLACE@@
+  return diff === 0;
+}
+// ===== patch364: passwords on the server =====
+// On a device that shares live data (the website, signed in with the POS staff account) passwords live in a locked server
+// table (pos4_pw): sign-in is checked there, and only the owner can see or change a password, after typing the Owner key
+// (a passphrase kept only on the server; 5 wrong = 15 minutes locked). A user record then holds just pw: { srv: 1 }.
+// A device kept to itself, and the claude.ai artifact, still use the salted hashes above.
+const pwSrv = () => !!(globalThis.TRCloud?.staff && globalThis.TRCloud?.me);
+const PW_SRV = { stat: null, at: 0, busy: false, shown: null, pending: null, timer: 0 };
+const OWNER_MSG = { bad: 'Wrong Owner key.', locked: 'Too many wrong Owner keys. Try again in 15 minutes.', none: 'No Owner key is set yet. Set it on Settings › Users.', short: 'The Owner key needs at least 8 characters.', notadmin: 'Only an active Administrator can set the Owner key.' };
+const pwSrvCall = (fn, args) => globalThis.TRCloud.staff(fn, args);
+async function pwSrvCheck(id, pw) { try { return String(await pwSrvCall('pos4_staff_pwcheck', { p_user: id, p_pw: pw })); } catch (e) { return 'err:' + (e?.message ?? e); } }
+const pwIsOwner = () => pwSrv() && !!ctx.user && PW_SRV.stat?.owner === ctx.user.id;
+function pwOwnerLoad(force) {   // who holds the Owner key; checked at most once a minute while a Users screen is open
+  if (!pwSrv() || PW_SRV.busy || (!force && Date.now() - PW_SRV.at < 60000)) return;
+  PW_SRV.busy = true;
+  pwSrvCall('pos4_staff_ownerstat').then((r) => { PW_SRV.stat = r ?? null; }).catch(() => {}).finally(() => { PW_SRV.busy = false; PW_SRV.at = Date.now(); if (!U.modal) render(true); });
+}
+// A small password box on top of the page; resolves with the typed values, or null on Cancel / Esc.
+function askSecret(title, labels, note = '') {
+  const doc = globalThis.document; if (!doc?.body) return Promise.resolve(null);
+  doc.getElementById('asksecret')?.remove();
+  return new Promise((done) => {
+    const box = doc.createElement('div'); box.id = 'asksecret'; box.className = 'scrim'; box.style.zIndex = '1001';
+    box.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="asks-h"><h2 id="asks-h" style="font-size:18px">${esc(title)}</h2>${note ? `<p class="muted" style="margin:0">${esc(note)}</p>` : ''}${labels.map((l, i) => `<div class="field"><label for="asks-${i}">${esc(l)}</label><input id="asks-${i}" type="password" autocomplete="off"></div>`).join('')}<div class="row"><button class="btn grow" data-s="no">Cancel</button><button class="btn primary grow" data-s="yes">OK</button></div></div>`;
+    const end = (ok) => { const v = labels.map((_, i) => box.querySelector('#asks-' + i)?.value ?? ''); box.remove(); doc.removeEventListener('keydown', onKey, true); done(ok ? v : null); };
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(false); } else if (ev.key === 'Enter' && box.contains(ev.target)) { ev.preventDefault(); ev.stopPropagation(); end(true); } };
+    box.addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.target.closest('[data-s]'); if (b) end(b.dataset.s === 'yes'); });
+    doc.addEventListener('keydown', onKey, true);
+    doc.body.appendChild(box); box.querySelector('#asks-0')?.focus();
+  });
+}
+async function pwOwnerSetUp() {
+  if (!pwSrv()) return toast('This needs the device to share live data, online.', true);
+  pwOwnerLoad(true);
+  const first = !PW_SRV.stat?.set;
+  if (first && !isAdmin()) return toast('Only an Administrator sets the Owner key.', true);
+  if (!first && !pwIsOwner()) return toast('Only the owner changes the Owner key.', true);
+  const v = await askSecret(first ? 'Set the Owner key' : 'Change the Owner key', first ? ['New Owner key', 'Repeat Owner key'] : ['Current Owner key', 'New Owner key', 'Repeat new Owner key'],
+    first ? 'A private passphrase of at least 8 characters that only you know. You type it each time you see or change a password. It is never shown again; if it is forgotten, the database administrator has to reset it.' : '');
+  if (!v) return;
+  const [old, nw, rep] = first ? ['', v[0], v[1]] : v;
+  if (nw.length < 8) return toast(OWNER_MSG.short, true);
+  if (nw !== rep) return toast('The two Owner keys do not match.', true);
+  let r; try { r = await pwSrvCall('pos4_staff_ownerset', { p_owner: ctx.user?.id ?? '', p_new: nw, p_old: old }); } catch (e) { return toast('Could not save the Owner key: ' + e.message, true); }
+  if (r !== 'ok') return toast(OWNER_MSG[r] ?? 'Could not save the Owner key.', true);
+  toast(first ? 'Owner key set. Only you can now see or change passwords.' : 'Owner key changed.'); PW_SRV.at = 0; pwOwnerLoad(true);
+}
+function pwHide() { PW_SRV.shown = null; PW_SRV.pending = null; clearTimeout(PW_SRV.timer); render(true); }
+async function pwShowAll() {
+  if (!pwIsOwner()) return toast('Only the owner can see passwords.', true);
+  const v = await askSecret('Show passwords', ['Owner key'], 'They show for 2 minutes, on this screen only.'); if (!v) return;
+  let r; try { r = await pwSrvCall('pos4_staff_pwview', { p_key: v[0] }); } catch (e) { return toast('Could not load the passwords: ' + e.message, true); }
+  if (!r?.ok) return toast(OWNER_MSG[r?.why] ?? 'Could not load the passwords.', true);
+  PW_SRV.shown = r.pw ?? {}; PW_SRV.pending = r.pending ?? []; clearTimeout(PW_SRV.timer); PW_SRV.timer = setTimeout(pwHide, 120000); render(true);
+}
+async function pwSrvSet(id, pw) {   // the owner saves one password on the server (asks for the Owner key)
+  const v = await askSecret('Owner key', ['Owner key'], 'Type your Owner key to save this password on the server.'); if (!v) return false;
+  let r; try { r = await pwSrvCall('pos4_staff_pwset', { p_key: v[0], p_user: id, p_pw: pw }); } catch (e) { toast('Could not save the password: ' + e.message, true); return false; }
+  if (r !== 'ok') { toast(OWNER_MSG[r] ?? 'Could not save the password.', true); return false; }
+  if (PW_SRV.shown) PW_SRV.shown[id] = pw;
+  return true;
+}
+function pwCell(u, warn) {   // Users and FB Loan users: Password column
+  const sh = PW_SRV.shown && pwIsOwner() ? PW_SRV.shown : null;
+  if (sh) return sh[u.id] != null ? `<code style="font-size:14px;user-select:all;white-space:nowrap">${esc(sh[u.id])}</code>` : PW_SRV.pending?.includes(u.id) ? '<span class="tiny muted">Shows after their next sign-in</span>' : '<span class="pill warn">None</span>';
+  return u.pw ? '<span class="pill good">Set</span>' : `<span class="pill ${warn ? 'warn' : ''}">None</span>`;
+}
+function pwOwnerBar() {
+  if (!U.modal) pwOwnerLoad();
+  const st = PW_SRV.stat, lead = '🔒 Passwords are kept on the server, locked.';
+  if (!st) return `<div class="note">${lead} Checking who can see them…</div>`;
+  if (!st.set) return `<div class="note">${lead} ${isAdmin() ? 'Set an Owner key so that only you can see or change them. <button class="btn sm primary" data-act="pwOwnerSet">Set Owner key</button>' : 'The owner has not set an Owner key yet.'}</div>`;
+  if (!pwIsOwner()) return `<div class="note">${lead} Only the owner can see or change them. Ask the owner to set or reset a password.</div>`;
+  return `<div class="note">${lead} Only you (owner) can see or change them, with your Owner key.${st.locked ? ' <b>The Owner key is locked for a while after wrong tries.</b>' : ''}<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${PW_SRV.shown ? '<button class="btn sm" data-act="pwHide">🙈 Hide passwords</button>' : '<button class="btn sm primary" data-act="pwShow">👁 Show passwords</button>'}<button class="btn sm" data-act="pwOwnerSet">Change Owner key</button></div></div>`;
+}
+// Add / Edit user forms: only the owner gets the password boxes on a shared device
+const pwLockedField = () => !pwSrv() || pwIsOwner() ? '' : `<div class="field"><label>Password</label><div class="tiny">🔒 Kept on the server. ${PW_SRV.stat?.set ? 'Only the owner can set or change it.' : 'Set the Owner key first (Settings › Users), then the owner sets passwords here.'}</div></div>`;
+async function adminPwOk(pw) {   // an active Administrator's password (reset confirmations)
+  for (const u of loanResetAdmins()) {
+    if (pwSrv() || u.pw?.srv) { if (pwSrv() && (await pwSrvCheck(u.id, pw)) === 'ok') return true; }
+    else if (await pwVerify(u.pw, pw)) return true;
+  }
+  return false;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+const loanResetAdmins = () => Object.values(S.users).filter((u) => u && u.active && u.role === 'ADMIN' && u.pw?.hash);
+@@TRP-REPLACE@@
+const loanResetAdmins = () => Object.values(S.users).filter((u) => u && u.active && u.role === 'ADMIN' && (u.pw?.hash || u.pw?.srv || pwSrv()));   // patch364
+@@TRP-END@@
+@@TRP-FIND@@
+  let ok = false;
+  try { for (const u of loanResetAdmins()) if (await pwVerify(u.pw, pw)) { ok = true; break; } } catch { ok = false; }
+  U.loanResetBusy = false;
+@@TRP-REPLACE@@
+  let ok = false;
+  try { ok = await adminPwOk(pw); } catch { ok = false; }
+  U.loanResetBusy = false;
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}<div class="tiny">${u.loanCluster ? esc(u.loanCluster) + ' cluster' : 'All branches'}</div></td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${can && me !== u.id ? `<button class="btn sm danger" data-act="fbUserRemove" data-v="${u.id}">Remove</button>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}<div class="tiny">${u.loanCluster ? esc(u.loanCluster) + ' cluster' : 'All branches'}</div></td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${pwCell(u, true)}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${can && me !== u.id ? `<button class="btn sm danger" data-act="fbUserRemove" data-v="${u.id}">Remove</button>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="note" style="margin-top:8px">Passwords are saved as salted hashes and checked on this page: a till-level check, not server security.</div></div>`;
+@@TRP-REPLACE@@
+    ${pwSrv() ? pwOwnerBar() : '<div class="note" style="margin-top:8px">Passwords are saved as salted hashes and checked on this page: a till-level check, not server security.</div>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="fu-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="fu-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+    <div class="field"><label for="fu-pw2">Repeat password</label><input id="fu-pw2" type="password" autocomplete="new-password"></div>
+@@TRP-REPLACE@@
+    ${pwLockedField() || `<div class="field"><label for="fu-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="fu-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+    <div class="field"><label for="fu-pw2">Repeat password</label><input id="fu-pw2" type="password" autocomplete="new-password"></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!pw && !prev?.pw) return toast('Set a login password (at least ' + PW_MIN + ' characters).', true);
+  const pwRec = pw ? await pwCreate(pw) : prev.pw;
+@@TRP-REPLACE@@
+  if (!pw && !prev?.pw && (!pwSrv() || pwIsOwner())) return toast('Set a login password (at least ' + PW_MIN + ' characters).', true);
+  const pwRec = pwSrv() ? (pw ? { srv: 1 } : prev?.pw) : pw ? await pwCreate(pw) : prev.pw;   // patch364
+@@TRP-END@@
+@@TRP-FIND@@
+  delete doc.loanCluster; if (lc) { doc.loanCluster = lc; if (uCl(doc.branch) !== lc) doc.branch = uClBranches(lc)[0]; }   // patch336: works in that cluster's branches only
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+@@TRP-REPLACE@@
+  delete doc.loanCluster; if (lc) { doc.loanCluster = lc; if (uCl(doc.branch) !== lc) doc.branch = uClBranches(lc)[0]; }   // patch336: works in that cluster's branches only
+  if (pwSrv() && pw && !(await pwSrvSet(nid, pw))) return;   // patch364: the password goes to the server first
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+@@TRP-END@@
+@@TRP-FIND@@
+  let ok = false;
+  try { for (const u of loanResetAdmins()) if (await pwVerify(u.pw, pw)) { ok = true; break; } } catch { ok = false; }
+  U.comResetBusy = false;
+@@TRP-REPLACE@@
+  let ok = false;
+  try { ok = await adminPwOk(pw); } catch { ok = false; }
+  U.comResetBusy = false;
+@@TRP-END@@
+@@TRP-FIND@@
+  try { for (const u of loanResetAdmins()) if (await pwVerify(u.pw, pw)) { ok = true; break; } } catch { ok = false; }
+@@TRP-REPLACE@@
+  try { ok = await adminPwOk(pw); } catch { ok = false; }
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="note">Passwords are saved as salted hashes and checked on this page. They stop casual use at the till, but this is not server-grade security: anyone who can edit the page or read its database can get around it. Real sign-in needs the server.</div>
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Position</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${esc(u.position ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${userRemoveBtn(u)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${posCard()}${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-REPLACE@@
+    ${pwSrv() ? pwOwnerBar() : '<div class="note">Passwords are saved as salted hashes and checked on this page. They stop casual use at the till, but this is not server-grade security: anyone who can edit the page or read its database can get around it. Real sign-in needs the server.</div>'}
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Position</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${esc(u.position ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${pwCell(u, ROLES[u.role]?.manage)}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${userRemoveBtn(u)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${posCard()}${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-REPLACE@@
+    ${pwLockedField() || `<div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="margin-top:-4px"><button type="button" class="btn sm" id="u-pw-eye" data-act="pwEye" aria-pressed="false" aria-controls="u-pw u-pw2">👁 Show password</button></div>
+@@TRP-REPLACE@@
+    <div class="row" style="margin-top:-4px"><button type="button" class="btn sm" id="u-pw-eye" data-act="pwEye" aria-pressed="false" aria-controls="u-pw u-pw2">👁 Show password</button></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!pw && (clear || !prev?.pw)) return toast('Set a login password (at least ' + PW_MIN + ' characters).', true);
+  const pwRec = pw ? await pwCreate(pw) : (clear ? null : prev?.pw ?? null);
+@@TRP-REPLACE@@
+  if (!pw && (clear || !prev?.pw) && (!pwSrv() || pwIsOwner())) return toast('Set a login password (at least ' + PW_MIN + ' characters).', true);
+  const pwRec = pwSrv() ? (pw ? { srv: 1 } : prev?.pw ?? null) : pw ? await pwCreate(pw) : (clear ? null : prev?.pw ?? null);   // patch364
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+  save('users', nid, doc);
+@@TRP-REPLACE@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+  if (pwSrv() && pw && !(await pwSrvSet(nid, pw))) return;   // patch364: the password goes to the server first
+  save('users', nid, doc);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (u.pw) { U.signInFor = id; return render(true); }
+@@TRP-REPLACE@@
+  if (u.pw || pwSrv()) { U.signInFor = id; return render(true); }   // patch364: on a shared device the server always checks
+@@TRP-END@@
+@@TRP-FIND@@
+  const ok = !!u && (u.pw ? await pwVerify(u.pw, pw) : !pw);   // an older record without a password signs in with none
+@@TRP-REPLACE@@
+  let ok;
+  if (u && (pwSrv() || u.pw?.srv)) {   // patch364: checked by the server
+    if (!pwSrv()) return toast('Signing in needs the internet: passwords are checked by the server.', true);
+    if (U.siBusy) return;
+    U.siBusy = true; toast('Checking…');
+    const r = await pwSrvCheck(u.id, pw); U.siBusy = false;
+    if (r.startsWith('err:')) return toast(/internet/.test(r) ? 'No internet. Signing in needs the server to check the password.' : 'Could not check the password: ' + r.slice(4), true);
+    if (r === 'locked') return toast('Too many wrong passwords for this user. Wait 30 seconds.', true);
+    if (r === 'none') return toast('No password is set for ' + u.name + ' yet. Ask the owner to set one.', true);
+    ok = r === 'ok';
+  } else ok = !!u && (u.pw ? await pwVerify(u.pw, pw) : !pw);   // an older record without a password signs in with none
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = activeUsers(), who = U.signInFor && U.signInFor !== '*' ? S.users[U.signInFor] : null, open = list.filter((u) => !u.pw);
+@@TRP-REPLACE@@
+  const list = activeUsers(), who = U.signInFor && U.signInFor !== '*' ? S.users[U.signInFor] : null, open = pwSrv() ? [] : list.filter((u) => !u.pw);
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="note">A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.</div></div></main>`;
+@@TRP-REPLACE@@
+      <div class="note">${pwSrv() ? '🔒 Passwords are checked by the server. Only the owner sets or resets them.' : 'A till-level check, not server security. Ask a manager to set your username and password in Settings › Users.'}</div></div></main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'signInGo': return signInGo();
+    case 'pwEye': { const on = $('u-pw')?.type === 'password'; for (const k of ['u-pw', 'u-pw2']) { const i = $(k); if (i) i.type = on ? 'text' : 'password'; } const b = $('u-pw-eye'); if (b) { b.textContent = on ? '🙈 Hide password' : '👁 Show password'; b.setAttribute('aria-pressed', String(on)); } return; }   // patch354
+@@TRP-REPLACE@@
+    case 'signInGo': return signInGo();
+    case 'pwOwnerSet': pwOwnerSetUp(); return;   // patch364
+    case 'pwShow': pwShowAll(); return;
+    case 'pwHide': pwHide(); return;
+    case 'pwEye': { const on = $('u-pw')?.type === 'password'; for (const k of ['u-pw', 'u-pw2']) { const i = $(k); if (i) i.type = on ? 'text' : 'password'; } const b = $('u-pw-eye'); if (b) { b.textContent = on ? '🙈 Hide password' : '👁 Show password'; b.setAttribute('aria-pressed', String(on)); } return; }   // patch354
+@@TRP-END@@
