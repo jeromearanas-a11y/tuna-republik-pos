@@ -1,0 +1,19 @@
+@@TRP-FIND@@
+}
+function loanScope() {
+@@TRP-REPLACE@@
+}
+// patch351: a user with cluster access (e.g. Butuan) views "All <cluster> branches" combined, or one branch of that cluster, on the FB Loan screens
+const loanClu = () => (loanAll() ? '' : dashClu());
+function loanScope() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const br = loanAll() ? (U.lBranch && U.lBranch !== 'ALL' ? U.lBranch : null) : ctx.branch;
+@@TRP-REPLACE@@
+  const c = loanClu(), br = loanAll() ? (U.lBranch && U.lBranch !== 'ALL' ? U.lBranch : null) : c ? (cbList(c).includes(U.lBranch) ? U.lBranch : 'CL:' + c) : ctx.branch;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>${loanCl() ? 'All ' + esc(loanCl()) + ' branches' : 'All branches'}</option>${loanCl() ? '' : clusterOptions(x.br)}${myBranches().filter(loanBrOK).map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+@@TRP-REPLACE@@
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>${loanCl() ? 'All ' + esc(loanCl()) + ' branches' : 'All branches'}</option>${loanCl() ? '' : clusterOptions(x.br)}${myBranches().filter(loanBrOK).map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : loanClu() ? `<div class="field"><label>Branch</label><select data-in="lBranch" aria-label="Branch, ${esc(loanClu())} cluster"><option value="ALL" ${x.br === 'CL:' + loanClu() ? 'selected' : ''}>All ${esc(loanClu())} branches</option>${cbList(loanClu()).map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+@@TRP-END@@
