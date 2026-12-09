@@ -1,0 +1,46 @@
+@@TRP-FIND@@
+  const coms = branchClusters(), hq = isHQ(), cur = comCluster(), show = cur ? [cur] : coms, d = U.tnDraft ?? {}, items = tunaItems();
+@@TRP-REPLACE@@
+  const coms = branchClusters(), hq = isHQ(), canIn = hq || (!full && stkInTuna()), cur = comCluster(), show = cur ? [cur] : coms, d = U.tnDraft ?? {}, items = tunaItems();   // patch361: canIn
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary › Commissaries).</div>' : `
+@@TRP-REPLACE@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary › Commissaries).</div>' : `
+@@TRP-END@@
+@@TRP-FIND@@
+  const fbox = (title) => !hq || !coms.length ? form : U.tnFormOpen ? `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${title}" style="width:min(100%,880px)"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:18px;margin:0">${title}</h2><button class="btn sm" data-act="tnFormBox">Close</button></div>${form}</div></div>`
+@@TRP-REPLACE@@
+  const fbox = (title) => !canIn || !coms.length ? form : U.tnFormOpen ? `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${title}" style="width:min(100%,880px)"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:18px;margin:0">${title}</h2><button class="btn sm" data-act="tnFormBox">Close</button></div>${form}</div></div>`
+@@TRP-END@@
+@@TRP-FIND@@
+function tunaStockIn() {
+  if (!needHQ()) return;
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-REPLACE@@
+function tunaStockIn() {
+  if (!($('tn-si') && stkInTuna()) && !needHQ()) return;   // patch361: Tuna stock in by a person given the right (their own commissaries only: branchClusters)
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+// Time column = when it was recorded; Print / Save PDF list the rows shown (latest 30 of the commissary and line in view)
+const tnCanEdit = (e) => !!e && !e.voided && ['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e.source) && (isHQ() || comOK(e.commissary));
+@@TRP-REPLACE@@
+// Time column = when it was recorded; Print / Save PDF list the rows shown (latest 30 of the commissary and line in view)
+// patch361: Settings › Users › Module access › Commissary Stock-in › "Can record Tuna stock in" (user.stkInTuna), for people outside Head Office
+const stkInTuna = () => !!ctx.user?.stkInTuna && allowedTabs().includes('commissary') && U.tab === 'commissary' && !stkNT();
+const tnCanEdit = (e) => !!e && !e.voided && ['SUPPLIER', 'COMMISSARY', 'DIRECT'].includes(e.source) && (isHQ() || comOK(e.commissary));
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<div><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" data-chg="uTab" data-v="${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>${uSubs(u.role, t).length ? `<div id="u-sub-${t}" style="display:${mine.includes(t) ? 'grid' : 'none'};gap:2px;margin:0 0 6px 28px;padding-left:8px;border-left:2px solid var(--ring)">${uSubs(u.role, t).map((x) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="u-s-${t}-${x}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${uHidden(u).includes(x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL[x] ?? x)}</label>`).join('')}</div>` : ''}</div>`).join('')}</div></div>
+@@TRP-REPLACE@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<div><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" data-chg="uTab" data-v="${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>${uSubs(u.role, t).length ? `<div id="u-sub-${t}" style="display:${mine.includes(t) ? 'grid' : 'none'};gap:2px;margin:0 0 6px 28px;padding-left:8px;border-left:2px solid var(--ring)">${uSubs(u.role, t).map((x) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="u-s-${t}-${x}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${uHidden(u).includes(x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL[x] ?? x)}</label>`).join('')}${t === 'commissary' && !ROLES[u.role]?.hq ? `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--ring)"><input type="checkbox" id="u-stktuna" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${u.stkInTuna ? 'checked' : ''}> Can record Tuna stock in</label>` : ''}</div>` : ''}</div>`).join('')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (subUI) { delete doc.comHide; delete doc.subHide; const ch = subOff.filter((x) => COM_SUBTABS.includes(x)), sh = subOff.filter((x) => !COM_SUBTABS.includes(x)); if (ch.length) doc.comHide = ch; if (sh.length) doc.subHide = sh; }   // patch360
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-REPLACE@@
+  if (subUI) { delete doc.comHide; delete doc.subHide; const ch = subOff.filter((x) => COM_SUBTABS.includes(x)), sh = subOff.filter((x) => !COM_SUBTABS.includes(x)); if (ch.length) doc.comHide = ch; if (sh.length) doc.subHide = sh; }   // patch360
+  if ($('u-stktuna')) { delete doc.stkInTuna; if ($('u-stktuna').checked && $('u-tab-commissary')?.checked) doc.stkInTuna = true; }   // patch361: Can record Tuna stock in
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-END@@
