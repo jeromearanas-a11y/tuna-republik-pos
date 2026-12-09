@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  if (ctx.user) return `<button class="btn sm" data-act="signOut">Sign out</button>${ctx.can.fbl ? '' : cbPick()}`;   // patch352: no name box in the top bar once signed in
+@@TRP-REPLACE@@
+  if (ctx.user) return `${ctx.can.fbl ? `<span class="pill" title="Signed in as" aria-label="Signed in as ${esc(ctx.user.name)}">👤 <b>${esc(ctx.user.name)}</b>${LOAN_ROLES[ctx.user.loanRole] ? ' · ' + LOAN_ROLES[ctx.user.loanRole] : ''}</span>` : ''}<button class="btn sm" data-act="signOut">Sign out</button>${ctx.can.fbl ? '' : cbPick()}`;   // patch352: no name box in the top bar once signed in; patch355: FB Loan users see their name before Sign out
+@@TRP-END@@
