@@ -1,0 +1,51 @@
+@@TRP-FIND@@
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu'];
+@@TRP-REPLACE@@
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu', 'loans', 'users'];   // patch329: FB Loan and Settings (Users) can be ticked too
+@@TRP-END@@
+@@TRP-FIND@@
+    ROLES[k] = { label: r.label, tabs: [...ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), ...(r.manage ? ['users'] : [])], manage: !!r.manage, hq: !!(r.manage && r.hq), custom: true };
+@@TRP-REPLACE@@
+    ROLES[k] = { label: r.label, tabs: [...ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), ...(r.manage && !(r.tabs ?? []).includes('users') ? ['users'] : [])], manage: !!r.manage, hq: !!(r.manage && r.hq), custom: true };
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(r.label)}</b>${mine2 ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="roleEdit" data-v="${k}">Edit</button><button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button></div>` : ''}</td><td>${r.manage ? '<span class="pill">Manager rights</span> ' : ''}${r.hq ? '<span class="pill">All branches</span> ' : ''}${r.tabs.filter((t) => t !== 'users').map((t) => esc(TAB_LABEL[t] ?? t)).join(', ')}</td><td class="r">${n}</td></tr>`;
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(r.label)}</b>${mine2 ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="roleEdit" data-v="${k}">Edit</button><button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button></div>` : ''}</td><td>${r.manage ? '<span class="pill">Manager rights</span> ' : ''}${r.hq ? '<span class="pill">All branches</span> ' : ''}${r.tabs.map((t) => esc(roleScreenLabel(t))).join(', ')}</td><td class="r">${n}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const roleScreensFor = () => ROLE_SCREENS.filter((t) => isMgr() || ctx.can.tabs.includes(t));   // never more than you have yourself
+@@TRP-REPLACE@@
+const roleScreensFor = () => ROLE_SCREENS.filter((t) => (t === 'loans' ? isHQ() : isMgr() || ctx.can.tabs.includes(t)));   // never more than you have yourself (FB Loan: Head Office only)
+const roleScreenLabel = (t) => (t === 'users' ? 'Settings (Users)' : TAB_LABEL[t] ?? t);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Role name</label><input id="r-name" value="${esc(r.label)}" maxlength="30" placeholder="e.g. Waiter"></div>
+    <div class="field"><label>Screens this role opens</label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleScreensFor().map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="r-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${r.tabs.includes(t) ? 'checked' : ''}> ${esc(TAB_LABEL[t])}</label>`).join('')}</div></div>
+    ${isMgr() ? `<label class="opt"><input type="checkbox" id="r-manage" ${r.manage ? 'checked' : ''}><span><b>Manager rights</b>: approve discounts, void and refund orders, add users and change store settings, like a Branch Manager</span></label>` : ''}
+    ${isHQ() ? `<label class="opt"><input type="checkbox" id="r-hq" ${r.hq ? 'checked' : ''}><span><b>All branches</b>: see every branch and add users to any branch, like Head Office (needs Manager rights)</span></label>` : ''}
+    <div class="tiny">Everyone also gets Settings (Menu, Layout, Branch). With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. Without manager rights it cannot add users, void or change store settings.</div>
+@@TRP-REPLACE@@
+    <div class="field" style="flex:none"><label>Role name</label><input id="r-name" value="${esc(r.label)}" maxlength="30" placeholder="e.g. Waiter"></div>
+    <div class="field" style="flex:none"><label>Screens this role opens</label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleScreensFor().map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="r-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${r.tabs.includes(t) ? 'checked' : ''}> ${esc(roleScreenLabel(t))}</label>`).join('')}</div></div>
+    ${isMgr() ? `<label class="opt" style="flex:none"><input type="checkbox" id="r-manage" ${r.manage ? 'checked' : ''}><span><b>Manager rights</b>: approve discounts, void and refund orders, add users and change store settings, like a Branch Manager</span></label>` : ''}
+    ${isHQ() ? `<label class="opt" style="flex:none"><input type="checkbox" id="r-hq" ${r.hq ? 'checked' : ''}><span><b>All branches</b>: see every branch and add users to any branch, like Head Office (needs Manager rights)</span></label>` : ''}
+    <div class="tiny" style="flex:none">Everyone also gets Settings (Menu, Layout, Branch). Tick <b>Settings (Users)</b> to also open the staff list (manager rights always include it). Tick <b>FB Loan</b> to open FB Loan for this role's branch; making, reviewing and approving loans and recording payments still need an FB Loan role or Head Office. With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. Without manager rights it cannot add users, void or change store settings.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const tabs = roleScreensFor().filter((t) => $('r-tab-' + t)?.checked);
+@@TRP-REPLACE@@
+  const tabs = [...roleScreensFor().filter((t) => $('r-tab-' + t)?.checked), ...(id ? (ROLES[id]?.tabs ?? []).filter((t) => ROLE_SCREENS.includes(t) && !roleScreensFor().includes(t)) : [])];   // keep screens this editor cannot grant
+@@TRP-END@@
+@@TRP-FIND@@
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs: tabs.filter((t) => t !== 'users'), ...(manage ? { manage: true } : {}), ...(hq ? { hq: true } : {}) } };
+@@TRP-REPLACE@@
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs, ...(manage ? { manage: true } : {}), ...(hq ? { hq: true } : {}) } };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (loanRole() || (isHQ() && (!userNarrowed() || ctx.user.tabs.includes('loans')))) t.push(...LOAN_TABS);   // Head Office (unless FB Loan was unticked for them), and anyone given an FB Loan role, see FB Loan
+@@TRP-REPLACE@@
+  if (loanRole() || (isHQ() && (!userNarrowed() || ctx.user.tabs.includes('loans'))) || (ctx.can.custom && effectiveTabs(ctx.can.tabs, ctx.user?.tabs).includes('loans'))) t.push(...LOAN_TABS);   // Head Office (unless FB Loan was unticked for them), and anyone given an FB Loan role, see FB Loan
+@@TRP-END@@
