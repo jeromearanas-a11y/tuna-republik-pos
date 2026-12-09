@@ -1,0 +1,56 @@
+@@TRP-FIND@@
+const findByUsername = (n) => activeUsers().find((u) => (u.username ?? '') === n) ?? null;
+function userModal() {
+@@TRP-REPLACE@@
+const findByUsername = (n) => activeUsers().find((u) => (u.username ?? '') === n) ?? null;
+// patch334: Settings › Users › Edit: choose the Cluster first, then a branch under it
+const uCl = (b) => branchInfo(b).cluster || '';
+const uClBranches = (c) => BRANCHES.filter((b) => uCl(b) === c);
+const uClusters = () => { const c = allClusters().filter((x) => uClBranches(x).length); return BRANCHES.some((b) => !uCl(b)) ? [...c, ''] : c; };
+const uBrOpts = (c, sel) => uClBranches(c).map((b) => `<option value="${esc(b)}" ${b === sel ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('');
+function userModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label>Branch</label>${isHQ() ? `<select id="u-branch">${BRANCHES.map((b) => `<option value="${esc(b)}" ${b === u.branch ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="u-branch"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-REPLACE@@
+    ${isHQ() ? `<div class="field"><label for="u-cluster">Cluster</label><select id="u-cluster" data-chg="uCluster">${uClusters().map((c) => `<option value="${esc(c)}" ${c === uCl(u.branch) ? 'selected' : ''}>${esc(c || 'No cluster')} (${uClBranches(c).length} branch${uClBranches(c).length === 1 ? '' : 'es'})</option>`).join('')}</select><div class="tiny">Choose the cluster, then a branch under it.</div></div>` : ''}
+    <div class="field"><label for="u-branch">Branch</label>${isHQ() ? `<select id="u-branch">${uBrOpts(uCl(u.branch), u.branch)}</select>` : `<select id="u-branch"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const alSrc = (r) => r.data || AL_URL[r.photo]?.url || '';
+function alCard() {
+@@TRP-REPLACE@@
+const alSrc = (r) => r.data || AL_URL[r.photo]?.url || '';
+// patch334: the User activity log starts minimized (title bar only, nothing loaded) until opened
+const alMinBtn = () => `<button class="btn sm minbtn noprint" data-act="alToggle" aria-expanded="${!!U.alOpen}" title="${U.alOpen ? 'Minimize this box' : 'Maximize this box'}"><svg viewBox="0 0 24 24" aria-hidden="true">${U.alOpen ? '<path d="M5 12h14"/>' : '<rect x="5" y="5" width="14" height="14" rx="2"/>'}</svg>${U.alOpen ? 'Minimize' : 'Maximize'}</button>`;
+function alCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!canManageUsers()) return '';
+  if (!AL.rows && !AL.busy) Promise.resolve().then(() => alLoad());
+@@TRP-REPLACE@@
+  if (!canManageUsers()) return '';
+  if (!U.alOpen) return `<div class="card" style="margin-top:12px" id="al-card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="font-size:18px">User activity log</h2>${alMinBtn()}</div></div>`;
+  if (!AL.rows && !AL.busy) Promise.resolve().then(() => alLoad());
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card" style="margin-top:12px" id="al-card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="font-size:18px">User activity log</h2><button class="btn sm" data-act="alRefresh"${AL.busy ? ' disabled' : ''}>${AL.busy ? 'Loading…' : 'Refresh'}</button></div>
+@@TRP-REPLACE@@
+  return `<div class="card" style="margin-top:12px" id="al-card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="font-size:18px">User activity log</h2><div class="row" style="gap:6px"><button class="btn sm" data-act="alRefresh"${AL.busy ? ' disabled' : ''}>${AL.busy ? 'Loading…' : 'Refresh'}</button>${alMinBtn()}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'signInCancel': U.signInFor = null; render(true); return;
+    case 'alRefresh': alFlush().finally(() => alLoad(true)); return;   // patch289: User activity log
+@@TRP-REPLACE@@
+    case 'signInCancel': U.signInFor = null; render(true); return;
+    case 'alToggle': U.alOpen = !U.alOpen; render(true); return;   // patch334
+    case 'alRefresh': alFlush().finally(() => alLoad(true)); return;   // patch289: User activity log
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'uCluster') { const b = $('u-branch'); if (b) b.innerHTML = uBrOpts(t.value, null); return; }   // patch334
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-END@@
