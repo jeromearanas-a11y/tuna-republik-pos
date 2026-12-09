@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+.staffsug button:last-child{border-bottom:0}
+.staffsug button:hover,.staffsug button:focus-visible{background:var(--brand-soft)}
+@@TRP-REPLACE@@
+.staffsug button:last-child{border-bottom:0}
+.lgpick:not(:focus-within) .staffsug{visibility:hidden;transition:visibility 0s .3s}
+.staffsug button:hover,.staffsug button:focus-visible{background:var(--brand-soft)}
+@@TRP-END@@
+@@TRP-FIND@@
+function loanLgPick(people, sel) {   // Staff (client) list filtered by the search, plus the tap-to-pick matches under the search box
+@@TRP-REPLACE@@
+function loanLgPick(people, sel) {   // patch349: Staff (client) and Search in one box: everyone when empty, the matches as you type
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = sel && !hits.some(([k]) => k === sel) ? [...people.filter(([k]) => k === sel), ...hits] : hits;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    opts: `<option value="">${hits.length ? 'Choose a staff member…' : 'No staff matches the search'}</option>` + list.map(([k, p]) => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(p.name)} · ${nl(p)}</option>`).join(''),
+    sug: q ? hits.slice(0, 8).map(([k, p]) => `<button type="button" data-act="lLgPick" data-v="${esc(k)}" style="display:flex;gap:10px;align-items:center">${staffPicOf(p.name) ? `<img class="sp-av" src="${esc(staffPicOf(p.name))}" alt="">` : ''}<span><b>${esc(p.name)}</b><div class="tiny">${esc([sub(p), nl(p)].filter(Boolean).join(' · '))}</div></span></button>`).join('') : '',
+@@TRP-REPLACE@@
+    sug: (hits.length ? '' : `<div class="tiny" style="padding:10px 12px">No staff matches the search</div>`) + hits.slice(0, 200).map(([k, p]) => `<button type="button" role="option" aria-selected="${sel === k}" data-act="lLgPick" data-v="${esc(k)}" style="display:flex;gap:10px;align-items:center${sel === k ? ';background:var(--brand-soft)' : ''}">${staffPicOf(p.name) ? `<img class="sp-av" src="${esc(staffPicOf(p.name))}" alt="">` : ''}<span><b>${esc(p.name)}</b><div class="tiny">${esc([sub(p), nl(p)].filter(Boolean).join(' · '))}</div></span></button>`).join(''),
+@@TRP-END@@
+@@TRP-FIND@@
+  const pick = `<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin:0 0 10px"><div class="field" style="margin:0;flex:1;min-width:220px;max-width:340px;position:relative"><label for="lg-q">Search</label><input id="lg-q" type="search" data-in="lLgQ" value="${esc(U.lLgQ ?? '')}" placeholder="Name, contact no., position, branch" autocomplete="off"><div id="lg-sug" class="staffsug" role="listbox" aria-label="Matching staff">${L.sug}</div></div><div class="field" style="margin:0;flex:1;min-width:220px;max-width:420px"><label for="lg-staff">Staff (client)</label><select id="lg-staff" data-chg="lLgStaff">${L.opts}</select></div></div><div class="tiny" id="lg-count" style="margin:-4px 0 8px">${L.count}</div>`;
+@@TRP-REPLACE@@
+  const pick = `<div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin:0 0 10px"><div class="field lgpick" style="margin:0;flex:1;min-width:220px;max-width:420px;position:relative"><label for="lg-q">Staff (client)</label><input id="lg-q" type="search" data-in="lLgQ" value="${esc(U.lLgQ || (o ? o.name : ''))}" placeholder="Search name, contact no., position, branch" autocomplete="off" role="combobox" aria-controls="lg-sug" aria-autocomplete="list"><div id="lg-sug" class="staffsug" role="listbox" aria-label="Staff (client)">${L.sug}</div></div></div><div class="tiny" id="lg-count" style="margin:-4px 0 8px">${L.count}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!o) return `<div class="card" style="margin-top:12px">${top}${pick}<div class="tiny">${people.length ? 'Choose a staff member to see their loan cycles, principal and interest, and the weekly amortization.' : 'No loans yet.'}</div></div>`;
+@@TRP-REPLACE@@
+  if (!o) return `<div class="card" style="margin-top:12px">${top}${pick}<div class="tiny">${people.length ? 'Tap the Staff (client) box and pick a name, or type to search, to see their loan cycles, principal and interest, and the weekly amortization.' : 'No loans yet.'}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'lLgQ') { U.lLgQ = val; const s = $('lg-staff'); if (s) { const L = loanLgPick(loanLgClient(loanCtx()).people, s.value), g = $('lg-sug'), c = $('lg-count'); s.innerHTML = L.opts; if (g) g.innerHTML = L.sug; if (c) c.textContent = L.count; } return; }   // Loan ledger: filter Staff (client) as you type
+@@TRP-REPLACE@@
+  if (key === 'lLgQ') { U.lLgQ = val; const L = loanLgPick(loanLgClient(loanCtx()).people, U.lLgStaff), g = $('lg-sug'), c = $('lg-count'); if (g) g.innerHTML = L.sug; if (c) c.textContent = L.count; return; }   // patch349: Loan ledger: one Staff (client) search box
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); });
+@@TRP-REPLACE@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); if (e.target?.id === 'lg-q' && !U.lLgQ && e.target.value) e.target.select(); });
+@@TRP-END@@
