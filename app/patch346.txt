@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+const LOAN_POSITIONS = ['Construction Staff', 'Washer', 'Dining Staff', 'Kitchen Staff', 'Counter Staff', 'Supervisor', 'Store Manager', 'SSM', 'HO Staff'];
+@@TRP-REPLACE@@
+const LOAN_POSITIONS = ['Construction Staff', 'Washer', 'Dining Staff', 'Kitchen Staff', 'Counter Staff', 'Cashier', 'Supervisor', 'Store Manager', 'SSM', 'HO Staff'];   // patch346: + Cashier
+@@TRP-END@@
