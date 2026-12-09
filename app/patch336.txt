@@ -1,0 +1,142 @@
+@@TRP-FIND@@
+const loanAll = () => allBranches() || !!ctx.can.fbl || !!loanRole();   // FB Loan work covers every branch
+const loanStatus = (l) => l.status ?? 'APPROVED';      // loans from before the approval steps count as approved
+@@TRP-REPLACE@@
+const loanAll = () => allBranches() || !!ctx.can.fbl || !!loanRole();   // FB Loan work covers every branch
+// patch336: an FB Loan user may be limited to one cluster (Settings › Users › FB Loan users › Cluster)
+const loanCl = () => (ctx.user?.role === 'FBLOAN' && ctx.user.loanCluster) || '';
+const loanBrOK = (b) => { const c = loanCl(); return !c || (S.config?.branchInfo?.[b]?.cluster ?? '') === c; };
+const loanStatus = (l) => l.status ?? 'APPROVED';      // loans from before the approval steps count as approved
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (!branch) err = 'Unknown branch "' + g('branch') + '"';
+    else if (!date) err = 'Date not understood: use YYYY-MM-DD or MM/DD/YYYY';
+@@TRP-REPLACE@@
+    else if (!branch) err = 'Unknown branch "' + g('branch') + '"';
+    else if (!loanBrOK(branch)) err = 'Branch is outside the ' + loanCl() + ' cluster';
+    else if (!date) err = 'Date not understood: use YYYY-MM-DD or MM/DD/YYYY';
+@@TRP-END@@
+@@TRP-FIND@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && !l.archived && branchMatch(l.branch, br)) };   // archived = cleared by Reset FB Loan data
+@@TRP-REPLACE@@
+  return { br, list: Object.values(S.loans).filter((l) => !l.voided && !l.archived && branchMatch(l.branch, br) && loanBrOK(l.branch)) };   // archived = cleared by Reset FB Loan data
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${loanStepBoxes(x)}<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">${title}</h2>${x.lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[x.lr]}</span>` : ''}</div>
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>All branches</option>${clusterOptions(x.br)}${myBranches().map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+@@TRP-REPLACE@@
+  return `${loanStepBoxes(x)}<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><h2 style="font-size:18px">${title}</h2>${x.lr ? `<span class="pill">${esc(ctx.user.name)} · ${LOAN_ROLES[x.lr]}${loanCl() ? ' · ' + esc(loanCl()) : ''}</span>` : ''}</div>
+      ${loanAll() ? `<div class="field"><label>Branch</label><select data-in="lBranch"><option value="ALL" ${!x.br ? 'selected' : ''}>${loanCl() ? 'All ' + esc(loanCl()) + ' branches' : 'All branches'}</option>${loanCl() ? '' : clusterOptions(x.br)}${myBranches().filter(loanBrOK).map((b) => `<option value="${esc(b)}" ${x.br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const me = ctx.user?.id, st = loanStatus(l); if (!me || l.voided || l.archived) return null;
+@@TRP-REPLACE@@
+  const me = ctx.user?.id, st = loanStatus(l); if (!me || l.voided || l.archived || !loanBrOK(l.branch)) return null;
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(u.username || '(no user name)')}</b><div class="tiny">${esc(u.name)} · ${fb ? 'FB Loan login only' : esc(ROLES[u.role]?.label ?? u.role) + ' · ' + esc(branchName(u.branch))}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap">${btns}</div></td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`;
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(u.username || '(no user name)')}</b><div class="tiny">${esc(u.name)} · ${fb ? 'FB Loan login only' + (u.loanCluster ? ' · ' + esc(u.loanCluster) + ' cluster' : '') : esc(ROLES[u.role]?.label ?? u.role) + ' · ' + esc(branchName(u.branch))}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap">${btns}</div></td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const brSel = loanAll() ? `<select id="l-br">${myBranches().map((b) => `<option value="${esc(b)}" ${b === brDef ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+@@TRP-REPLACE@@
+  const brSel = loanAll() ? `<select id="l-br">${myBranches().filter(loanBrOK).map((b) => `<option value="${esc(b)}" ${b === brDef ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select>` : `<select id="l-br"><option value="${esc(ctx.branch)}">${esc(branchName(ctx.branch))}</option></select>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const brs = loanAll() ? BRANCHES : [l.branch];
+@@TRP-REPLACE@@
+  const brs = loanAll() ? BRANCHES.filter(loanBrOK) : [l.branch];
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!BRANCHES.includes(br) || (!loanAll() && br !== l.branch)) return toast('Choose a branch.', true);
+@@TRP-REPLACE@@
+  if (!BRANCHES.includes(br) || (!loanAll() && br !== l.branch) || !loanBrOK(br)) return toast('Choose a branch.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!loanAll() && l.branch !== ctx.branch) return toast('That loan belongs to another branch.', true);
+@@TRP-REPLACE@@
+  if ((!loanAll() && l.branch !== ctx.branch) || !loanBrOK(l.branch)) return toast('That loan belongs to another branch.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!Number.isFinite(per) || per < 0 || per > amt + interest) return toast('The deduction per payday must be between zero and the amount to pay.', true);
+  if (!BRANCHES.includes(br)) return toast('Choose a branch.', true);
+  if (!ex && first && first < date) return toast('The first deduction cannot be before the date of application.', true);
+@@TRP-REPLACE@@
+  if (!Number.isFinite(per) || per < 0 || per > amt + interest) return toast('The deduction per payday must be between zero and the amount to pay.', true);
+  if (!BRANCHES.includes(br) || !loanBrOK(br)) return toast('Choose a branch.', true);
+  if (!ex && first && first < date) return toast('The first deduction cannot be before the date of application.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!loanAll() && l.branch !== ctx.branch) { toast('That loan belongs to another branch.', true); return false; }
+@@TRP-REPLACE@@
+  if ((!loanAll() && l.branch !== ctx.branch) || !loanBrOK(l.branch)) { toast('That loan belongs to another branch.', true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}</td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${can && me !== u.id ? `<button class="btn sm danger" data-act="fbUserRemove" data-v="${u.id}">Remove</button>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}<div class="tiny">${u.loanCluster ? esc(u.loanCluster) + ' cluster' : 'All branches'}</div></td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${can && me !== u.id ? `<button class="btn sm danger" data-act="fbUserRemove" data-v="${u.id}">Remove</button>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="note" style="margin-top:8px">Passwords are saved as salted hashes and checked on this page: a till-level check, not server security.</div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="note" style="margin-top:8px">Passwords are saved as salted hashes and checked on this page: a till-level check, not server security.</div></div>`;
+}
+// patch336: FB Loan users form: username Check, Cluster and the branches under it
+const FU_HINT = '3 to 20 letters or numbers, no spaces. Check shows if it is free.';
+const fuBrList = (c) => (!c ? '<span class="tiny muted">Every branch (no cluster limit).</span>' : uClBranches(c).length ? uClBranches(c).map((b) => `<span class="pill">${esc(branchName(b))}</span>`).join('') : '<span class="tiny muted">No branches in this cluster yet.</span>');
+function fbUserCheck() {
+  const out = $('fu-uchk'); if (!out) return;
+  const id = U.modal?.id ?? null, un = ($('fu-user')?.value ?? '').trim().toLowerCase();
+  const other = Object.values(S.users).find((u) => u.id !== id && !u.removed && (u.username ?? '') === un);
+  const who = (u) => u.name + ' (' + (u.role === 'FBLOAN' ? 'FB Loan ' + (LOAN_ROLES[u.loanRole] ?? '') : ROLES[u.role]?.label ?? u.role) + (u.active ? '' : ', inactive') + ')';
+  const [ok, msg] = !USERNAME_RX.test(un) ? [false, 'Not valid: use 3 to 20 letters or numbers, no spaces.'] : other ? [false, '"' + un + '" is already used by ' + who(other) + '.'] : id && S.users[id]?.username === un ? [true, '"' + un + '" is this person\'s current username.'] : [true, '"' + un + '" is free to use.'];
+  out.innerHTML = `<span class="pill ${ok ? 'good' : 'bad'}">${ok ? 'OK' : 'Not OK'}</span> ${esc(msg)}`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="fu-user">Login username</label><input id="fu-user" value="${esc(rec.username ?? '')}" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. ana"><div class="tiny">3 to 20 letters or numbers, no spaces.</div></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="fu-user">Login username</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="fu-user" class="grow" value="${esc(rec.username ?? '')}" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. ana"><button class="btn" data-act="fbUserCheck">Check</button></div><div id="fu-uchk" class="tiny" aria-live="polite">${FU_HINT}</div></div>
+    ${(() => { const cl = [...new Set([...uClusters().filter(Boolean), rec.loanCluster].filter(Boolean))]; return `<div class="field"><label for="fu-cluster">Cluster</label><select id="fu-cluster" data-chg="fuCluster"><option value="">All branches (no cluster)</option>${cl.map((c) => `<option value="${esc(c)}" ${rec.loanCluster === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <div class="tiny" style="margin-top:6px">Branches under it:</div><div id="fu-brs" class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${fuBrList(rec.loanCluster || '')}</div><div class="tiny" style="margin-top:4px">This person sees and handles only the loans of these branches.</div></div>`; })()}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (lr === 'APPROVER' && !mods.includes('FOR_APPROVAL')) return toast('An Approver needs the For Approval module.', true);
+  if (prev && prev.id === ctx.user?.id && lr !== prev.loanRole) return toast('You cannot change your own FB Loan role. Ask another Approver or Head Office.', true);
+@@TRP-REPLACE@@
+  if (lr === 'APPROVER' && !mods.includes('FOR_APPROVAL')) return toast('An Approver needs the For Approval module.', true);
+  const lc = $('fu-cluster')?.value ?? '';   // patch336
+  if (lc && !uClBranches(lc).length) return toast('The ' + lc + ' cluster has no branches. Choose another cluster or All branches.', true);
+  if (prev && prev.id === ctx.user?.id && lr !== prev.loanRole) return toast('You cannot change your own FB Loan role. Ask another Approver or Head Office.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (mods.length === Object.keys(LOAN_MODS).length) delete doc.loanMods; else doc.loanMods = mods;   // all modules: nothing saved
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+@@TRP-REPLACE@@
+  if (mods.length === Object.keys(LOAN_MODS).length) delete doc.loanMods; else doc.loanMods = mods;   // all modules: nothing saved
+  delete doc.loanCluster; if (lc) { doc.loanCluster = lc; if (uCl(doc.branch) !== lc) doc.branch = uClBranches(lc)[0]; }   // patch336: works in that cluster's branches only
+  save('users', nid, doc); toast(id ? name + ' updated.' : name + ' added as FB Loan ' + LOAN_ROLES[lr] + '.'); U.modal = null; render(true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'loanRoleRemove': return removeLoanRole(v);
+    case 'fbUserEdit': if (!canManageLoanUsers() || S.users[v]?.role !== 'FBLOAN') return toast('You cannot edit that user.', true); return openModal({ kind: 'fbUser', id: v });
+@@TRP-REPLACE@@
+    case 'loanRoleRemove': return removeLoanRole(v);
+    case 'fbUserCheck': return fbUserCheck();   // patch336
+    case 'fbUserEdit': if (!canManageLoanUsers() || S.users[v]?.role !== 'FBLOAN') return toast('You cannot edit that user.', true); return openModal({ kind: 'fbUser', id: v });
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'uCluster') { const b = $('u-branch'); if (b) b.innerHTML = uBrOpts(t.value, null); return; }   // patch334
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'bulkAssign') { const b = BULK[Number(t.dataset.v)]; if (b) { b.prodId = t.value || null; renderModal(true); } return; }
+    if (t.dataset?.chg === 'fuCluster') { const b = $('fu-brs'); if (b) b.innerHTML = fuBrList(t.value); return; }   // patch336
+    if (t.dataset?.chg === 'uCluster') { const b = $('u-branch'); if (b) b.innerHTML = uBrOpts(t.value, null); return; }   // patch334
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (k === 'spName') { const b = SPBULK.find((x) => x.k === e.target.dataset.v); if (b) { b.name = e.target.value; b.touched = true; spFootRefresh(); } return; } if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => { const k = e.target.dataset?.in; if (e.target.id === 'fu-user') { const o = $('fu-uchk'); if (o) o.textContent = FU_HINT; return; }   /* patch336: an old Check result goes when the username changes */ if (k === 'spName') { const b = SPBULK.find((x) => x.k === e.target.dataset.v); if (b) { b.name = e.target.value; b.touched = true; spFootRefresh(); } return; } if (k) { lastTyped = Date.now(); onInput(k, e.target.value); } });
+@@TRP-END@@
