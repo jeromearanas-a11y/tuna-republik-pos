@@ -1,0 +1,59 @@
+@@TRP-FIND@@
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu', 'loans', 'users'];   // patch329: FB Loan and Settings (Users) can be ticked too
+function syncRoles() {
+@@TRP-REPLACE@@
+const ROLE_SCREENS = ['order', 'online', 'kitchen', 'cashier', 'dashboard', 'reports', 'commissary', 'costing', 'finance', 'menu', 'loans', 'users'];   // patch329: FB Loan and Settings (Users) can be ticked too
+// patch330: a ticked screen shows its own sub-screens in Add/Edit role; unticked ones are hidden for that role (role.hide)
+const ROLE_SUBS = { commissary: ['common', 'tunaprod', 'brorder', 'tunarep'], finance: ['cogs'], loans: ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'], users: ['settings', 'branch'] };
+function syncRoles() {
+@@TRP-END@@
+@@TRP-FIND@@
+    ROLES[k] = { label: r.label, tabs: [...ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), ...(r.manage && !(r.tabs ?? []).includes('users') ? ['users'] : [])], manage: !!r.manage, hq: !!(r.manage && r.hq), custom: true };
+@@TRP-REPLACE@@
+    ROLES[k] = { label: r.label, tabs: [...ROLE_SCREENS.filter((t) => (r.tabs ?? []).includes(t)), ...(r.manage && !(r.tabs ?? []).includes('users') ? ['users'] : [])], manage: !!r.manage, hq: !!(r.manage && r.hq), custom: true, hide: Object.values(ROLE_SUBS).flat().filter((x, i, a) => a.indexOf(x) === i && (r.hide ?? []).includes(x)) };
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td><b>${esc(r.label)}</b>${mine2 ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="roleEdit" data-v="${k}">Edit</button><button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button></div>` : ''}</td><td>${r.manage ? '<span class="pill">Manager rights</span> ' : ''}${r.hq ? '<span class="pill">All branches</span> ' : ''}${r.tabs.map((t) => esc(roleScreenLabel(t))).join(', ')}</td><td class="r">${n}</td></tr>`;
+@@TRP-REPLACE@@
+    return `<tr><td><b>${esc(r.label)}</b>${mine2 ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="roleEdit" data-v="${k}">Edit</button><button class="btn sm" data-act="roleDelete" data-v="${k}" ${n ? 'disabled title="People still have this role"' : ''}>Delete</button></div>` : ''}</td><td>${r.manage ? '<span class="pill">Manager rights</span> ' : ''}${r.hq ? '<span class="pill">All branches</span> ' : ''}${r.tabs.map((t) => { const off = (ROLE_SUBS[t] ?? []).filter((x) => (r.hide ?? []).includes(x)).length; return esc(roleScreenLabel(t)) + (off ? ` <span class="tiny">(${off} off)</span>` : ''); }).join(', ')}</td><td class="r">${n}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleScreensFor().map((t) => `<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="r-tab-${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${r.tabs.includes(t) ? 'checked' : ''}> ${esc(roleScreenLabel(t))}</label>`).join('')}</div></div>
+@@TRP-REPLACE@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleScreensFor().map((t) => `<div><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="r-tab-${t}" data-chg="roleTab" data-v="${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${r.tabs.includes(t) ? 'checked' : ''}> ${esc(roleScreenLabel(t))}</label>${ROLE_SUBS[t] ? `<div id="r-sub-${t}" style="display:${r.tabs.includes(t) ? 'grid' : 'none'};gap:2px;margin:0 0 6px 28px;padding-left:8px;border-left:2px solid var(--ring)">${ROLE_SUBS[t].map((x) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="r-h-${t}-${x}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${(r.hide ?? []).includes(x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL[x] ?? x)}</label>`).join('')}</div>` : ''}</div>`).join('')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="flex:none">Everyone also gets Settings (Menu, Layout, Branch). Tick <b>Settings (Users)</b> to also open the staff list (manager rights always include it). Tick <b>FB Loan</b> to open FB Loan for this role's branch; making, reviewing and approving loans and recording payments still need an FB Loan role or Head Office. With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. Without manager rights it cannot add users, void or change store settings.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="flex:none">Everyone also gets Settings (Menu, Layout, Branch). Tick <b>Settings (Users)</b> to also open the staff list (manager rights always include it). Ticking a screen shows its own screens under it; untick any this role should not see. Tick <b>FB Loan</b> to open FB Loan for this role's branch; making, reviewing and approving loans and recording payments still need an FB Loan role or Head Office. With <b>Menu</b> ticked, this role can edit menu items, add or remove photos and remove items, like a Cashier. Without manager rights it cannot add users, void or change store settings.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!tabs.length) return toast('Choose at least one screen.', true);
+  if (id && !ROLES[id]?.custom) return toast('Built-in roles cannot be changed here.', true);
+@@TRP-REPLACE@@
+  if (!tabs.length) return toast('Choose at least one screen.', true);
+  const hide = Object.entries(ROLE_SUBS).filter(([pt]) => tabs.includes(pt)).flatMap(([pt, subs]) => (roleScreensFor().includes(pt) ? subs.filter((x) => $('r-h-' + pt + '-' + x) && !$('r-h-' + pt + '-' + x).checked) : subs.filter((x) => (ROLES[id]?.hide ?? []).includes(x))));
+  if (tabs.includes('loans') && ROLE_SUBS.loans.every((x) => hide.includes(x))) return toast('Keep at least one FB Loan screen ticked.', true);
+  if (id && !ROLES[id]?.custom) return toast('Built-in roles cannot be changed here.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs, ...(manage ? { manage: true } : {}), ...(hq ? { hq: true } : {}) } };
+@@TRP-REPLACE@@
+  c.customRoles = { ...(c.customRoles ?? {}), [key]: { label, tabs, ...(hide.length ? { hide } : {}), ...(manage ? { manage: true } : {}), ...(hq ? { hq: true } : {}) } };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch/Commissary (managers also add and rename)
+  if (comOnly()) { const ct = MODULES.find((m) => m.key === 'commissary')?.tabs ?? []; return t.filter((x) => ct.includes(x)); }   // separate Commissary POS
+@@TRP-REPLACE@@
+  if (!noSettings() && !t.includes('branch')) t.push('branch');       // ...and so is Settings › Branch/Commissary (managers also add and rename)
+  if (ctx.can.custom && ctx.can.hide?.length) for (const x of ctx.can.hide) if (t.includes(x) && t.length > 1) t.splice(t.indexOf(x), 1);   // patch330: Settings › Users › Roles sub-screens
+  if (comOnly()) { const ct = MODULES.find((m) => m.key === 'commissary')?.tabs ?? []; return t.filter((x) => ct.includes(x)); }   // separate Commissary POS
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'idpPick') {   // TR Discount: photos chosen in the top photo box (saved after the sale is chosen); "Add more" adds to them
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'roleTab') { const sb = $('r-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch330: Add/Edit role sub-screens
+    if (t.dataset?.chg === 'idpPick') {   // TR Discount: photos chosen in the top photo box (saved after the sale is chosen); "Add more" adds to them
+@@TRP-END@@
