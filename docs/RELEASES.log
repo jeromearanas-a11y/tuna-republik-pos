@@ -183,3 +183,4 @@
 2026-12-09  prod-p360  dpl_5JKiUDRFwgwZTqpaunqH44bKsRyF  p360 LIVE: Module access sub-options
 2026-12-09  prod-p361  dpl_46rnkvKSU2T5yUmmocTu8mzpyTEW  p361 LIVE: Can record Tuna stock in
 2026-12-10  prod-p362  dpl_4PtGzUTXsCk9MPAuwe8ng4e7Yh3Q  p362 LIVE: Jentec / Antongalon Storage in Stock-in From
+2026-12-10  prod-p363  dpl_J4gjnTLgwRN75JMz8CLhDrABoyLJ  p363 LIVE: List of Commissary & Cold Storage (+ sql/pos4_pw_vault.sql, applied; app side not built yet)
