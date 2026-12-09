@@ -1,0 +1,16 @@
+@@TRP-FIND@@
+    <div class="field"><label for="u-pw2">Repeat password</label><input id="u-pw2" type="password" autocomplete="new-password"></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="userSave">Save</button></div></div></div>`;
+@@TRP-REPLACE@@
+    <div class="field"><label for="u-pw2">Repeat password</label><input id="u-pw2" type="password" autocomplete="new-password"></div>
+    <div class="row" style="margin-top:-4px"><button type="button" class="btn sm" id="u-pw-eye" data-act="pwEye" aria-pressed="false" aria-controls="u-pw u-pw2">👁 Show password</button></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="userSave">Save</button></div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'signInGo': return signInGo();
+    case 'siPick': { const i = $('si-user'), p = $('si-pw'); if (i) i.value = v; const g = $('si-sug'); if (g) g.innerHTML = siSug(v); p?.focus(); return; }   // patch353
+@@TRP-REPLACE@@
+    case 'signInGo': return signInGo();
+    case 'pwEye': { const on = $('u-pw')?.type === 'password'; for (const k of ['u-pw', 'u-pw2']) { const i = $(k); if (i) i.type = on ? 'text' : 'password'; } const b = $('u-pw-eye'); if (b) { b.textContent = on ? '🙈 Hide password' : '👁 Show password'; b.setAttribute('aria-pressed', String(on)); } return; }   // patch354
+    case 'siPick': { const i = $('si-user'), p = $('si-pw'); if (i) i.value = v; const g = $('si-sug'); if (g) g.innerHTML = siSug(v); p?.focus(); return; }   // patch353
+@@TRP-END@@
