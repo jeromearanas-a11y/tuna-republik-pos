@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+  const wk = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10); };
+@@TRP-REPLACE@@
+  const wk = payPerWk;   // patch341: summary weeks follow the payroll week (Thursday–Wednesday)
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">${custom ? `${what[0].toUpperCase() + what.slice(1)}s from ${rf ? lab(rf) : 'the first'} to ${rt ? lab(rt) : 'the latest'}. ` : ''}${cap && all.length > cap ? `Latest ${cap} ${what}s shown. ` : ''}${per === 'WEEK' ? 'Weeks start Monday. ' : ''}By date paid. Cancelled repayments are left out.</div>` : `<div class="tiny">${custom ? 'No repayments in these dates.' : 'No repayments yet.'}</div>`}</div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">${custom ? `${what[0].toUpperCase() + what.slice(1)}s from ${rf ? lab(rf) : 'the first'} to ${rt ? lab(rt) : 'the latest'}. ` : ''}${cap && all.length > cap ? `Latest ${cap} ${what}s shown. ` : ''}${per === 'WEEK' ? 'Weeks run Thursday to Wednesday, like the payroll period. ' : ''}By date paid. Cancelled repayments are left out.</div>` : `<div class="tiny">${custom ? 'No repayments in these dates.' : 'No repayments yet.'}</div>`}</div>`;
+@@TRP-END@@
