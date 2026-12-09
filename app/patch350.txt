@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+}
+function viewDashboardMain() {
+@@TRP-REPLACE@@
+}
+// patch350: a user with cluster access (e.g. Butuan) sees "All <cluster> branches" combined, or one branch of that cluster, on the Dashboard
+const dashClu = () => { const u = ctx.user; return !allBranches() && hasClusterAcc(u) && cbList(u.clusterAccess).length > 1 ? u.clusterAccess : ''; };
+function dashBr() {   // the Dashboard's branch filter: null = every branch, one branch key, or 'CL:<cluster>'
+  if (allBranches()) return U.dashBranch === 'ALL' ? null : U.dashBranch;
+  const c = dashClu(); if (!c) return ctx.branch;
+  return U.dashCl && cbList(c).includes(U.dashCl) ? U.dashCl : 'CL:' + c;
+}
+function viewDashboardMain() {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!allBranches()) U.dashBranch = ctx.branch;
+  const day = U.dashDay ?? dayKey(Date.now()), br = U.dashBranch === 'ALL' ? null : U.dashBranch;
+@@TRP-REPLACE@@
+  const day = U.dashDay ?? dayKey(Date.now()), br = dashBr();
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row">${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + br : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + periodsCard(orders, day, br) + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-REPLACE@@
+    <div class="row">${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : dashClu() ? `<div class="field"><label>Branch</label><select data-in="dashCl" aria-label="Branch, ${esc(dashClu())} cluster"><option value="" ${br === 'CL:' + dashClu() ? 'selected' : ''}>All ${esc(dashClu())} branches</option>${cbList(dashClu()).map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + periodsCard(orders, day, br) + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+  const br = U.dashBranch === 'ALL' || !allBranches() ? (allBranches() ? null : ctx.branch) : U.dashBranch;
+@@TRP-REPLACE@@
+  const br = dashBr();
+@@TRP-END@@
+@@TRP-FIND@@
+  const r = topRange(), br = !allBranches() ? ctx.branch : (U.dashBranch === 'ALL' ? null : U.dashBranch);
+@@TRP-REPLACE@@
+  const r = topRange(), br = dashBr();
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'dashBranch') { U.dashBranch = val; render(true); return; }
+  if (key === 'idpRvNote') { U.idpRvNote = val; return; }   // ID photo review: reason (typed in the pop-up, no redraw)
+@@TRP-REPLACE@@
+  if (key === 'dashBranch') { U.dashBranch = val; render(true); return; }
+  if (key === 'dashCl') { U.dashCl = val; render(true); return; }   // patch350
+  if (key === 'idpRvNote') { U.idpRvNote = val; return; }   // ID photo review: reason (typed in the pop-up, no redraw)
+@@TRP-END@@
