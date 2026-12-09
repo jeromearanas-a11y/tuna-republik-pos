@@ -1,0 +1,53 @@
+@@TRP-FIND@@
+}
+// ===== FB Loan reports: Loan ledger per client, Disbursement per month =====
+@@TRP-REPLACE@@
+}
+// patch339: Edit only the Payroll period of a payroll-deduction repayment (small Edit beside it in Recent repayments)
+function repayPerModal() {
+  const m = U.modal, l = S.loans[m?.id], q = (l?.payments ?? []).find((y) => y.id === m?.pid); if (!q) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Edit payroll period"><h2 style="font-size:18px">Edit payroll period · ${esc(l.staff)}</h2>
+    <p class="muted" style="margin:0">${esc(q.date)} · ${peso(q.amountCents)} · Payroll deduction</p>
+    <div class="field"><label for="rq-period">Payroll period</label><select id="rq-period">${payPerOpts(q.date, q.period || '')}</select></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="repayPerSave">Save period</button></div></div></div>`;
+}
+function saveRepayPer() {
+  const m = U.modal, l = clone(S.loans[m?.id]), q = (l?.payments ?? []).find((y) => y.id === m?.pid);
+  if (!canChangeRepay(q) || (q.method || 'PAYROLL') !== 'PAYROLL') { U.modal = null; renderModal(true); return toast('This repayment can no longer be changed.', true); }
+  const period = $('rq-period')?.value ?? '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(period)) return toast('Choose the payroll period.', true);
+  if (period === (q.period || '')) { U.modal = null; renderModal(true); return toast('Nothing changed.'); }
+  const st = meStamp();
+  q.edits = [...(q.edits ?? []), { at: st.at, by: st.by, name: st.name, from: { amountCents: q.amountCents, date: q.date, method: q.method || 'PAYROLL', period: q.period || '', note: q.note || '' } }];
+  Object.assign(q, { method: 'PAYROLL', period, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+  save('loans', l.id, l); U.modal = null; renderModal(true);
+  toast('Payroll period changed to ' + payPerLab(period) + '.');
+}
+// ===== FB Loan reports: Loan ledger per client, Disbursement per month =====
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${loanAv(q.l, 32)}<span><b>${esc(q.l.staff)}</b>${exTag(q.l)}</span></div></td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}${q.period ? `<div class="tiny">${esc(payPerLab(q.period))}</div>` : ''}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.editedAt ? `<div class="tiny">edited by ${esc(q.editedByName || '?')}</div>` : ''}${q.voided ? `<div class="tiny">cancelled by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right" style="white-space:nowrap">${canChangeRepay(q) ? `<button class="btn sm" data-act="repayEdit" data-v="${q.l.id}" data-d="${q.id}">Edit</button> <button class="btn sm danger" data-act="repayCancel" data-v="${q.l.id}" data-d="${q.id}">Cancel</button>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = pays.map((q) => `<tr style="${q.voided ? 'text-decoration:line-through;opacity:.55' : ''}"><td>${q.date}</td><td><div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">${loanAv(q.l, 32)}<span><b>${esc(q.l.staff)}</b>${exTag(q.l)}</span></div></td><td>${esc(branchName(q.l.branch))}</td><td>${esc(REPAY_METHODS[q.method] ?? 'Payroll deduction')}${(q.method || 'PAYROLL') === 'PAYROLL' && canChangeRepay(q) ? `<div class="tiny row" style="gap:6px;align-items:center;flex-wrap:nowrap">${q.period ? esc(payPerLab(q.period)) : '<i>No payroll period</i>'}<button class="btn sm" style="padding:1px 8px;font-size:11px;min-height:0" data-act="repayPer" data-v="${q.l.id}" data-d="${q.id}" aria-label="Edit payroll period" title="Edit payroll period">Edit</button></div>` : q.period ? `<div class="tiny">${esc(payPerLab(q.period))}</div>` : ''}</td><td class="r">${peso(q.amountCents)}</td><td>${esc(q.byName || '-')}${q.note ? `<div class="tiny">${esc(q.note)}</div>` : ''}${q.editedAt ? `<div class="tiny">edited by ${esc(q.editedByName || '?')}</div>` : ''}${q.voided ? `<div class="tiny">cancelled by ${esc(q.voidedByName || '?')}</div>` : ''}</td><td class="right" style="white-space:nowrap">${canChangeRepay(q) ? `<button class="btn sm" data-act="repayEdit" data-v="${q.l.id}" data-d="${q.id}">Edit</button> <button class="btn sm danger" data-act="repayCancel" data-v="${q.l.id}" data-d="${q.id}">Cancel</button>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'repayCancel') html = repayCancelModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'repayCancel') html = repayCancelModal();
+    else if (m.kind === 'repayPer') html = repayPerModal();
+    else if (m.kind === 'olAsk') html = olAskModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'repayEdit': case 'repayCancel': { const q = (S.loans[v]?.payments ?? []).find((y) => y.id === d); if (!canChangeRepay(q)) return toast('Only whoever recorded it, the FB Loan Approver, Head Office or the Administrator can change a repayment.', true); return openModal({ kind: name, id: v, pid: d }); }
+@@TRP-REPLACE@@
+    case 'repayEdit': case 'repayCancel': case 'repayPer': { const q = (S.loans[v]?.payments ?? []).find((y) => y.id === d); if (!canChangeRepay(q)) return toast('Only whoever recorded it, the FB Loan Approver, Head Office or the Administrator can change a repayment.', true); return openModal({ kind: name, id: v, pid: d }); }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'repayEditSave': return saveRepayEdit();
+    case 'repayCancelYes': return voidLoanRepay(U.modal?.id, U.modal?.pid);
+@@TRP-REPLACE@@
+    case 'repayEditSave': return saveRepayEdit();
+    case 'repayPerSave': return saveRepayPer();
+    case 'repayCancelYes': return voidLoanRepay(U.modal?.id, U.modal?.pid);
+@@TRP-END@@
