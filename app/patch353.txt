@@ -1,0 +1,33 @@
+@@TRP-FIND@@
+// Shown instead of the app when an Administrator exists and nobody is signed in, or when someone picks a user who has a password.
+function signInView() {
+@@TRP-REPLACE@@
+// Shown instead of the app when an Administrator exists and nobody is signed in, or when someone picks a user who has a password.
+// patch353: the usernames listed under the sign-in Username box (all when empty, matches while typing)
+function siSug(q) {
+  const t = String(q ?? '').trim().toLowerCase(), list = activeUsers().filter((u) => u.username && (!t || u.username.toLowerCase().includes(t) || u.name.toLowerCase().includes(t))).sort((a, b) => a.username.localeCompare(b.username));
+  return list.slice(0, 100).map((u) => `<button type="button" role="option" data-act="siPick" data-v="${esc(u.username)}"><b>${esc(u.username)}</b> <span class="tiny muted">${esc(u.name)}</span></button>`).join('');
+}
+function signInView() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="si-user">Username</label><input id="si-user" data-in="siUser" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></div>
+@@TRP-REPLACE@@
+      <div class="field lgpick" style="position:relative"><label for="si-user">Username</label><input id="si-user" data-in="siUser" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-controls="si-sug" aria-autocomplete="list"><div id="si-sug" class="staffsug" role="listbox" aria-label="Usernames">${siSug('')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'signInGo': return signInGo();
+    case 'signInCancel': U.signInFor = null; render(true); return;
+@@TRP-REPLACE@@
+    case 'signInGo': return signInGo();
+    case 'siPick': { const i = $('si-user'), p = $('si-pw'); if (i) i.value = v; const g = $('si-sug'); if (g) g.innerHTML = siSug(v); p?.focus(); return; }   // patch353
+    case 'signInCancel': U.signInFor = null; render(true); return;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key.startsWith('ol:')) { U.ol[key.slice(3)] = val; return; }
+  if (key === 'siPw' || key === 'siUser') return;   // typing a username or password: only keeps the page from re-rendering under the cursor
+@@TRP-REPLACE@@
+  if (key.startsWith('ol:')) { U.ol[key.slice(3)] = val; return; }
+  if (key === 'siUser') { const g = $('si-sug'); if (g) g.innerHTML = siSug(val); return; }   // patch353
+  if (key === 'siPw' || key === 'siUser') return;   // typing a username or password: only keeps the page from re-rendering under the cursor
+@@TRP-END@@
