@@ -185,3 +185,4 @@
 2026-12-10  prod-p362  dpl_4PtGzUTXsCk9MPAuwe8ng4e7Yh3Q  p362 LIVE: Jentec / Antongalon Storage in Stock-in From
 2026-12-10  prod-p363  dpl_J4gjnTLgwRN75JMz8CLhDrABoyLJ  p363 LIVE: List of Commissary & Cold Storage (+ sql/pos4_pw_vault.sql, applied; app side not built yet)
 2026-12-10  prod-p364  dpl_FtceLpRTuKWGkDH139jPdLr5yGc2  p364 LIVE: passwords on the server (Owner key, sign-in via pos4_staff_pwcheck, Show passwords); cloud4.js TRCloud.staff
+2026-12-10  prod-p365  dpl_ByNbNWx6Pqv6dKmj5D1MttQagzvq  patch365: Commissary › List of Cold Storage card (add/rename/remove, drives Stock-in From)
