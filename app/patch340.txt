@@ -1,0 +1,6 @@
+@@TRP-FIND@@
+const payPerWk = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return Number.isFinite(t) ? new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10) : ''; };
+@@TRP-REPLACE@@
+// patch340: the weekly payroll period starts on Thursday (Thursday–Wednesday); the saved key is that Thursday
+const payPerWk = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return Number.isFinite(t) ? new Date(t - ((new Date(t).getUTCDay() + 3) % 7) * 86400000).toISOString().slice(0, 10) : ''; };
+@@TRP-END@@
