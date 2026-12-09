@@ -1,0 +1,30 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary & Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary › Commissaries).</div>' : `
+@@TRP-REPLACE@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary & Cold Storage › Commissaries).</div>' : `
+@@TRP-END@@
+@@TRP-FIND@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-REPLACE@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary & Cold Storage › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary'} › + Add product).</div>` : `
+@@TRP-REPLACE@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary & Cold Storage › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary & Cold Storage'} › + Add product).</div>` : `
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary › Commissaries.</div></div></div>`;
+@@TRP-REPLACE@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary & Cold Storage › Commissaries.</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', tunarep: 'List of Commissary', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', tunarep: 'List of Commissary & Cold Storage', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
