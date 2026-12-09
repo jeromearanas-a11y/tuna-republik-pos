@@ -1,0 +1,39 @@
+@@TRP-FIND@@
+  const can = canManageLoanUsers(), me = ctx.user?.id, list = fbUsers().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}</td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const can = canManageLoanUsers(), me = ctx.user?.id, list = fbUsers().filter((u) => !u.removed).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  const rows = list.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="fbUserEdit" data-v="${u.id}">Edit</button>${me === u.id ? '' : `<button class="btn sm" data-act="fbUserToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole] ?? '-')}</td><td class="tiny">${userLoanMods(u).length === Object.keys(LOAN_MODS).length ? 'All' : esc(userLoanMods(u).map((k) => LOAN_MODS[k]).join(', '))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill warn">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${can && me !== u.id ? `<button class="btn sm danger" data-act="fbUserRemove" data-v="${u.id}">Remove</button>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Module access</th><th>Password</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan users yet. Add a Maker, a Reviewer and an Approver.</div>'}
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Module access</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan users yet. Add a Maker, a Reviewer and an Approver.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(u.active ? u.name + ' deactivated. They can no longer sign in.' : u.name + ' reactivated.');
+}
+@@TRP-REPLACE@@
+  toast(u.active ? u.name + ' deactivated. They can no longer sign in.' : u.name + ' reactivated.');
+}
+// patch328: Settings › Users › FB Loan users › Remove (column after Status), the same as patch327's Remove for staff users:
+// hidden and made inactive, not deleted, so loans they made, reviewed or approved still show their name.
+function removeFbUser(id) {
+  const u = S.users[id]; if (!u || u.removed) return;
+  if (!canManageLoanUsers() || u.role !== 'FBLOAN') return toast('You cannot change that user.', true);
+  if (u.id === ctx.user?.id) return toast('You cannot remove yourself.', true);
+  if (u.active && u.loanRole === 'APPROVER' && !isHQ() && activeApprovers().length < 2) return toast('Keep at least one active Approver.', true);
+  if (!askOk(`Remove ${u.name} from FB Loan users? They leave the list and can no longer sign in. Loans they made, reviewed or approved stay on record with their name.`)) return;
+  const st = meStamp();
+  save('users', id, { ...u, active: false, removed: true, removedAt: st.at, removedBy: st.by, removedByName: st.name, updatedAt: st.at, byRole: ctx.role });
+  toast(u.name + ' removed from FB Loan users.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'fbUserToggle': toggleFbUser(v); break;
+    case 'branchPick':
+@@TRP-REPLACE@@
+    case 'fbUserToggle': toggleFbUser(v); break;
+    case 'fbUserRemove': removeFbUser(v); break;
+    case 'branchPick':
+@@TRP-END@@
