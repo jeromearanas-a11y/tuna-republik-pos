@@ -1,0 +1,71 @@
+@@TRP-FIND@@
+const loanTeam = (role) => Object.values(S.users).filter((u) => u.loanRole === role && (u.role === 'FBLOAN' || ROLES[u.role]));
+@@TRP-REPLACE@@
+const loanTeam = (role) => Object.values(S.users).filter((u) => !u.removed && u.loanRole === role && (u.role === 'FBLOAN' || ROLES[u.role]));
+@@TRP-END@@
+@@TRP-FIND@@
+  if (Object.values(S.users).some((u) => u.id !== id && (u.username ?? '') === username)) return toast('Another user already has that username.', true);
+  if (Object.values(S.users).some((u) => u.id !== id && u.name.toLowerCase() === name.toLowerCase())) return toast('Another user already has that name.', true);
+@@TRP-REPLACE@@
+  if (Object.values(S.users).some((u) => u.id !== id && !u.removed && (u.username ?? '') === username)) return toast('Another user already has that username.', true);
+  if (Object.values(S.users).some((u) => u.id !== id && !u.removed && u.name.toLowerCase() === name.toLowerCase())) return toast('Another user already has that name.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = Object.values(S.users).filter((u) => u.role !== 'FBLOAN' && (isHQ() || u.branch === ctx.branch) && (u.id === ctx.user?.id || comBrOK(u.branch))).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+@@TRP-REPLACE@@
+  const list = Object.values(S.users).filter((u) => !u.removed && u.role !== 'FBLOAN' && (isHQ() || u.branch === ctx.branch) && (u.id === ctx.user?.id || comBrOK(u.branch))).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+@@TRP-END@@
+@@TRP-FIND@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-REPLACE@@
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Level</th><th>Access</th><th>Branch</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td><b>${esc(u.name)}</b>${ctx.user?.id === u.id ? ' <span class="pill good">You</span>' : ''}${canEditUser(u) ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button><button class="btn sm" data-act="userToggle" data-v="${u.id}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div>` : ''}</td><td>${u.username ? esc(u.username) : '<span class="muted">not set</span>'}</td><td>${esc(ROLES[u.role]?.label ?? u.role)}${LOAN_ROLES[u.loanRole] ? `<div class="tiny">FB Loan ${LOAN_ROLES[u.loanRole]}</div>` : ''}</td><td>${esc(u.level ?? '')}</td><td>${accessLabel(u)}</td><td>${esc(branchName(u.branch))}</td><td>${u.pw ? '<span class="pill good">Set</span>' : '<span class="pill ' + (ROLES[u.role]?.manage ? 'warn' : '') + '">None</span>'}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${userRemoveBtn(u)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No users yet. Add the first one.</div>'}</div>${rolesCard()}${alCard()}${isHQ() ? `<div style="margin-top:12px">${viewLoanUsers()}</div>` : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const can = canManageUsers(), mine = customRoleKeys(), users = Object.values(S.users);
+@@TRP-REPLACE@@
+  const can = canManageUsers(), mine = customRoleKeys(), users = Object.values(S.users).filter((u) => !u.removed);
+@@TRP-END@@
+@@TRP-FIND@@
+  const n = Object.values(S.users).filter((u) => u.role === key).length;
+@@TRP-REPLACE@@
+  const n = Object.values(S.users).filter((u) => !u.removed && u.role === key).length;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (Object.values(S.users).some((u) => u.id !== id && (u.username ?? '') === username)) return toast('Another user already has that username.', true);
+@@TRP-REPLACE@@
+  if (Object.values(S.users).some((u) => u.id !== id && !u.removed && (u.username ?? '') === username)) return toast('Another user already has that username.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (Object.values(S.users).some((u) => u.id !== id && u.name.toLowerCase() === name.toLowerCase())) return toast('Another user already has that name.', true);
+@@TRP-REPLACE@@
+  if (Object.values(S.users).some((u) => u.id !== id && !u.removed && u.name.toLowerCase() === name.toLowerCase())) return toast('Another user already has that name.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(u.active ? u.name + ' deactivated. They no longer appear in the sign-in list.' : u.name + ' reactivated.');
+}
+@@TRP-REPLACE@@
+  toast(u.active ? u.name + ' deactivated. They no longer appear in the sign-in list.' : u.name + ' reactivated.');
+}
+// patch327: Settings › Users › Remove (column after Status). The record is hidden and made inactive, not deleted, so
+// past orders, loans and the activity log still show the name; the name and username can be used again for a new user.
+const userRemoveBtn = (u) => (canEditUser(u) && ctx.user?.id !== u.id ? `<button class="btn sm danger" data-act="userRemove" data-v="${u.id}">Remove</button>` : '');
+function removeUser(id) {
+  const u = S.users[id]; if (!u || u.removed) return;
+  if (!canEditUser(u)) return toast('You cannot edit that user.', true);
+  if (ctx.user?.id === id) return toast('You cannot remove the user you are signed in as.', true);
+  if (u.active && u.role === 'ADMIN' && activeAdmins().length < 2) return toast('Keep at least one active Administrator.', true);
+  if (u.active && u.role === 'HEAD_OFFICE' && activeUsers().filter((x) => x.role === 'HEAD_OFFICE').length < 2) return toast('Keep at least one active Head Office user.', true);
+  if (!askOk(`Remove ${u.name} from Users? They leave the list and can no longer sign in. Their past orders, loans and log entries stay on record.`)) return;
+  const st = meStamp();
+  save('users', id, { ...u, active: false, removed: true, removedAt: st.at, removedBy: st.by, removedByName: st.name, updatedAt: st.at, byRole: ctx.role });
+  toast(u.name + ' removed from Users.');
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'userToggle': toggleUser(v); break;
+    case 'roleAdd': if (!canManageUsers()) return toast('Your role cannot manage roles.', true); return openModal({ kind: 'role', id: null });
+@@TRP-REPLACE@@
+    case 'userToggle': toggleUser(v); break;
+    case 'userRemove': removeUser(v); break;
+    case 'roleAdd': if (!canManageUsers()) return toast('Your role cannot manage roles.', true); return openModal({ kind: 'role', id: null });
+@@TRP-END@@
