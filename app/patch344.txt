@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+  // patch338: small From / To boxes choose the dates shown (Weekly: any day of the week, Monthly: month, Annual: year); kept per period in U.rsR
+  // patch343: From / To date boxes removed — the summary always shows the latest periods again
+@@TRP-REPLACE@@
+  // patch338: small From / To boxes choose the dates shown (Weekly: any day of the week, Monthly: month, Annual: year); kept per period in U.rsR
+  // patch344: period picker is now small round bullets (radio style) — see the card below
+  // patch343: From / To date boxes removed — the summary always shows the latest periods again
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="seg" style="grid-template-columns:repeat(3,1fr);max-width:420px;margin-bottom:10px" role="group" aria-label="Repayment summary period">${REP_PER.map(([k, v]) => `<button data-act="repPer" data-v="${k}" aria-pressed="${per === k}">${v}</button>`).join('')}</div>
+@@TRP-REPLACE@@
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:10px" role="radiogroup" aria-label="Repayment summary period">${REP_PER.map(([k, v]) => `<button data-act="repPer" data-v="${k}" role="radio" aria-checked="${per === k}" style="display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:6px 2px;min-height:36px;font-size:14px;font-weight:${per === k ? 700 : 500};color:${per === k ? 'var(--brand-text)' : 'var(--ink2)'};cursor:pointer"><span aria-hidden="true" style="width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid ${per === k ? 'var(--brand)' : 'var(--ink2)'};display:inline-grid;place-items:center;flex:none">${per === k ? '<span style="width:6px;height:6px;border-radius:50%;background:var(--brand)"></span>' : ''}</span>${v}</button>`).join('')}</div>
+@@TRP-END@@
