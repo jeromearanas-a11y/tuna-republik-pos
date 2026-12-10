@@ -1,0 +1,62 @@
+@@TRP-FIND@@
+function csComLv() {
+@@TRP-REPLACE@@
+function csComLv(noSt) {   // patch413: noSt = leave out stock-ins From › Cold Storage (already in that cold storage's Stock in)
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of tunaEntries()) { put(e.commissary, e, 1); if (e.source === 'COMMISSARY' && e.from) put(e.from, e, -1); }
+@@TRP-REPLACE@@
+  for (const e of tunaEntries()) { if (!(noSt && e.source === 'STORAGE' && e.storage)) put(e.commissary, e, 1); if (e.source === 'COMMISSARY' && e.from) put(e.from, e, -1); }
+@@TRP-END@@
+@@TRP-FIND@@
+const csByKg = (m) => Object.keys(m).sort((a, b) => (m[b].ig - m[b].og) - (m[a].ig - m[a].og) || a.localeCompare(b));
+function csGrandParts(lv, groups, cur) {   // [[title, items, cold storages]]
+@@TRP-REPLACE@@
+const csByKg = (m) => Object.keys(m).sort((a, b) => (m[b].ig - m[b].og) - (m[a].ig - m[a].og) || a.localeCompare(b));
+// patch413: the Grand Total adds everything in List of Commissary & Cold Storage: each commissary's own stock plus its cold storages.
+// A stock-in From › Cold Storage is already in that cold storage's Stock in, so the commissary part leaves it out (counted once).
+const csGrandAdd = (g, m) => { for (const [it, r] of Object.entries(m ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; };
+function csGrandParts(lv, groups, cur) {   // [[title, items, cold storages]]
+@@TRP-END@@
+@@TRP-FIND@@
+  const parts = groups.map(([t, l]) => [t, csGrand(lv, l), l]).filter(([, m]) => Object.keys(m).length);
+@@TRP-REPLACE@@
+  const cx = csComLv(true);
+  const has = (t) => Object.keys(cx[t] ?? {}).length > 0;   // [3] = commissaries with their own stock in this part
+  const parts = groups.map(([t, l]) => [t, csGrandAdd(csGrand(lv, l), cx[t]), l, has(t) ? 1 : 0]).filter(([, m]) => Object.keys(m).length);
+@@TRP-END@@
+@@TRP-FIND@@
+  return [...parts, ['All Commissary', csGrand(lv, every), every]];
+@@TRP-REPLACE@@
+  return [...parts, ['All Commissary', groups.reduce((g, [t]) => csGrandAdd(g, cx[t]), csGrand(lv, every)), every, groups.filter(([t]) => has(t)).length]];
+@@TRP-END@@
+@@TRP-FIND@@
+  const cs = (l) => { const k = l.filter((s) => Object.keys(lv[s] ?? {}).length).length; return k + ' cold storage' + (k === 1 ? '' : 's'); };
+  const note = cur ? `All ${cs(parts[0][2])} above added together, per item.` : `Per commissary: its cold storages added together, per item.${parts.some(([t]) => t === 'All Commissary') ? ' Last: All Commissary together.' : ''}`;
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Cold storage (Storage) stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − stock out.</div>${parts.map(([t, m, l]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l)}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-REPLACE@@
+  const cs = (l, hc, all) => { const k = l.filter((s) => Object.keys(lv[s] ?? {}).length).length; return [hc ? (all ? hc + ' commissar' + (hc === 1 ? 'y' : 'ies') : 'commissary stock') : '', k ? k + ' cold storage' + (k === 1 ? '' : 's') : ''].filter(Boolean).join(' + '); };
+  const note = cur ? `${esc(cur)}: ${cs(parts[0][2], parts[0][3])} added together, per item. A stock-in From › Cold Storage is counted once, in its cold storage.` : `Per commissary: its commissary stock and its cold storages added together, per item.${parts.some(([t]) => t === 'All Commissary') ? ' Last: All Commissary together.' : ''} A stock-in From › Cold Storage is counted once, in its cold storage.`;
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Commissary &amp; Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − stock out.</div>${parts.map(([t, m, l, hc]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l, hc, t === 'All Commissary')}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const { lv: glv, groups: ggr, cur: gcur } = csExpGroups(), rows = list.map(rowOf), grows = csGrandParts(glv, ggr, gcur).flatMap(([t, m]) => csByKg(m).map((it) => rowOf({ grp: 'Grand total · ' + t, s: 'All cold storages', it, r: m[it] })));   // patch385; patch387: per commissary, then All Commissary; most kg on hand first
+  const gt = gcur ? 'Grand Total · all cold storages above (most kg on hand first)' : 'Grand Total per commissary, then All Commissary (most kg on hand first)';
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Cold storage (Storage) stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...grows] }
+@@TRP-REPLACE@@
+  const { lv: glv, groups: ggr, cur: gcur } = csExpGroups(), rows = list.map(rowOf), grows = csGrandParts(glv, ggr, gcur).flatMap(([t, m]) => csByKg(m).map((it) => rowOf({ grp: 'Grand total · ' + t, s: 'Commissary + cold storages', it, r: m[it] })));   // patch385; patch387: per commissary, then All Commissary; most kg on hand first
+  const gt = gcur ? 'Grand Total · commissary stock + all cold storages above (most kg on hand first)' : 'Grand Total per commissary (commissary stock + its cold storages), then All Commissary (most kg on hand first)';
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Commissary & Cold storage stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...grows] }
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export Grand Total cold storage stock"><h2 style="font-size:18px">Export Grand Total · Cold storage stock</h2><div class="tiny">${esc(csExpLabel(new Date()))}. Nothing is changed in the POS.</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export Grand Total cold storage stock"><h2 style="font-size:18px">Export Grand Total · Commissary &amp; Cold storage stock</h2><div class="tiny">${esc(csExpLabel(new Date()))}. Nothing is changed in the POS.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(g ? 'Tuna Republik · Grand Total · Cold storage stock' : 'Tuna Republik · Cold storage stock', M, 44);
+@@TRP-REPLACE@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(g ? 'Tuna Republik · Grand Total · Commissary & Cold storage stock' : 'Tuna Republik · Cold storage stock', M, 44);
+@@TRP-END@@
