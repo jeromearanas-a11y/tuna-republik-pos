@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Staff positions</h2>${can ? '<button class="btn primary sm" data-act="posAdd">+ Add position</button>' : ''}</div>
+    <p class="muted" style="margin:4px 0 8px">The jobs people do, such as Cashier or Kitchen Staff. Pick one for each user with Edit above. FB Loan uses the same list on Application, Edit loan and Client Profile.${can ? '' : ' Head Office manages this list.'}</p>
+    <div class="scroll" style="max-width:560px"><table><thead><tr><th>Position</th><th class="r">Users</th>${can ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Staff positions</h2><div class="row" style="gap:6px;flex-wrap:nowrap">${can && U.posOpen ? '<button class="btn primary sm" data-act="posAdd">+ Add position</button>' : ''}<button class="btn sm" data-act="posOpen" aria-expanded="${!!U.posOpen}" aria-controls="pos-box">${U.posOpen ? '▾ Minimize' : '▸ Show'}</button></div></div>
+    ${!U.posOpen ? `<div class="tiny" style="margin-top:4px">${staffPositions().length} position${staffPositions().length === 1 ? '' : 's'} · minimized. Tap Show to see the list.</div>` : `<div id="pos-box"><p class="muted" style="margin:4px 0 8px">The jobs people do, such as Cashier or Kitchen Staff. Pick one for each user with Edit above. FB Loan uses the same list on Application, Edit loan and Client Profile.${can ? '' : ' Head Office manages this list.'}</p>
+    <div class="scroll" style="max-width:560px"><table><thead><tr><th>Position</th><th class="r">Users</th>${can ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></div>`}</div>`;   // patch394: Staff positions starts minimized (U.posOpen)
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; U.csEditCom = undefined; break;
+    case 'ppOpen': U.ppOpen = !U.ppOpen; break;   // patch368: Per product, all commissaries starts minimized
+@@TRP-REPLACE@@
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; U.csEditCom = undefined; break;
+    case 'posOpen': U.posOpen = !U.posOpen; break;   // patch394: Settings › Users › Staff positions starts minimized
+    case 'ppOpen': U.ppOpen = !U.ppOpen; break;   // patch368: Per product, all commissaries starts minimized
+@@TRP-END@@
