@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+// Commissary Stock-in › From › Cold Storage (source STORAGE) takes stock out. On hand = stock in - taken out.
+@@TRP-REPLACE@@
+// patch382: Commissary Stock-in › From › Cold Storage (source STORAGE) counts as Stock in to that cold storage (user's choice). On hand = stock in - taken out.
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e.item, 'o', e.grams, e.qty);
+@@TRP-REPLACE@@
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e.item, 'i', e.grams, e.qty);   // patch382: stock in, not taken out
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">Stock in to cold storage adds to it. Stock-in with From › Cold Storage takes it out. On hand = stock in − taken out.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">Stock-in with From › Cold Storage adds to that cold storage's Stock in. Count corrections can add or take out. On hand = stock in − taken out.</div>
+@@TRP-END@@
