@@ -228,3 +228,4 @@
 2026-12-10  prod-p408  dpl_8Je2LKzXASJ7CBqdKUcnTW24ES6y  patch408: Commissary Orders - remove To send out per commissary; Date needed -> Delivery Date
 2026-12-10  prod-p409  dpl_BFNDwjhSSGC6KvmRqtZR6Zhe9QWo  patch409: Commissary Stock-in - Recent stock in: Reset data beside Export (Administrator only)
 2026-12-10  prod-p410  dpl_2sEuoSKRye6npvbkPNZeT22ASfAU  patch410: Commissary Stock-in - Recent stock in: view per day / commissary / branch
+2026-12-11  prod-p411  dpl_1mTfLBgcdjdmK5AR2soo8pissEWg  patch411: Cold storage stock shows each commissary's own stock (San Francisco)
