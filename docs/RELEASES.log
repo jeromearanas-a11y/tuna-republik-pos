@@ -194,3 +194,4 @@
 2026-12-10  prod-p371  dpl_BpcC9h9451wtK4GUHxTusdEETzpN  patch371: Commissary Stock-in › Cold storage stock card (in / taken out / on hand per storage) + Stock in to cold storage
 2026-12-10  prod-p372  dpl_Hocm7qHGmLAXJ95XV8CpuyFjZjt1  patch372: Commissary Dashboard › Stock Inventory – Production – Branch order: Edit per product (stock count, production run, branch order qty)
 2026-12-10  prod-p373  dpl_7yjyw71PMQPrtJBffNycJtRVryp4  patch373: very light gray header row on Commissary Dashboard › Stock Inventory – Production – Branch order table
+2026-12-10  prod-p374  dpl_GHTJiDMYRcnqBUNch3EQgEJWUh5R  patch374: Commissary Dashboard › Stock Inventory – Production – Branch order: Edit moved to its own column after Status
