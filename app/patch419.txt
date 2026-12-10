@@ -1,0 +1,170 @@
+@@TRP-FIND@@
+function peso(cents) {
+  const neg = cents < 0, a = Math.abs(cents);
+@@TRP-REPLACE@@
+function peso(cents) {
+  if (comWhole()) { const n = Math.round((Number(cents) || 0) / 100) || 0; return (n < 0 ? '-' : '') + '₱' + Math.abs(n).toLocaleString('en-PH'); }   // patch419
+  const neg = cents < 0, a = Math.abs(cents);
+@@TRP-END@@
+@@TRP-FIND@@
+  const sheetXml = (s) => {
+    const widths = []; s.rows.forEach((r) => r.forEach((c, i) => { const len = c && typeof c === 'object' ? ('n' in c ? Number(c.n).toFixed(2).length : String(c.b ?? '').length) : String(c ?? '').length; widths[i] = Math.min(60, Math.max(widths[i] ?? 8, len + 2)); }));
+@@TRP-REPLACE@@
+  const sheetXml = (s) => {
+    const W = comWhole();   // patch419: Commissary exports: #,##0 (no decimals)
+    const widths = []; s.rows.forEach((r) => r.forEach((c, i) => { const len = c && typeof c === 'object' ? ('n' in c ? Number(c.n).toFixed(2).length : String(c.b ?? '').length) : String(c ?? '').length; widths[i] = Math.min(60, Math.max(widths[i] ?? 8, len + 2)); }));
+@@TRP-END@@
+@@TRP-FIND@@
+      if (typeof c === 'number' && Number.isFinite(c)) return `<c r="${ref}"><v>${c}</v></c>`;
+      if (typeof c === 'object' && 'n' in c) return Number.isFinite(c.n) ? `<c r="${ref}" s="1"><v>${c.n}</v></c>` : '';
+@@TRP-REPLACE@@
+      if (typeof c === 'number' && Number.isFinite(c)) return `<c r="${ref}"${W ? ' s="3"' : ''}><v>${c}</v></c>`;
+      if (typeof c === 'object' && 'n' in c) return Number.isFinite(c.n) ? `<c r="${ref}" s="${W ? 3 : 1}"><v>${c.n}</v></c>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+@@TRP-REPLACE@@
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+@@TRP-END@@
+@@TRP-FIND@@
+const kg = (g) => (g / 1000).toFixed(2) + ' kg';
+@@TRP-REPLACE@@
+// patch419: Commissary (its tabs, and its Grand Total card and exports on the Dashboard) shows whole numbers with commas,
+// no decimals: kg, pcs, boxes, pax and ₱. Other modules keep their decimals. Typed-in values keep full precision.
+let COM_WHOLE = 0;   // > 0 while drawing or exporting Commissary content outside the Commissary tabs
+const COM_TABS = ['common', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'];
+const comWhole = () => COM_WHOLE > 0 || COM_TABS.includes(U.tab);
+const wnum = (x) => (Math.round(+x || 0) || 0).toLocaleString('en-US');
+const cnum = (x, d = 2) => (comWhole() ? wnum(x) : String(+(+x || 0).toFixed(d)));
+const kgN = (g) => (comWhole() ? wnum(g / 1000) : (g / 1000).toFixed(2));
+const kg = (g) => kgN(g) + ' kg';
+@@TRP-END@@
+@@TRP-FIND@@
+const tunaQtyText = (q, unit) => (unit === 'kg' ? '' : `${+Number(q || 0).toFixed(2)} ${Math.abs(q) === 1 ? tunaUnitsObj()[unit] ?? unit : tunaUnitPl(unit)}`);
+const tnQtyItem = (q, it) => (pcWord(it) === 'pax' ? `${+Number(q || 0).toFixed(2)} pax` : tunaQtyText(q, tunaUnitOf(it)));   // patch379: Sisig and Nuggets counts say pax
+@@TRP-REPLACE@@
+const tunaQtyText = (q, unit) => (unit === 'kg' ? '' : `${cnum(q)} ${Math.abs(q) === 1 ? tunaUnitsObj()[unit] ?? unit : tunaUnitPl(unit)}`);
+const tnQtyItem = (q, it) => (pcWord(it) === 'pax' ? `${cnum(q)} pax` : tunaQtyText(q, tunaUnitOf(it)));   // patch379: Sisig and Nuggets counts say pax
+@@TRP-END@@
+@@TRP-FIND@@
+const stkCnt = (p, r) => (p.unit === 'kg' ? kg(r.g) + (r.q > 0 ? ' · ' + +Number(r.q).toFixed(2) + ' pcs' : '') : tunaQtyText(r.q, p.unit));
+@@TRP-REPLACE@@
+const stkCnt = (p, r) => (p.unit === 'kg' ? kg(r.g) + (r.q > 0 ? ' · ' + cnum(r.q) + ' pcs' : '') : tunaQtyText(r.q, p.unit));
+@@TRP-END@@
+@@TRP-FIND@@
+const tnTotalsText = (ls) => { const t = ls.reduce((a, l) => a + tnLineG(l), 0), px = ls.reduce((a, l) => a + (tunaIsPcs(tunaCanon(l.item)) ? tnLinePcs(l) : 0), 0), p = ls.reduce((a, l) => a + tnLinePcs(l), 0) - px, c = ls.reduce((a, l) => a + tnLineAmt(l), 0); return [t > 0 ? 'Total ' + kg(t) : '', p > 0 ? p + ' pcs' : '', px > 0 ? px + ' pax' : '', c > 0 ? peso(c) : ''].filter(Boolean).map((x) => ' · ' + x).join(''); };
+@@TRP-REPLACE@@
+const tnTotalsText = (ls) => { const t = ls.reduce((a, l) => a + tnLineG(l), 0), px = ls.reduce((a, l) => a + (tunaIsPcs(tunaCanon(l.item)) ? tnLinePcs(l) : 0), 0), p = ls.reduce((a, l) => a + tnLinePcs(l), 0) - px, c = ls.reduce((a, l) => a + tnLineAmt(l), 0); return [t > 0 ? 'Total ' + kg(t) : '', p > 0 ? cnum(p) + ' pcs' : '', px > 0 ? cnum(px) + ' pax' : '', c > 0 ? peso(c) : ''].filter(Boolean).map((x) => ' · ' + x).join(''); };
+@@TRP-END@@
+@@TRP-FIND@@
+  const pcsN = lines.reduce((t, l) => t + (pcWord(l.item) !== 'pax' && ((l.priceCents && l.mode !== 'KGP') || tunaUnitOf(l.item) === 'pc') ? l.qty || 0 : 0), 0), paxN = lines.reduce((t, l) => t + (pcWord(l.item) === 'pax' ? l.qty || 0 : 0), 0), amt = lines.reduce((t, l) => t + (l.totalCents || 0), 0), sumTxt = [total ? kg(total) : '', pcsN ? pcsN + ' pcs' : '', paxN ? paxN + ' pax' : '', amt ? peso(amt) : ''].filter(Boolean).join(' · ');
+@@TRP-REPLACE@@
+  const pcsN = lines.reduce((t, l) => t + (pcWord(l.item) !== 'pax' && ((l.priceCents && l.mode !== 'KGP') || tunaUnitOf(l.item) === 'pc') ? l.qty || 0 : 0), 0), paxN = lines.reduce((t, l) => t + (pcWord(l.item) === 'pax' ? l.qty || 0 : 0), 0), amt = lines.reduce((t, l) => t + (l.totalCents || 0), 0), sumTxt = [total ? kg(total) : '', pcsN ? cnum(pcsN) + ' pcs' : '', paxN ? cnum(paxN) + ' pax' : '', amt ? peso(amt) : ''].filter(Boolean).join(' · ');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (k === 'pcs') { const ok = prRows(l).map(prRowOk).filter(Boolean), n = ok.reduce((t, r) => t + r.n, 0), c = ok.reduce((t, r) => t + r.n * r.c, 0); return n ? `Total ${n} pcs · ${peso(c)}` : ''; }
+@@TRP-REPLACE@@
+  if (k === 'pcs') { const ok = prRows(l).map(prRowOk).filter(Boolean), n = ok.reduce((t, r) => t + r.n, 0), c = ok.reduce((t, r) => t + r.n * r.c, 0); return n ? `Total ${cnum(n)} pcs · ${peso(c)}` : ''; }
+@@TRP-END@@
+@@TRP-FIND@@
+        return opt('', av.length ? `Choose tuna… (${av.length} in stock)` : `No ${stkNT() ? 'items' : 'tuna'} in stock at ${com}`, !ln.item) + av.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)}${(lv[it]?.q ?? 0) > 0 ? ' · ' + +Number(lv[it].q).toFixed(2) + ' pcs' : ''} available`, ln.item === it)).join(''); })()}</select></div>
+@@TRP-REPLACE@@
+        return opt('', av.length ? `Choose tuna… (${av.length} in stock)` : `No ${stkNT() ? 'items' : 'tuna'} in stock at ${com}`, !ln.item) + av.map((it) => opt(it, `${it} · ${kg(lv[it]?.g ?? 0)}${(lv[it]?.q ?? 0) > 0 ? ' · ' + cnum(lv[it].q) + ' pcs' : ''} available`, ln.item === it)).join(''); })()}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    const madeTxt = Object.entries(made).map(([it, q]) => `${esc(it)} <b>${+q.toFixed(2)} ${esc(unitOf(it))}</b>`).join(' · ');
+@@TRP-REPLACE@@
+    const madeTxt = Object.entries(made).map(([it, q]) => `${esc(it)} <b>${cnum(q)} ${esc(unitOf(it))}</b>`).join(' · ');
+@@TRP-END@@
+@@TRP-FIND@@
+const boQtyText = (q, item, unit) => (unit === 'kg' ? `${+Number(q || 0).toFixed(3)} kg` : `${+Number(q || 0).toFixed(2)} ${boUnitText(item)}`);
+@@TRP-REPLACE@@
+const boQtyText = (q, item, unit) => (unit === 'kg' ? `${cnum(q, 3)} kg` : `${cnum(q)} ${boUnitText(item)}`);
+@@TRP-END@@
+@@TRP-FIND@@
+    const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${+q.toFixed(2)}`).join(' · ');
+    return `<tr><td><b>${esc(it)}</b></td><td>${esc(boUnitText(it))}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r" style="font-weight:600">${d > 0 ? '+' : ''}${d}</td><td><span class="pill ${cls}">${st}</span></td></tr>`;
+@@TRP-REPLACE@@
+    const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${cnum(q)}`).join(' · ');
+    return `<tr><td><b>${esc(it)}</b></td><td>${esc(boUnitText(it))}</td><td class="r">${o ? cnum(o) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}</td><td class="r">${a ? cnum(a) : '–'}</td><td class="r" style="font-weight:600">${d > 0 ? '+' : ''}${cnum(d)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const keep = COM_FORCE; COM_FORCE = '';
+  try { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable); } finally { COM_FORCE = keep; }
+@@TRP-REPLACE@@
+  const keep = COM_FORCE; COM_FORCE = ''; COM_WHOLE++;   // patch419: whole numbers, as in Commissary
+  try { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable); } finally { COM_FORCE = keep; COM_WHOLE--; }
+@@TRP-END@@
+@@TRP-FIND@@
+const csAmt = (g, q, it) => { const u = tunaUnitOf(it), a = []; if (g || (u === 'kg' && !q)) a.push(kg(g)); if (q || (u !== 'kg' && !g)) a.push(u === 'kg' ? +(+q).toFixed(2) + ' pcs' : tunaQtyText(q, u)); return a.join(' + '); };
+@@TRP-REPLACE@@
+const csAmt = (g, q, it) => { const u = tunaUnitOf(it), a = []; if (g || (u === 'kg' && !q)) a.push(kg(g)); if (q || (u !== 'kg' && !g)) a.push(u === 'kg' ? cnum(q) + ' pcs' : tunaQtyText(q, u)); return a.join(' + '); };
+@@TRP-END@@
+@@TRP-FIND@@
+const csBoxTxt = (q, it) => { const u = tunaUnitOf(it), n = +(+q).toFixed(2); return u === 'box' ? String(n) : n + ' ' + (tunaIsPcs(tunaCanon(it)) ? 'pax' : u === 'kg' ? 'pcs' : Math.abs(n) === 1 ? tunaUnitsObj()[u] ?? u : tunaUnitPl(u)); };
+@@TRP-REPLACE@@
+const csBoxTxt = (q, it) => { const u = tunaUnitOf(it), n = +(+q).toFixed(2), t = cnum(q); return u === 'box' ? t : t + ' ' + (tunaIsPcs(tunaCanon(it)) ? 'pax' : u === 'kg' ? 'pcs' : Math.abs(n) === 1 ? tunaUnitsObj()[u] ?? u : tunaUnitPl(u)); };
+@@TRP-END@@
+@@TRP-FIND@@
+  const pair = (g, q, zero) => { const [b, k] = csShow(g, q, it, zero); return [b ? csBoxTxt(q, it) : '–', k ? (g / 1000).toFixed(2) : '–']; };
+@@TRP-REPLACE@@
+  const pair = (g, q, zero) => { const [b, k] = csShow(g, q, it, zero); return [b ? csBoxTxt(q, it) : '–', k ? kgN(g) : '–']; };
+@@TRP-END@@
+@@TRP-FIND@@
+  if (r.ib > 0) { const n = +(+r.ib).toFixed(2), bx = n + ' ' + (n === 1 ? 'box' : 'boxes'); inn[0] = inn[0] === '–' ? bx : bx + ' + ' + inn[0]; }   // patch383: Stock in also shows the No. of box
+@@TRP-REPLACE@@
+  if (r.ib > 0) { const n = +(+r.ib).toFixed(2), bx = cnum(n) + ' ' + (n === 1 ? 'box' : 'boxes'); inn[0] = inn[0] === '–' ? bx : bx + ' + ' + inn[0]; }   // patch383: Stock in also shows the No. of box
+@@TRP-END@@
+@@TRP-FIND@@
+function csXlsx(g) {   // patch388: g = Grand Total · Cold storage (Storage) stock only
+@@TRP-REPLACE@@
+function csXlsx(g) { COM_WHOLE++; try { return csXlsx0(g); } finally { COM_WHOLE--; } }   // patch419: whole numbers, also from the Dashboard
+function csXlsx0(g) {   // patch388: g = Grand Total · Cold storage (Storage) stock only
+@@TRP-END@@
+@@TRP-FIND@@
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' }), M = 36, H = doc.internal.pageSize.getHeight();
+@@TRP-REPLACE@@
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  COM_WHOLE++; try {   // patch419: whole numbers, also from the Dashboard (no await below)
+  const now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' }), M = 36, H = doc.internal.pageSize.getHeight();
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = csExpName('pdf', g);
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+const csLinesNow = () => [...document.querySelectorAll('[data-csline]')].map((r) => ({ item: r.querySelector('.cs-li')?.value ?? '', amt: r.querySelector('.cs-la')?.value ?? '', u: r.querySelector('.cs-lu')?.value ?? '' }));
+@@TRP-REPLACE@@
+  const name = csExpName('pdf', g);
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+  } finally { COM_WHOLE--; }
+}
+const csLinesNow = () => [...document.querySelectorAll('[data-csline]')].map((r) => ({ item: r.querySelector('.cs-li')?.value ?? '', amt: r.querySelector('.cs-la')?.value ?? '', u: r.querySelector('.cs-lu')?.value ?? '' }));
+@@TRP-END@@
+@@TRP-FIND@@
+    const onHand = (it) => { const r = stockOf(it); return boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && (r.q || 0) > 0 ? ' · ' + +Number(r.q).toFixed(2) + ' pcs' : ''); };
+@@TRP-REPLACE@@
+    const onHand = (it) => { const r = stockOf(it); return boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && (r.q || 0) > 0 ? ' · ' + cnum(r.q) + ' pcs' : ''); };
+@@TRP-END@@
+@@TRP-FIND@@
+      const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${+q.toFixed(2)}`).join(' · ');
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div></td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${+ord[it].kg.toFixed(3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + d : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td>${isHQ() ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(com, date, it))}" aria-label="Edit ${esc(it)}">Edit</button></td>` : ''}</tr>`;   // patch374: Edit after Status
+@@TRP-REPLACE@@
+      const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${cnum(q)}`).join(' · ');
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div></td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? cnum(a) : '–'}</td><td class="r">${o ? cnum(o) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${cnum(ord[it].kg, 3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + cnum(d) : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td>${isHQ() ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(com, date, it))}" aria-label="Edit ${esc(it)}">Edit</button></td>` : ''}</tr>`;   // patch374: Edit after Status
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;${line}"><span>${esc(x.batch || x.ref || 'Production run')}${x.byName ? ' · ' + esc(x.byName) : ''}${q ? ` · <b>${+q.toFixed(2)} ${esc(boUnitText(it))}</b>` : ''}</span><button class="btn sm" data-act="mfProdRun" data-v="${esc(x.g)}">Edit run</button></div>`; };
+@@TRP-REPLACE@@
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;${line}"><span>${esc(x.batch || x.ref || 'Production run')}${x.byName ? ' · ' + esc(x.byName) : ''}${q ? ` · <b>${cnum(q)} ${esc(boUnitText(it))}</b>` : ''}</span><button class="btn sm" data-act="mfProdRun" data-v="${esc(x.g)}">Edit run</button></div>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-bottom:4px">On hand now: <b>${esc(boOnHand(lv, it))}</b>${isKg && r.q ? ' · ' + esc(+(+r.q).toFixed(2) + ' pcs') : ''}. Enter what was counted; leave it blank to keep the stock as it is.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-bottom:4px">On hand now: <b>${esc(boOnHand(lv, it))}</b>${isKg && r.q ? ' · ' + esc(cnum(r.q) + ' pcs') : ''}. Enter what was counted; leave it blank to keep the stock as it is.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <h3 style="font-size:15px;margin:12px 0 4px">Production · ${made ? +made.toFixed(2) + ' ' + esc(boUnitText(it)) : 'none'}</h3>
+@@TRP-REPLACE@@
+    <h3 style="font-size:15px;margin:12px 0 4px">Production · ${made ? cnum(made) + ' ' + esc(boUnitText(it)) : 'none'}</h3>
+@@TRP-END@@
