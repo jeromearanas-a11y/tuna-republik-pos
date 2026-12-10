@@ -1,0 +1,69 @@
+@@TRP-FIND@@
+  const T = boOTotals(D.list);
+@@TRP-REPLACE@@
+  const T = boOTotals(D.list), H = D.head ?? BO_HEAD, ti = H.indexOf('Total');   // patch405: columns follow D.head (commissary orders have no Status)
+@@TRP-END@@
+@@TRP-FIND@@
+    <table><thead><tr>${(D.head ?? BO_HEAD).map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = (D.row ?? boORow)(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3].map(esc).join('<br>')}</td><td>${esc(r[4])}</td><td class="r">${esc(r[5])}</td><td>${esc(r[6])}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="4"><b>Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}</b></td><td></td><td class="r"><b>${T.total ? peso(T.total) : '-'}</b></td><td></td></tr></tfoot></table>`;
+@@TRP-REPLACE@@
+    <table><thead><tr>${H.map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = (D.row ?? boORow)(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}>${r.map((v, i) => `<td${i === ti ? ' class="r"' : ''}>${i === 1 ? '<b>' + esc(v) + '</b>' : Array.isArray(v) ? v.map(esc).join('<br>') : esc(v)}</td>`).join('')}</tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="${ti - 1}"><b>Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}</b></td><td></td><td class="r"><b>${T.total ? peso(T.total) : '-'}</b></td>${'<td></td>'.repeat(H.length - ti - 1)}</tr></tfoot></table>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.autoTable({ head: [D.head ?? BO_HEAD], body: D.list.map((o) => { const r = (D.row ?? boORow)(o); return [r[0], r[1], r[2], r[3].join('\n'), r[4], r[5], r[6]].map(clean); }),
+    foot: [[clean(`Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}`), '', '', '', '', clean(T.total ? peso(T.total) : '-'), '']], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, 5: { halign: 'right' } }, showFoot: 'lastPage',
+@@TRP-REPLACE@@
+  const H = D.head ?? BO_HEAD, ti = H.indexOf('Total');   // patch405: columns follow D.head
+  doc.autoTable({ head: [H], body: D.list.map((o) => (D.row ?? boORow)(o).map((v) => clean(Array.isArray(v) ? v.join('\n') : v))),
+    foot: [[clean(`Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}`), ...Array(ti - 1).fill(''), clean(T.total ? peso(T.total) : '-'), ...Array(H.length - ti - 1).fill('')]], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, [ti]: { halign: 'right' } }, showFoot: 'lastPage',
+@@TRP-END@@
+@@TRP-FIND@@
+// them out: the products to send per commissary (Approved / For approval), then each branch's orders, soonest Date needed first.
+@@TRP-REPLACE@@
+// them out: one box per commissary with the number of orders and the total (patch405: Products to send out and Orders removed).
+@@TRP-END@@
+@@TRP-FIND@@
+    const xs = xpool.filter((o) => o.from === c), items = {};
+    for (const o of [...os, ...xs]) for (const l of o.items ?? []) { const k = tunaCanon(l.item) + (l.unit === 'kg' ? '|kg' : ''), r = (items[k] ??= { item: l.item, unit: boLnUnit(l), ok: 0, wait: 0 }); r[o.appr === 'OK' ? 'ok' : 'wait'] += l.qty || 0; }
+    const rows = Object.values(items).sort((a, b) => a.item.localeCompare(b.item)), q = (x, n) => (n ? esc(boQtyText(n, x.item, x.unit)) : '–');
+    const nBr = new Set(os.map((o) => o.branch)).size, tot = [...os, ...xs].reduce((t, o) => t + boTotal(o), 0), nm = (o) => (o.from ? o.to : branchName(o.branch));
+    return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">${esc(c || 'No commissary set')}</h2><div class="tiny" style="margin-bottom:8px">${os.length} branch order${os.length === 1 ? '' : 's'} · ${nBr} branch${nBr === 1 ? '' : 'es'}${xs.length ? ` · ${xs.length} commissary order${xs.length === 1 ? '' : 's'}` : ''}${tot ? ' · total ' + peso(tot) : ''}</div>
+      <h3 style="font-size:15px;margin:0 0 4px">Products to send out</h3>
+      <div class="scroll" style="margin-bottom:12px"><table><thead><tr><th>Product</th><th class="r">Approved</th><th class="r">For approval</th><th class="r">Total</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${esc(x.item)}</td><td class="r">${q(x, x.ok)}</td><td class="r">${q(x, x.wait)}</td><td class="r"><b>${q(x, x.ok + x.wait)}</b></td></tr>`).join('')}</tbody></table></div>
+      <h3 style="font-size:15px;margin:0 0 4px">Orders</h3>
+      <div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch / commissary</th><th>Products</th><th>Status</th></tr></thead><tbody>${[...os, ...xs].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.from ? 1 : 0) - (b.from ? 1 : 0) || nm(a).localeCompare(nm(b)) || (a.createdAt || 0) - (b.createdAt || 0)).map((o) => `<tr><td style="white-space:nowrap">${esc(o.date || '–')}</td><td>${o.from ? `${esc(o.to)} <span class="tiny">· commissary order</span>` : esc(branchName(o.branch))}</td><td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}</td><td style="white-space:nowrap"><b style="color:${o.appr === 'OK' ? 'var(--good)' : 'var(--warn)'}">${o.appr === 'OK' ? '✓ ' : ''}${esc(boStat(o))}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+    const xs = xpool.filter((o) => o.from === c);
+    const nBr = new Set(os.map((o) => o.branch)).size, tot = [...os, ...xs].reduce((t, o) => t + boTotal(o), 0);
+    return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">${esc(c || 'No commissary set')}</h2><div class="tiny" style="margin-bottom:8px">${os.length} branch order${os.length === 1 ? '' : 's'} · ${nBr} branch${nBr === 1 ? '' : 'es'}${xs.length ? ` · ${xs.length} commissary order${xs.length === 1 ? '' : 's'}` : ''}${tot ? ' · total ' + peso(tot) : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(ccOK(o)).slice(2)];
+@@TRP-REPLACE@@
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(ccOK(o)).slice(2).filter(([k]) => k !== 'Status' || o.voided)];   // patch405: Status only when cancelled
+@@TRP-END@@
+@@TRP-FIND@@
+const CC_HEAD = ['Date needed', 'From commissary', 'To commissary', 'Products', 'Status', 'Total', 'Notes / by'];
+const ccORow = (o) => [o.date || '', o.from || '-', o.to || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+@@TRP-REPLACE@@
+const CC_HEAD = ['Date needed', 'From commissary', 'To commissary', 'Products', 'Total', 'Notes / by'];   // patch405: no Status
+const ccORow = (o) => [o.date || '', o.from || '-', o.to || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), boTotal(o) ? peso(boTotal(o)) : '-', [o.voided ? 'Cancelled' + (o.voidedByName ? ' by ' + o.voidedByName : '') : '', o.note, o.byName].filter(Boolean).join(' · ')];
+@@TRP-END@@
+@@TRP-FIND@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>From</th><th>To</th><th>Products</th><th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && ccCanVoid(o) ? `<button class="btn sm primary" data-act="ccEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(o.to)} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+@@TRP-REPLACE@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>From</th><th>To</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && ccCanVoid(o) ? `<button class="btn sm primary" data-act="ccEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(o.to)} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      <td style="white-space:nowrap"><b style="color:${o.voided ? 'var(--muted)' : o.appr === 'OK' ? 'var(--good)' : o.appr === 'NO' ? 'var(--alert)' : 'var(--warn)'}">${o.appr === 'OK' && !o.voided ? '✓ ' : o.appr === 'NO' && !o.voided ? '✕ ' : ''}${esc(boStat(o))}</b>${!o.voided && o.apprByName ? `<div class="tiny">by ${esc(o.apprByName)}${o.apprAt ? ' · ' + esc(stampText(o.apprAt)) : ''}</div>` : ''}</td>
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.editedByName ? `<div>edited by ${esc(o.editedByName)}${o.editedAt ? ' · ' + esc(stampText(o.editedAt)) : ''}</div>` : ''}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="ccPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="ccPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && ccCanVoid(o) ? ` <button class="btn sm" data-act="ccVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+@@TRP-REPLACE@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.editedByName ? `<div>edited by ${esc(o.editedByName)}${o.editedAt ? ' · ' + esc(stampText(o.editedAt)) : ''}</div>` : ''}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="ccPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="ccPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && ccCanVoid(o) ? ` <button class="btn sm" data-act="ccVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+@@TRP-END@@
