@@ -234,3 +234,4 @@
 2026-12-11  prod-p414  dpl_CScAp5gJCa28sFqysQvR4pUg58wq  patch414: Summary of all commissaries drops In stock / Out of stock; Total weight renamed On hand (kg)
 2026-12-11  prod-p415  dpl_ABM6VXXUuLms4k8uiCUX6tus7PKs  patch415: Grand Total moved to top of Commissary Stock-in; adds Grand Total On hand per commissary
 2026-12-11  prod-p416  dpl_EJ7wL4VtAodjf1dQv8YCAqZymtrK  patch416: Grand Total export (Excel/PDF) adds Grand Total On hand per commissary
+2026-12-11  prod-p417  dpl_AEHwMNRPD1AJ1Mo8qsieoncsiv9S  patch417: Can record production per-user right (own commissaries; Edit/Void stay HQ)
