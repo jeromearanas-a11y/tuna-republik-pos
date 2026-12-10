@@ -1,0 +1,33 @@
+@@TRP-FIND@@
+  const { lv: glv, groups: ggr, cur: gcur } = csExpGroups(), rows = list.map(rowOf), grows = csGrandParts(glv, ggr, gcur).flatMap(([t, m]) => csByKg(m).map((it) => rowOf({ grp: 'Grand total · ' + t, s: 'Commissary + cold storages', it, r: m[it] })));   // patch385; patch387: per commissary, then All Commissary; most kg on hand first
+@@TRP-REPLACE@@
+  const { lv: glv, groups: ggr, cur: gcur } = csExpGroups(), rows = list.map(rowOf), gparts = csGrandParts(glv, ggr, gcur), grows = gparts.flatMap(([t, m]) => csByKg(m).map((it) => rowOf({ grp: 'Grand total · ' + t, s: 'Commissary + cold storages', it, r: m[it] })));
+  const ohKg = (m) => Object.values(m).reduce((s, r) => s + (r.ig - r.og), 0), ohrows = gparts.length ? [[{ b: 'Grand Total On hand per commissary' }], [{ b: 'Commissary' }, { b: 'On hand · Kg' }], ...gparts.map(([t, m]) => [t === 'All Commissary' ? { b: t } : t, { n: ohKg(m) / 1000 }]), []] : [];   // patch416: On hand only, per commissary, then All Commissary   // patch385; patch387: per commissary, then All Commissary; most kg on hand first
+@@TRP-END@@
+@@TRP-FIND@@
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Commissary & Cold storage stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...grows] }
+    : { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: gt }], ...grows] : [])] };
+@@TRP-REPLACE@@
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Commissary & Cold storage stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], ...ohrows, head, ...grows] }
+    : { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...rows, ...(grows.length ? [[], ...ohrows, [{ b: gt }], ...grows] : [])] };
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="expopt" data-act="csgXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">The Grand Total per commissary, then All Commissary: Stock in, Stock out and On hand (Box and Kg), most kg on hand first.</span></span></button>
+@@TRP-REPLACE@@
+    <button class="expopt" data-act="csgXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Grand Total On hand per commissary first, then the Grand Total per commissary and All Commissary: Stock in, Stock out and On hand (Box and Kg), most kg on hand first.</span></span></button>
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const [t, m] of csGrandParts(lv, groups, cur)) put('Grand Total  ·  ' + t, m, true);   // patch387
+@@TRP-REPLACE@@
+  const gparts = csGrandParts(lv, groups, cur);
+  if (gparts.length) {   // patch416: Grand Total On hand per commissary (kg), then All Commissary
+    const ohKg = (m) => Object.values(m).reduce((s, r) => s + (r.ig - r.og), 0), oh = gparts.map(([t, m]) => [t, ohKg(m)]);
+    if (y > H - 90) { doc.addPage(); y = 44; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text('Grand Total On hand per commissary', M, y);
+    doc.autoTable({ head: [['Commissary', 'On hand (kg)']], body: oh.map(([t, g]) => [clean(t), clean(kg(g))]), startY: y + 6, theme: 'grid', margin: { left: M, right: M }, tableWidth: 300,
+      styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+      didParseCell: (d) => { if (d.section !== 'body') return; if (oh[d.row.index][0] === 'All Commissary') d.cell.styles.fontStyle = 'bold'; if (d.column.index === 1 && oh[d.row.index][1] < 0) d.cell.styles.textColor = [200, 30, 30]; } });
+    y = doc.lastAutoTable.finalY + 24;
+  }
+  for (const [t, m] of gparts) put('Grand Total  ·  ' + t, m, true);   // patch387
+@@TRP-END@@
