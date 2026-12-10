@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+const tnStoreOf = (v) => (typeof v === 'string' && v.startsWith('STORE:') && coldStoreList().includes(v.slice(6)) ? v.slice(6) : '');
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (tables per commissary + recent stock in); 'delivery' = Suppliers › Receive delivery (form only)
+@@TRP-REPLACE@@
+const tnStoreOf = (v) => (typeof v === 'string' && v.startsWith('STORE:') && coldStoreList().includes(v.slice(6)) ? v.slice(6) : '');
+const tnSrcVal = () => ($('tn-src')?.value === 'STORE' ? 'STORE:' + ($('tn-store')?.value ?? '') : $('tn-src')?.value ?? '');   // patch370: From = Cold Storage + which storage
+function tunaStockSection(mode = 'form') {   // 'form' = Stock-in (record); 'stock' = Tuna Republik (tables per commissary + recent stock in); 'delivery' = Suppliers › Receive delivery (form only)
+@@TRP-END@@
+@@TRP-FIND@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : myCom(coms), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : !full && tnStoreOf(U.tnSrc) ? U.tnSrc : 'SUPPLIER';   // patch362: or a storage
+@@TRP-REPLACE@@
+  const to = cur && coms.includes(cur) ? cur : coms.includes(U.tnTo) ? U.tnTo : myCom(coms), src = U.tnSrc === 'COMMISSARY' && coms.length > 1 ? 'COMMISSARY' : !full && coldStoreList().length && (U.tnSrc === 'STORE' || tnStoreOf(U.tnSrc)) ? 'STORE' : 'SUPPLIER';   // patch362: or a storage; patch370: Supplier / Commissary / Cold Storage
+  const stSel = tnStoreOf(U.tnSrc) || (csOfCom(to)[0] ?? coldStoreList()[0] ?? '');   // patch370: the cold storage picked (default: one under this commissary)
+@@TRP-END@@
+@@TRP-FIND@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1"><div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Another commissary', src === 'COMMISSARY') : ''}${coldStoreList().map((s) => opt('STORE:' + s, csLabel(s), src === 'STORE:' + s)).join('')}</select></div>
+@@TRP-REPLACE@@
+      ${!full ? `<input type="hidden" id="tn-si" value="1"><div class="field"><label for="tn-src">From</label><select id="tn-src" data-chg="tnSrc">${opt('SUPPLIER', 'Supplier', src === 'SUPPLIER')}${coms.length > 1 ? opt('COMMISSARY', 'Commissary', src === 'COMMISSARY') : ''}${coldStoreList().length ? opt('STORE', 'Cold Storage', src === 'STORE') : ''}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      : tnStoreOf(src) ? '' : `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>`}
+@@TRP-REPLACE@@
+      : src === 'STORE' ? `<div class="field"><label for="tn-store">From cold storage <span style="color:var(--alert)" aria-hidden="true">*</span></label><select id="tn-store" data-chg="tnStore">${coldStoreList().map((s) => opt(s, csLabel(s), s === stSel)).join('')}</select></div>`
+      : `<div class="field"><label>From Supplier <span style="color:var(--alert)" aria-hidden="true">*</span></label><input type="hidden" id="tn-sup" value="${v('tn-sup')}"><button class="btn${d['tn-sup'] ? '' : ' primary'}" data-act="tnSupBox" aria-expanded="${!!U.tnSupOpen}" aria-required="true" style="width:100%;justify-content:space-between">${d['tn-sup'] ? esc(d['tn-sup']) : 'Choose supplier…'} <span aria-hidden="true">${U.tnSupOpen ? '▴' : '▾'}</span></button></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : $('tn-si') && tnStoreOf($('tn-src').value) ? 'STORAGE' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-REPLACE@@
+  const coms = branchClusters(), to = $('tn-to')?.value, src = !$('tn-src') ? 'DIRECT' : $('tn-src').value === 'COMMISSARY' ? 'COMMISSARY' : $('tn-si') && ($('tn-src').value === 'STORE' || tnStoreOf(tnSrcVal())) ? 'STORAGE' : 'SUPPLIER', date = $('tn-date') ? $('tn-date').value : dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+  else if (src === 'STORAGE') extra = { storage: tnStoreOf($('tn-src').value) };   // patch362: from Jentec / Antongalon Storage
+@@TRP-REPLACE@@
+  else if (src === 'STORAGE') { if (!tnStoreOf(tnSrcVal())) return toast('Choose the cold storage.', true); extra = { storage: tnStoreOf(tnSrcVal()) }; }   // patch362: from Jentec / Antongalon Storage
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; if (t.dataset.chg === 'tnTo' && U.tab === 'commissary') U.inCom = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'tnStore') { U.tnSrc = 'STORE:' + t.value; return; }   // patch370: which cold storage
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; if (t.dataset.chg === 'tnTo' && U.tab === 'commissary') U.inCom = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-END@@
