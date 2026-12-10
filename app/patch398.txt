@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : `<td>${esc(info.area || '–')}</td>`}<td>${esc(info.cluster || '–')}</td>${mgr ? `<td><button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button></td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-REPLACE@@
+    return `<tr${U.brEdit === b ? ' style="background:var(--brand-soft)"' : ''}><td class="r" style="width:1%;color:var(--ink2)">${no}</td><td><b>${esc(nm)}</b>${b === ctx.branch ? ' <span class="pill">This device</span>' : ''}</td>${fr ? `<td>${esc(info.franchisee || '–')}</td>` : `<td>${esc(info.area || '–')}</td>`}<td>${esc(info.cluster || '–')}</td>${mgr ? `<td>${myBranches().includes(b) ? `<button class="btn sm" data-act="branchRename" data-v="${esc(b)}">Edit</button>` : ''}</td>` : ''}</tr>${edRow(b)}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+function brByName(a, b) { return (!a) - (!b) || String(a ?? '').localeCompare(String(b ?? ''), undefined, { sensitivity: 'base', numeric: true }); }   // A to Z, blanks last
+function brList(kind) {   // Company owned by commissary name, Franchisee by franchisee name, commissaries as entered
+@@TRP-REPLACE@@
+function brByName(a, b) { return (!a) - (!b) || String(a ?? '').localeCompare(String(b ?? ''), undefined, { sensitivity: 'base', numeric: true }); }   // A to Z, blanks last
+// patch398: Settings › Users › "List of Franchisee: Can see every franchisee" (user.frList) — view every franchisee branch, not only those under their commissaries
+const frAll = () => !!ctx.user?.frList;
+function brList(kind) {   // Company owned by commissary name, Franchisee by franchisee name, commissaries as entered
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = myBranches().filter((b) => !brIsHO(b) && brKind(branchInfo(b).own) === kind);
+@@TRP-REPLACE@@
+  const list = (kind === 'FRANCHISE' && frAll() ? BRANCHES : myBranches()).filter((b) => !brIsHO(b) && brKind(branchInfo(b).own) === kind);
+@@TRP-END@@
+@@TRP-FIND@@
+    ` : ''}
+    ${canManageLoanUsers() && u.role !== 'FBLOAN' ? `<div class="field"><label for="u-loanrole">FB Loan access</label><select id="u-loanrole"><option value="">None</option>${Object.entries(LOAN_ROLES).map(([k, n]) => `<option value="${k}" ${u.loanRole === k ? 'selected' : ''}>${n}${k === 'MAKER' ? ' — enters new loan applications' : k === 'REVIEWER' ? ' — checks new loans' : ' — approves loans'}</option>`).join('')}</select><div class="tiny">Gives this person FB Loan with their own login. Same as Settings › Users › FB Loan users › + Add existing user.</div></div>` : ''}
+@@TRP-REPLACE@@
+    ` : ''}
+    ${isHQ() && u.role !== 'FBLOAN' && !ROLES[u.role]?.hq && !ROLES[u.role]?.acct ? `<div class="field"><label>List of Franchisee</label><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-frlist" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${u.frList ? 'checked' : ''}> Can see every franchisee</label><div class="tiny">Settings › Branch/Commissary › List of Franchisee (and the Franchisee table) show every franchisee, not only those under this person's commissaries. View only.</div></div>` : ''}
+    ${canManageLoanUsers() && u.role !== 'FBLOAN' ? `<div class="field"><label for="u-loanrole">FB Loan access</label><select id="u-loanrole"><option value="">None</option>${Object.entries(LOAN_ROLES).map(([k, n]) => `<option value="${k}" ${u.loanRole === k ? 'selected' : ''}>${n}${k === 'MAKER' ? ' — enters new loan applications' : k === 'REVIEWER' ? ' — checks new loans' : ' — approves loans'}</option>`).join('')}</select><div class="tiny">Gives this person FB Loan with their own login. Same as Settings › Users › FB Loan users › + Add existing user.</div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (subUI) { delete doc.comHide; delete doc.subHide; const ch = subOff.filter((x) => COM_SUBTABS.includes(x)), sh = subOff.filter((x) => !COM_SUBTABS.includes(x)); if (ch.length) doc.comHide = ch; if (sh.length) doc.subHide = sh; }   // patch360
+  if ($('u-stktuna')) { delete doc.stkInTuna; if ($('u-stktuna').checked && $('u-tab-commissary')?.checked) doc.stkInTuna = true; }   // patch361: Can record Tuna stock in
+@@TRP-REPLACE@@
+  if (subUI) { delete doc.comHide; delete doc.subHide; const ch = subOff.filter((x) => COM_SUBTABS.includes(x)), sh = subOff.filter((x) => !COM_SUBTABS.includes(x)); if (ch.length) doc.comHide = ch; if (sh.length) doc.subHide = sh; }   // patch360
+  if ($('u-frlist')) { delete doc.frList; if ($('u-frlist').checked) doc.frList = true; }   // patch398: List of Franchisee
+  if ($('u-stktuna')) { delete doc.stkInTuna; if ($('u-stktuna').checked && $('u-tab-commissary')?.checked) doc.stkInTuna = true; }   // patch361: Can record Tuna stock in
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', ...($('u-loanrole') ? { loanRole: $('u-loanrole').value } : {}), role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', ...($('u-loanrole') ? { loanRole: $('u-loanrole').value } : {}), ...($('u-frlist') ? { frList: $('u-frlist').checked } : {}), role: t.value }; renderModal(true); return; }
+@@TRP-END@@
