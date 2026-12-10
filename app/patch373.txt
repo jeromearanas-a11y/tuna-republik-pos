@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+th{color:var(--ink2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+@@TRP-REPLACE@@
+th{color:var(--ink2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.mfhead th{background:rgba(127,127,127,.08)}   /* patch373: Commissary Dashboard › Stock Inventory – Production – Branch order: very light gray header row */
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${rows ? `<div class="scroll"><table class="stk"><thead><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+@@TRP-REPLACE@@
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+@@TRP-END@@
