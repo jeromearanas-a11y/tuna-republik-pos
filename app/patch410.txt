@@ -1,0 +1,60 @@
+@@TRP-FIND@@
+  const pool = tnRecentPool(cur);
+  const recent = pool.filter((e) => !e.voided).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30), removedN = pool.length - pool.filter((e) => !e.voided).length, edCol = hq || recent.some(tnCanEdit);
+  const hist = (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>${mode === 'form' && isAdmin() ? '<button class="btn sm danger" data-act="tnRecReset" title="Administrator only">Reset data</button>' : ''}</div><div class="scroll tnrec"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+@@TRP-REPLACE@@
+  const R = tnRecData(cur), pool = R.pool;   // patch410: Day / Commissary / Branch filters
+  const recent = R.list, removedN = pool.length - pool.filter((e) => !e.voided).length, edCol = hq || recent.some(tnCanEdit);
+  const hist = R.bar + (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>${mode === 'form' && isAdmin() ? '<button class="btn sm danger" data-act="tnRecReset" title="Administrator only">Reset data</button>' : ''}</div><div class="scroll tnrec"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+        <td class="tiny">${esc([e.ref || e.note, e.byName].filter(Boolean).join(' · '))}${e.editedAt ? `<div>edited by ${esc(e.editedByName || '?')}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No stock in yet.</div>')
+@@TRP-REPLACE@@
+        <td class="tiny">${esc([e.ref || e.note, e.byName].filter(Boolean).join(' · '))}${e.editedAt ? `<div>edited by ${esc(e.editedByName || '?')}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : R.live.length ? '<div class="tiny">No stock in matches these filters.</div>' : '<div class="tiny">No stock in yet.</div>')
+@@TRP-END@@
+@@TRP-FIND@@
+const tnRecentList = () => tnRecentPool(tnRecCom()).filter((e) => !e.voided).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+@@TRP-REPLACE@@
+// patch410: Recent stock in › view per day and per commissary & branch (U.trDate / U.trCom / U.trBr; empty = all).
+// No filter: the latest 30, as before. With a filter: every stock in that matches, with a count and total weight. Export follows the filters.
+function tnRecData(cur) {
+  const pool = tnRecentPool(cur), live = pool.filter((e) => !e.voided), opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.trDate ?? '') ? U.trDate : '';
+  const comOpts = cur ? [] : [...new Set(live.flatMap((e) => [e.commissary, e.source === 'COMMISSARY' ? e.from : null]).filter((c) => c && comOK(c)))].sort();
+  const fCom = comOpts.includes(U.trCom) ? U.trCom : '', inCom = (e) => !fCom || e.commissary === fCom || (e.source === 'COMMISSARY' && e.from === fCom);
+  const brOpts = [...new Set(live.filter(inCom).map((e) => e.branch).filter(Boolean))].sort((a, b) => branchName(a).localeCompare(branchName(b)));
+  const fBr = brOpts.includes(U.trBr) ? U.trBr : '', on = !!(fDate || fCom || fBr);
+  const match = live.filter((e) => inCom(e) && (!fBr || e.branch === fBr) && (!fDate || e.date === fDate)).sort((a, b) => b.createdAt - a.createdAt);
+  const list = on ? match : match.slice(0, 30), kgT = match.reduce((s, e) => s + (e.source !== 'ADJUST' && e.grams > 0 ? e.grams : 0), 0);
+  const label = [fDate, fCom, fBr ? branchName(fBr) : ''].filter(Boolean).join(' · ');
+  const bar = !live.length ? '' : `<div class="row noprint" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px">
+      <div class="field" style="margin:0;min-width:150px"><label for="tr-fdate">Day</label><input type="date" id="tr-fdate" data-chg="trDate" value="${esc(fDate)}"></div>
+      ${comOpts.length > 1 ? `<div class="field" style="margin:0;min-width:170px"><label for="tr-fcom">Commissary</label><select id="tr-fcom" data-chg="trCom">${opt('', 'All commissaries', !fCom)}${comOpts.map((c) => opt(c, c, c === fCom)).join('')}</select></div>` : ''}
+      ${brOpts.length ? `<div class="field" style="margin:0;min-width:170px"><label for="tr-fbr">Branch</label><select id="tr-fbr" data-chg="trBr">${opt('', 'All branches', !fBr)}${brOpts.map((b) => opt(b, branchName(b), b === fBr)).join('')}</select></div>` : ''}
+      ${on ? '<button class="btn sm" data-act="trClear">Clear filters</button>' : ''}</div>
+    ${on ? `<div class="tiny" style="margin:0 0 6px"><b>${match.length}</b> stock in · ${esc(label)}${kgT ? ' · total weight ' + kg(kgT) : ''}</div>` : ''}`;
+  return { pool, live, list, on, fCom, label, bar };
+}
+const tnRecentList = () => tnRecData(tnRecCom()).list;   // patch410: follows the Day / Commissary / Branch filters
+@@TRP-END@@
+@@TRP-FIND@@
+const tnRecLabel = () => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${tnRecCom() || 'All commissaries'} · latest ${tnRecentList().length}`;
+@@TRP-REPLACE@@
+const tnRecLabel = () => { const R = tnRecData(tnRecCom()); return `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${[tnRecCom() || (R.fCom ? '' : 'All commissaries'), R.label].filter(Boolean).join(' · ')} · ${R.on ? R.list.length + ' stock in' : 'latest ' + R.list.length}`; };   // patch410
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'ccOFClear': U.ccOFDate = ''; U.ccOFFrom = ''; U.ccOFTo = ''; break;   // patch399: Commissary Orders › Commissary orders
+    case 'ccOPrint': return boOPrint(true);
+@@TRP-REPLACE@@
+    case 'ccOFClear': U.ccOFDate = ''; U.ccOFFrom = ''; U.ccOFTo = ''; break;   // patch399: Commissary Orders › Commissary orders
+    case 'trClear': U.trDate = ''; U.trCom = ''; U.trBr = ''; break;   // patch410: Recent stock in filters
+    case 'ccOPrint': return boOPrint(true);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (['ccOFDate', 'ccOFFrom', 'ccOFTo'].includes(t.dataset?.chg)) { ccKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // patch399: Commissary orders filters
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (['trDate', 'trCom', 'trBr'].includes(t.dataset?.chg)) { U[t.dataset.chg] = t.value; if (t.dataset.chg === 'trCom') U.trBr = ''; render(true); return; }   // patch410: Recent stock in › Day / Commissary / Branch
+    if (['ccOFDate', 'ccOFFrom', 'ccOFTo'].includes(t.dataset?.chg)) { ccKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // patch399: Commissary orders filters
+@@TRP-END@@
