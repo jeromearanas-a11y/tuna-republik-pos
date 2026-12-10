@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+  const sRows = staff.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}<div class="tiny">${esc(ROLES[u.role]?.label ?? u.role)} · ${esc(branchName(u.branch))}</div>${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm" data-act="loanRoleRemove" data-v="${u.id}">Remove from FB Loan</button></div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole])}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const sRows = staff.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}<div class="tiny">${esc(ROLES[u.role]?.label ?? u.role)} · ${esc(branchName(u.branch))}</div>${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm" data-act="loanRoleRemove" data-v="${u.id}">Remove from FB Loan</button></div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole])}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td><td class="right">${canEditUser(u) ? `<button class="btn sm primary" data-act="userEdit" data-v="${u.id}">Edit</button>` : ''}</td></tr>`).join('');   // patch393: Edit (the Settings › Users form) after Status
+@@TRP-END@@
+@@TRP-FIND@@
+    ${sRows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Status</th></tr></thead><tbody>${sRows}</tbody></table></div>` : '<div class="tiny muted">Nobody yet. Use + Add existing user.</div>'}`;
+@@TRP-REPLACE@@
+    ${sRows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Status</th><th></th></tr></thead><tbody>${sRows}</tbody></table></div>` : '<div class="tiny muted">Nobody yet. Use + Add existing user.</div>'}`;
+@@TRP-END@@
