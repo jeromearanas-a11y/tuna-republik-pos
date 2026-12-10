@@ -1,0 +1,35 @@
+@@TRP-FIND@@
+// stock on hand at the From commissary; Tuna Panga / Belly at a price per pc from its Productions. Collection 'c2corder': from, to, date,
+// items [{ item, qty, unit?, priceCents? }], note; Edit / Approve / Disapprove / Cancel like branch orders. A record only: stock is not changed.
+@@TRP-REPLACE@@
+// stock on hand at the From commissary. Commissary orders do not ask for or use the price per pc from Commissary Productions (patch403).
+// Collection 'c2corder': from, to, date, items [{ item, qty, unit? }] (older orders may carry priceCents), note; Edit / Approve / Disapprove / Cancel like branch orders. A record only: stock is not changed.
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = lines.map((ln, i) => { const kgU = boKgOk(ln.item) && ln.unit === 'kg', pk = prKind(ln.item) === 'pcs' && !kgU, opts = pk && com ? boPriceOpts(com, ln.item).filter((p) => p.left > 0 || String(p.c) === String(ln.price ?? '')) : []; return `<div class="row" data-ccline="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-REPLACE@@
+  const rows = lines.map((ln, i) => { const kgU = boKgOk(ln.item) && ln.unit === 'kg'; return `<div class="row" data-ccline="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-END@@
+@@TRP-FIND@@
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="cc-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Commissary Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', `No ${ln.item} price yet from Commissary Productions at ${com} · price to follow`, true)}</select></div>` : ''}</div>`; }).join('');
+@@TRP-REPLACE@@
+</div>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    let pc = null;
+    if (prKind(l.item) === 'pcs' && !kgU) {   // Tuna Panga / Belly: actual price per pc from Productions at the From commissary
+      const opts = boPriceOpts(from, l.item), raw2 = String(l.price ?? '').trim();
+      if (raw2) { pc = Number(raw2); if (!opts.find((x) => x.c === pc)) return toast(`Line ${i + 1} (${l.item}): choose the price per pc again.`, true); }
+      else if (opts.some((x) => x.left > 0)) return toast(`Line ${i + 1} (${l.item}): choose the actual price per pc.`, true);
+    }
+@@TRP-REPLACE@@
+    const pc = null;   // patch403: commissary orders do not ask for or use the price per pc from Commissary Productions
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(from, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); }
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const o of Object.values(S.c2corder ?? {})) { if (!boLive(o) || o.cleared || o.from !== com || (U.ccEditId && o.id === U.ccEditId)) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }   // patch399: commissary orders it sends out
+@@TRP-REPLACE@@
+@@TRP-END@@
