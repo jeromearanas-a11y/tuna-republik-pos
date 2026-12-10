@@ -1,0 +1,21 @@
+@@TRP-FIND@@
+    ` : ''}
+    ${pwLockedField() || `<div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-REPLACE@@
+    ` : ''}
+    ${canManageLoanUsers() && u.role !== 'FBLOAN' ? `<div class="field"><label for="u-loanrole">FB Loan access</label><select id="u-loanrole"><option value="">None</option>${Object.entries(LOAN_ROLES).map(([k, n]) => `<option value="${k}" ${u.loanRole === k ? 'selected' : ''}>${n}${k === 'MAKER' ? ' — enters new loan applications' : k === 'REVIEWER' ? ' — checks new loans' : ' — approves loans'}</option>`).join('')}</select><div class="tiny">Gives this person FB Loan with their own login. Same as Settings › Users › FB Loan users › + Add existing user.</div></div>` : ''}
+    ${pwLockedField() || `<div class="field"><label for="u-pw">${hasPw ? 'New password' : 'Login password'}</label><input id="u-pw" type="password" autocomplete="new-password" placeholder="${hasPw ? 'Leave blank to keep the current one' : 'At least ' + PW_MIN + ' characters'}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+  if (pwSrv() && pw && !(await pwSrvSet(nid, pw))) return;   // patch364: the password goes to the server first
+@@TRP-REPLACE@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+  if ($('u-loanrole') && canManageLoanUsers()) { const lr = $('u-loanrole').value; delete doc.loanRole; if (LOAN_ROLES[lr]) doc.loanRole = lr; }   // patch392: FB Loan access (Maker / Reviewer / Approver)
+  if (pwSrv() && pw && !(await pwSrvSet(nid, pw))) return;   // patch364: the password goes to the server first
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', ...($('u-loanrole') ? { loanRole: $('u-loanrole').value } : {}), role: t.value }; renderModal(true); return; }
+@@TRP-END@@
