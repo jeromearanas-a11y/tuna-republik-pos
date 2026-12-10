@@ -189,3 +189,4 @@
 2026-12-10  prod-p366  dpl_5vCL3bxR6RqfKEiXXhmX5fUF3rJZ  patch366: owner sees passwords on sign-in screen (Owner key), eye on sign-in password, cold storage = TRI Antongalon Cold Storage
 2026-12-10  prod-p367  dpl_E3yjGJ51uK5f4pPt5fJQdVCQUMDj  patch367: List of Cold Storage sorted by name + each cold storage under a Commissary
 2026-12-10  prod-p368  dpl_3Qq6tdRCzMUuthfTB5oCLJxCRGHs  patch368: Per product, all commissaries starts minimized
+2026-12-10  prod-p369  dpl_GYJ4UGWAqAzPyskZ9SSTBdDW2GnP  patch369: commissary shown with cold storage (Stock-in From, grouped list, Commissaries card)
