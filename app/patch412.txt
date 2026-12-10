@@ -1,0 +1,69 @@
+@@TRP-FIND@@
+  const byCom = coms.map((c) => { const m = lv[c] ?? {}, s = { c, g: 0, in: 0, low: 0, out: 0 }; for (const p of prods) { const r = m[p.name] ?? { g: 0, q: 0 }, st = tunaStatus(r, p)[0]; s.g += r.g; if (st === 'In stock') s.in++; else if (st === 'Low stock') s.low++; else s.out++; } return s; });
+  const all = byCom.reduce((t, s) => ({ g: t.g + s.g }), { g: 0 });
+  const comRows = byCom.map((s) => `<tr><td><b>${esc(s.c)}</b></td><td class="r">${kg(s.g)}</td><td class="r">${s.in}</td><td class="r">${s.low}</td><td class="r">${s.out}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  // patch412: Low stock column replaced by Stock in / Stock out (kg) from csComLv(), so Total weight = Stock in - Stock out
+  const clv = csComLv();
+  const byCom = coms.map((c) => { const m = lv[c] ?? {}, cm = clv[c] ?? {}, s = { c, g: 0, ig: 0, og: 0, in: 0, out: 0 }; for (const p of prods) { const r = m[p.name] ?? { g: 0, q: 0 }, st = tunaStatus(r, p)[0], k = cm[tunaCanon(p.name)]; s.g += r.g; if (k) { s.ig += k.ig; s.og += k.og; } if (st === 'In stock') s.in++; else s.out++; } return s; });
+  const all = byCom.reduce((t, s) => ({ g: t.g + s.g, ig: t.ig + s.ig, og: t.og + s.og }), { g: 0, ig: 0, og: 0 });
+  const comRows = byCom.map((s) => `<tr><td><b>${esc(s.c)}</b></td><td class="r">${kg(s.ig)}</td><td class="r">${kg(s.og)}</td><td class="r"><b>${kg(s.g)}</b></td><td class="r">${s.in}</td><td class="r">${s.out}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th class="r">Total weight (kg)</th><th class="r">In stock</th><th class="r">Low stock</th><th class="r">Out of stock</th></tr></thead><tbody>${comRows}</tbody>
+      <tfoot><tr><td><b>All commissaries</b></td><td class="r"><b>${kg(all.g)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.in, 0)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.low, 0)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.out, 0)}</b></td></tr></tfoot></table></div>
+    <div class="tiny" style="margin:2px 0 4px">In stock / Low stock / Out of stock = number of products in that state at each commissary.</div>
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th class="r">Stock in (kg)</th><th class="r">Stock out (kg)</th><th class="r">Total weight (kg)</th><th class="r">In stock</th><th class="r">Out of stock</th></tr></thead><tbody>${comRows}</tbody>
+      <tfoot><tr><td><b>All commissaries</b></td><td class="r"><b>${kg(all.ig)}</b></td><td class="r"><b>${kg(all.og)}</b></td><td class="r"><b>${kg(all.g)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.in, 0)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.out, 0)}</b></td></tr></tfoot></table></div>
+    <div class="tiny" style="margin:2px 0 4px">Total weight = Stock in − Stock out (kg), the commissary's own stock. Stock in = every Commissary Stock-in to it; Stock out = used in production, sent to another commissary, or counted down. In stock / Out of stock = number of products with or without stock at each commissary.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th rowspan="2" style="vertical-align:bottom">Item</th><th colspan="2" style="text-align:center">Stock in</th><th colspan="2" style="text-align:center">Taken out</th><th colspan="2" style="text-align:center">On hand</th></tr><tr>${'<th class="r">Box</th><th class="r">Kg</th>'.repeat(3)}</tr></thead><tbody>${its.map((it) => {
+@@TRP-REPLACE@@
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th rowspan="2" style="vertical-align:bottom">Item</th><th colspan="2" style="text-align:center">Stock in</th><th colspan="2" style="text-align:center">Stock out</th><th colspan="2" style="text-align:center">On hand</th></tr><tr>${'<th class="r">Box</th><th class="r">Kg</th>'.repeat(3)}</tr></thead><tbody>${its.map((it) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">Commissary stock = the commissary's own stock: every Commissary Stock-in to it (from Supplier, Commissary, Cold Storage or Direct), less what was used or sent out. Stock-in with From › Cold Storage also adds to that cold storage's Stock in. Count corrections can add or take out. Most kg on hand first. On hand = stock in − taken out.</div>
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>` + csGrandCard(lv, groups, cur, tbl);
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">Commissary stock = the commissary's own stock: every Commissary Stock-in to it (from Supplier, Commissary, Cold Storage or Direct), less what was used or sent out. Stock-in with From › Cold Storage also adds to that cold storage's Stock in. Count corrections can add or take out. Most kg on hand first. On hand = stock in − stock out.</div>
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>` + csGrandCard(lv, groups, cur, tbl);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − taken out.</div>${parts.map(([t, m, l]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l)}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − stock out.</div>${parts.map(([t, m, l]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l)}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = ['Commissary', 'Cold storage', 'Item', 'Stock in · Box', 'Stock in · Kg', 'Taken out · Box', 'Taken out · Kg', 'On hand · Box', 'On hand · Kg', 'Box counted in'].map((h) => ({ b: h }));
+@@TRP-REPLACE@@
+  const head = ['Commissary', 'Cold storage', 'Item', 'Stock in · Box', 'Stock in · Kg', 'Stock out · Box', 'Stock out · Kg', 'On hand · Box', 'On hand · Kg', 'Box counted in'].map((h) => ({ b: h }));
+@@TRP-END@@
+@@TRP-FIND@@
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Cold storage (Storage) stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...grows] }
+    : { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: gt }], ...grows] : [])] };
+@@TRP-REPLACE@@
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Cold storage (Storage) stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...grows] }
+    : { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − stock out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: gt }], ...grows] : [])] };
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="expopt" data-act="csXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Item, Stock in, Taken out and On hand (Box and Kg), one row per item.</span></span></button>
+@@TRP-REPLACE@@
+    <button class="expopt" data-act="csXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Item, Stock in, Stock out and On hand (Box and Kg), one row per item.</span></span></button>
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="expopt" data-act="csgXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">The Grand Total per commissary, then All Commissary: Stock in, Taken out and On hand (Box and Kg), most kg on hand first.</span></span></button>
+@@TRP-REPLACE@@
+    <button class="expopt" data-act="csgXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">The Grand Total per commissary, then All Commissary: Stock in, Stock out and On hand (Box and Kg), most kg on hand first.</span></span></button>
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Box = count in the item\'s own unit (box, pcs, pack...). Kg = weight. On hand = stock in - taken out.', M, 73); doc.setTextColor(0);
+@@TRP-REPLACE@@
+  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Box = count in the item\'s own unit (box, pcs, pack...). Kg = weight. On hand = stock in - stock out.', M, 73); doc.setTextColor(0);
+@@TRP-END@@
+@@TRP-FIND@@
+    doc.autoTable({ head: [[{ content: 'Item', rowSpan: 2 }, { content: 'Stock in', colSpan: 2, styles: { halign: 'center' } }, { content: 'Taken out', colSpan: 2, styles: { halign: 'center' } }, { content: 'On hand', colSpan: 2, styles: { halign: 'center' } }], ['Box', 'Kg', 'Box', 'Kg', 'Box', 'Kg']],
+@@TRP-REPLACE@@
+    doc.autoTable({ head: [[{ content: 'Item', rowSpan: 2 }, { content: 'Stock in', colSpan: 2, styles: { halign: 'center' } }, { content: 'Stock out', colSpan: 2, styles: { halign: 'center' } }, { content: 'On hand', colSpan: 2, styles: { halign: 'center' } }], ['Box', 'Kg', 'Box', 'Kg', 'Box', 'Kg']],
+@@TRP-END@@
