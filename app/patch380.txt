@@ -1,0 +1,16 @@
+@@TRP-FIND@@
+  const coms = branchClusters(), hq = isHQ(), canIn = hq || (!full && stkInTuna()), cur = comCluster(), show = cur ? [cur] : coms, d = U.tnDraft ?? {}, items = tunaItems();   // patch361: canIn
+@@TRP-REPLACE@@
+  const coms = mode === 'form' ? stkComs() : branchClusters(), hq = isHQ(), canIn = hq || (!full && stkInTuna()), cur = comCluster(), show = cur ? [cur] : coms, d = U.tnDraft ?? {}, items = tunaItems();   // patch361: canIn
+@@TRP-END@@
+@@TRP-FIND@@
+const inCom = () => { if (!allBranches() || comLock()) return null; const cl = branchClusters(); return cl.includes(U.inCom) ? U.inCom : comCluster() ?? (cl.includes(U.tnTo) ? U.tnTo : cl[0] ?? null); };
+@@TRP-REPLACE@@
+const stkComs = () => branchClusters().filter((c) => commissaryList().includes(c));   // patch380: Stock-in lists only real commissaries (not a branch's other value such as 'Head Office')
+const inCom = () => { if (!allBranches() || comLock()) return null; const cl = stkComs(), cc = comCluster(); return cl.includes(U.inCom) ? U.inCom : cl.includes(cc) ? cc : cl.includes(U.tnTo) ? U.tnTo : cl[0] ?? null; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const cl = branchClusters(), cur = comCluster();
+@@TRP-REPLACE@@
+  const cl = one ? stkComs() : branchClusters(), cur = comCluster();   // patch380
+@@TRP-END@@

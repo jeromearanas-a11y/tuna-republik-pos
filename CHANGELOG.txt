@@ -369,3 +369,4 @@ patch376 (2026-12-10): Commissary Stock-in › Cold storage stock: table now Ite
 patch377 (2026-12-10): Commissary: Sisig and Nuggets are asked in pax, not kg (Stock-in: No. of pax × price per pax, no kg choice; cold storage stock-in, edit, productions, branch order and stock tables say pax).
 patch378 (2026-12-10): Commissary Stock-in › Cold storage stock: '+ Stock in to cold storage', 'Save to Excel' and 'Save PDF' buttons removed; one 'Export' button opens a box to choose Excel (.xlsx) or PDF.
 patch379 (2026-12-10): Commissary Stock-in: Sisig and Nuggets ask only the No. of pax (price per pax removed; saved as a pax count, no amount). Recent stock in, its print/PDF, Edit stock in, the save message and the Commissary Dashboard say pax for them.
+patch380 (2026-12-10): Commissary Stock-in: the Commissary picker (and From › Commissary list) shows only the real commissaries; 'Head Office' (the Main branch's commissary value) is no longer offered there.
