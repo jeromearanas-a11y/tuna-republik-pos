@@ -1,0 +1,76 @@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px;margin:0">Grand Total · Cold storage (Storage) stock${cur ? ' · ' + esc(cur) : ''}</h2>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Cold storage (Storage) stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+const csExpName = (ext) => `cold-storage-stock-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+function csXlsx() {
+  const list = csExportRows(); if (!list.length) return toast('No cold storage stock to save.', true);
+@@TRP-REPLACE@@
+const csExpName = (ext, g) => `${g ? 'grand-total-' : ''}cold-storage-stock-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;   // patch388: g = Grand Total only
+const csgNone = () => { const { lv, groups, cur } = csExpGroups(); return !csGrandParts(lv, groups, cur).length; };
+function csXlsx(g) {   // patch388: g = Grand Total · Cold storage (Storage) stock only
+  const list = csExportRows(); if (!list.length || (g && csgNone())) return toast('No cold storage stock to save.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const now = Date.now(), name = csExpName('xlsx');
+@@TRP-REPLACE@@
+  const now = Date.now(), name = csExpName('xlsx', g);
+@@TRP-END@@
+@@TRP-FIND@@
+  const sheet = { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: gcur ? 'Grand Total · all cold storages above (most kg on hand first)' : 'Grand Total per commissary, then All Commissary (most kg on hand first)' }], ...grows] : [])] };
+@@TRP-REPLACE@@
+  const gt = gcur ? 'Grand Total · all cold storages above (most kg on hand first)' : 'Grand Total per commissary, then All Commissary (most kg on hand first)';
+  const sheet = g ? { name: 'Grand total', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Grand Total · Cold storage (Storage) stock' }], [csExpLabel(now)], [gt.replace(' above', '') + '. Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...grows] }
+    : { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: gt }], ...grows] : [])] };
+@@TRP-END@@
+@@TRP-FIND@@
+async function csPdf() {
+  const { groups, lv, cur } = csExpGroups(); if (!csExportRows().length) return toast('No cold storage stock to save.', true);
+@@TRP-REPLACE@@
+// patch388: Grand Total · Cold storage (Storage) stock › Export: Excel or PDF of the Grand Total tables only
+function csgExpModal() {
+  const off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export Grand Total cold storage stock"><h2 style="font-size:18px">Export Grand Total · Cold storage stock</h2><div class="tiny">${esc(csExpLabel(new Date()))}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="csgXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">The Grand Total per commissary, then All Commissary: Stock in, Taken out and On hand (Box and Kg), most kg on hand first.</span></span></button>
+    <button class="expopt" data-act="csgPdf"${off}>${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The same tables, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+async function csPdf(g) {   // patch388: g = Grand Total only
+  const { groups, lv, cur } = csExpGroups(); if (!csExportRows().length || (g && csgNone())) return toast('No cold storage stock to save.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Cold storage stock', M, 44);
+@@TRP-REPLACE@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(g ? 'Tuna Republik · Grand Total · Cold storage stock' : 'Tuna Republik · Cold storage stock', M, 44);
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const [t, l] of groups) for (const s of l) put(`${s}  ·  ${t}`, lv[s] ?? {});
+@@TRP-REPLACE@@
+  if (!g) for (const [t, l] of groups) for (const s of l) put(`${s}  ·  ${t}`, lv[s] ?? {});
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = csExpName('pdf');
+@@TRP-REPLACE@@
+  const name = csExpName('pdf', g);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'tnRecExp') html = tnRecExpModal();   // patch386
+    else if (m.kind === 'import') html = importModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'tnRecExp') html = tnRecExpModal();   // patch386
+    else if (m.kind === 'csgExp') html = csgExpModal();   // patch388
+    else if (m.kind === 'import') html = importModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csPdf': if (U.modal?.kind === 'csExp') { U.modal = null; renderModal(true); } return csPdf();
+    case 'mfEdit': { if (!needHQ()) return; const k = mfUnkey(v); if (!k.com || !/^\d{4}-\d{2}-\d{2}$/.test(k.date) || !k.item) return; return openModal({ kind: 'mfEdit', ...k }); }   // patch372
+@@TRP-REPLACE@@
+    case 'csPdf': if (U.modal?.kind === 'csExp') { U.modal = null; renderModal(true); } return csPdf();
+    case 'csgExpOpen': return openModal({ kind: 'csgExp' });   // patch388: Grand Total · Cold storage stock › Export
+    case 'csgXlsx': if (U.modal?.kind === 'csgExp') { U.modal = null; renderModal(true); } return csXlsx(true);
+    case 'csgPdf': if (U.modal?.kind === 'csgExp') { U.modal = null; renderModal(true); } return csPdf(true);
+    case 'mfEdit': { if (!needHQ()) return; const k = mfUnkey(v); if (!k.com || !/^\d{4}-\d{2}-\d{2}$/.test(k.date) || !k.item) return; return openModal({ kind: 'mfEdit', ...k }); }   // patch372
+@@TRP-END@@
