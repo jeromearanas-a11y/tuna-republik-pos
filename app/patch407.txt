@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+    ${ed ? '<div class="row" style="gap:8px"><button class="btn" data-act="ccEditCancel">Cancel edit</button><button class="btn primary" data-act="ccSave">Save changes</button></div>' : '<button class="btn primary" data-act="ccSave">Place commissary order</button>'}</div>`;
+@@TRP-REPLACE@@
+    ${ed ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn danger" data-act="ccVoid" data-v="${esc(ed.id)}">Cancel order</button><span style="flex:1"></span><button class="btn" data-act="ccEditCancel">Cancel edit</button><button class="btn primary" data-act="ccSave">Save changes</button></div>` : '<button class="btn primary" data-act="ccSave">Place commissary order</button>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (U.ccEditId === id) { U.ccEditId = null; U.ccLines = null; }
+@@TRP-REPLACE@@
+  if (U.ccEditId === id) { U.ccEditId = null; U.ccLines = null; U.ccDraft = null; }   // patch407: also clear the form after Cancel order
+@@TRP-END@@
