@@ -1,0 +1,87 @@
+@@TRP-FIND@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!boLive(o) || o.cleared || o.commissary !== com || (U.boEditId && o.id === U.boEditId)) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+  return Object.keys(made).map(Number).sort((a, b) => a - b).map((c) => ({ c, made: made[c], left: made[c] - (ord[c] ?? 0) }));
+@@TRP-REPLACE@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!boLive(o) || o.cleared || o.commissary !== com || (U.boEditId && o.id === U.boEditId)) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+  for (const o of Object.values(S.c2corder ?? {})) { if (!boLive(o) || o.cleared || o.from !== com || (U.ccEditId && o.id === U.ccEditId)) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }   // patch399: commissary orders it sends out
+  return Object.keys(made).map(Number).sort((a, b) => a - b).map((c) => ({ c, made: made[c], left: made[c] - (ord[c] ?? 0) }));
+@@TRP-END@@
+@@TRP-FIND@@
+function boPrint(id) {
+  const o = S.brorder?.[id], doc = globalThis.document; if (!o || !doc) return;
+@@TRP-REPLACE@@
+function boPrint(id, cc) {   // cc: a commissary order (patch399)
+  const o = (cc ? S.c2corder : S.brorder)?.[id], doc = globalThis.document; if (!o || !doc) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Branch order</b><div class="tiny" style="margin-bottom:10px">printed ${esc(stampText(Date.now()))}</div>
+    <table style="margin-bottom:10px"><tbody>${boSlipInfo(o).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+@@TRP-REPLACE@@
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · ${cc ? 'Commissary order' : 'Branch order'}</b><div class="tiny" style="margin-bottom:10px">printed ${esc(stampText(Date.now()))}</div>
+    <table style="margin-bottom:10px"><tbody>${(cc ? ccSlipInfo : boSlipInfo)(o).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+@@TRP-END@@
+@@TRP-FIND@@
+async function boPdf(id) {
+  const o = S.brorder?.[id]; if (!o) return;
+@@TRP-REPLACE@@
+async function boPdf(id, cc) {   // cc: a commissary order (patch399)
+  const o = (cc ? S.c2corder : S.brorder)?.[id]; if (!o) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Branch order', M, y); y += 8;
+  doc.autoTable({ body: boSlipInfo(o).map(([k, v]) => [clean(k), clean(v)]), startY: y + 6, theme: 'plain', margin: { left: M, right: M }, tableWidth: 360, styles: { fontSize: 9.5, cellPadding: 2 }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 90 } } });
+@@TRP-REPLACE@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · ' + (cc ? 'Commissary order' : 'Branch order'), M, y); y += 8;
+  doc.autoTable({ body: (cc ? ccSlipInfo : boSlipInfo)(o).map(([k, v]) => [clean(k), clean(v)]), startY: y + 6, theme: 'plain', margin: { left: M, right: M }, tableWidth: 360, styles: { fontSize: 9.5, cellPadding: 2 }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 90 } } });
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = 'branch-order-' + String(branchName(o.branch)).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + o.date + '.pdf';
+@@TRP-REPLACE@@
+  const name = (cc ? 'commissary-order-' + String(o.from + '-to-' + o.to) : 'branch-order-' + String(branchName(o.branch))).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + o.date + '.pdf';
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_RESET = [['tunain', 'stock in / out, productions and stock counts'], ['brorder', 'branch orders'], ['batches', 'production batches'], ['transfers', 'branch transfers']];
+@@TRP-REPLACE@@
+const COM_RESET = [['tunain', 'stock in / out, productions and stock counts'], ['brorder', 'branch orders'], ['c2corder', 'commissary orders'], ['batches', 'production batches'], ['transfers', 'branch transfers']];
+@@TRP-END@@
+@@TRP-FIND@@
+const DV_NAMES = { orders: 'Orders', online: 'Online orders', menu: 'Menu items', olmenu: 'Online menu', shifts: 'Cash drawer shifts', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', batches: 'Production batches', transfers: 'Branch transfers', skuprod: 'Unit production', skuxfer: 'Unit transfers', skuadj: 'Unit adjustments', tunain: 'Commissary stock in / out', brorder: 'Branch orders', tunapics: 'Product photos', loans: 'FB loans', clients: 'Loan clients', staffpics: 'Staff photos', payqr: 'Payment QR codes', imports: 'Imports log', users: 'Users' };
+@@TRP-REPLACE@@
+const DV_NAMES = { orders: 'Orders', online: 'Online orders', menu: 'Menu items', olmenu: 'Online menu', shifts: 'Cash drawer shifts', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', batches: 'Production batches', transfers: 'Branch transfers', skuprod: 'Unit production', skuxfer: 'Unit transfers', skuadj: 'Unit adjustments', tunain: 'Commissary stock in / out', brorder: 'Branch orders', c2corder: 'Commissary orders', tunapics: 'Product photos', loans: 'FB loans', clients: 'Loan clients', staffpics: 'Staff photos', payqr: 'Payment QR codes', imports: 'Imports log', users: 'Users' };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'coFClear': U.coFDate = ''; break;   // patch397: Commissary Orders › All dates
+    case 'boOFClear': U.boOFDate = ''; U.boOFBranch = ''; U.boOFCom = ''; break;   // Branch orders › Orders: show all again
+@@TRP-REPLACE@@
+    case 'coFClear': U.coFDate = ''; break;   // patch397: Commissary Orders › All dates
+    case 'ccOFClear': U.ccOFDate = ''; U.ccOFFrom = ''; U.ccOFTo = ''; break;   // patch399: Commissary Orders › Commissary orders
+    case 'ccOPrint': return boOPrint(true);
+    case 'ccOPdf': return boOPdf(v === 'view', true);
+    case 'ccAdd': { if (!boLinesReady('cc', $('cc-from')?.value ?? '')) return; ccKeep(); const ls = U.ccLines?.length ? U.ccLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.ccLines = [...ls, {}]; break; }
+    case 'ccDel': { ccKeep(); const ls = U.ccLines ?? []; U.ccLines = ls.length > 1 ? ls.filter((_, j) => j !== Number(v)) : [{}]; break; }
+    case 'ccSave': return saveComOrder();
+    case 'ccVoid': return voidComOrder(v);
+    case 'ccEdit': {
+      const o = S.c2corder?.[v]; if (!o || o.voided) return;
+      if (!ccCanVoid(o)) return toast('Only Head Office, a manager of the receiving commissary or the person who placed it can edit this order.', true);
+      U.ccEditId = v; U.ccDraft = { from: o.from, to: o.to, date: o.date, note: o.note ?? '' };
+      U.ccLines = (o.items ?? []).map((l) => ({ item: l.item, qty: String(l.qty ?? ''), price: l.priceCents != null ? String(l.priceCents) : '', unit: l.unit === 'kg' ? 'kg' : '' }));
+      render(true); const sc = $('loanscroll'); if (sc) sc.scrollTop = 0;
+      return toast(`Editing the order of ${o.to} from ${o.from} for ${o.date}. Change it above, then Save changes.`);
+    }
+    case 'ccEditCancel': U.ccEditId = null; U.ccDraft = null; U.ccLines = null; break;
+    case 'ccAppr': return apprComOrder(v, true);
+    case 'ccDisappr': return apprComOrder(v, false);
+    case 'ccPrint': return boPrint(v, true);
+    case 'ccPdf': return boPdf(v, true);
+    case 'boOFClear': U.boOFDate = ''; U.boOFBranch = ''; U.boOFCom = ''; break;   // Branch orders › Orders: show all again
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (['boFDate', 'boFBranch', 'boFCom', 'boOFDate', 'boOFBranch', 'boOFCom', 'coFDate'].includes(t.dataset?.chg)) { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Branch orders: filters
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'loanFileAdd') { const fs = t.files ? [...t.files] : [], id = t.dataset.v; t.value = ''; if (fs.length) attachLoanFiles(id, fs); return; }
+    if (['ccOFDate', 'ccOFFrom', 'ccOFTo'].includes(t.dataset?.chg)) { ccKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // patch399: Commissary orders filters
+    if (['ccFrom', 'ccTo', 'ccItem', 'ccDate'].includes(t.dataset?.chg)) { ccKeep(); render(true); return; }   // patch399: New commissary order
+    if (['boFDate', 'boFBranch', 'boFCom', 'boOFDate', 'boOFBranch', 'boOFCom', 'coFDate'].includes(t.dataset?.chg)) { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Branch orders: filters
+@@TRP-END@@

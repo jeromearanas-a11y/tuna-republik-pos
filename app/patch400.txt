@@ -1,0 +1,76 @@
+@@TRP-FIND@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Commissary Orders</h2><p class="muted" style="margin:0 0 10px">Branch orders grouped by the commissary that sends them out. Cancelled and disapproved orders are left out. Place, edit or approve orders in Commissary › Branch Order/Stock out.</p>${filters}
+    ${coms.length ? '' : `<div class="tiny" style="margin-top:10px">${fDate ? 'No open branch orders needed on ' + esc(fDate) + '.' : 'No open branch orders.'}</div>`}</div>${coms.map(card).join('')}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${ccFormCard()}${ccListCard()}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">To send out per commissary</h2><p class="muted" style="margin:0 0 10px">Branch orders and commissary orders grouped by the commissary that sends them out. Cancelled and disapproved orders are left out. Branch orders are placed, edited and approved in Commissary › Branch Order/Stock out; commissary orders above.</p>${filters}
+    ${coms.length ? '' : `<div class="tiny" style="margin-top:10px">${fDate ? 'No open orders needed on ' + esc(fDate) + '.' : 'No open branch or commissary orders.'}</div>`}</div>${coms.map(card).join('')}</div>`;
+}
+// patch399: Commissary › Commissary Orders › New commissary order: one commissary orders products from another (From = the commissary
+// that sends them out, To = the commissary that receives them). Same product picker as Branch Order/Stock out: actual production and
+// stock on hand at the From commissary; Tuna Panga / Belly at a price per pc from its Productions. Collection 'c2corder': from, to, date,
+// items [{ item, qty, unit?, priceCents? }], note; Edit / Approve / Disapprove / Cancel like branch orders. A record only: stock is not changed.
+const ccCanVoid = (o) => isHQ() || (o.by && o.by === ctx.user?.id) || (isMgr() && comOK(o.to));
+const ccEditing = () => { const o = U.ccEditId ? S.c2corder?.[U.ccEditId] : null; return o && !o.voided && ccCanVoid(o) ? o : null; };
+const ccSumText = (o) => `${o.from} → ${o.to} · ${o.date} · ${(o.items ?? []).map((l) => boQtyText(l.qty, l.item, boLnUnit(l)) + ' ' + l.item).join(', ')}`;
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(o).slice(2)];
+const ccKeep = () => {
+  if ($('cc-date')) U.ccDraft = { from: $('cc-from')?.value ?? U.ccDraft?.from, to: $('cc-to')?.value ?? U.ccDraft?.to, date: $('cc-date')?.value, note: $('cc-note')?.value };
+  if (document.querySelector('[data-ccline]')) U.ccLines = [...document.querySelectorAll('[data-ccline]')].map((r) => ({ item: r.querySelector('.cc-li')?.value ?? '', qty: r.querySelector('.cc-lq')?.value ?? '', price: r.querySelector('.cc-lp')?.value ?? '', unit: r.querySelector('.cc-lu')?.value === 'kg' ? 'kg' : '' }));
+};
+// To: every commissary (opens on the one picked at the top, else the user's own); From: every other commissary.
+// Someone limited to some commissaries (Settings › Users › Commissary access) needs one of theirs at either end.
+function ccPick() {
+  const coms = commissaryList(), d = U.ccDraft ?? {}, mineC = coms.filter(comOK);
+  const to = coms.includes(d.to) ? d.to : (comCluster() && coms.includes(comCluster()) ? comCluster() : myCom(mineC.length ? mineC : coms));
+  const froms = coms.filter((c) => c !== to), from = froms.includes(d.from) ? d.from : (froms[0] ?? '');
+  return { coms, to, froms, from };
+}
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-REPLACE@@
+function ccFormCard() {
+  const P = ccPick(), d = U.ccDraft ?? {}, items = boItems(), ed = ccEditing(), opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const head = ed ? `<h2 style="font-size:16px">Edit commissary order</h2>
+      <p class="muted" style="margin:0">Changing the order of <b>${esc(ed.to)}</b> from <b>${esc(ed.from)}</b> for <b>${esc(ed.date)}</b> (${esc(boStat(ed))}). Save changes keeps its status; the change is kept on the order with your name.</p>` : `<h2 style="font-size:16px">New commissary order</h2>
+      <p class="muted" style="margin:0">One commissary orders products from another. From = the commissary that sends them out; To = the commissary that receives them.</p>`;
+  if (P.coms.length < 2) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note" style="margin-top:8px">Add at least two commissaries first (Commissary › List of Commissary &amp; Cold Storage).</div></div>`;
+  if (!items.length) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note" style="margin-top:8px">No products to order yet.</div></div>`;
+  const com = P.from, lines = U.ccLines?.length ? U.ccLines : [{}], lvc = com ? tunaStockLv()[com] ?? {} : null, cDate = d.date || dayKey(Date.now()), cact = com ? boActual(com, cDate) : null;   // Choose product: actual production at the From commissary on the Date needed + its stock on hand
+  const rows = lines.map((ln, i) => { const kgU = boKgOk(ln.item) && ln.unit === 'kg', pk = prKind(ln.item) === 'pcs' && !kgU, opts = pk && com ? boPriceOpts(com, ln.item).filter((p) => p.left > 0 || String(p.c) === String(ln.price ?? '')) : []; return `<div class="row" data-ccline="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <span class="tiny" style="width:16px;text-align:right">${i + 1}.</span>
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="cc-li" data-chg="ccItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => { const no = !!lvc && boAvail(lvc, it) === 0, o = opt(it, `${it} (${boUnitText(it)})${cact ? ` · Actual production ${boQtyText(cact[tunaCanon(it)] ?? 0, it)}` : ''}${lvc ? ` · On hand ${boOnHand(lvc, it)}` : ''}${no ? ' · not available' : ''}`, ln.item === it); return no && ln.item !== it ? o.replace('<option ', '<option disabled ') : o; }).join('')}</select></div>
+      ${boKgOk(ln.item) ? `<div class="field" style="margin:0;flex:0 0 auto"><select class="cc-lu" data-chg="ccItem" aria-label="Per ${prKind(ln.item) === 'pax' ? 'pax' : 'pc'} or per kilo, line ${i + 1}">${opt('', prKind(ln.item) === 'pax' ? 'Per pax' : 'Per pc', !kgU)}${opt('kg', 'Per kilo', kgU)}</select></div>` : ''}
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="cc-lq" inputmode="${kgU ? 'decimal' : 'numeric'}" placeholder="${ln.item ? 'Qty (' + esc(kgU ? 'kg' : boUnitText(ln.item)) + ')' : 'Qty'}" aria-label="Quantity, line ${i + 1}${ln.item ? '' : ' (choose the product first)'}" title="${ln.item ? '' : 'Choose the product first'}" value="${esc(ln.item ? ln.qty ?? '' : '')}" ${ln.item ? '' : 'disabled'}></div>
+      <button class="btn sm" data-act="ccDel" data-v="${i}" aria-label="Remove line ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="cc-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Commissary Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', `No ${ln.item} price yet from Commissary Productions at ${com} · price to follow`, true)}</select></div>` : ''}</div>`; }).join('');
+  return `<div class="card list" style="margin-bottom:14px">${head}
+    <div class="grid2" style="gap:8px;margin-top:8px">
+      <div class="field"><label for="cc-from">From commissary (sends out)</label><select id="cc-from" data-chg="ccFrom">${P.froms.map((c) => opt(c, c, c === P.from)).join('')}</select></div>
+      <div class="field"><label for="cc-to">To commissary (receives)</label><select id="cc-to" data-chg="ccTo">${P.coms.map((c) => opt(c, c, c === P.to)).join('')}</select></div>
+      <div class="field"><label for="cc-date">Date needed</label><input type="date" id="cc-date" data-chg="ccDate" value="${esc(cDate)}"></div>
+    </div>
+    ${rows}
+    <div class="row" style="gap:8px;margin:2px 0 10px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="ccAdd">+ Add product</button><span class="tiny">Actual production = recorded in Commissary Productions at ${esc(com)} on ${esc(cDate)}. On hand = stock at ${esc(com)} now.</span></div>
+    <div class="field"><label for="cc-note">Notes (optional)</label><input id="cc-note" maxlength="80" value="${esc(d.note ?? '')}"></div>
+    ${ed ? '<div class="row" style="gap:8px"><button class="btn" data-act="ccEditCancel">Cancel edit</button><button class="btn primary" data-act="ccSave">Save changes</button></div>' : '<button class="btn primary" data-act="ccSave">Place commissary order</button>'}</div>`;
+}
+// Commissary orders list (View orders): its own filters (Date needed, From, To); orders from or to the commissaries this person may see
+const CC_HEAD = ['Date needed', 'From commissary', 'To commissary', 'Products', 'Status', 'Total', 'Notes / by'];
+const ccORow = (o) => [o.date || '', o.from || '-', o.to || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+function ccOrdersData() {
+  const cur = comCluster();
+  const pool = Object.values(S.c2corder ?? {}).filter((o) => o && !o.cleared && (cur ? o.from === cur || o.to === cur : comOK(o.from) || comOK(o.to)));
+  const fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.ccOFDate ?? '') ? U.ccOFDate : '';
+  const fromOpts = [...new Set(pool.map((o) => o.from).filter(Boolean))].sort(), fFrom = fromOpts.includes(U.ccOFFrom) ? U.ccOFFrom : '';
+  const toOpts = [...new Set(pool.filter((o) => !fFrom || o.from === fFrom).map((o) => o.to).filter(Boolean))].sort(), fTo = toOpts.includes(U.ccOFTo) ? U.ccOFTo : '';
+  const list = pool.filter((o) => (!fFrom || o.from === fFrom) && (!fTo || o.to === fTo) && (!fDate || o.date === fDate)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+  const label = [fDate ? 'Date needed ' + fDate : 'All dates', fFrom ? 'from ' + fFrom : '', fTo ? 'to ' + fTo : '', cur && !fFrom && !fTo ? cur : ''].filter(Boolean).join(' · ');
+  return { pool, list, fromOpts, toOpts, fDate, fFrom, fTo, label, head: CC_HEAD, row: ccORow, title: 'Commissary orders', what: 'commissary orders', file: 'commissary-orders' };
+}
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-END@@

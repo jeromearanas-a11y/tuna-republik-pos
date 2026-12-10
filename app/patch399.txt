@@ -1,0 +1,106 @@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, tunapics: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'payqr', 'tunapics'];
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, c2corder: {}, tunapics: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'c2corder', 'payqr', 'tunapics'];   // c2corder: Commissary Orders › commissary to commissary (patch399)
+@@TRP-END@@
+@@TRP-FIND@@
+function boLinesReady() {
+  const com = branchInfo($('bo-branch')?.value || ctx.branch).cluster ?? '', lv = com ? tunaStockLv()[com] ?? {} : null;
+  for (const [i, r] of [...document.querySelectorAll('[data-boline]')].entries()) {
+    const item = r.querySelector('.bo-li')?.value ?? '', at = `Line ${i + 1}${item ? ` (${item})` : ''}`, raw = String(r.querySelector('.bo-lq')?.value ?? '').trim(), q = Number(raw);
+    if (!item) { r.querySelector('.bo-li')?.focus(); toast(`${at}: choose the product first.`, true); return false; }
+@@TRP-REPLACE@@
+function boLinesReady(p = 'bo', com0 = '') {   // patch399: p = 'cc' for New commissary order (com0 = the From commissary)
+  const com = p === 'cc' ? com0 : branchInfo($('bo-branch')?.value || ctx.branch).cluster ?? '', lv = com ? tunaStockLv()[com] ?? {} : null;
+  for (const [i, r] of [...document.querySelectorAll(`[data-${p}line]`)].entries()) {
+    const item = r.querySelector(`.${p}-li`)?.value ?? '', at = `Line ${i + 1}${item ? ` (${item})` : ''}`, raw = String(r.querySelector(`.${p}-lq`)?.value ?? '').trim(), q = Number(raw);
+    if (!item) { r.querySelector(`.${p}-li`)?.focus(); toast(`${at}: choose the product first.`, true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (a === 0) { r.querySelector('.bo-li')?.focus(); toast(`${at}: not available at ${com} (none on hand). Choose another product.`, true); return false; }
+    if (boKgOk(item) && r.querySelector('.bo-lu')?.value === 'kg') {   // per kilo (patch259)
+      if (!raw || boKgBad(q)) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the weight in kg (up to 3 decimals).`, true); return false; }
+@@TRP-REPLACE@@
+    if (a === 0) { r.querySelector(`.${p}-li`)?.focus(); toast(`${at}: not available at ${com} (none on hand). Choose another product.`, true); return false; }
+    if (boKgOk(item) && r.querySelector(`.${p}-lu`)?.value === 'kg') {   // per kilo (patch259)
+      if (!raw || boKgBad(q)) { r.querySelector(`.${p}-lq`)?.focus(); toast(`${at}: enter the weight in kg (up to 3 decimals).`, true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+      if (g != null && q * 1000 > g + 0.5) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: only ${kg(g)} on hand at ${com}.`, true); return false; }
+@@TRP-REPLACE@@
+      if (g != null && q * 1000 > g + 0.5) { r.querySelector(`.${p}-lq`)?.focus(); toast(`${at}: only ${kg(g)} on hand at ${com}.`, true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+    if (a != null && q > a) { r.querySelector('.bo-lq')?.focus(); toast(`${at}: only ${boQtyText(a, item)} available at ${com}.`, true); return false; }
+@@TRP-REPLACE@@
+    if (!raw || !Number.isInteger(q) || q < 1) { r.querySelector(`.${p}-lq`)?.focus(); toast(`${at}: enter the quantity first (a whole number of ${boUnitText(item)}).`, true); return false; }
+    if (a != null && q > a) { r.querySelector(`.${p}-lq`)?.focus(); toast(`${at}: only ${boQtyText(a, item)} available at ${com}.`, true); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+function boOPrint() {
+  const D = boOrdersData(), doc = globalThis.document; if (!doc) return;
+  if (!D.list.length) return toast('No branch orders match these filters to print.', true);
+@@TRP-REPLACE@@
+function boOPrint(cc) {   // cc: Commissary Orders › Commissary orders (patch399)
+  const D = cc ? ccOrdersData() : boOrdersData(), doc = globalThis.document; if (!doc) return;
+  if (!D.list.length) return toast(`No ${D.what ?? 'branch orders'} match these filters to print.`, true);
+@@TRP-END@@
+@@TRP-FIND@@
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Branch orders</b><div class="tiny" style="margin-bottom:10px">${esc(D.label)} · printed ${esc(stampText(Date.now()))}</div>
+    <table><thead><tr>${BO_HEAD.map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = boORow(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3].map(esc).join('<br>')}</td><td>${esc(r[4])}</td><td class="r">${esc(r[5])}</td><td>${esc(r[6])}</td></tr>`; }).join('')}</tbody>
+@@TRP-REPLACE@@
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · ${esc(D.title ?? 'Branch orders')}</b><div class="tiny" style="margin-bottom:10px">${esc(D.label)} · printed ${esc(stampText(Date.now()))}</div>
+    <table><thead><tr>${(D.head ?? BO_HEAD).map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = (D.row ?? boORow)(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3].map(esc).join('<br>')}</td><td>${esc(r[4])}</td><td class="r">${esc(r[5])}</td><td>${esc(r[6])}</td></tr>`; }).join('')}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+async function boOPdf(view) {
+  const D = boOrdersData(); if (!D.list.length) return toast(`No branch orders match these filters to ${view ? 'view' : 'save'}.`, true);
+@@TRP-REPLACE@@
+async function boOPdf(view, cc) {   // cc: Commissary Orders › Commissary orders (patch399)
+  const D = cc ? ccOrdersData() : boOrdersData(); if (!D.list.length) return toast(`No ${D.what ?? 'branch orders'} match these filters to ${view ? 'view' : 'save'}.`, true);
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Branch orders', M, 44);
+@@TRP-REPLACE@@
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · ' + (D.title ?? 'Branch orders'), M, 44);
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.autoTable({ head: [BO_HEAD], body: D.list.map((o) => { const r = boORow(o); return [r[0], r[1], r[2], r[3].join('\n'), r[4], r[5], r[6]].map(clean); }),
+@@TRP-REPLACE@@
+  doc.autoTable({ head: [D.head ?? BO_HEAD], body: D.list.map((o) => { const r = (D.row ?? boORow)(o); return [r[0], r[1], r[2], r[3].join('\n'), r[4], r[5], r[6]].map(clean); }),
+@@TRP-END@@
+@@TRP-FIND@@
+  const name = `branch-orders-${D.fDate || 'all-dates'}${D.fBr ? '-' + String(branchName(D.fBr)).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() : ''}.pdf`, buf = doc.output('arraybuffer');
+  if (view) return pdfViewer('Branch orders · ' + D.label, buf, name);
+@@TRP-REPLACE@@
+  const name = `${D.file ?? 'branch-orders'}-${D.fDate || 'all-dates'}${D.fBr ? '-' + String(branchName(D.fBr)).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() : ''}.pdf`, buf = doc.output('arraybuffer');
+  if (view) return pdfViewer((D.title ?? 'Branch orders') + ' · ' + D.label, buf, name);
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = [...new Set(pool.map((o) => o.commissary || ''))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+@@TRP-REPLACE@@
+  const xpool = Object.values(S.c2corder ?? {}).filter((o) => boLive(o) && !o.cleared && (cur ? o.from === cur : comOK(o.from)) && (!fDate || o.date === fDate));   // patch399: commissary orders each commissary sends out
+  const coms = [...new Set([...pool.map((o) => o.commissary || ''), ...xpool.map((o) => o.from)])].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+@@TRP-END@@
+@@TRP-FIND@@
+    const items = {};
+    for (const o of os) for (const l of o.items ?? []) { const k = tunaCanon(l.item) + (l.unit === 'kg' ? '|kg' : ''), r = (items[k] ??= { item: l.item, unit: boLnUnit(l), ok: 0, wait: 0 }); r[o.appr === 'OK' ? 'ok' : 'wait'] += l.qty || 0; }
+@@TRP-REPLACE@@
+    const xs = xpool.filter((o) => o.from === c), items = {};
+    for (const o of [...os, ...xs]) for (const l of o.items ?? []) { const k = tunaCanon(l.item) + (l.unit === 'kg' ? '|kg' : ''), r = (items[k] ??= { item: l.item, unit: boLnUnit(l), ok: 0, wait: 0 }); r[o.appr === 'OK' ? 'ok' : 'wait'] += l.qty || 0; }
+@@TRP-END@@
+@@TRP-FIND@@
+    const nBr = new Set(os.map((o) => o.branch)).size, tot = os.reduce((t, o) => t + boTotal(o), 0);
+    return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">${esc(c || 'No commissary set')}</h2><div class="tiny" style="margin-bottom:8px">${os.length} order${os.length === 1 ? '' : 's'} · ${nBr} branch${nBr === 1 ? '' : 'es'}${tot ? ' · total ' + peso(tot) : ''}</div>
+@@TRP-REPLACE@@
+    const nBr = new Set(os.map((o) => o.branch)).size, tot = [...os, ...xs].reduce((t, o) => t + boTotal(o), 0), nm = (o) => (o.from ? o.to : branchName(o.branch));
+    return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">${esc(c || 'No commissary set')}</h2><div class="tiny" style="margin-bottom:8px">${os.length} branch order${os.length === 1 ? '' : 's'} · ${nBr} branch${nBr === 1 ? '' : 'es'}${xs.length ? ` · ${xs.length} commissary order${xs.length === 1 ? '' : 's'}` : ''}${tot ? ' · total ' + peso(tot) : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch</th><th>Products</th><th>Status</th></tr></thead><tbody>${os.map((o) => `<tr><td style="white-space:nowrap">${esc(o.date || '–')}</td><td>${esc(branchName(o.branch))}</td><td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}</td><td style="white-space:nowrap"><b style="color:${o.appr === 'OK' ? 'var(--good)' : 'var(--warn)'}">${o.appr === 'OK' ? '✓ ' : ''}${esc(boStat(o))}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+      <div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch / commissary</th><th>Products</th><th>Status</th></tr></thead><tbody>${[...os, ...xs].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.from ? 1 : 0) - (b.from ? 1 : 0) || nm(a).localeCompare(nm(b)) || (a.createdAt || 0) - (b.createdAt || 0)).map((o) => `<tr><td style="white-space:nowrap">${esc(o.date || '–')}</td><td>${o.from ? `${esc(o.to)} <span class="tiny">· commissary order</span>` : esc(branchName(o.branch))}</td><td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}</td><td style="white-space:nowrap"><b style="color:${o.appr === 'OK' ? 'var(--good)' : 'var(--warn)'}">${o.appr === 'OK' ? '✓ ' : ''}${esc(boStat(o))}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+@@TRP-END@@

@@ -1,0 +1,85 @@
+@@TRP-FIND@@
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-REPLACE@@
+function ccListCard() {
+  const D = ccOrdersData(), list = D.list.slice(0, 40), opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  if (!D.pool.length) return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Commissary orders</h2><div class="tiny">No commissary orders yet.</div></div>`;
+  const filters = `<div class="row noprint" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+      <div class="field" style="margin:0;min-width:150px"><label for="cc-ofdate">Date needed</label><input type="date" id="cc-ofdate" data-chg="ccOFDate" value="${esc(D.fDate)}"></div>
+      <div class="field" style="margin:0;min-width:170px"><label for="cc-offrom">From commissary</label><select id="cc-offrom" data-chg="ccOFFrom">${opt('', 'All', !D.fFrom)}${D.fromOpts.map((c) => opt(c, c, c === D.fFrom)).join('')}</select></div>
+      <div class="field" style="margin:0;min-width:170px"><label for="cc-ofto">To commissary</label><select id="cc-ofto" data-chg="ccOFTo">${opt('', 'All', !D.fTo)}${D.toOpts.map((c) => opt(c, c, c === D.fTo)).join('')}</select></div>
+      ${D.fDate || D.fFrom || D.fTo ? '<button class="btn sm" data-act="ccOFClear">Clear filters</button>' : ''}</div>`;
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>From</th><th>To</th><th>Products</th><th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && ccCanVoid(o) ? `<button class="btn sm primary" data-act="ccEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(o.to)} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      <td style="white-space:nowrap"><b style="color:${o.voided ? 'var(--muted)' : o.appr === 'OK' ? 'var(--good)' : o.appr === 'NO' ? 'var(--alert)' : 'var(--warn)'}">${o.appr === 'OK' && !o.voided ? '✓ ' : o.appr === 'NO' && !o.voided ? '✕ ' : ''}${esc(boStat(o))}</b>${!o.voided && o.apprByName ? `<div class="tiny">by ${esc(o.apprByName)}${o.apprAt ? ' · ' + esc(stampText(o.apprAt)) : ''}</div>` : ''}</td>
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.editedByName ? `<div>edited by ${esc(o.editedByName)}${o.editedAt ? ' · ' + esc(stampText(o.editedAt)) : ''}</div>` : ''}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="ccPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="ccPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanAppr() && o.appr !== 'OK' ? ` <button class="btn sm" data-act="ccAppr" data-v="${esc(o.id)}" aria-label="Approve the order of ${esc(o.to)} for ${esc(o.date)}">Approve</button>` : ''}${!o.voided && boCanAppr() && o.appr !== 'NO' ? ` <button class="btn sm" data-act="ccDisappr" data-v="${esc(o.id)}" aria-label="Disapprove the order of ${esc(o.to)} for ${esc(o.date)}">Disapprove</button>` : ''}${!o.voided && ccCanVoid(o) ? ` <button class="btn sm" data-act="ccVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><h2 style="font-size:16px">Commissary orders${list.length < D.list.length ? ` <span class="tiny">(latest ${list.length} of ${D.list.length}; Print and PDF list all)</span>` : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="ccOPrint">Print</button><button class="btn sm" data-act="ccOPdf" data-v="view">View PDF</button><button class="btn sm" data-act="ccOPdf">Save PDF</button></div></div>${filters}${table}</div>`;
+}
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-REPLACE@@
+function saveComOrder() {
+  ccKeep();
+  const d = U.ccDraft ?? {}, coms = commissaryList(), from = d.from ?? '', to = d.to ?? '', date = d.date ?? '', note = cleanText(d.note, 80), items = boItems();
+  if (!coms.includes(from) || !coms.includes(to)) return toast('Choose the From and To commissary.', true);
+  if (from === to) return toast('From and To must be two different commissaries.', true);
+  if (!comOK(from) && !comOK(to)) return toast('Choose one of your own commissaries as From or To (Settings › Users › Commissary access).', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date needed.', true);
+  const lines = [];
+  for (const [i, l] of (U.ccLines ?? []).entries()) {
+    const raw = String(l.qty ?? '').trim(); if (!l.item && !raw) continue;
+    if (!items.includes(l.item)) return toast(`Line ${i + 1}: choose the product.`, true);
+    const q = Number(raw), kgU = boKgOk(l.item) && l.unit === 'kg';
+    if (kgU ? !raw || boKgBad(q) : !raw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast(`Line ${i + 1} (${l.item}): ${kgU ? 'enter the weight in kg (up to 3 decimals)' : `enter the quantity (a whole number of ${boUnitText(l.item)})`}.`, true);
+    let pc = null;
+    if (prKind(l.item) === 'pcs' && !kgU) {   // Tuna Panga / Belly: actual price per pc from Productions at the From commissary
+      const opts = boPriceOpts(from, l.item), raw2 = String(l.price ?? '').trim();
+      if (raw2) { pc = Number(raw2); if (!opts.find((x) => x.c === pc)) return toast(`Line ${i + 1} (${l.item}): choose the price per pc again.`, true); }
+      else if (opts.some((x) => x.left > 0)) return toast(`Line ${i + 1} (${l.item}): choose the actual price per pc.`, true);
+    }
+    const same = lines.find((x) => x.item === l.item && (x.priceCents ?? null) === pc && boLnUnit(x) === (kgU ? 'kg' : '')); if (same) same.qty = kgU ? Math.round((same.qty + q) * 1000) / 1000 : same.qty + q; else lines.push({ item: l.item, qty: kgU ? Math.round(q * 1000) / 1000 : q, ...(kgU ? { unit: 'kg' } : {}), ...(pc != null ? { priceCents: pc } : {}) });
+  }
+  if (!lines.length) return toast('Add at least one product and quantity.', true);
+  { const lv = tunaStockLv()[from] ?? {}, tot = {}, kgT = {};   // not available at the From commissary (none on hand) or more than it has: not placed
+    for (const l of lines) { if (l.unit === 'kg') kgT[l.item] = (kgT[l.item] ?? 0) + l.qty; else tot[l.item] = (tot[l.item] ?? 0) + l.qty; }
+    for (const [it, k] of Object.entries(kgT)) { const g = Math.max(0, lv[tunaCanon(it)]?.g || 0), need = k * 1000 + (prKind(it) === 'pax' ? (tot[it] ?? 0) * PR_PAX_G : 0); if (need > g + 0.5) return toast(`${it}: only ${kg(g)} on hand at ${from}; this order needs ${kg(need)}.`, true); }
+    for (const [it, q] of Object.entries(tot)) { const a = boAvail(lv, it); if (a === 0) return toast(`${it} is not available at ${from} (none on hand). Remove it to place the order.`, true); if (a != null && q > a) return toast(`${it}: only ${boQtyText(a, it)} available at ${from}; you ordered ${boQtyText(q, it)}.`, true); } }
+  for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(from, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); }
+  if (U.ccEditId) {
+    const o0 = S.c2corder?.[U.ccEditId];
+    if (!o0 || o0.voided || !ccCanVoid(o0)) { U.ccEditId = null; render(true); return toast('That order can no longer be edited.', true); }
+    const st = meStamp(), o = clone(o0);
+    Object.assign(o, { from, to, date, items: lines, note, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+    o.edits = [...(Array.isArray(o0.edits) ? o0.edits : []), { at: st.at, by: st.by, name: st.name, changes: [{ f: 'Order', from: ccSumText(o0) + (o0.note ? ' · ' + o0.note : ''), to: ccSumText(o) + (note ? ' · ' + note : '') }] }].slice(-50);
+    save('c2corder', o.id, o); U.ccEditId = null; U.ccDraft = { from, to, date }; U.ccLines = null; render(true);
+    return toast(`Commissary order updated: ${ccSumText(o)}.`);
+  }
+  const st = meStamp(), o = { id: 'cc' + uid(), from, to, date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+  save('c2corder', o.id, o);
+  U.ccDraft = { from, to, date }; U.ccLines = null; render(true);
+  toast(`Commissary order placed: ${ccSumText(o)}.`);
+}
+function voidComOrder(id) {
+  const o0 = S.c2corder?.[id]; if (!o0 || o0.voided) return;
+  if (!ccCanVoid(o0)) return toast('Only Head Office, a manager of the receiving commissary or the person who placed it can cancel this order.', true);
+  if (!askOk(`Cancel the commissary order of ${o0.to} from ${o0.from} for ${o0.date}? It stays on record, crossed out.`)) return;
+  const o = clone(o0), st = meStamp(); Object.assign(o, { voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name });
+  if (U.ccEditId === id) { U.ccEditId = null; U.ccLines = null; }
+  save('c2corder', id, o); toast('Commissary order cancelled.');
+}
+function apprComOrder(id, ok) {
+  const o0 = S.c2corder?.[id]; if (!o0 || o0.voided) return;
+  if (!boCanAppr()) return toast('Only Head Office can approve or disapprove commissary orders.', true);
+  if (o0.appr === (ok ? 'OK' : 'NO')) return;
+  if (!askOk(`${ok ? 'Approve' : 'Disapprove'} the commissary order of ${o0.to} from ${o0.from} for ${o0.date}?${ok ? '' : ' It will not be counted in the products to send out.'}`)) return;
+  const o = clone(o0), st = meStamp(); Object.assign(o, { appr: ok ? 'OK' : 'NO', apprAt: st.at, apprBy: st.by, apprByName: st.name });
+  save('c2corder', id, o); toast(`Commissary order ${ok ? 'approved' : 'disapproved'}: ${o.to} from ${o.from}, ${o.date}.`);
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-END@@
