@@ -231,3 +231,4 @@
 2026-12-11  prod-p411  dpl_1mTfLBgcdjdmK5AR2soo8pissEWg  patch411: Cold storage stock shows each commissary's own stock (San Francisco)
 2026-12-11  prod-p412  dpl_79avSEAxqdsLpgQ8mtQg9rBtFJ4F  patch412: Summary of all commissaries Stock in/Stock out (kg) instead of Low stock; Taken out renamed Stock out
 2026-12-11  prod-p413  dpl_BEMJjdHad1d4CS3PznQzmdniNbB8  patch413: Grand Total adds commissary stock + cold storages (Commissary & Cold storage stock)
+2026-12-11  prod-p414  dpl_CScAp5gJCa28sFqysQvR4pUg58wq  patch414: Summary of all commissaries drops In stock / Out of stock; Total weight renamed On hand (kg)
