@@ -1,0 +1,58 @@
+@@TRP-FIND@@
+  const xpool = Object.values(S.c2corder ?? {}).filter((o) => boLive(o) && !o.cleared && (cur ? o.from === cur : comOK(o.from)) && (!fDate || o.date === fDate));   // patch399: commissary orders each commissary sends out
+@@TRP-REPLACE@@
+  const xpool = Object.values(S.c2corder ?? {}).map(ccOK).filter((o) => boLive(o) && !o.cleared && (cur ? o.from === cur : comOK(o.from)) && (!fDate || o.date === fDate));   // patch399: commissary orders each commissary sends out
+@@TRP-END@@
+@@TRP-FIND@@
+// Collection 'c2corder': from, to, date, items [{ item, qty, unit? }] (older orders may carry priceCents), note; Edit / Approve / Disapprove / Cancel like branch orders. A record only: stock is not changed.
+@@TRP-REPLACE@@
+// Collection 'c2corder': from, to, date, items [{ item, qty, unit? }] (older orders may carry priceCents), note; Edit / Cancel like branch orders. A record only: stock is not changed.
+// patch404: commissary orders are always Approved (no For approval, no Approve / Disapprove); ccOK shows every order that is not cancelled as Approved.
+const ccOK = (o) => (o && !o.voided && o.appr !== 'OK' ? { ...o, appr: 'OK', apprBy: null, apprByName: '', apprAt: null } : o);
+@@TRP-END@@
+@@TRP-FIND@@
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(o).slice(2)];
+@@TRP-REPLACE@@
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(ccOK(o)).slice(2)];
+@@TRP-END@@
+@@TRP-FIND@@
+  const pool = Object.values(S.c2corder ?? {}).filter((o) => o && !o.cleared && (cur ? o.from === cur || o.to === cur : comOK(o.from) || comOK(o.to)));
+@@TRP-REPLACE@@
+  const pool = Object.values(S.c2corder ?? {}).map(ccOK).filter((o) => o && !o.cleared && (cur ? o.from === cur || o.to === cur : comOK(o.from) || comOK(o.to)));
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="ccPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="ccPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanAppr() && o.appr !== 'OK' ? ` <button class="btn sm" data-act="ccAppr" data-v="${esc(o.id)}" aria-label="Approve the order of ${esc(o.to)} for ${esc(o.date)}">Approve</button>` : ''}${!o.voided && boCanAppr() && o.appr !== 'NO' ? ` <button class="btn sm" data-act="ccDisappr" data-v="${esc(o.id)}" aria-label="Disapprove the order of ${esc(o.to)} for ${esc(o.date)}">Disapprove</button>` : ''}${!o.voided && ccCanVoid(o) ? ` <button class="btn sm" data-act="ccVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="ccPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="ccPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && ccCanVoid(o) ? ` <button class="btn sm" data-act="ccVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+@@TRP-END@@
+@@TRP-FIND@@
+    Object.assign(o, { from, to, date, items: lines, note, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+    o.edits = [...(Array.isArray(o0.edits) ? o0.edits : []), { at: st.at, by: st.by, name: st.name, changes: [{ f: 'Order', from: ccSumText(o0) + (o0.note ? ' · ' + o0.note : ''), to: ccSumText(o) + (note ? ' · ' + note : '') }] }].slice(-50);
+@@TRP-REPLACE@@
+    Object.assign(o, { from, to, date, items: lines, note, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+    if (o.appr !== 'OK') Object.assign(o, { appr: 'OK', apprBy: null, apprByName: '', apprAt: null });   // patch404: always Approved
+    o.edits = [...(Array.isArray(o0.edits) ? o0.edits : []), { at: st.at, by: st.by, name: st.name, changes: [{ f: 'Order', from: ccSumText(o0) + (o0.note ? ' · ' + o0.note : ''), to: ccSumText(o) + (note ? ' · ' + note : '') }] }].slice(-50);
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp(), o = { id: 'cc' + uid(), from, to, date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-REPLACE@@
+  const st = meStamp(), o = { id: 'cc' + uid(), from, to, date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false, appr: 'OK' };   // patch404: always Approved
+@@TRP-END@@
+@@TRP-FIND@@
+function apprComOrder(id, ok) {
+@@TRP-REPLACE@@
+function apprComOrder(id, ok) {   // patch404: no longer used (commissary orders are always Approved)
+@@TRP-END@@
+@@TRP-FIND@@
+  const o0 = S.c2corder?.[id]; if (!o0 || o0.voided) return;
+  if (!boCanAppr()) return toast('Only Head Office can approve or disapprove commissary orders.', true);
+@@TRP-REPLACE@@
+  const o0 = S.c2corder?.[id]; if (!o0 || o0.voided) return;
+  if (!ok) return;
+  if (!boCanAppr()) return toast('Only Head Office can approve or disapprove commissary orders.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'ccAppr': return apprComOrder(v, true);
+    case 'ccDisappr': return apprComOrder(v, false);
+@@TRP-REPLACE@@
+@@TRP-END@@
