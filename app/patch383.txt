@@ -1,0 +1,21 @@
+@@TRP-FIND@@
+  const out = {}, add = (s, it, k, g, q) => { const r = ((out[s] ??= {})[tunaCanon(it)] ??= { ig: 0, iq: 0, og: 0, oq: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; };
+  for (const e of csInList()) if (e.storage) { if (e.adj) { const g = e.grams || 0, q = e.qty || 0; add(e.storage, e.item, g < 0 ? 'o' : 'i', Math.abs(g), 0); add(e.storage, e.item, q < 0 ? 'o' : 'i', 0, Math.abs(q)); } else add(e.storage, e.item, 'i', e.grams, e.qty); }   // patch375: count corrections (adj) add or take out
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e.item, 'i', e.grams, e.qty);   // patch382: stock in, not taken out
+@@TRP-REPLACE@@
+  const out = {}, add = (s, it, k, g, q, b) => { const r = ((out[s] ??= {})[tunaCanon(it)] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; if (k === 'i' && b > 0) { if (tunaUnitOf(it) === 'box') r.iq += b; else r.ib += b; } };   // patch383: ib = No. of box recorded on stock-ins (box items: their own count)
+  for (const e of csInList()) if (e.storage) { if (e.adj) { const g = e.grams || 0, q = e.qty || 0; add(e.storage, e.item, g < 0 ? 'o' : 'i', Math.abs(g), 0); add(e.storage, e.item, q < 0 ? 'o' : 'i', 0, Math.abs(q)); } else add(e.storage, e.item, 'i', e.grams, e.qty, e.boxes); }   // patch375: count corrections (adj) add or take out
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e.item, 'i', e.grams, e.qty, e.boxes);   // patch382: stock in, not taken out; patch383: with its No. of box
+@@TRP-END@@
+@@TRP-FIND@@
+  return [...pair(r.ig, r.iq, false), ...pair(r.og, r.oq, false), ...pair(r.ig - r.og, r.iq - r.oq, true)];
+@@TRP-REPLACE@@
+  const inn = pair(r.ig, r.iq, false);
+  if (r.ib > 0) { const n = +(+r.ib).toFixed(2), bx = n + ' ' + (n === 1 ? 'box' : 'boxes'); inn[0] = inn[0] === '–' ? bx : bx + ' + ' + inn[0]; }   // patch383: Stock in also shows the No. of box
+  return [...inn, ...pair(r.og, r.oq, false), ...pair(r.ig - r.og, r.iq - r.oq, true)];
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map(({ grp, s, it, r }) => [grp, s, it, ...pair(r.ig, r.iq, it, false), ...pair(r.og, r.oq, it, false), ...pair(r.ig - r.og, r.iq - r.oq, it, true), csBoxWord(it)]);
+@@TRP-REPLACE@@
+  const rows = list.map(({ grp, s, it, r }) => [grp, s, it, ...((p) => (r.ib > 0 ? [csCells(r, it)[0], p[1]] : p))(pair(r.ig, r.iq, it, false)), ...pair(r.og, r.oq, it, false), ...pair(r.ig - r.og, r.iq - r.oq, it, true), csBoxWord(it)]);
+@@TRP-END@@
