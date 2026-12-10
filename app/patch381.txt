@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+  const coms = mode === 'form' ? stkComs() : branchClusters(), hq = isHQ(), canIn = hq || (!full && stkInTuna()), cur = comCluster(), show = cur ? [cur] : coms, d = U.tnDraft ?? {}, items = tunaItems();   // patch361: canIn
+@@TRP-REPLACE@@
+  const coms = stkComs(), hq = isHQ(), canIn = hq || (!full && stkInTuna()), cur = comCluster(), show = cur ? [cur] : coms, d = U.tnDraft ?? {}, items = tunaItems();   // patch361: canIn
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), toOk = coms.filter((c) => isHQ() || comOK(c)), to = val('te-to', e.commissary), toList = toOk.includes(to) ? toOk : [to, ...toOk], u = tunaUnitOf(item);
+@@TRP-REPLACE@@
+  const coms = stkComs(), toOk = coms.filter((c) => isHQ() || comOK(c)), to = val('te-to', e.commissary), toList = toOk.includes(to) ? toOk : [to, ...toOk], u = tunaUnitOf(item);
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), hq = isHQ(), cur = comCluster(), d = U.prDraft ?? {}, prods = tunaProducts();
+@@TRP-REPLACE@@
+  const coms = stkComs(), hq = isHQ(), cur = comCluster(), d = U.prDraft ?? {}, prods = tunaProducts();   // patch381
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = branchClusters(), all = allBranches(), d = U.boDraft ?? {}, items = boItems();
+@@TRP-REPLACE@@
+  const coms = stkComs(), all = allBranches(), d = U.boDraft ?? {}, items = boItems();   // patch381
+@@TRP-END@@
+@@TRP-FIND@@
+const comCluster = () => comLock() ?? COM_FORCE ?? (allBranches() && U.cCluster && branchClusters().includes(U.cCluster) ? U.cCluster : null);
+@@TRP-REPLACE@@
+const comCluster = () => comLock() ?? COM_FORCE ?? (allBranches() && U.cCluster && (inComMod() ? stkComs() : branchClusters()).includes(U.cCluster) ? U.cCluster : null);   // patch381
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Stock-in works on one commissary at a time (U.inCom; else the commissary chosen elsewhere, the Stock in to one, or the first): only its branches show
+const stkComs = () => branchClusters().filter((c) => commissaryList().includes(c));   // patch380: Stock-in lists only real commissaries (not a branch's other value such as 'Head Office')
+@@TRP-REPLACE@@
+// Commissary › Stock-in works on one commissary at a time (U.inCom; else the commissary chosen elsewhere, the Stock in to one, or the first): only its branches show
+const inComMod = () => ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep'].includes(U.tab);   // patch381: a screen of the Commissary module
+const stkComs = () => branchClusters().filter((c) => commissaryList().includes(c));   // patch380: Stock-in lists only real commissaries (not a branch's other value such as 'Head Office')
+@@TRP-END@@
+@@TRP-FIND@@
+function monRefresh(line) {   // typing in the search box: refresh only the rows, so the cursor stays put
+  const cur = comCluster(), coms = cur ? [cur] : branchClusters();
+  withLine(line, () => { const rows = monData(line, coms), shown = monShown(line, rows), b = $('mon-body-' + line), n = $('mon-count-' + line); if (b) b.innerHTML = monRowsHtml(line, shown, rows.length); if (n) n.textContent = monCountText(shown.length, rows.length); });
+@@TRP-REPLACE@@
+function monRefresh(line) {   // typing in the search box: refresh only the rows, so the cursor stays put
+  const cur = comCluster(), coms = cur ? [cur] : stkComs();
+  withLine(line, () => { const rows = monData(line, coms), shown = monShown(line, rows), b = $('mon-body-' + line), n = $('mon-count-' + line); if (b) b.innerHTML = monRowsHtml(line, shown, rows.length); if (n) n.textContent = monCountText(shown.length, rows.length); });
+@@TRP-END@@
+@@TRP-FIND@@
+  const cur = comCluster(), coms = cur ? [cur] : branchClusters();
+@@TRP-REPLACE@@
+  const cur = comCluster(), coms = cur ? [cur] : stkComs();
+@@TRP-END@@
+@@TRP-FIND@@
+  const cl = one ? stkComs() : branchClusters(), cur = comCluster();   // patch380
+@@TRP-REPLACE@@
+  const cl = one || inComMod() ? stkComs() : branchClusters(), cur = comCluster();   // patch380; patch381: every Commissary screen lists only real commissaries
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'ppQ') { U.ppQ = val; const b = $('pp-body'), n = $('pp-count'); if (b) { const pp = ppRows(branchClusters()); b.innerHTML = pp.html; if (n) n.textContent = pp.note; } return; }   // keeps the cursor in the search box
+@@TRP-REPLACE@@
+  if (key === 'ppQ') { U.ppQ = val; const b = $('pp-body'), n = $('pp-count'); if (b) { const pp = ppRows(stkComs()); b.innerHTML = pp.html; if (n) n.textContent = pp.note; } return; }   // keeps the cursor in the search box
+@@TRP-END@@
