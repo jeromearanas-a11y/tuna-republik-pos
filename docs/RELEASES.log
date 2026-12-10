@@ -229,3 +229,4 @@
 2026-12-10  prod-p409  dpl_BFNDwjhSSGC6KvmRqtZR6Zhe9QWo  patch409: Commissary Stock-in - Recent stock in: Reset data beside Export (Administrator only)
 2026-12-10  prod-p410  dpl_2sEuoSKRye6npvbkPNZeT22ASfAU  patch410: Commissary Stock-in - Recent stock in: view per day / commissary / branch
 2026-12-11  prod-p411  dpl_1mTfLBgcdjdmK5AR2soo8pissEWg  patch411: Cold storage stock shows each commissary's own stock (San Francisco)
+2026-12-11  prod-p412  dpl_79avSEAxqdsLpgQ8mtQg9rBtFJ4F  patch412: Summary of all commissaries Stock in/Stock out (kg) instead of Low stock; Taken out renamed Stock out
