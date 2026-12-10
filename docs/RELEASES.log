@@ -227,3 +227,4 @@
 2026-12-10  prod-p407  dpl_D4wcBbSmwRmGPXkopHLfQaTpUhfy  patch407: Cancel order button in Edit commissary order form
 2026-12-10  prod-p408  dpl_8Je2LKzXASJ7CBqdKUcnTW24ES6y  patch408: Commissary Orders - remove To send out per commissary; Date needed -> Delivery Date
 2026-12-10  prod-p409  dpl_BFNDwjhSSGC6KvmRqtZR6Zhe9QWo  patch409: Commissary Stock-in - Recent stock in: Reset data beside Export (Administrator only)
+2026-12-10  prod-p410  dpl_2sEuoSKRye6npvbkPNZeT22ASfAU  patch410: Commissary Stock-in - Recent stock in: view per day / commissary / branch
