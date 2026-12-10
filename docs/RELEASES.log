@@ -223,3 +223,4 @@
 2026-12-10  prod-p403  dpl_C8rxotnRGoDBXD8tU1hRyFUff7eD  patch403: commissary orders no longer ask for or use Productions price per pc
 2026-12-10  prod-p404  dpl_7e4RC6Qk6zCMTnXkUE8A6P2DEadD  patch404: commissary orders always Approved (no For approval)
 2026-12-10  prod-p405  dpl_2eqHz98JzgJrVNVFT6xG5n9Mc55o  patch405: Commissary Orders - remove Products to send out, Orders, Status
+2026-12-10  prod-p406  dpl_HJTkNXQmR2qtox3y6CbECL8RxP79  patch406: Commissary orders - Export (Excel/PDF), row Edit only
