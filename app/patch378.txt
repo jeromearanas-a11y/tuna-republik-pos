@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+  const btn = csCanIn() && csMine().length ? '<button class="btn primary sm" data-act="csInOpen">+ Stock in to cold storage</button>' : '';
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center">${shown.length ? '<button class="btn sm" data-act="csXlsx">Save to Excel</button><button class="btn sm" data-act="csPdf">Save PDF</button>' : ''}${btn}</div></div>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center">${shown.length ? `<button class="btn sm" data-act="csExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>` : ''}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+@@TRP-REPLACE@@
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+// patch378: Cold storage stock › Export: one button, then choose Excel or PDF (replaces Save to Excel / Save PDF)
+function csExpModal() {
+  const off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export cold storage stock"><h2 style="font-size:18px">Export cold storage stock</h2><div class="tiny">${esc(csExpLabel(new Date()))}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="csXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Item, Stock in, Taken out and On hand (Box and Kg), one row per item.</span></span></button>
+    <button class="expopt" data-act="csPdf"${off}>${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The same table, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'export') html = exportModal();
+    else if (m.kind === 'import') html = importModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'export') html = exportModal();
+    else if (m.kind === 'csExp') html = csExpModal();
+    else if (m.kind === 'import') html = importModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csXlsx': return csXlsx();   // patch376: Cold storage stock › Save to Excel / Save PDF
+    case 'csPdf': return csPdf();
+@@TRP-REPLACE@@
+    case 'csExpOpen': return openModal({ kind: 'csExp' });
+    case 'csXlsx': if (U.modal?.kind === 'csExp') { U.modal = null; renderModal(true); } return csXlsx();   // patch376: Cold storage stock › Save to Excel / Save PDF
+    case 'csPdf': if (U.modal?.kind === 'csExp') { U.modal = null; renderModal(true); } return csPdf();
+@@TRP-END@@
