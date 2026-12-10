@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div>${isHQ() ? `<button class="btn sm" style="margin-top:4px" data-act="mfEdit" data-v="${esc(mfKey(com, date, it))}" aria-label="Edit ${esc(it)}">Edit</button>` : ''}</td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${+ord[it].kg.toFixed(3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + d : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td></tr>`;
+@@TRP-REPLACE@@
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div></td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${+ord[it].kg.toFixed(3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + d : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td>${isHQ() ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(com, date, it))}" aria-label="Edit ${esc(it)}">Edit</button></td>` : ''}</tr>`;   // patch374: Edit after Status
+@@TRP-END@@
+@@TRP-FIND@@
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+@@TRP-REPLACE@@
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th>${isHQ() ? '<th aria-label="Edit"></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+@@TRP-END@@
