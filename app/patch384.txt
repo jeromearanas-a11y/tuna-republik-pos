@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+.scroll{overflow-x:auto}
+.stk td.r,.stk .pill{white-space:nowrap}
+@@TRP-REPLACE@@
+.scroll{overflow-x:auto}
+.tnrec{overflow-y:auto}.tnrec thead th{position:sticky;top:0;z-index:1;background:var(--surface)}   /* patch384: Recent stock in shows 10 rows, scroll for the rest */
+.stk td.r,.stk .pill{white-space:nowrap}
+@@TRP-END@@
+@@TRP-FIND@@
+  .scroll{overflow:visible!important}
+  main table{font-size:11px;width:100%}
+@@TRP-REPLACE@@
+  .scroll{overflow:visible!important}
+  .tnrec{max-height:none!important}
+  main table{font-size:11px;width:100%}
+@@TRP-END@@
+@@TRP-FIND@@
+  const hist = (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecPrint">Print</button><button class="btn sm" data-act="tnRecPdf">Save PDF</button></div><div class="scroll"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+@@TRP-REPLACE@@
+  const hist = (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecPrint">Print</button><button class="btn sm" data-act="tnRecPdf">Save PDF</button></div><div class="scroll tnrec"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+  fitLoanScroll(lsTop);
+  loanDraftApply();
+@@TRP-REPLACE@@
+  fitLoanScroll(lsTop);
+  fitRecent10();
+  loanDraftApply();
+@@TRP-END@@
+@@TRP-FIND@@
+  renderModal(false);
+}
+@@TRP-REPLACE@@
+  renderModal(false);
+}
+// patch384: Commissary Stock-in › Recent stock in: the table box is as tall as its first 10 rows; scroll up and down for the rest
+function fitRecent10() {
+  for (const box of globalThis.document?.querySelectorAll?.('.tnrec') ?? []) {
+    const rows = box.querySelectorAll('tbody tr'); box.style.maxHeight = '';
+    if (rows.length > 10) box.style.maxHeight = Math.ceil(rows[10].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) + 'px';
+  }
+}
+@@TRP-END@@
