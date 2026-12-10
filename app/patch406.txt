@@ -1,0 +1,48 @@
+@@TRP-FIND@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>From</th><th>To</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && ccCanVoid(o) ? `<button class="btn sm primary" data-act="ccEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(o.to)} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+@@TRP-REPLACE@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Date needed</th><th>From</th><th>To</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="ccPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="ccPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && ccCanVoid(o) ? ` <button class="btn sm" data-act="ccVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><h2 style="font-size:16px">Commissary orders${list.length < D.list.length ? ` <span class="tiny">(latest ${list.length} of ${D.list.length}; Print and PDF list all)</span>` : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="ccOPrint">Print</button><button class="btn sm" data-act="ccOPdf" data-v="view">View PDF</button><button class="btn sm" data-act="ccOPdf">Save PDF</button></div></div>${filters}${table}</div>`;
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap">${!o.voided && ccCanVoid(o) ? `<button class="btn sm primary" data-act="ccEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(o.to)} for ${esc(o.date)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny">No commissary orders match these filters.</div>';
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><h2 style="font-size:16px">Commissary orders${list.length < D.list.length ? ` <span class="tiny">(latest ${list.length} of ${D.list.length}; Export lists all)</span>` : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="ccExpOpen">Export</button></div></div>${filters}${table}</div>`;   // patch406: one Export button (Excel or PDF) instead of Print / View PDF / Save PDF
+}
+// patch406: Commissary orders › Export: choose Excel or PDF of the filtered list (all of it, not only the latest 40)
+function ccExpModal() {
+  const off = DOWNLOADS ? '' : ' disabled', D = ccOrdersData();
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export commissary orders"><h2 style="font-size:18px">Export commissary orders</h2><div class="tiny">${esc(D.label)} · ${D.list.length} order${D.list.length === 1 ? '' : 's'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="ccXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per product: Date needed, From, To, Product, Quantity, order Total and Notes / by.</span></span></button>
+    <button class="expopt" data-act="ccXPdf"${off}>${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The orders list, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+function ccXlsx() {
+  const D = ccOrdersData(); if (!D.list.length) return toast('No commissary orders match these filters to export.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const T = boOTotals(D.list), name = `${D.file}-${D.fDate || 'all-dates'}.xlsx`, num = (c) => ({ n: Math.round(c) / 100 });
+  const rows = D.list.flatMap((o) => { const r = ccORow(o), ls = o.items?.length ? o.items : [null]; return ls.map((l, i) => [r[0], r[1], r[2], l ? l.item : '', l ? boLineText(l) : '', i === 0 && boTotal(o) ? num(boTotal(o)) : '', i === 0 ? r[5] : '']); });
+  const sheet = { name: 'Commissary orders', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Commissary orders' }], [D.label + ' · exported ' + stampText(Date.now())], [], ['Date needed', 'From commissary', 'To commissary', 'Product', 'Quantity', 'Order total (PHP)', 'Notes / by'].map((h) => ({ b: h })), ...rows, [],
+    [{ b: `Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled not counted)` : ''}` }, '', '', '', '', T.total ? num(T.total) : '', '']] };
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'csgExp') html = csgExpModal();   // patch388
+    else if (m.kind === 'import') html = importModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'csgExp') html = csgExpModal();   // patch388
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch406
+    else if (m.kind === 'import') html = importModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'ccOPdf': return boOPdf(v === 'view', true);
+    case 'ccAdd': { if (!boLinesReady('cc', $('cc-from')?.value ?? '')) return; ccKeep(); const ls = U.ccLines?.length ? U.ccLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.ccLines = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'ccOPdf': return boOPdf(v === 'view', true);
+    case 'ccExpOpen': return openModal({ kind: 'ccExp' });   // patch406: Commissary orders › Export
+    case 'ccXlsx': if (U.modal?.kind === 'ccExp') { U.modal = null; renderModal(true); } return ccXlsx();
+    case 'ccXPdf': if (U.modal?.kind === 'ccExp') { U.modal = null; renderModal(true); } return boOPdf(false, true);
+    case 'ccAdd': { if (!boLinesReady('cc', $('cc-from')?.value ?? '')) return; ccKeep(); const ls = U.ccLines?.length ? U.ccLines : [{}]; if (ls.length >= 30) return toast('Up to 30 products per order.', true); U.ccLines = [...ls, {}]; break; }
+@@TRP-END@@
