@@ -1,0 +1,37 @@
+@@TRP-FIND@@
+  const form = !hq ? '<div class="note">Only Head Office records production.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary & Cold Storage › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary & Cold Storage'} › + Add product).</div>` : `
+@@TRP-REPLACE@@
+  const form = !prCanRec() ? '<div class="note">Only Head Office records production, or someone given "Can record production" in Settings › Users.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary & Cold Storage › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary & Cold Storage'} › + Add product).</div>` : `
+@@TRP-END@@
+@@TRP-FIND@@
+function tunaProduce() {
+  if (!needHQ()) return;
+  prKeep();
+@@TRP-REPLACE@@
+function tunaProduce() {
+  if (!(prCanRec() && !U.prEdit) && !needHQ()) return;   // patch417: new productions also by a person given the right; edits stay Head Office
+  prKeep();
+@@TRP-END@@
+@@TRP-FIND@@
+const csCanIn = () => isHQ() || stkInTuna();
+const csMine = () => coldStoreList().filter((s) => isHQ() || branchClusters().includes(csComOf(s)));   // storages this person may stock in to
+@@TRP-REPLACE@@
+const csCanIn = () => isHQ() || stkInTuna();
+// patch417: Settings › Users › Module access › Commissary › "Can record production" (user.prodRec), for people outside Head Office:
+// record new productions for their own commissaries only (branchClusters); Edit and Void stay Head Office only
+const prCanRec = () => isHQ() || (!!ctx.user?.prodRec && U.tab === 'tunaprod' && allowedTabs().includes('tunaprod'));
+const csMine = () => coldStoreList().filter((s) => isHQ() || branchClusters().includes(csComOf(s)));   // storages this person may stock in to
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<div><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" data-chg="uTab" data-v="${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>${uSubs(u.role, t).length ? `<div id="u-sub-${t}" style="display:${mine.includes(t) ? 'grid' : 'none'};gap:2px;margin:0 0 6px 28px;padding-left:8px;border-left:2px solid var(--ring)">${uSubs(u.role, t).map((x) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="u-s-${t}-${x}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${uHidden(u).includes(x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL[x] ?? x)}</label>`).join('')}${t === 'commissary' && !ROLES[u.role]?.hq ? `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--ring)"><input type="checkbox" id="u-stktuna" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${u.stkInTuna ? 'checked' : ''}> Can record Tuna stock in</label>` : ''}</div>` : ''}</div>`).join('')}</div></div>
+@@TRP-REPLACE@@
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${roleTabs.map((t) => `<div><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-tab-${t}" data-chg="uTab" data-v="${t}" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${mine.includes(t) ? 'checked' : ''}> ${TAB_LABEL[t]}</label>${uSubs(u.role, t).length ? `<div id="u-sub-${t}" style="display:${mine.includes(t) ? 'grid' : 'none'};gap:2px;margin:0 0 6px 28px;padding-left:8px;border-left:2px solid var(--ring)">${uSubs(u.role, t).map((x) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="u-s-${t}-${x}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${uHidden(u).includes(x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL[x] ?? x)}</label>`).join('')}${t === 'commissary' && !ROLES[u.role]?.hq ? `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--ring)"><input type="checkbox" id="u-stktuna" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${u.stkInTuna ? 'checked' : ''}> Can record Tuna stock in</label><label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" id="u-prodrec" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${u.prodRec ? 'checked' : ''}> Can record production (own commissaries)</label>` : ''}</div>` : ''}</div>`).join('')}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-stktuna')) { delete doc.stkInTuna; if ($('u-stktuna').checked && $('u-tab-commissary')?.checked) doc.stkInTuna = true; }   // patch361: Can record Tuna stock in
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-REPLACE@@
+  if ($('u-stktuna')) { delete doc.stkInTuna; if ($('u-stktuna').checked && $('u-tab-commissary')?.checked) doc.stkInTuna = true; }   // patch361: Can record Tuna stock in
+  if ($('u-prodrec')) { delete doc.prodRec; if ($('u-prodrec').checked && $('u-tab-commissary')?.checked && $('u-s-commissary-tunaprod')?.checked !== false) doc.prodRec = true; }   // patch417: Can record production
+  if ($('u-clacc')) { delete doc.clusterAccess; if ($('u-clacc').checked) { const c = uCl(branch); if (!c) return toast('Choose a cluster (not "No cluster") to give access to its branches.', true); if (!ROLES[role]?.hq && !ROLES[role]?.acct) doc.clusterAccess = c; } }   // patch335: cluster access
+@@TRP-END@@
