@@ -1,0 +1,27 @@
+@@TRP-FIND@@
+  // patch412: Low stock column replaced by Stock in / Stock out (kg) from csComLv(), so Total weight = Stock in - Stock out
+  const clv = csComLv();
+@@TRP-REPLACE@@
+  // patch412: Low stock column replaced by Stock in / Stock out (kg) from csComLv(), so Total weight = Stock in - Stock out
+  // patch414: In stock / Out of stock columns removed; Total weight (kg) renamed On hand (kg)
+  const clv = csComLv();
+@@TRP-END@@
+@@TRP-FIND@@
+  const byCom = coms.map((c) => { const m = lv[c] ?? {}, cm = clv[c] ?? {}, s = { c, g: 0, ig: 0, og: 0, in: 0, out: 0 }; for (const p of prods) { const r = m[p.name] ?? { g: 0, q: 0 }, st = tunaStatus(r, p)[0], k = cm[tunaCanon(p.name)]; s.g += r.g; if (k) { s.ig += k.ig; s.og += k.og; } if (st === 'In stock') s.in++; else s.out++; } return s; });
+@@TRP-REPLACE@@
+  const byCom = coms.map((c) => { const m = lv[c] ?? {}, cm = clv[c] ?? {}, s = { c, g: 0, ig: 0, og: 0 }; for (const p of prods) { const r = m[p.name] ?? { g: 0, q: 0 }, k = cm[tunaCanon(p.name)]; s.g += r.g; if (k) { s.ig += k.ig; s.og += k.og; } } return s; });
+@@TRP-END@@
+@@TRP-FIND@@
+  const comRows = byCom.map((s) => `<tr><td><b>${esc(s.c)}</b></td><td class="r">${kg(s.ig)}</td><td class="r">${kg(s.og)}</td><td class="r"><b>${kg(s.g)}</b></td><td class="r">${s.in}</td><td class="r">${s.out}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const comRows = byCom.map((s) => `<tr><td><b>${esc(s.c)}</b></td><td class="r">${kg(s.ig)}</td><td class="r">${kg(s.og)}</td><td class="r"><b>${kg(s.g)}</b></td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th class="r">Stock in (kg)</th><th class="r">Stock out (kg)</th><th class="r">Total weight (kg)</th><th class="r">In stock</th><th class="r">Out of stock</th></tr></thead><tbody>${comRows}</tbody>
+      <tfoot><tr><td><b>All commissaries</b></td><td class="r"><b>${kg(all.ig)}</b></td><td class="r"><b>${kg(all.og)}</b></td><td class="r"><b>${kg(all.g)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.in, 0)}</b></td><td class="r"><b>${byCom.reduce((t, s) => t + s.out, 0)}</b></td></tr></tfoot></table></div>
+    <div class="tiny" style="margin:2px 0 4px">Total weight = Stock in − Stock out (kg), the commissary's own stock. Stock in = every Commissary Stock-in to it; Stock out = used in production, sent to another commissary, or counted down. In stock / Out of stock = number of products with or without stock at each commissary.</div>
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Commissary</th><th class="r">Stock in (kg)</th><th class="r">Stock out (kg)</th><th class="r">On hand (kg)</th></tr></thead><tbody>${comRows}</tbody>
+      <tfoot><tr><td><b>All commissaries</b></td><td class="r"><b>${kg(all.ig)}</b></td><td class="r"><b>${kg(all.og)}</b></td><td class="r"><b>${kg(all.g)}</b></td></tr></tfoot></table></div>
+    <div class="tiny" style="margin:2px 0 4px">On hand = Stock in − Stock out (kg), the commissary's own stock. Stock in = every Commissary Stock-in to it; Stock out = used in production, sent to another commissary, or counted down.</div>
+@@TRP-END@@
