@@ -1,0 +1,111 @@
+@@TRP-FIND@@
+    ${!full ? `<div class="tiny" style="margin:0 0 8px">Stock goes into <b>${esc(to)}</b>, the commissary chosen at the top.</div>` : ''}<div class="grid2" style="gap:8px">
+      ${!full ? `<input type="hidden" id="tn-to" value="${esc(to)}">` : `<div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>`}
+@@TRP-REPLACE@@
+    ${!full && cur ? `<div class="tiny" style="margin:0 0 8px">Stock goes into <b>${esc(to)}</b>, the commissary chosen at the top.</div>` : ''}<div class="grid2" style="gap:8px">
+      ${!full && cur ? `<input type="hidden" id="tn-to" value="${esc(to)}">` : `<div class="field"><label for="tn-to">Stock in to</label><select id="tn-to" data-chg="tnTo">${coms.map((c) => opt(c, c, c === to)).join('')}</select></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by the commissary chosen at the top (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. The supplier list is further down this page. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record non-tuna items (rice, oil, sauces, packaging …) received by the commissary chosen at the top, or under Stock in to when All Commissary is chosen (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. The supplier list is further down this page. Non-tuna stock is kept apart from tuna.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. The supplier list is further down this page. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top, or under Stock in to when All Commissary is chosen (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. The supplier list is further down this page. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+const tnRecLabel = () => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${tnRecCom() ?? 'All commissaries'} · latest ${tnRecentList().length}`;
+@@TRP-REPLACE@@
+const tnRecLabel = () => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${tnRecCom() || 'All commissaries'} · latest ${tnRecentList().length}`;
+@@TRP-END@@
+@@TRP-FIND@@
+const tnRecName = (ext) => `stock-in-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() ?? 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+@@TRP-REPLACE@@
+const tnRecName = (ext) => `stock-in-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+@@TRP-END@@
+@@TRP-FIND@@
+const inCom = () => { if (!allBranches() || comLock()) return null; const cl = stkComs(), cc = comCluster(); return cl.includes(U.inCom) ? U.inCom : cl.includes(cc) ? cc : cl.includes(U.tnTo) ? U.tnTo : cl[0] ?? null; };
+@@TRP-REPLACE@@
+const inCom = () => { if (!allBranches() || comLock()) return null; return stkComs().includes(U.inCom) ? U.inCom : ''; };   // patch387: '' = All Commissary (the default)
+@@TRP-END@@
+@@TRP-FIND@@
+  const groups = (cur ? [[cur, csOfCom(cur)]] : [...commissaryList().map((c) => [c, csOfCom(c)]), ['No commissary yet', all.filter((s) => !csComOf(s))], ['Not in the list any more', extra]]).filter(([, l]) => l.length);
+@@TRP-REPLACE@@
+  const lim = comAllowed(), groups = (cur ? [[cur, csOfCom(cur)]] : [...commissaryList().filter(comOK).map((c) => [c, csOfCom(c)]), ...(lim ? [] : [['No commissary yet', all.filter((s) => !csComOf(s))], ['Not in the list any more', extra]])]).filter(([, l]) => l.length);   // patch387: All Commissary = the commissaries this person may see
+@@TRP-END@@
+@@TRP-FIND@@
+  const tbl = (s, m = lv[s] ?? {}) => {
+    const its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-REPLACE@@
+  const tbl = (s, m = lv[s] ?? {}, byKg) => {
+    const its = byKg ? csByKg(m) : Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-END@@
+@@TRP-FIND@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>` + csGrandCard(lv, shown, cur, tbl);
+@@TRP-REPLACE@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>` + csGrandCard(lv, groups, cur, tbl);
+@@TRP-END@@
+@@TRP-FIND@@
+function csGrandCard(lv, shown, cur, tbl) {
+  const gm = csGrand(lv, shown), n = shown.filter((s) => Object.keys(lv[s] ?? {}).length).length;
+  if (!Object.keys(gm).length) return '';
+@@TRP-REPLACE@@
+// patch387: All Commissary = one Grand Total per commissary, then all of them together; items with the most kg on hand first
+const csByKg = (m) => Object.keys(m).sort((a, b) => (m[b].ig - m[b].og) - (m[a].ig - m[a].og) || a.localeCompare(b));
+function csGrandParts(lv, groups, cur) {   // [[title, items, cold storages]]
+  const parts = groups.map(([t, l]) => [t, csGrand(lv, l), l]).filter(([, m]) => Object.keys(m).length);
+  if (cur || parts.length < 2) return parts;
+  const every = groups.flatMap(([, l]) => l);
+  return [...parts, ['All Commissary', csGrand(lv, every), every]];
+}
+function csGrandCard(lv, groups, cur, tbl) {
+  const parts = csGrandParts(lv, groups, cur); if (!parts.length) return '';
+  const cs = (l) => { const k = l.filter((s) => Object.keys(lv[s] ?? {}).length).length; return k + ' cold storage' + (k === 1 ? '' : 's'); };
+  const note = cur ? `All ${cs(parts[0][2])} above added together, per item.` : `Per commissary: its cold storages added together, per item.${parts.some(([t]) => t === 'All Commissary') ? ' Last: All Commissary together.' : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">All ${n} cold storage${n === 1 ? '' : 's'} above added together, per item. On hand = stock in − taken out.</div>${tbl('Grand total', gm)}</div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − taken out.</div>${parts.map(([t, m, l]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l)}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const { lv: glv, shown: gsh } = csExpGroups(), gm = csGrand(glv, gsh), rows = list.map(rowOf), grows = Object.keys(gm).sort((a, b) => a.localeCompare(b)).map((it) => rowOf({ grp: 'Grand total', s: 'All cold storages', it, r: gm[it] }));   // patch385
+  const sheet = { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: 'Grand Total · all cold storages above' }], ...grows] : [])] };
+@@TRP-REPLACE@@
+  const { lv: glv, groups: ggr, cur: gcur } = csExpGroups(), rows = list.map(rowOf), grows = csGrandParts(glv, ggr, gcur).flatMap(([t, m]) => csByKg(m).map((it) => rowOf({ grp: 'Grand total · ' + t, s: 'All cold storages', it, r: m[it] })));   // patch385; patch387: per commissary, then All Commissary; most kg on hand first
+  const sheet = { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: gcur ? 'Grand Total · all cold storages above (most kg on hand first)' : 'Grand Total per commissary, then All Commissary (most kg on hand first)' }], ...grows] : [])] };
+@@TRP-END@@
+@@TRP-FIND@@
+  const { groups, lv } = csExpGroups(); if (!csExportRows().length) return toast('No cold storage stock to save.', true);
+@@TRP-REPLACE@@
+  const { groups, lv, cur } = csExpGroups(); if (!csExportRows().length) return toast('No cold storage stock to save.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const put = (title, m) => {   // patch385: one table: a cold storage, or the Grand Total
+    const its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-REPLACE@@
+  const put = (title, m, byKg) => {   // patch385: one table: a cold storage, or the Grand Total
+    const its = byKg ? csByKg(m) : Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-END@@
+@@TRP-FIND@@
+  put('Grand Total  ·  all cold storages above', csGrand(lv, groups.flatMap(([, l]) => l)));
+@@TRP-REPLACE@@
+  for (const [t, m] of csGrandParts(lv, groups, cur)) put('Grand Total  ·  ' + t, m, true);   // patch387
+@@TRP-END@@
+@@TRP-FIND@@
+function clusterPicker(one) {   // one = Stock-in: a single commissary, no 'All commissaries'
+@@TRP-REPLACE@@
+function clusterPicker(one) {   // one = Stock-in (patch387: with 'All Commissary', its default)
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="${one ? 'inCom' : 'cCluster'}">${one ? '' : `<option value="">${comAllowed() ? 'All my commissaries' : 'All commissaries'}</option>`}${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-REPLACE@@
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cluster">Commissary</label><select id="c-cluster" data-in="${one ? 'inCom' : 'cCluster'}"><option value="">${comAllowed() ? (one ? 'All my Commissary' : 'All my commissaries') : one ? 'All Commissary' : 'All commissaries'}</option>${cl.map((c) => `<option value="${esc(c)}" ${cur === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><span class="tiny" style="padding-bottom:10px">${esc(note)}</span></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; if (t.dataset.chg === 'tnTo' && U.tab === 'commissary') U.inCom = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'tnTo' || t.dataset?.chg === 'tnSrc') { tunaKeep(); U[t.dataset.chg] = t.value; if (t.dataset.chg === 'tnTo' && U.tab === 'commissary' && U.inCom) U.inCom = t.value; render(true); return; }   // Tuna stock in: commissary / source changed
+@@TRP-END@@
