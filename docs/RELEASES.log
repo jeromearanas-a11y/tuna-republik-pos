@@ -236,3 +236,4 @@
 2026-12-11  prod-p416  dpl_EJ7wL4VtAodjf1dQv8YCAqZymtrK  patch416: Grand Total export (Excel/PDF) adds Grand Total On hand per commissary
 2026-12-11  prod-p417  dpl_AEHwMNRPD1AJ1Mo8qsieoncsiv9S  patch417: Can record production per-user right (own commissaries; Edit/Void stay HQ)
 2026-12-11  prod-p418  dpl_BidvE51oqTJi1iQzYYC94bRLGnhH  patch418: Grand Total On hand per commissary per item (grid) + exports
+2026-12-11  prod-p419  dpl_6MkjwfkBg5ENzMbbpQbU2QxiJowj  patch419: Commissary whole numbers with commas
