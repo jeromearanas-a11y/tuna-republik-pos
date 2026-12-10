@@ -1,0 +1,70 @@
+@@TRP-FIND@@
+function viewComOrders() {
+  const cur = comCluster(), mine = allBranches() ? null : ctx.branch, fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.coFDate ?? '') ? U.coFDate : '';
+  const pool = Object.values(S.brorder ?? {}).filter((o) => boLive(o) && !o.cleared && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine) && (!fDate || o.date === fDate));
+  const ord = stkComs(), rank = (c) => (ord.includes(c) ? ord.indexOf(c) : c ? ord.length : ord.length + 1);
+  const xpool = Object.values(S.c2corder ?? {}).map(ccOK).filter((o) => boLive(o) && !o.cleared && (cur ? o.from === cur : comOK(o.from)) && (!fDate || o.date === fDate));   // patch399: commissary orders each commissary sends out
+  const coms = [...new Set([...pool.map((o) => o.commissary || ''), ...xpool.map((o) => o.from)])].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const filters = `<div class="row noprint" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0;min-width:150px"><label for="co-fdate">Date needed</label><input type="date" id="co-fdate" data-chg="coFDate" value="${esc(fDate)}"></div>${fDate ? '<button class="btn sm" data-act="coFClear">All dates</button>' : ''}</div>`;
+  const card = (c) => {
+    const os = pool.filter((o) => (o.commissary || '') === c).sort((a, b) => (a.date || '').localeCompare(b.date || '') || branchName(a.branch).localeCompare(branchName(b.branch)) || (a.createdAt || 0) - (b.createdAt || 0));
+    const xs = xpool.filter((o) => o.from === c);
+    const nBr = new Set(os.map((o) => o.branch)).size, tot = [...os, ...xs].reduce((t, o) => t + boTotal(o), 0);
+    return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">${esc(c || 'No commissary set')}</h2><div class="tiny" style="margin-bottom:8px">${os.length} branch order${os.length === 1 ? '' : 's'} · ${nBr} branch${nBr === 1 ? '' : 'es'}${xs.length ? ` · ${xs.length} commissary order${xs.length === 1 ? '' : 's'}` : ''}${tot ? ' · total ' + peso(tot) : ''}</div></div>`;
+  };
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${ccFormCard()}${ccListCard()}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">To send out per commissary</h2><p class="muted" style="margin:0 0 10px">Branch orders and commissary orders grouped by the commissary that sends them out. Cancelled and disapproved orders are left out. Branch orders are placed, edited and approved in Commissary › Branch Order/Stock out; commissary orders above.</p>${filters}
+    ${coms.length ? '' : `<div class="tiny" style="margin-top:10px">${fDate ? 'No open orders needed on ' + esc(fDate) + '.' : 'No open branch or commissary orders.'}</div>`}</div>${coms.map(card).join('')}</div>`;
+@@TRP-REPLACE@@
+function viewComOrders() {   // patch408: no "To send out per commissary"; the tab is the commissary order form and the orders list
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}${ccFormCard()}${ccListCard()}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(ccOK(o)).slice(2).filter(([k]) => k !== 'Status' || o.voided)];   // patch405: Status only when cancelled
+@@TRP-REPLACE@@
+const ccSlipInfo = (o) => [['From commissary', o.from || '–'], ['To commissary', o.to || '–'], ...boSlipInfo(ccOK(o)).slice(2).filter(([k]) => k !== 'Status' || o.voided).map(([k, v]) => [k === 'Date needed' ? 'Delivery Date' : k, v])];   // patch408: Delivery Date   // patch405: Status only when cancelled
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="cc-date">Date needed</label><input type="date" id="cc-date" data-chg="ccDate" value="${esc(cDate)}"></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="cc-date">Delivery Date</label><input type="date" id="cc-date" data-chg="ccDate" value="${esc(cDate)}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+const CC_HEAD = ['Date needed', 'From commissary', 'To commissary', 'Products', 'Total', 'Notes / by'];   // patch405: no Status
+@@TRP-REPLACE@@
+const CC_HEAD = ['Delivery Date', 'From commissary', 'To commissary', 'Products', 'Total', 'Notes / by'];   // patch405: no Status
+@@TRP-END@@
+@@TRP-FIND@@
+  const label = [fDate ? 'Date needed ' + fDate : 'All dates', fFrom ? 'from ' + fFrom : '', fTo ? 'to ' + fTo : '', cur && !fFrom && !fTo ? cur : ''].filter(Boolean).join(' · ');
+@@TRP-REPLACE@@
+  const label = [fDate ? 'Delivery Date ' + fDate : 'All dates', fFrom ? 'from ' + fFrom : '', fTo ? 'to ' + fTo : '', cur && !fFrom && !fTo ? cur : ''].filter(Boolean).join(' · ');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;min-width:150px"><label for="cc-ofdate">Date needed</label><input type="date" id="cc-ofdate" data-chg="ccOFDate" value="${esc(D.fDate)}"></div>
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;min-width:150px"><label for="cc-ofdate">Delivery Date</label><input type="date" id="cc-ofdate" data-chg="ccOFDate" value="${esc(D.fDate)}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Date needed</th><th>From</th><th>To</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+@@TRP-REPLACE@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Delivery Date</th><th>From</th><th>To</th><th>Products</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.ccEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(o.from)}</td><td><b>${esc(o.to)}</b></td>
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="expopt" data-act="ccXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per product: Date needed, From, To, Product, Quantity, order Total and Notes / by.</span></span></button>
+@@TRP-REPLACE@@
+    <button class="expopt" data-act="ccXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per product: Delivery Date, From, To, Product, Quantity, order Total and Notes / by.</span></span></button>
+@@TRP-END@@
+@@TRP-FIND@@
+  const sheet = { name: 'Commissary orders', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Commissary orders' }], [D.label + ' · exported ' + stampText(Date.now())], [], ['Date needed', 'From commissary', 'To commissary', 'Product', 'Quantity', 'Order total (PHP)', 'Notes / by'].map((h) => ({ b: h })), ...rows, [],
+@@TRP-REPLACE@@
+  const sheet = { name: 'Commissary orders', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Commissary orders' }], [D.label + ' · exported ' + stampText(Date.now())], [], ['Delivery Date', 'From commissary', 'To commissary', 'Product', 'Quantity', 'Order total (PHP)', 'Notes / by'].map((h) => ({ b: h })), ...rows, [],
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!comOK(from) && !comOK(to)) return toast('Choose one of your own commissaries as From or To (Settings › Users › Commissary access).', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the date needed.', true);
+  const lines = [];
+@@TRP-REPLACE@@
+  if (!comOK(from) && !comOK(to)) return toast('Choose one of your own commissaries as From or To (Settings › Users › Commissary access).', true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Choose the delivery date.', true);
+  const lines = [];
+@@TRP-END@@
