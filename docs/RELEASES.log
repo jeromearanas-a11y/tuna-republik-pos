@@ -197,3 +197,4 @@
 2026-12-10  prod-p374  dpl_GHTJiDMYRcnqBUNch3EQgEJWUh5R  patch374: Commissary Dashboard › Stock Inventory – Production – Branch order: Edit moved to its own column after Status
 2026-12-10  prod-p375  dpl_79raTKyzf7qCHqRSSdokfEzAPv1j  patch375: Dashboard Edit form stock split into 1. Commissary and 2. Cold Storage (both editable by count)
 2026-12-10  prod-p376  dpl_AJhj71Ec9aiZnqgZzGw7mG1TeFXA  patch376: Cold storage stock shown per Item with Box and Kg columns; Save to Excel and Save PDF added
+2026-12-10  prod-p377  dpl_EygmAnmoTdrf114FMgoPahEYMakq  patch377: Sisig and Nuggets asked in pax, not kg
