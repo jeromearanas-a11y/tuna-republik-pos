@@ -1,0 +1,59 @@
+@@TRP-FIND@@
+const tnRecCom = () => { const keep = COM_FORCE; COM_FORCE = inCom(); try { return comCluster(); } finally { COM_FORCE = keep; } };   // the commissary the Stock-in page shows
+@@TRP-REPLACE@@
+const tnRecCom = () => { const keep = COM_FORCE; COM_FORCE = csScope(); try { return comCluster(); } finally { COM_FORCE = keep; } };   // the commissary the Stock-in page shows
+@@TRP-END@@
+@@TRP-FIND@@
+function viewDashboard() { return viewDashboardMain() + recordsCard(); }
+@@TRP-REPLACE@@
+function viewDashboard() { return dashColdCard() + viewDashboardMain() + recordsCard(); }
+// patch389: Management Dashboard › Grand Total · Cold storage (Storage) stock at the top (Tuna; every commissary this person may see), for people with Commissary Stock-in
+function dashColdCard() {
+  if (!allowedTabs().includes('commissary')) return '';
+  const keep = COM_FORCE; COM_FORCE = '';
+  try { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable); } finally { COM_FORCE = keep; }
+}
+@@TRP-END@@
+@@TRP-FIND@@
+function csStockCard() {
+  const { cur, all, lv, groups, shown } = csGroups(), hq = isHQ();
+  const tbl = (s, m = lv[s] ?? {}, byKg) => {
+    const its = byKg ? csByKg(m) : Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-REPLACE@@
+// patch389: every cold storage table (and the Grand Total) lists the items with the most kg on hand first
+function csTable(s, m) {
+    const its = csByKg(m);
+@@TRP-END@@
+@@TRP-FIND@@
+    }).join('')}</tbody></table></div>`;
+  };
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some(csNeg));
+@@TRP-REPLACE@@
+    }).join('')}</tbody></table></div>`;
+}
+function csStockCard() {
+  const { cur, all, lv, groups, shown } = csGroups(), hq = isHQ();
+  const tbl = (s, m = lv[s] ?? {}) => csTable(s, m);
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some(csNeg));
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">Stock-in with From › Cold Storage adds to that cold storage's Stock in. Count corrections can add or take out. On hand = stock in − taken out.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">Stock-in with From › Cold Storage adds to that cold storage's Stock in. Count corrections can add or take out. Most kg on hand first. On hand = stock in − taken out.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const csExpGroups = () => { const keep = COM_FORCE; COM_FORCE = inCom(); try { return csGroups(); } finally { COM_FORCE = keep; } };   // as the Stock-in page shows it
+@@TRP-REPLACE@@
+const csScope = () => (U.tab === 'dashboard' ? '' : inCom());   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+const csExpGroups = () => { const keep = COM_FORCE; COM_FORCE = csScope(); try { return csGroups(); } finally { COM_FORCE = keep; } };   // as the Stock-in page shows it
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const [t, l] of groups) for (const s of l) for (const it of Object.keys(lv[s] ?? {}).sort((a, b) => a.localeCompare(b))) out.push({ grp: t, s, it, r: lv[s][it] });
+@@TRP-REPLACE@@
+  for (const [t, l] of groups) for (const s of l) for (const it of csByKg(lv[s] ?? {})) out.push({ grp: t, s, it, r: lv[s][it] });   // patch389: most kg on hand first
+@@TRP-END@@
+@@TRP-FIND@@
+    const its = byKg ? csByKg(m) : Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-REPLACE@@
+    const its = csByKg(m);   // patch389: every table, most kg on hand first
+@@TRP-END@@
