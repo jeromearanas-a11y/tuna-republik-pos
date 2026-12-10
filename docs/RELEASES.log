@@ -237,3 +237,4 @@
 2026-12-11  prod-p417  dpl_AEHwMNRPD1AJ1Mo8qsieoncsiv9S  patch417: Can record production per-user right (own commissaries; Edit/Void stay HQ)
 2026-12-11  prod-p418  dpl_BidvE51oqTJi1iQzYYC94bRLGnhH  patch418: Grand Total On hand per commissary per item (grid) + exports
 2026-12-11  prod-p419  dpl_6MkjwfkBg5ENzMbbpQbU2QxiJowj  patch419: Commissary whole numbers with commas
+2026-12-11  prod-p420  dpl_31rVYP6voTdTb3WZ98utEY9zxTDf  patch420: Commissary real fractions with commas
