@@ -210,3 +210,4 @@
 2026-12-10  prod-p387  dpl_FerQG2vFwcFi6V7gQrYUwMV7zGGf  patch387: All Commissary option (default) + Grand Total per commissary, sorted by kg
 2026-12-10  prod-p388  dpl_7ASW5WicK5qDhoGJJCxQKfN1PJwH  patch388: Grand Total cold storage Export (Excel & PDF)
 2026-12-10  prod-p389  dpl_DZSErtioKrqaToww5172wuGaSqTM  patch389: cold storage tables by kg on hand; Grand Total cold storage on Dashboard top
+2026-12-10  prod-p390  dpl_Ga9GxuSu6Emt4yvyfzTbgUVzRjhg  patch390: FB Loan Dashboard lists branches of the user's Commissary-access cluster
