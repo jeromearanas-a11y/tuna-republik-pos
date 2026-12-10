@@ -1,0 +1,63 @@
+@@TRP-FIND@@
+  const hist = (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div><div class="scroll tnrec"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+@@TRP-REPLACE@@
+  const hist = (recent.length ? `<div class="row noprint" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px;flex-wrap:wrap"><button class="btn sm" data-act="tnRecExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>${mode === 'form' && isAdmin() ? '<button class="btn sm danger" data-act="tnRecReset" title="Administrator only">Reset data</button>' : ''}</div><div class="scroll tnrec"><table><thead><tr>${edCol ? '<th></th>' : ''}<th>Date</th><th>Time</th><th>Item</th><th>To · branch</th><th>From</th><th class="r">No. of box</th><th class="r">Kilos per box</th><th class="r">Total weight (kg)</th><th>Ref. / by</th></tr></thead><tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+function scopeResetCard(sc) {
+@@TRP-REPLACE@@
+function scopeResetCard(sc, inBox) {   // patch409: inBox = the same steps in the Recent stock in › Reset data box
+@@TRP-END@@
+@@TRP-FIND@@
+  const step = U.scReset?.sc === sc ? U.scReset.step : 0, warn = R.warn ?? '';
+@@TRP-REPLACE@@
+  const step = U.scReset?.sc === sc && !!U.scReset.box === !!inBox ? U.scReset.step : 0, warn = R.warn ?? '';
+@@TRP-END@@
+@@TRP-FIND@@
+      : `<div class="note" style="margin-top:8px">This can only be cleared with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div><div class="row" style="margin-top:8px"><button class="btn" data-act="scResetNo">Cancel</button></div>`}` : '';
+  return `<div class="card" style="margin:22px 0 14px"><h3 style="font-size:15px;margin-bottom:4px">Clear / reset ${esc(R.title)} data${tagL}</h3>
+@@TRP-REPLACE@@
+      : `<div class="note" style="margin-top:8px">This can only be cleared with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div><div class="row" style="margin-top:8px"><button class="btn" data-act="scResetNo">Cancel</button></div>`}` : '';
+  if (inBox) return `<h2 style="font-size:18px">Reset ${esc(R.title)} data${tagL}</h2><div class="tiny">Administrator only, and it needs the Administrator password. Clears the ${esc(R.what)}${ofL} for all commissaries (${rec(live.length)} now). Restore is under Clear / reset ${esc(R.title)} data at the bottom of this page.</div>
+      ${ask || '<div class="row" style="margin-top:8px"><button class="btn" data-act="scResetNo">Close</button></div>'}`;
+  return `<div class="card" style="margin:22px 0 14px"><h3 style="font-size:15px;margin-bottom:4px">Clear / reset ${esc(R.title)} data${tagL}</h3>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${step ? ask : `<div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetAsk" data-v="${sc}" ${live.length ? '' : 'disabled'}>Clear ${esc(R.title)} data…</button>${last ? `<button class="btn" data-act="scRestore" data-v="${sc}">Restore last reset (${rec(last.n)})</button>` : ''}</div>`}
+      ${last ? `<div class="tiny" style="margin-top:6px">Last reset ${esc(dayKey(last.at))} by ${esc(last.name || '?')}.</div>` : ''}</div>`;
+}
+async function scopeResetConfirm() {
+@@TRP-REPLACE@@
+      ${step ? ask : `<div class="row" style="margin-top:8px"><button class="btn danger" data-act="scResetAsk" data-v="${sc}" ${live.length ? '' : 'disabled'}>Clear ${esc(R.title)} data…</button>${last ? `<button class="btn" data-act="scRestore" data-v="${sc}">Restore last reset (${rec(last.n)})</button>` : ''}</div>`}
+      ${last ? `<div class="tiny" style="margin-top:6px">Last reset ${esc(dayKey(last.at))} by ${esc(last.name || '?')}.</div>` : ''}</div>`;
+}
+function scResetModal() {   // patch409: Commissary Stock-in › Recent stock in › Reset data (beside Export)
+  const sc = U.scReset?.sc; if (!isAdmin() || !SCOPE_RESET[sc] || !U.scReset.box) return '';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Reset data" style="width:min(100%,560px)">${scopeResetCard(sc, true)}</div></div>`;
+}
+async function scopeResetConfirm() {
+@@TRP-END@@
+@@TRP-FIND@@
+  U.scReset = null; toast(`${SCOPE_RESET[sc].title} cleared: ${list.length} record${list.length === 1 ? '' : 's'} hidden. Restore brings them back.`);
+@@TRP-REPLACE@@
+  U.scReset = null; if (U.modal?.kind === 'scReset') U.modal = null; toast(`${SCOPE_RESET[sc].title} cleared: ${list.length} record${list.length === 1 ? '' : 's'} hidden. Restore brings them back.`);
+@@TRP-END@@
+@@TRP-FIND@@
+  const key = JSON.stringify(U.modal);
+@@TRP-REPLACE@@
+  const key = JSON.stringify(U.modal) + (U.modal?.kind === 'scReset' ? JSON.stringify([U.scReset, !!U.scResetBusy]) : '');   // patch409: the Reset data box follows its steps
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch406
+    else if (m.kind === 'import') html = importModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch406
+    else if (m.kind === 'scReset') html = scResetModal();   // patch409
+    else if (m.kind === 'import') html = importModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'scResetNo': U.scReset = null; U.scResetBusy = false; break;
+@@TRP-REPLACE@@
+    case 'scResetNo': U.scReset = null; U.scResetBusy = false; if (U.modal?.kind === 'scReset') U.modal = null; break;
+    case 'tnRecReset': if (!isAdmin()) return toast('Only the Administrator can reset this data.', true); U.scReset = { sc: 'stockin', step: 1, box: true }; return openModal({ kind: 'scReset' });   // patch409: Recent stock in › Reset data
+@@TRP-END@@
