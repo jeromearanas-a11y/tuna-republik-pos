@@ -1,0 +1,61 @@
+@@TRP-FIND@@
+const csNeg = (r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9;
+function csStockCard() {
+@@TRP-REPLACE@@
+const csNeg = (r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9;
+// patch385: Grand Total of the cold storages shown: each item added together across them
+function csGrand(lv, shown) { const g = {}; for (const s of shown) for (const [it, r] of Object.entries(lv[s] ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; }
+function csStockCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const tbl = (s) => {
+    const m = lv[s] ?? {}, its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-REPLACE@@
+  const tbl = (s, m = lv[s] ?? {}) => {
+    const its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+@@TRP-END@@
+@@TRP-FIND@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;
+@@TRP-REPLACE@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>` + csGrandCard(lv, shown, cur, tbl);
+}
+// patch385: Commissary Stock-in › Grand Total · Cold storage (Storage) stock, right below Cold storage stock
+function csGrandCard(lv, shown, cur, tbl) {
+  const gm = csGrand(lv, shown), n = shown.filter((s) => Object.keys(lv[s] ?? {}).length).length;
+  if (!Object.keys(gm).length) return '';
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px;margin:0">Grand Total · Cold storage (Storage) stock${cur ? ' · ' + esc(cur) : ''}</h2>
+    <div class="tiny" style="margin:4px 0 6px">All ${n} cold storage${n === 1 ? '' : 's'} above added together, per item. On hand = stock in − taken out.</div>${tbl('Grand total', gm)}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map(({ grp, s, it, r }) => [grp, s, it, ...((p) => (r.ib > 0 ? [csCells(r, it)[0], p[1]] : p))(pair(r.ig, r.iq, it, false)), ...pair(r.og, r.oq, it, false), ...pair(r.ig - r.og, r.iq - r.oq, it, true), csBoxWord(it)]);
+  const sheet = { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows] };
+@@TRP-REPLACE@@
+  const rowOf = ({ grp, s, it, r }) => [grp, s, it, ...((p) => (r.ib > 0 ? [csCells(r, it)[0], p[1]] : p))(pair(r.ig, r.iq, it, false)), ...pair(r.og, r.oq, it, false), ...pair(r.ig - r.og, r.iq - r.oq, it, true), csBoxWord(it)];
+  const { lv: glv, shown: gsh } = csExpGroups(), gm = csGrand(glv, gsh), rows = list.map(rowOf), grows = Object.keys(gm).sort((a, b) => a.localeCompare(b)).map((it) => rowOf({ grp: 'Grand total', s: 'All cold storages', it, r: gm[it] }));   // patch385
+  const sheet = { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows, ...(grows.length ? [[], [{ b: 'Grand Total · all cold storages above' }], ...grows] : [])] };
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const [t, l] of groups) for (const s of l) {
+    const m = lv[s] ?? {}, its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+    if (!its.length) continue;
+@@TRP-REPLACE@@
+  const put = (title, m) => {   // patch385: one table: a cold storage, or the Grand Total
+    const its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+    if (!its.length) return;
+@@TRP-END@@
+@@TRP-FIND@@
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text(clean(`${s}  ·  ${t}`), M, y);
+@@TRP-REPLACE@@
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text(clean(title), M, y);
+@@TRP-END@@
+@@TRP-FIND@@
+    y = doc.lastAutoTable.finalY + 24;
+  }
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.setTextColor(0);
+@@TRP-REPLACE@@
+    y = doc.lastAutoTable.finalY + 24;
+  };
+  for (const [t, l] of groups) for (const s of l) put(`${s}  ·  ${t}`, lv[s] ?? {});
+  put('Grand Total  ·  all cold storages above', csGrand(lv, groups.flatMap(([, l]) => l)));
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.setTextColor(0);
+@@TRP-END@@

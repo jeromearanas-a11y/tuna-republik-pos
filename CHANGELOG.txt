@@ -374,3 +374,4 @@ patch381 (2026-12-10): Commissary module: every Commissary screen (Dashboard, Pr
 patch382 (2026-12-10): Commissary Stock-in › Cold storage stock: a Commissary Stock-in with From › Cold Storage now counts as Stock in to that cold storage (was Taken out). Hint text updated.
 patch383 (2026-12-10): Commissary Stock-in › Cold storage stock: the Stock in · Box column also shows the No. of box recorded on the stock-ins (e.g. '204 boxes'); box items add it to their own count. Screen, PDF and Excel.
 patch384 (2026-12-10): Commissary Stock-in › Recent stock in: the table shows 10 rows at a time; scroll up and down inside it for the rest (headings stay on top). Print/PDF still show all.
+patch385 (2026-12-10): Commissary Stock-in: new 'Grand Total · Cold storage (Storage) stock' card right below Cold storage stock: each item added up across the cold storages shown (Stock in, Taken out, On hand; Box and Kg). Also at the end of the Excel and PDF export.
