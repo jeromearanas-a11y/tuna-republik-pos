@@ -192,3 +192,4 @@
 2026-12-10  prod-p369  dpl_GYJ4UGWAqAzPyskZ9SSTBdDW2GnP  patch369: commissary shown with cold storage (Stock-in From, grouped list, Commissaries card)
 2026-12-10  prod-p370  dpl_5ocqKbuedbDP5zZnznbyknf1X5m3  patch370: Stock-in From = Supplier / Commissary / Cold Storage + which storage
 2026-12-10  prod-p371  dpl_BpcC9h9451wtK4GUHxTusdEETzpN  patch371: Commissary Stock-in › Cold storage stock card (in / taken out / on hand per storage) + Stock in to cold storage
+2026-12-10  prod-p372  dpl_Hocm7qHGmLAXJ95XV8CpuyFjZjt1  patch372: Commissary Dashboard › Stock Inventory – Production – Branch order: Edit per product (stock count, production run, branch order qty)
