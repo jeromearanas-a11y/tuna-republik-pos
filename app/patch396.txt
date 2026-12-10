@@ -1,0 +1,70 @@
+@@TRP-FIND@@
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+// Branch orders › Orders: Approve / Disapprove (patch256). Head Office decides; a disapproved order is not counted (like a cancelled one)
+@@TRP-REPLACE@@
+const boCanVoid = (o) => isHQ() || (isMgr() && ctx.branch === o.branch) || (o.by && o.by === ctx.user?.id);
+// patch396: Branch orders › Orders › Edit loads the order into the form above (same people who may cancel it); Save changes keeps its status
+const boEditing = () => { const o = U.boEditId ? S.brorder?.[U.boEditId] : null; return o && !o.voided && boCanVoid(o) ? o : null; };
+const boSumText = (o) => `${branchName(o.branch)} · ${o.date} · ${(o.items ?? []).map((l) => boQtyText(l.qty, l.item, boLnUnit(l)) + ' ' + l.item).join(', ')}`;
+// Branch orders › Orders: Approve / Disapprove (patch256). Head Office decides; a disapproved order is not counted (like a cancelled one)
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn primary" data-act="boSave">Place branch order</button>`;
+@@TRP-REPLACE@@
+    ${boEditing() ? '<div class="row" style="gap:8px"><button class="btn" data-act="boEditCancel">Cancel edit</button><button class="btn primary" data-act="boSave">Save changes</button></div>' : '<button class="btn primary" data-act="boSave">Place branch order</button>'}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}"><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+@@TRP-REPLACE@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.boEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && boCanVoid(o) ? `<button class="btn sm primary" data-act="boEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      <td class="tiny">${esc([o.note, o.byName].filter(Boolean).join(' · '))}${o.editedByName ? `<div>edited by ${esc(o.editedByName)}${o.editedAt ? ' · ' + esc(stampText(o.editedAt)) : ''}</div>` : ''}${o.voided ? `<div>cancelled by ${esc(o.voidedByName || '?')}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">New branch order</h2>
+      <p class="muted" style="margin:0">Order Tuna Portion (pax) and products counted in pcs from the branch's commissary.</p>${form}</div>
+@@TRP-REPLACE@@
+    <div class="card list" style="margin-bottom:14px">${boEditing() ? `<h2 style="font-size:16px">Edit branch order</h2>
+      <p class="muted" style="margin:0">Changing the order of <b>${esc(branchName(boEditing().branch))}</b> for <b>${esc(boEditing().date)}</b> (${esc(boStat(boEditing()))}). Save changes keeps its status; the change is kept on the order with your name.</p>` : `<h2 style="font-size:16px">New branch order</h2>
+      <p class="muted" style="margin:0">Order Tuna Portion (pax) and products counted in pcs from the branch's commissary.</p>`}${form}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!boLive(o) || o.cleared || o.commissary !== com) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+@@TRP-REPLACE@@
+  for (const o of Object.values(S.brorder ?? {})) { if (!boLive(o) || o.cleared || o.commissary !== com || (U.boEditId && o.id === U.boEditId)) continue; for (const l of o.items ?? []) if (tunaCanon(l.item) === it && l.priceCents != null) ord[l.priceCents] = (ord[l.priceCents] ?? 0) + (l.qty || 0); }
+@@TRP-END@@
+@@TRP-FIND@@
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+  const st = meStamp(), o = { id: 'bo' + uid(), branch, commissary: branchInfo(branch).cluster ?? '', date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-REPLACE@@
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+  if (U.boEditId) {   // patch396: Save changes on an order opened with Edit (Branch orders › Orders)
+    const o0 = S.brorder?.[U.boEditId];
+    if (!o0 || o0.voided || !boCanVoid(o0)) { U.boEditId = null; render(true); return toast('That order can no longer be edited.', true); }
+    const st = meStamp(), o = clone(o0);
+    Object.assign(o, { branch, commissary: branchInfo(branch).cluster ?? '', date, items: lines, note, editedAt: st.at, editedBy: st.by, editedByName: st.name });
+    o.edits = [...(Array.isArray(o0.edits) ? o0.edits : []), { at: st.at, by: st.by, name: st.name, changes: [{ f: 'Order', from: boSumText(o0) + (o0.note ? ' · ' + o0.note : ''), to: boSumText(o) + (note ? ' · ' + note : '') }] }].slice(-50);
+    save('brorder', o.id, o); U.boEditId = null; U.boDraft = { com: U.boDraft?.com, branch, date }; U.boLines = null; render(true);
+    return toast(`Branch order updated: ${boSumText(o)}.`);
+  }
+  const st = meStamp(), o = { id: 'bo' + uid(), branch, commissary: branchInfo(branch).cluster ?? '', date, items: lines, note, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'boAppr': return apprBranchOrder(v, true);   // patch256
+@@TRP-REPLACE@@
+    case 'boVoid': return voidBranchOrder(v);
+    case 'boEdit': {   // patch396
+      const o = S.brorder?.[v]; if (!o || o.voided) return;
+      if (!boCanVoid(o)) return toast('Only Head Office, the manager of that branch or the person who placed it can edit this order.', true);
+      U.boEditId = v; U.boDraft = { com: branchInfo(o.branch).cluster || o.commissary, branch: o.branch, date: o.date, note: o.note ?? '' };
+      U.boLines = (o.items ?? []).map((l) => ({ item: l.item, qty: String(l.qty ?? ''), price: l.priceCents != null ? String(l.priceCents) : '', unit: l.unit === 'kg' ? 'kg' : '' }));
+      render(true); const sc = $('loanscroll'); if (sc) sc.scrollTop = 0;
+      return toast(`Editing the order of ${branchName(o.branch)} for ${o.date}. Change it above, then Save changes.`);
+    }
+    case 'boEditCancel': U.boEditId = null; U.boDraft = null; U.boLines = null; break;   // patch396
+    case 'boAppr': return apprBranchOrder(v, true);   // patch256
+@@TRP-END@@
