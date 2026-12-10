@@ -1,0 +1,141 @@
+@@TRP-FIND@@
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided && !e.cleared && lineOf(e) === stkLine());
+@@TRP-REPLACE@@
+const tunaEntries = () => Object.values(S.tunain ?? {}).filter((e) => e && !e.voided && !e.cleared && e.source !== 'CSIN' && lineOf(e) === stkLine());   // patch371: CSIN = cold storage stock, not commissary stock
+@@TRP-END@@
+@@TRP-FIND@@
+const tnRecentPool = (cur) => Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from)));
+@@TRP-REPLACE@@
+const tnRecentPool = (cur) => Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared && lineOf(e) === stkLine() && e.source !== 'PRODUCTION' && e.source !== 'CSIN' && (cur ? e.commissary === cur || e.from === cur : comOK(e.commissary) || comOK(e.from)));
+@@TRP-END@@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-REPLACE@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${csStockCard()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${csStockCard()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const csOfCom = (c) => coldStoreList().filter((s) => csComOf(s) === c);   // patch369: cold storages under a commissary
+function coldStoreCard() {
+@@TRP-REPLACE@@
+const csOfCom = (c) => coldStoreList().filter((s) => csComOf(s) === c);   // patch369: cold storages under a commissary
+// patch371: Cold storage stock. 'tunain' records with source CSIN put stock INTO a cold storage (storage, storeCom, item, grams or qty,
+// supplier, ref, date). They have no commissary, so they never touch commissary stock (tunaEntries leaves them out).
+// Commissary Stock-in › From › Cold Storage (source STORAGE) takes stock out. On hand = stock in - taken out.
+const csInList = () => Object.values(S.tunain ?? {}).filter((e) => e && e.source === 'CSIN' && !e.voided && !e.cleared && lineOf(e) === stkLine());
+function csStockLv() {
+  const out = {}, add = (s, it, k, g, q) => { const r = ((out[s] ??= {})[tunaCanon(it)] ??= { ig: 0, iq: 0, og: 0, oq: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; };
+  for (const e of csInList()) if (e.storage) add(e.storage, e.item, 'i', e.grams, e.qty);
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e.item, 'o', e.grams, e.qty);
+  return out;
+}
+const csCanIn = () => isHQ() || stkInTuna();
+const csMine = () => coldStoreList().filter((s) => isHQ() || branchClusters().includes(csComOf(s)));   // storages this person may stock in to
+const csAmt = (g, q, it) => { const u = tunaUnitOf(it), a = []; if (g || (u === 'kg' && !q)) a.push(kg(g)); if (q || (u !== 'kg' && !g)) a.push(u === 'kg' ? +(+q).toFixed(2) + ' pcs' : tunaQtyText(q, u)); return a.join(' + '); };
+function csStockCard() {
+  const cur = comCluster(), all = coldStoreList(), lv = csStockLv(), hq = isHQ();
+  const extra = cur ? [] : Object.keys(lv).filter((s) => !all.includes(s)).sort((a, b) => a.localeCompare(b));   // storages no longer listed that still have records
+  const groups = (cur ? [[cur, csOfCom(cur)]] : [...commissaryList().map((c) => [c, csOfCom(c)]), ['No commissary yet', all.filter((s) => !csComOf(s))], ['Not in the list any more', extra]]).filter(([, l]) => l.length);
+  const shown = groups.flatMap(([, l]) => l);
+  const tbl = (s) => {
+    const m = lv[s] ?? {}, its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+    if (!its.length) return '<div class="tiny" style="margin:2px 0 8px">No stock recorded yet.</div>';
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th>Item</th><th class="r">Stock in</th><th class="r">Taken out</th><th class="r">On hand</th></tr></thead><tbody>${its.map((it) => {
+      const r = m[it], g = r.ig - r.og, q = r.iq - r.oq, neg = g < 0 || q < -1e-9;
+      return `<tr><td>${esc(it)}</td><td class="r">${esc(r.ig || r.iq ? csAmt(r.ig, r.iq, it) : '–')}</td><td class="r">${esc(r.og || r.oq ? csAmt(r.og, r.oq, it) : '–')}</td><td class="r" style="font-weight:600${neg ? ';color:var(--alert)' : ''}">${esc(csAmt(g, q, it))}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  };
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some((r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9));
+  const body = !all.length ? '<div class="note">No cold storage yet. Add one in Commissary › List of Commissary &amp; Cold Storage.</div>'
+    : !shown.length ? `<div class="note">No cold storage under ${esc(cur)} yet. Put one under it in Commissary › List of Commissary &amp; Cold Storage.</div>`
+    : groups.map(([t, l]) => `${cur ? '' : `<h3 style="font-size:14px;margin:10px 0 4px">${esc(t)}</h3>`}${l.map((s) => `<div style="font-weight:600;margin:6px 0 4px">${esc(s)}</div>${tbl(s)}`).join('')}`).join('');
+  const rec = csInList().filter((e) => shown.includes(e.storage)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 20);
+  const recHtml = rec.length ? `<h3 style="font-size:14px;margin:12px 0 4px">Recent stock in to cold storage</h3><div class="scroll"><table class="stk" aria-label="Recent stock in to cold storage"><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>Cold storage</th><th>Item</th><th class="r">Amount</th><th>From · ref.</th><th>By</th></tr></thead><tbody>${rec.map((e) => `<tr>${hq ? `<td><button class="btn sm" data-act="csVoid" data-v="${esc(e.id)}">Void</button></td>` : ''}<td>${esc(e.date ?? '')}</td><td>${esc(e.storage)}</td><td>${esc(e.item ?? '')}</td><td class="r">${esc(csAmt(e.grams || 0, e.qty || 0, e.item))}</td><td>${esc([e.supplier, e.ref].filter(Boolean).join(' · ') || '-')}</td><td>${esc(e.byName ?? '')}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const btn = csCanIn() && csMine().length ? '<button class="btn primary sm" data-act="csInOpen">+ Stock in to cold storage</button>' : '';
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2>${btn}</div>
+    <div class="tiny" style="margin:4px 0 6px">Stock in to cold storage adds to it. Stock-in with From › Cold Storage takes it out. On hand = stock in − taken out.</div>
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;
+}
+const csLinesNow = () => [...document.querySelectorAll('[data-csline]')].map((r) => ({ item: r.querySelector('.cs-li')?.value ?? '', amt: r.querySelector('.cs-la')?.value ?? '', u: r.querySelector('.cs-lu')?.value ?? '' }));
+function csKeep() { const m = U.modal; if (m?.kind !== 'csIn') return; Object.assign(m, { storage: $('cs-st')?.value ?? m.storage, date: $('cs-date')?.value ?? m.date, sup: $('cs-sup')?.value ?? m.sup, ref: $('cs-ref')?.value ?? m.ref, lines: csLinesNow() }); }
+function csInModal() {
+  const m = U.modal, ss = csMine(), items = tunaItems(), lines = m.lines?.length ? m.lines : [{}];
+  if (!ss.length) return '';
+  const st = ss.includes(m.storage) ? m.storage : ss[0], opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
+  const row = (l, i) => {
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc';
+    return `<div class="row" data-csline style="gap:8px;align-items:flex-end;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--grid)">
+      <div class="field grow" style="margin:0;min-width:150px"><label for="cs-li-${i}">Item ${i + 1}</label><select id="cs-li-${i}" class="cs-li" data-chg="csItem">${opt('', 'Choose item', !u)}${items.map((it) => opt(it, it, it === l.item)).join('')}</select></div>
+      <div class="field" style="margin:0;width:110px"><label for="cs-la-${i}">${!u ? 'Amount' : u === 'kg' ? (inPc ? 'No. of pcs' : 'Kilos (kg)') : 'No. of ' + esc(tunaUnitPl(u))}</label><input id="cs-la-${i}" class="cs-la" inputmode="decimal" autocomplete="off" value="${esc(l.amt ?? '')}"></div>
+      ${u === 'kg' ? `<div class="field" style="margin:0;width:84px"><label for="cs-lu-${i}">In</label><select id="cs-lu-${i}" class="cs-lu" data-chg="csItem">${opt('kg', 'kg', !inPc)}${opt('pc', 'pcs', inPc)}</select></div>` : ''}</div>`;
+  };
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Stock in to cold storage"><h2 style="font-size:18px">Stock in to cold storage${stkNT() ? ' · Non-Tuna' : ''}</h2>
+    <div class="tiny" style="margin-bottom:8px">Stock coming into a cold storage, or its opening stock. Commissary stock does not change.</div>
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="cs-st">Cold storage</label><select id="cs-st">${ss.map((s) => opt(s, csLabel(s), s === st)).join('')}</select></div>
+      <div class="field"><label for="cs-date">Date received</label><input type="date" id="cs-date" value="${esc(m.date || dayKey(Date.now()))}"></div>
+      <div class="field"><label for="cs-sup">From (supplier)</label><input id="cs-sup" maxlength="60" autocomplete="off" list="cs-sup-list" placeholder="Optional" value="${esc(m.sup ?? '')}">${supDatalist('cs-sup-list', stkNT() ? 'NONTUNA' : 'TUNA')}</div>
+      <div class="field"><label for="cs-ref">DR / ref. / note</label><input id="cs-ref" maxlength="80" autocomplete="off" placeholder="e.g. DR 1234 or Opening stock" value="${esc(m.ref ?? '')}"></div>
+    </div>
+    ${lines.map(row).join('')}
+    <div class="row" style="margin:8px 0"><button class="btn sm" data-act="csInLine">+ Add item</button></div>
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="csInSave">Save stock in</button></div></div></div>`;
+}
+function csInSave() {
+  const m = U.modal; if (m?.kind !== 'csIn') return;
+  if (!csCanIn()) return toast('Only Head Office or a person allowed to record stock in can do this.', true);
+  csKeep();
+  const s = m.storage; if (!csMine().includes(s)) return toast('Choose the cold storage.', true);
+  const date = String(m.date ?? ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Enter the date received.', true);
+  if (date > dayKey(Date.now())) return toast('The date received cannot be after today.', true);
+  const rows = (m.lines ?? []).map((l, i) => ({ ...l, n: i + 1, a: String(l.amt ?? '').trim() })).filter((l) => l.item || l.a);
+  if (!rows.length) return toast('Choose an item and enter how much came in.', true);
+  const items = tunaItems(), out = [];
+  for (const r of rows) {
+    if (!items.includes(r.item)) return toast(`Item ${r.n}: choose the item.`, true);
+    const u = tunaUnitOf(r.item), inKg = u === 'kg' && r.u !== 'pc', pcs = u === 'pc' || (u === 'kg' && r.u === 'pc'), n = Number(r.a);
+    if (!r.a || !Number.isFinite(n) || n <= 0 || n > 1000000) return toast(`Item ${r.n}: enter ${inKg ? 'the kilos' : 'the quantity'} (more than zero).`, true);
+    if (pcs && !Number.isInteger(n)) return toast(`Item ${r.n}: pcs must be a whole number.`, true);
+    out.push(inKg ? { item: r.item, grams: gramsFromKg(r.a), qty: null } : { item: r.item, grams: 0, qty: n });
+  }
+  const st = meStamp(), group = 'csg' + uid(), sup = cleanText(m.sup, 60), ref = cleanText(m.ref, 80);
+  for (const l of out) { const id = 'cs' + uid(); save('tunain', id, { id, ...l, source: 'CSIN', storage: s, storeCom: csComOf(s) || null, ...stkTag(), supplier: sup || null, ref: ref || null, date, group, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }); }
+  U.modal = null; renderModal(true); render(true); toast(`Stocked in to ${s}: ${out.length} item${out.length === 1 ? '' : 's'}.`);
+}
+function csVoid(id) {
+  if (!needHQ()) return;
+  const e = clone(S.tunain?.[id]); if (!e || e.voided || e.source !== 'CSIN') return;
+  if (!askOk(`Void this stock in of ${e.item} to ${e.storage}? It comes off the cold storage stock and leaves the list. It is kept on record.`)) return;
+  const st = meStamp(); Object.assign(e, { voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name });
+  save('tunain', id, e); toast('Cold storage stock in voided.');
+}
+function coldStoreCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'tunaVoid': return voidTunaIn(v);
+    case 'csInOpen': { const ss = csMine(); if (!csCanIn() || !ss.length) return toast('No cold storage you can stock in to.', true); const cur = comCluster(); return openModal({ kind: 'csIn', line: stkLine(), storage: ss.find((s) => csComOf(s) === cur) ?? ss[0], date: dayKey(Date.now()), lines: [{}, {}, {}] }); }   // patch371
+    case 'csInLine': if (U.modal?.kind !== 'csIn') return; csKeep(); U.modal.lines = [...(U.modal.lines ?? []), {}]; return renderModal(true);
+    case 'csInSave': return withLine(U.modal?.line, csInSave);
+    case 'csVoid': return csVoid(v);
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'tnStore') { U.tnSrc = 'STORE:' + t.value; return; }   // patch370: which cold storage
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'csItem') { csKeep(); renderModal(true); return; }   // patch371: cold storage stock in, item / unit changed
+    if (t.dataset?.chg === 'tnStore') { U.tnSrc = 'STORE:' + t.value; return; }   // patch370: which cold storage
+@@TRP-END@@
