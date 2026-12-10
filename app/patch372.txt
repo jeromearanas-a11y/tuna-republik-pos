@@ -1,0 +1,97 @@
+@@TRP-FIND@@
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div></td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${+ord[it].kg.toFixed(3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + d : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td></tr>`;
+@@TRP-REPLACE@@
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div>${isHQ() ? `<button class="btn sm" style="margin-top:4px" data-act="mfEdit" data-v="${esc(mfKey(com, date, it))}" aria-label="Edit ${esc(it)}">Edit</button>` : ''}</td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? +a.toFixed(2) : '–'}</td><td class="r">${o ? +o.toFixed(2) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${+ord[it].kg.toFixed(3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + d : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td></tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="tiny">Stock inventory = on hand at ${esc(com)} now. Production = what Commissary Productions recorded there on ${esc(date)}. Branch order = what its branches ordered for ${esc(date)}. Balance = production − branch order.</div>`
+@@TRP-REPLACE@@
+        <div class="tiny">Stock inventory = on hand at ${esc(com)} now. Production = what Commissary Productions recorded there on ${esc(date)}. Branch order = what its branches ordered for ${esc(date)}. Balance = production − branch order.${isHQ() ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities.' : ''}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+        : `<div class="tiny">No stock, production or branch orders at ${esc(com)} for ${esc(date)}.</div>`}</div>`;
+  });
+}
+function viewComMonitor() {
+@@TRP-REPLACE@@
+        : `<div class="tiny">No stock, production or branch orders at ${esc(com)} for ${esc(date)}.</div>`}</div>`;
+  });
+}
+// patch372: Edit per product row (Head Office). One form for a product, commissary and date: Stock inventory (a stock count, source ADJUST,
+// with a reason), Production (each run that day with this product; Edit run opens it in Commissary Productions), Branch order (each
+// live order's line quantity for this product; 0 takes it off the order; the order keeps edits[] of who changed what).
+const mfKey = (com, date, it) => [com, date, it].map(encodeURIComponent).join('|');
+const mfUnkey = (v) => { const [com, date, item] = String(v ?? '').split('|').map((x) => { try { return decodeURIComponent(x); } catch { return ''; } }); return { com: com ?? '', date: date ?? '', item: item ?? '' }; };
+const mfOrders = (com, date, it) => Object.values(S.brorder ?? {}).filter((o) => boLive(o) && !o.cleared && o.commissary === com && o.date === date && (o.items ?? []).some((l) => tunaCanon(l.item) === it)).sort((a, b) => branchName(a.branch).localeCompare(branchName(b.branch)) || (a.createdAt || 0) - (b.createdAt || 0));
+function mfEditModal() {
+  const m = U.modal, com = m.com, date = m.date, it = m.item, lv = tunaStockLv()[com] ?? {}, r = lv[it] ?? { g: 0, q: 0 }, u = tunaUnitOf(it), isKg = u === 'kg';
+  const runs = prRuns().filter((x) => !x.voided && x.com === com && x.date === date && x.es.some((e) => tunaCanon(e.item) === it));
+  const ords = mfOrders(com, date, it), made = boActual(com, date)[it] ?? 0, line = 'padding:6px 0;border-top:1px solid var(--grid)';
+  const runRow = (x) => { const q = x.es.filter((e) => tunaCanon(e.item) === it).reduce((s, e) => s + (e.grams < 0 ? (e.pax ?? e.pcs ?? 0) : (e.qty ?? 0)), 0);
+    return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;${line}"><span>${esc(x.batch || x.ref || 'Production run')}${x.byName ? ' · ' + esc(x.byName) : ''}${q ? ` · <b>${+q.toFixed(2)} ${esc(boUnitText(it))}</b>` : ''}</span><button class="btn sm" data-act="mfProdRun" data-v="${esc(x.g)}">Edit run</button></div>`; };
+  const ordRows = ords.map((o) => (o.items ?? []).map((l, i) => (tunaCanon(l.item) !== it ? '' : `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;${line}"><label for="mfe-o-${esc(o.id)}-${i}" style="flex:1">${esc(branchName(o.branch))}${l.unit === 'kg' ? ' · per kilo' : l.priceCents != null ? ' · ' + esc(peso(l.priceCents)) + ' per pc' : ''}<div class="tiny">${esc(boStat(o))}${o.note ? ' · ' + esc(o.note) : ''}</div></label><input id="mfe-o-${esc(o.id)}-${i}" data-mfo="${esc(o.id)}" data-mfi="${i}" inputmode="decimal" autocomplete="off" style="width:96px" value="${esc(String(l.qty ?? ''))}"><span class="tiny" style="min-width:36px">${esc(l.unit === 'kg' ? 'kg' : boUnitText(it))}</span></div>`)).join('')).join('');
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Edit ${esc(it)}"><h2 style="font-size:18px">Edit · ${esc(it)}</h2>
+    <div class="tiny" style="margin-bottom:6px">${esc(com)} · ${esc(date)}</div>
+    <h3 style="font-size:15px;margin:8px 0 4px">Stock inventory</h3>
+    <div class="tiny" style="margin-bottom:4px">On hand now: <b>${esc(boOnHand(lv, it))}</b>${isKg && r.q ? ' · ' + esc(+(+r.q).toFixed(2) + ' pcs') : ''}. Enter what was counted; leave it blank to keep the stock as it is.</div>
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="mfe-c">${isKg ? 'Counted now (kg)' : 'Counted now (' + esc(tunaUnitPl(u)) + ')'}</label><input id="mfe-c" inputmode="decimal" autocomplete="off" placeholder="${esc(isKg ? String(+(Math.max(0, r.g || 0) / 1000).toFixed(3)) : String(+(Math.max(0, r.q || 0)).toFixed(2)))}"></div>
+      ${isKg && r.q ? `<div class="field"><label for="mfe-cq">Counted now (pcs)</label><input id="mfe-cq" inputmode="decimal" autocomplete="off" placeholder="${esc(String(+(+r.q).toFixed(2)))}"></div>` : ''}
+      <div class="field"><label for="mfe-cn">Reason for the count</label><input id="mfe-cn" maxlength="80" autocomplete="off" placeholder="Needed when the stock changes"></div>
+    </div>
+    <h3 style="font-size:15px;margin:12px 0 4px">Production · ${made ? +made.toFixed(2) + ' ' + esc(boUnitText(it)) : 'none'}</h3>
+    ${runs.length ? runs.map(runRow).join('') + '<div class="tiny">Edit run opens that run in Commissary Productions. Save here first if you changed the stock or branch orders.</div>' : `<div class="tiny">No production of ${esc(it)} recorded at ${esc(com)} on ${esc(date)}. Record one in Commissary Productions.</div>`}
+    <h3 style="font-size:15px;margin:12px 0 4px">Branch order</h3>
+    ${ordRows ? ordRows + '<div class="tiny">Change a quantity; 0 takes this product off that order.</div>' : `<div class="tiny">No branch order of ${esc(it)} for ${esc(date)}.</div>`}
+    <div class="row" style="margin-top:12px"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="mfEditSave">Save</button></div></div></div>`;
+}
+function mfEditSave() {
+  if (!needHQ()) return;
+  const m = U.modal; if (m?.kind !== 'mfEdit') return;
+  const com = m.com, date = m.date, it = m.item, r = tunaStockLv()[com]?.[it] ?? { g: 0, q: 0 }, isKg = tunaUnitOf(it) === 'kg';
+  const cRaw = ($('mfe-c')?.value ?? '').trim(), cqRaw = ($('mfe-cq')?.value ?? '').trim(), note = cleanText($('mfe-cn')?.value, 80);
+  let adj = null;
+  if (cRaw !== '' || cqRaw !== '') {
+    const gRaw = isKg ? cRaw : '', qRaw = isKg ? cqRaw : cRaw, cg = gRaw === '' ? r.g : gramsFromKg(gRaw), cq = qRaw === '' ? r.q : Number(qRaw);
+    if (gRaw !== '' && (!Number.isFinite(cg) || cg < 0 || cg > 100000000)) return toast('Enter the counted weight in kg (zero or more).', true);
+    if (qRaw !== '' && (!Number.isFinite(cq) || cq < 0 || cq > 1000000)) return toast('Enter the counted quantity (zero or more).', true);
+    if (cg !== r.g || Math.abs(cq - r.q) > 1e-9) { if (!note) return toast('Enter the reason for the stock count.', true); adj = { dg: cg - r.g, dq: +(cq - r.q).toFixed(3) }; }
+  }
+  const edits = {};
+  for (const el of document.querySelectorAll('[data-mfo]')) {
+    const o = S.brorder?.[el.dataset.mfo], i = Number(el.dataset.mfi), l = o?.items?.[i]; if (!o || !l || !boLive(o) || tunaCanon(l.item) !== it) continue;
+    const raw = String(el.value ?? '').trim(), q = Number(raw), kgU = l.unit === 'kg', at = branchName(o.branch);
+    if (raw === '') return toast(`${at}: enter the quantity (0 takes it off the order).`, true);
+    if (q !== 0 && (kgU ? boKgBad(q) : !Number.isInteger(q) || q < 1 || q > 1000000)) return toast(`${at}: ${kgU ? 'enter the weight in kg (up to 3 decimals)' : 'enter a whole number of ' + boUnitText(it)}.`, true);
+    const nq = kgU ? Math.round(q * 1000) / 1000 : q; if (nq === l.qty) continue;
+    const x = (edits[o.id] ??= { o, items: clone(o.items), ch: [] }); x.items[i] = { ...x.items[i], qty: nq }; x.ch.push({ item: l.item, from: l.qty, to: nq, unit: kgU ? 'kg' : '' });
+  }
+  for (const x of Object.values(edits)) { x.items = x.items.filter((l) => l.qty > 0); if (!x.items.length) return toast(`${branchName(x.o.branch)}: that would leave the order empty. Cancel the order in Branch Order/Stock out instead.`, true); }
+  const nOrd = Object.keys(edits).length;
+  if (!adj && !nOrd) { U.modal = null; renderModal(true); return toast('Nothing changed.'); }
+  const st = meStamp();
+  if (adj) { const e = { id: 'tn' + uid(), item: it, commissary: com, source: 'ADJUST', grams: adj.dg, qty: adj.dq || null, note, date: dayKey(st.at), createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }; save('tunain', e.id, e); }
+  for (const x of Object.values(edits)) { const o = clone(x.o); o.items = x.items; Object.assign(o, { editedAt: st.at, editedBy: st.by, editedByName: st.name }); o.edits = [...(Array.isArray(o.edits) ? o.edits : []), ...x.ch.map((c) => ({ ...c, at: st.at, by: st.by, name: st.name }))].slice(-50); save('brorder', o.id, o); }
+  U.modal = null; renderModal(true); render(true);
+  toast(`${it} saved.${adj ? ' Stock at ' + com + ' corrected by count.' : ''}${nOrd ? ` ${nOrd} branch order${nOrd === 1 ? '' : 's'} changed.` : ''}`);
+}
+function viewComMonitor() {
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+    else if (m.kind === 'mfEdit') html = withLine('TUNA', mfEditModal);   // patch372
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csVoid': return csVoid(v);
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+@@TRP-REPLACE@@
+    case 'csVoid': return csVoid(v);
+    case 'mfEdit': { if (!needHQ()) return; const k = mfUnkey(v); if (!k.com || !/^\d{4}-\d{2}-\d{2}$/.test(k.date) || !k.item) return; return openModal({ kind: 'mfEdit', ...k }); }   // patch372
+    case 'mfEditSave': return withLine('TUNA', mfEditSave);
+    case 'mfProdRun': { if (!needHQ()) return; U.modal = null; renderModal(true); U.tab = 'tunaprod'; U.navMod = moduleOf('tunaprod').key; U.modTab[U.navMod] = 'tunaprod'; U.stkLine = 'TUNA'; return prEditLoad(v); }
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+@@TRP-END@@
