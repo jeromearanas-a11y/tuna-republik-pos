@@ -212,3 +212,4 @@
 2026-12-10  prod-p389  dpl_DZSErtioKrqaToww5172wuGaSqTM  patch389: cold storage tables by kg on hand; Grand Total cold storage on Dashboard top
 2026-12-10  prod-p390  dpl_Ga9GxuSu6Emt4yvyfzTbgUVzRjhg  patch390: FB Loan Dashboard lists branches of the user's Commissary-access cluster
 2026-12-10  prod-p391  dpl_AWCK4C1yfYxaYshjXo9e5ddRnHxz  prod-p391: Settings › Users › FB Loan users — + Add existing user (pick person + role), lists staff with FB Loan roles
+2026-12-10  prod-p392  dpl_GCMj3xmm3348q26wrTBmm9TrrGJ4  prod-p392: Settings › Users › Edit user — FB Loan access field (None/Maker/Reviewer/Approver), HQ only
