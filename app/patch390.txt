@@ -1,0 +1,17 @@
+@@TRP-FIND@@
+const dashClu = () => { const u = ctx.user; return !allBranches() && hasClusterAcc(u) && cbList(u.clusterAccess).length > 1 ? u.clusterAccess : ''; };
+@@TRP-REPLACE@@
+// patch390: a user who does not see every branch but has Commissary access (e.g. Butuan) also gets the branches of their chosen cluster
+// (Settings › Users › Cluster, when it is one of their commissaries; else their only commissary) in the Dashboard Branch picker. View only.
+const comClu = () => {
+  const u = ctx.user, a = comAllowed(); if (!u || allBranches() || !a?.length || ROLES[u.role]?.acct) return '';
+  const h = S.config?.branchInfo?.[u.branch]?.cluster ?? '', c = a.includes(h) ? h : a.length === 1 ? a[0] : '';
+  return cbList(c).length > 1 ? c : '';
+};
+const dashClu = () => { const u = ctx.user; return !allBranches() && hasClusterAcc(u) && cbList(u.clusterAccess).length > 1 ? u.clusterAccess : comClu(); };
+@@TRP-END@@
+@@TRP-FIND@@
+const loanClu = () => (loanAll() ? '' : dashClu());
+@@TRP-REPLACE@@
+const loanClu = () => (loanAll() ? '' : hasClusterAcc(ctx.user) || U.tab === 'loandash' ? dashClu() : '');   // patch390: Commissary-access branches on the FB Loan Dashboard only
+@@TRP-END@@
