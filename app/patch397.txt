@@ -1,0 +1,98 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comlist: 'commissary', suppliers: 'commissary', common: 'commissary' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comorder: 'commissary', comlist: 'commissary', suppliers: 'commissary', common: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary & Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary & Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-REPLACE@@
+}
+// patch397: Commissary › Commissary Orders. Open branch orders (not cancelled or disapproved) grouped by the commissary that sends
+// them out: the products to send per commissary (Approved / For approval), then each branch's orders, soonest Date needed first.
+// Same scope as Branch orders › Orders: branch staff see their own branch; the Commissary picker narrows it to one commissary.
+function viewComOrders() {
+  const cur = comCluster(), mine = allBranches() ? null : ctx.branch, fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.coFDate ?? '') ? U.coFDate : '';
+  const pool = Object.values(S.brorder ?? {}).filter((o) => boLive(o) && !o.cleared && (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine) && (!fDate || o.date === fDate));
+  const ord = stkComs(), rank = (c) => (ord.includes(c) ? ord.indexOf(c) : c ? ord.length : ord.length + 1);
+  const coms = [...new Set(pool.map((o) => o.commissary || ''))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const filters = `<div class="row noprint" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0;min-width:150px"><label for="co-fdate">Date needed</label><input type="date" id="co-fdate" data-chg="coFDate" value="${esc(fDate)}"></div>${fDate ? '<button class="btn sm" data-act="coFClear">All dates</button>' : ''}</div>`;
+  const card = (c) => {
+    const os = pool.filter((o) => (o.commissary || '') === c).sort((a, b) => (a.date || '').localeCompare(b.date || '') || branchName(a.branch).localeCompare(branchName(b.branch)) || (a.createdAt || 0) - (b.createdAt || 0));
+    const items = {};
+    for (const o of os) for (const l of o.items ?? []) { const k = tunaCanon(l.item) + (l.unit === 'kg' ? '|kg' : ''), r = (items[k] ??= { item: l.item, unit: boLnUnit(l), ok: 0, wait: 0 }); r[o.appr === 'OK' ? 'ok' : 'wait'] += l.qty || 0; }
+    const rows = Object.values(items).sort((a, b) => a.item.localeCompare(b.item)), q = (x, n) => (n ? esc(boQtyText(n, x.item, x.unit)) : '–');
+    const nBr = new Set(os.map((o) => o.branch)).size, tot = os.reduce((t, o) => t + boTotal(o), 0);
+    return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">${esc(c || 'No commissary set')}</h2><div class="tiny" style="margin-bottom:8px">${os.length} order${os.length === 1 ? '' : 's'} · ${nBr} branch${nBr === 1 ? '' : 'es'}${tot ? ' · total ' + peso(tot) : ''}</div>
+      <h3 style="font-size:15px;margin:0 0 4px">Products to send out</h3>
+      <div class="scroll" style="margin-bottom:12px"><table><thead><tr><th>Product</th><th class="r">Approved</th><th class="r">For approval</th><th class="r">Total</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${esc(x.item)}</td><td class="r">${q(x, x.ok)}</td><td class="r">${q(x, x.wait)}</td><td class="r"><b>${q(x, x.ok + x.wait)}</b></td></tr>`).join('')}</tbody></table></div>
+      <h3 style="font-size:15px;margin:0 0 4px">Orders</h3>
+      <div class="scroll"><table><thead><tr><th>Date needed</th><th>Branch</th><th>Products</th><th>Status</th></tr></thead><tbody>${os.map((o) => `<tr><td style="white-space:nowrap">${esc(o.date || '–')}</td><td>${esc(branchName(o.branch))}</td><td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}</td><td style="white-space:nowrap"><b style="color:${o.appr === 'OK' ? 'var(--good)' : 'var(--warn)'}">${o.appr === 'OK' ? '✓ ' : ''}${esc(boStat(o))}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  };
+  return `<div class="loanscroll" id="loanscroll">${clusterPicker()}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Commissary Orders</h2><p class="muted" style="margin:0 0 10px">Branch orders grouped by the commissary that sends them out. Cancelled and disapproved orders are left out. Place, edit or approve orders in Commissary › Branch Order/Stock out.</p>${filters}
+    ${coms.length ? '' : `<div class="tiny" style="margin-top:10px">${fDate ? 'No open branch orders needed on ' + esc(fDate) + '.' : 'No open branch orders.'}</div>`}</div>${coms.map(card).join('')}</div>`;
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-END@@
+@@TRP-FIND@@
+const inComMod = () => ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep'].includes(U.tab);   // patch381: a screen of the Commissary module
+@@TRP-REPLACE@@
+const inComMod = () => ['common', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'].includes(U.tab);   // patch381: a screen of the Commissary module
+@@TRP-END@@
+@@TRP-FIND@@
+const ROLE_SUBS = { commissary: ['common', 'tunaprod', 'brorder', 'tunarep'], finance: ['cogs'], loans: ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'], users: ['settings', 'branch'] };
+@@TRP-REPLACE@@
+const ROLE_SUBS = { commissary: ['common', 'tunaprod', 'brorder', 'comorder', 'tunarep'], finance: ['cogs'], loans: ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'], users: ['settings', 'branch'] };
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', tunarep: 'List of Commissary & Cold Storage', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', tunarep: 'List of Commissary & Cold Storage', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'tunarep'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-REPLACE@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'comorder', 'tunarep'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('tunaprod') && !t.includes('brorder')) t.splice(t.indexOf('tunaprod') + 1, 0, 'brorder');   // Branch order follows Productions
+  if (t.includes('commissary') && !t.includes('common')) t.splice(t.indexOf('commissary') + 1, 0, 'common');   // Monitoring follows Stock-in
+@@TRP-REPLACE@@
+  if (t.includes('tunaprod') && !t.includes('brorder')) t.splice(t.indexOf('tunaprod') + 1, 0, 'brorder');   // Branch order follows Productions
+  if (t.includes('brorder') && !t.includes('comorder')) t.splice(t.indexOf('brorder') + 1, 0, 'comorder');   // patch397: Commissary Orders follows Branch order
+  if (t.includes('commissary') && !t.includes('common')) t.splice(t.indexOf('commissary') + 1, 0, 'common');   // Monitoring follows Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prSave': return tunaProduce();
+    case 'boOFClear': U.boOFDate = ''; U.boOFBranch = ''; U.boOFCom = ''; break;   // Branch orders › Orders: show all again
+@@TRP-REPLACE@@
+    case 'prSave': return tunaProduce();
+    case 'coFClear': U.coFDate = ''; break;   // patch397: Commissary Orders › All dates
+    case 'boOFClear': U.boOFDate = ''; U.boOFBranch = ''; U.boOFCom = ''; break;   // Branch orders › Orders: show all again
+@@TRP-END@@
+@@TRP-FIND@@
+    if (['boFDate', 'boFBranch', 'boFCom', 'boOFDate', 'boOFBranch', 'boOFCom'].includes(t.dataset?.chg)) { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Branch orders: filters
+@@TRP-REPLACE@@
+    if (['boFDate', 'boFBranch', 'boFCom', 'boOFDate', 'boOFBranch', 'boOFCom', 'coFDate'].includes(t.dataset?.chg)) { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Branch orders: filters
+@@TRP-END@@
