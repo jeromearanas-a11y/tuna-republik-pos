@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+    <h3 style="font-size:15px;margin:8px 0 4px">Per product, all commissaries</h3>
+    ${prods.length ? `<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px" role="search">
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:8px 0 4px"><h3 style="font-size:15px;margin:0">Per product, all commissaries</h3><button class="btn sm" data-act="ppOpen" aria-expanded="${!!U.ppOpen}" aria-controls="pp-box">${U.ppOpen ? '▾ Minimize' : '▸ Show'}</button></div>
+    ${!U.ppOpen ? `<div class="tiny" style="margin-bottom:4px">${esc(pp.note)} · minimized. Tap Show to see each product.</div>` : `<div id="pp-box">${prods.length ? `<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px" role="search">
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Type</th>' : ''}<th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody id="pp-body">${pp.html}</tbody></table></div></div>`;
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk"><thead><tr><th>Product</th>${nt ? '<th>Type</th>' : ''}<th>Unit type</th>${coms.map((c) => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">Total in stock</th><th class="r">Total weight (kg)</th><th>Stock status</th></tr></thead><tbody id="pp-body">${pp.html}</tbody></table></div></div>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; U.csEditCom = undefined; break;
+    case 'csEditCancel': U.csEdit = null; U.csEditVal = undefined; U.csEditCom = undefined; break;
+@@TRP-REPLACE@@
+    case 'csEdit': if (!isHQ()) return toast('Only Head Office can edit cold storages.', true); U.csEdit = v; U.csEditVal = v; U.csEditCom = undefined; break;
+    case 'ppOpen': U.ppOpen = !U.ppOpen; break;   // patch368: Per product, all commissaries starts minimized
+    case 'csEditCancel': U.csEdit = null; U.csEditVal = undefined; U.csEditCom = undefined; break;
+@@TRP-END@@
