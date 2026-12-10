@@ -1,0 +1,31 @@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${csStockCard()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${tunaStockSection()}${csStockCard()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-REPLACE@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${tunaStockSection()}${csStockCard()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${tunaStockSection()}${csStockCard()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>` + csGrandCard(lv, groups, cur, tbl);
+}
+@@TRP-REPLACE@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;   // patch415: Grand Total moved to the top of the page (csGrandTop)
+}
+function csGrandTop() { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable); }   // patch415: Commissary Stock-in › Grand Total at the top
+@@TRP-END@@
+@@TRP-FIND@@
+  const note = cur ? `${esc(cur)}: ${cs(parts[0][2], parts[0][3])} added together, per item. A stock-in From › Cold Storage is counted once, in its cold storage.` : `Per commissary: its commissary stock and its cold storages added together, per item.${parts.some(([t]) => t === 'All Commissary') ? ' Last: All Commissary together.' : ''} A stock-in From › Cold Storage is counted once, in its cold storage.`;
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Commissary &amp; Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+@@TRP-REPLACE@@
+  const note = cur ? `${esc(cur)}: ${cs(parts[0][2], parts[0][3])} added together, per item. A stock-in From › Cold Storage is counted once, in its cold storage.` : `Per commissary: its commissary stock and its cold storages added together, per item.${parts.some(([t]) => t === 'All Commissary') ? ' Last: All Commissary together.' : ''} A stock-in From › Cold Storage is counted once, in its cold storage.`;
+  // patch415: Grand Total On hand only, per commissary (kg), then All Commissary
+  const ohG = (m) => Object.values(m).reduce((s, r) => s + (r.ig - r.og), 0), ohTd = (g, b) => `<td class="r" style="font-weight:${b ? 700 : 600}${g < 0 ? ';color:var(--alert)' : ''}">${kg(g)}</td>`;
+  const ohAll = parts.find(([t]) => t === 'All Commissary'), ohRows = parts.filter((p) => p !== ohAll);
+  const ohTbl = `<div style="font-weight:600;margin:6px 0 4px">Grand Total On hand per commissary</div><div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="Grand Total On hand per commissary"><thead><tr><th>Commissary</th><th class="r">On hand (kg)</th></tr></thead><tbody>${ohRows.map(([t, m]) => `<tr><td>${esc(t)}</td>${ohTd(ohG(m))}</tr>`).join('')}</tbody>${ohAll ? `<tfoot><tr><td><b>All Commissary</b></td>${ohTd(ohG(ohAll[1]), true)}</tr></tfoot>` : ''}</table></div>`;
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Commissary &amp; Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − stock out.</div>${parts.map(([t, m, l, hc]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l, hc, t === 'All Commissary')}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − stock out.</div>${ohTbl}${parts.map(([t, m, l, hc]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l, hc, t === 'All Commissary')}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-END@@
