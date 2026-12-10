@@ -208,3 +208,4 @@
 2026-12-10  prod-p385  dpl_EUdrkM9XMTwwbxj2f6WenhhWf5Hw  patch385: Grand Total cold storage stock card below Cold storage stock
 2026-12-10  prod-p386  dpl_BUHVDKi6HM5cmpAg7usUvcfRWtqJ  patch386: Recent stock in Export (Excel & PDF); Supplier deliveries removed from Commissary Stock-in
 2026-12-10  prod-p387  dpl_FerQG2vFwcFi6V7gQrYUwMV7zGGf  patch387: All Commissary option (default) + Grand Total per commissary, sorted by kg
+2026-12-10  prod-p388  dpl_7ASW5WicK5qDhoGJJCxQKfN1PJwH  patch388: Grand Total cold storage Export (Excel & PDF)
