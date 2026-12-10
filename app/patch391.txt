@@ -1,0 +1,47 @@
+@@TRP-FIND@@
+  const role = U.modal?.role, label = LOAN_ROLES[role]; if (!label) return '';
+  const cands = activeUsers().filter((u) => u.role !== 'FBLOAN' && u.loanRole !== role).sort((a, b) => (a.username ?? a.name).localeCompare(b.username ?? b.name));
+@@TRP-REPLACE@@
+  const any = !!U.modal?.any, role = U.modal?.role, label = any ? 'FB Loan user' : LOAN_ROLES[role]; if (!label) return '';
+  const cands = activeUsers().filter((u) => u.role !== 'FBLOAN' && (any || u.loanRole !== role)).sort((a, b) => (a.username ?? a.name).localeCompare(b.username ?? b.name));
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Pick a person from Settings › Users. They keep their user name, password and usual screens, and also get FB Loan as ${label}.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Pick a person from Settings › Users. They keep their user name, password and usual screens, and also get FB Loan${any ? ' with the role you choose' : ' as ' + label}.</p>
+    ${any ? `<div class="field"><label for="lp-role">FB Loan role</label><select id="lp-role">${Object.entries(LOAN_ROLES).map(([k, n]) => `<option value="${k}">${n}${k === 'MAKER' ? ' — enters new loan applications' : k === 'REVIEWER' ? ' — checks new loans' : ' — approves loans'}</option>`).join('')}</select></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  const role = U.modal?.role, u = S.users[$('lp-user')?.value];
+@@TRP-REPLACE@@
+  const role = U.modal?.any ? $('lp-role')?.value : U.modal?.role, u = S.users[$('lp-user')?.value];   // patch391
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!LOAN_ROLES[role] || !u || !u.active || u.role === 'FBLOAN') return toast('Choose a person.', true);
+  if (u.loanRole && u.loanRole !== role && !askOk((u.username || u.name) + ' is FB Loan ' + LOAN_ROLES[u.loanRole] + ' now. Make them ' + LOAN_ROLES[role] + ' instead?')) return;
+@@TRP-REPLACE@@
+  if (!LOAN_ROLES[role] || !u || !u.active || u.role === 'FBLOAN') return toast('Choose a person.', true);
+  if (u.loanRole === role) return toast((u.username || u.name) + ' is already FB Loan ' + LOAN_ROLES[role] + '.', true);
+  if (u.loanRole && u.loanRole !== role && !askOk((u.username || u.name) + ' is FB Loan ' + LOAN_ROLES[u.loanRole] + ' now. Make them ' + LOAN_ROLES[role] + ' instead?')) return;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">FB Loan users</h2>${can ? '<button class="btn primary sm" data-act="fbUserAdd">+ Add user</button>' : ''}</div>
+@@TRP-REPLACE@@
+  // patch391: people from Settings › Users who also have an FB Loan role (Maker / Reviewer / Approver) are listed here too, and can be added here
+  const staff = Object.values(S.users).filter((u) => !u.removed && u.role !== 'FBLOAN' && ROLES[u.role] && LOAN_ROLES[u.loanRole]).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+  const sRows = staff.map((u) => `<tr><td><b>${esc(u.name)}</b>${me === u.id ? ' <span class="pill good">You</span>' : ''}<div class="tiny">${esc(ROLES[u.role]?.label ?? u.role)} · ${esc(branchName(u.branch))}</div>${can ? `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap"><button class="btn sm" data-act="loanRoleRemove" data-v="${u.id}">Remove from FB Loan</button></div>` : ''}</td><td>${esc(u.username ?? '')}</td><td>${esc(LOAN_ROLES[u.loanRole])}</td><td>${u.active ? 'Active' : '<span class="muted">Inactive</span>'}</td></tr>`).join('');
+  const staffCard = `<h3 style="font-size:15px;margin:14px 0 4px">From Settings › Users</h3><p class="tiny" style="margin:0 0 6px">They keep their own login and usual screens, and also work in FB Loan with this role.</p>
+    ${sRows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Status</th></tr></thead><tbody>${sRows}</tbody></table></div>` : '<div class="tiny muted">Nobody yet. Use + Add existing user.</div>'}`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">FB Loan users</h2>${can ? '<div class="row" style="gap:6px"><button class="btn primary sm" data-act="fbRoleAdd" data-v="ANY">+ Add existing user</button><button class="btn sm" data-act="fbUserAdd">+ New FB Loan-only login</button></div>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Module access</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan users yet. Add a Maker, a Reviewer and an Approver.</div>'}
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>FB Loan role</th><th>Module access</th><th>Password</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">No FB Loan-only logins yet.</div>'}
+    ${staffCard}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'fbRoleAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'loanPick', role: LOAN_ROLES[v] ? v : 'MAKER' });
+@@TRP-REPLACE@@
+    case 'fbRoleAdd': if (!canManageLoanUsers()) return toast('Only Head Office manages FB Loan users.', true); return openModal({ kind: 'loanPick', role: LOAN_ROLES[v] ? v : 'MAKER', any: v === 'ANY' });   // patch391: ANY = choose the role in the box
+@@TRP-END@@
