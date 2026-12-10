@@ -1,0 +1,104 @@
+@@TRP-FIND@@
+function csStockCard() {
+  const cur = comCluster(), all = coldStoreList(), lv = csStockLv(), hq = isHQ();
+@@TRP-REPLACE@@
+function csGroups() {   // patch376: which cold storages the card (and its Excel / PDF) shows
+  const cur = comCluster(), all = coldStoreList(), lv = csStockLv();
+@@TRP-END@@
+@@TRP-FIND@@
+  const shown = groups.flatMap(([, l]) => l);
+@@TRP-REPLACE@@
+  return { cur, all, lv, groups, shown: groups.flatMap(([, l]) => l) };
+}
+// patch376: Box = the count in the item's own unit (boxes, pcs, packs…; pcs for kg items), Kg = weight. '–' = none.
+const csBoxWord = (it) => { const u = tunaUnitOf(it); return u === 'kg' ? 'pcs' : tunaUnitPl(u); };
+const csBoxTxt = (q, it) => { const u = tunaUnitOf(it), n = +(+q).toFixed(2); return u === 'box' ? String(n) : n + ' ' + (u === 'kg' ? 'pcs' : Math.abs(n) === 1 ? tunaUnitsObj()[u] ?? u : tunaUnitPl(u)); };
+const csShow = (g, q, it, zero) => { const u = tunaUnitOf(it); return [!!q || (zero && u !== 'kg' && !g), !!g || (zero && u === 'kg' && !q)]; };   // [show box, show kg]
+function csCells(r, it) {   // [in box, in kg, out box, out kg, on hand box, on hand kg] as text
+  const pair = (g, q, zero) => { const [b, k] = csShow(g, q, it, zero); return [b ? csBoxTxt(q, it) : '–', k ? (g / 1000).toFixed(2) : '–']; };
+  return [...pair(r.ig, r.iq, false), ...pair(r.og, r.oq, false), ...pair(r.ig - r.og, r.iq - r.oq, true)];
+}
+const csNeg = (r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9;
+function csStockCard() {
+  const { cur, all, lv, groups, shown } = csGroups(), hq = isHQ();
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th>Item</th><th class="r">Stock in</th><th class="r">Taken out</th><th class="r">On hand</th></tr></thead><tbody>${its.map((it) => {
+      const r = m[it], g = r.ig - r.og, q = r.iq - r.oq, neg = g < 0 || q < -1e-9;
+      return `<tr><td>${esc(it)}</td><td class="r">${esc(r.ig || r.iq ? csAmt(r.ig, r.iq, it) : '–')}</td><td class="r">${esc(r.og || r.oq ? csAmt(r.og, r.oq, it) : '–')}</td><td class="r" style="font-weight:600${neg ? ';color:var(--alert)' : ''}">${esc(csAmt(g, q, it))}</td></tr>`;
+@@TRP-REPLACE@@
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th rowspan="2" style="vertical-align:bottom">Item</th><th colspan="2" style="text-align:center">Stock in</th><th colspan="2" style="text-align:center">Taken out</th><th colspan="2" style="text-align:center">On hand</th></tr><tr>${'<th class="r">Box</th><th class="r">Kg</th>'.repeat(3)}</tr></thead><tbody>${its.map((it) => {
+      const r = m[it], on = `font-weight:600${csNeg(r) ? ';color:var(--alert)' : ''}`;
+      return `<tr><td>${esc(it)}</td>${csCells(r, it).map((x, i) => `<td class="r"${i >= 4 ? ` style="${on}"` : ''}>${esc(x)}</td>`).join('')}</tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some((r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9));
+@@TRP-REPLACE@@
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some(csNeg));
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2>${btn}</div>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center">${shown.length ? '<button class="btn sm" data-act="csXlsx">Save to Excel</button><button class="btn sm" data-act="csPdf">Save PDF</button>' : ''}${btn}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;
+}
+@@TRP-REPLACE@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more was taken out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;
+}
+const csExpGroups = () => { const keep = COM_FORCE; COM_FORCE = inCom(); try { return csGroups(); } finally { COM_FORCE = keep; } };   // as the Stock-in page shows it
+function csExportRows() {   // patch376: Commissary Stock-in › Cold storage stock › Save to Excel / Save PDF
+  const { groups, lv } = csExpGroups(), out = [];
+  for (const [t, l] of groups) for (const s of l) for (const it of Object.keys(lv[s] ?? {}).sort((a, b) => a.localeCompare(b))) out.push({ grp: t, s, it, r: lv[s][it] });
+  return out;
+}
+const csExpLabel = (now) => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${tnRecCom() || 'All commissaries'} · as of ${stampText(now)}`;
+const csExpName = (ext) => `cold-storage-stock-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+function csXlsx() {
+  const list = csExportRows(); if (!list.length) return toast('No cold storage stock to save.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const now = Date.now(), name = csExpName('xlsx');
+  const pair = (g, q, it, zero) => { const [b, k] = csShow(g, q, it, zero); return [b ? +(+q).toFixed(2) : '', k ? { n: g / 1000 } : '']; };
+  const head = ['Commissary', 'Cold storage', 'Item', 'Stock in · Box', 'Stock in · Kg', 'Taken out · Box', 'Taken out · Kg', 'On hand · Box', 'On hand · Kg', 'Box counted in'].map((h) => ({ b: h }));
+  const rows = list.map(({ grp, s, it, r }) => [grp, s, it, ...pair(r.ig, r.iq, it, false), ...pair(r.og, r.oq, it, false), ...pair(r.ig - r.og, r.iq - r.oq, it, true), csBoxWord(it)]);
+  const sheet = { name: 'Cold storage stock', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Cold storage stock' }], [csExpLabel(now)], ['Box = count in the item\'s own unit (see last column). Kg = weight. On hand = stock in − taken out.'], [], head, ...rows] };
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+async function csPdf() {
+  const { groups, lv } = csExpGroups(); if (!csExportRows().length) return toast('No cold storage stock to save.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' }), M = 36, H = doc.internal.pageSize.getHeight();
+  const clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›−]/g, '').replace(/−/g, '-');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Cold storage stock', M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(csExpLabel(now)), M, 60);
+  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Box = count in the item\'s own unit (box, pcs, pack...). Kg = weight. On hand = stock in - taken out.', M, 73); doc.setTextColor(0);
+  let y = 96;
+  for (const [t, l] of groups) for (const s of l) {
+    const m = lv[s] ?? {}, its = Object.keys(m).sort((a, b) => a.localeCompare(b));
+    if (!its.length) continue;
+    if (y > H - 90) { doc.addPage(); y = 44; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text(clean(`${s}  ·  ${t}`), M, y);
+    doc.autoTable({ head: [[{ content: 'Item', rowSpan: 2 }, { content: 'Stock in', colSpan: 2, styles: { halign: 'center' } }, { content: 'Taken out', colSpan: 2, styles: { halign: 'center' } }, { content: 'On hand', colSpan: 2, styles: { halign: 'center' } }], ['Box', 'Kg', 'Box', 'Kg', 'Box', 'Kg']],
+      body: its.map((it) => [clean(it), ...csCells(m[it], it).map(clean)]), startY: y + 6, theme: 'grid', margin: { left: M, right: M },
+      styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' },
+      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right', fontStyle: 'bold' }, 6: { halign: 'right', fontStyle: 'bold' } },
+      didParseCell: (d) => { if (d.section === 'body' && d.column.index >= 5 && csNeg(m[its[d.row.index]])) d.cell.styles.textColor = [200, 30, 30]; } });
+    y = doc.lastAutoTable.finalY + 24;
+  }
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.setTextColor(0);
+  const name = csExpName('pdf');
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csVoid': return csVoid(v);
+    case 'mfEdit': { if (!needHQ()) return; const k = mfUnkey(v); if (!k.com || !/^\d{4}-\d{2}-\d{2}$/.test(k.date) || !k.item) return; return openModal({ kind: 'mfEdit', ...k }); }   // patch372
+@@TRP-REPLACE@@
+    case 'csVoid': return csVoid(v);
+    case 'csXlsx': return csXlsx();   // patch376: Cold storage stock › Save to Excel / Save PDF
+    case 'csPdf': return csPdf();
+    case 'mfEdit': { if (!needHQ()) return; const k = mfUnkey(v); if (!k.com || !/^\d{4}-\d{2}-\d{2}$/.test(k.date) || !k.item) return; return openModal({ kind: 'mfEdit', ...k }); }   // patch372
+@@TRP-END@@
