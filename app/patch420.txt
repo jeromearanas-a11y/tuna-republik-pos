@@ -1,0 +1,39 @@
+@@TRP-FIND@@
+  if (comWhole()) { const n = Math.round((Number(cents) || 0) / 100) || 0; return (n < 0 ? '-' : '') + '₱' + Math.abs(n).toLocaleString('en-PH'); }   // patch419
+@@TRP-REPLACE@@
+  if (comWhole() && Math.round(+cents || 0) % 100 === 0) { const n = Math.round(+cents || 0) / 100 || 0; return (n < 0 ? '-' : '') + '₱' + Math.abs(n).toLocaleString('en-PH'); }   // patch420: whole pesos drop .00; centavos stay
+@@TRP-END@@
+@@TRP-FIND@@
+    const W = comWhole();   // patch419: Commissary exports: #,##0 (no decimals)
+@@TRP-REPLACE@@
+    const W = comWhole();   // patch419/420: Commissary exports: whole numbers #,##0; fractions #,##0.00
+@@TRP-END@@
+@@TRP-FIND@@
+      if (typeof c === 'number' && Number.isFinite(c)) return `<c r="${ref}"${W ? ' s="3"' : ''}><v>${c}</v></c>`;
+      if (typeof c === 'object' && 'n' in c) return Number.isFinite(c.n) ? `<c r="${ref}" s="${W ? 3 : 1}"><v>${c.n}</v></c>` : '';
+@@TRP-REPLACE@@
+      if (typeof c === 'number' && Number.isFinite(c)) return `<c r="${ref}"${W ? (isWholeN(c) ? ' s="3"' : ' s="1"') : ''}><v>${c}</v></c>`;
+      if (typeof c === 'object' && 'n' in c) return Number.isFinite(c.n) ? `<c r="${ref}" s="${W && isWholeN(c.n) ? 3 : 1}"><v>${c.n}</v></c>` : '';
+@@TRP-END@@
+@@TRP-FIND@@
+// patch419: Commissary (its tabs, and its Grand Total card and exports on the Dashboard) shows whole numbers with commas,
+// no decimals: kg, pcs, boxes, pax and ₱. Other modules keep their decimals. Typed-in values keep full precision.
+@@TRP-REPLACE@@
+// patch419/420: Commissary (its tabs, and its Grand Total card and exports on the Dashboard) shows amounts with commas and
+// no empty decimals (2,254 kg, not 2254.00 kg); real fractions stay (1,234.5 kg). Other modules keep their own format.
+@@TRP-END@@
+@@TRP-FIND@@
+const wnum = (x) => (Math.round(+x || 0) || 0).toLocaleString('en-US');
+const cnum = (x, d = 2) => (comWhole() ? wnum(x) : String(+(+x || 0).toFixed(d)));
+@@TRP-REPLACE@@
+const wnum = (x, d = 2) => { const p = 10 ** d, r = Math.round((+x || 0) * p) / p || 0; return r.toLocaleString('en-US', { maximumFractionDigits: d }); };
+const cnum = (x, d = 2) => (comWhole() ? wnum(x, d) : String(+(+x || 0).toFixed(d)));
+@@TRP-END@@
+@@TRP-FIND@@
+const kgN = (g) => (comWhole() ? wnum(g / 1000) : (g / 1000).toFixed(2));
+const kg = (g) => kgN(g) + ' kg';
+@@TRP-REPLACE@@
+const kgN = (g) => (comWhole() ? wnum(g / 1000) : (g / 1000).toFixed(2));
+const isWholeN = (n) => Math.abs(n - Math.round(n)) < 1e-9;
+const kg = (g) => kgN(g) + ' kg';
+@@TRP-END@@
