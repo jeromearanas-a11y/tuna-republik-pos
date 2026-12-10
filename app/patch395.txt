@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+  const coms = stkComs(), all = allBranches(), d = U.boDraft ?? {}, items = boItems();   // patch381
+@@TRP-REPLACE@@
+  const coms = stkComs(), listAll = allBranches(), all = true, d = U.boDraft ?? {}, items = boItems();   // patch381; patch395: every user picks the Commissary and Branch on New branch order (the list below keeps listAll)
+@@TRP-END@@
+@@TRP-FIND@@
+  const cur = comCluster(), mine = all ? null : ctx.branch;
+@@TRP-REPLACE@@
+  const cur = comCluster(), mine = listAll ? null : ctx.branch;
+@@TRP-END@@
+@@TRP-FIND@@
+  const comF = all && !cur, fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.boFDate ?? '') ? U.boFDate : '';
+@@TRP-REPLACE@@
+  const comF = listAll && !cur, fDate = /^\d{4}-\d{2}-\d{2}$/.test(U.boFDate ?? '') ? U.boFDate : '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const d = U.boDraft ?? {}, all = allBranches(), branch = all ? d.branch : ctx.branch, date = d.date ?? '', note = cleanText(d.note, 80), items = boItems();
+@@TRP-REPLACE@@
+  const d = U.boDraft ?? {}, branch = d.branch ?? ctx.branch, date = d.date ?? '', note = cleanText(d.note, 80), items = boItems();
+@@TRP-END@@
