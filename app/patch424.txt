@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+    const r = stockOf(it), s = prKind(it) === 'pax' && tunaUnitOf(it) === 'kg' ? Math.floor(r.g / PR_PAX_G) : +(+r.q).toFixed(3), o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(s - a - o).toFixed(2);   // patch423: Balance = Stock inventory − Production − Branch order (in the order unit)
+@@TRP-REPLACE@@
+    const r = stockOf(it), s = prKind(it) === 'pax' && tunaUnitOf(it) === 'kg' ? Math.floor(r.g / PR_PAX_G) : +(+r.q).toFixed(3), o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(s + a - o).toFixed(2);   // patch424: Balance = Stock inventory + Production − Branch order (in the order unit)
+@@TRP-END@@
+@@TRP-FIND@@
+        <div class="tiny">Stock inventory = on hand at ${there} now. Production = what Commissary Productions recorded there ${when}. Branch order = what its branches ordered for ${D.from === D.to ? esc(D.from) : 'those dates'}. Balance = stock inventory − production − branch order; below zero shows in red.${edit ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities' + (D.all || D.from !== D.to ? ' — it opens one commissary and day (the latest with this product); change them in the form.' : '.') : ''}</div>`
+@@TRP-REPLACE@@
+        <div class="tiny">Stock inventory = on hand at ${there} now. Production = what Commissary Productions recorded there ${when}. Branch order = what its branches ordered for ${D.from === D.to ? esc(D.from) : 'those dates'}. Balance = stock inventory + production − branch order; below zero shows in red.${edit ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities' + (D.all || D.from !== D.to ? ' — it opens one commissary and day (the latest with this product); change them in the form.' : '.') : ''}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+const MF_NOTE = 'Stock inventory = on hand now. Production = what Commissary Productions recorded in the dates shown. Branch order = what the branches ordered for those dates. Balance = stock inventory - production - branch order.';
+@@TRP-REPLACE@@
+const MF_NOTE = 'Stock inventory = on hand now. Production = what Commissary Productions recorded in the dates shown. Branch order = what the branches ordered for those dates. Balance = stock inventory + production - branch order.';
+@@TRP-END@@
