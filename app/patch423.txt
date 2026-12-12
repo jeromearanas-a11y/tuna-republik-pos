@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+  const act = {}, ord = {};
+@@TRP-REPLACE@@
+  const act = {}, ord = {}, last = {}, seen = (it, d, c) => { if (!last[it] || d > last[it].d) last[it] = { d, c }; };   // patch423: latest day + commissary per product, for Edit
+@@TRP-END@@
+@@TRP-FIND@@
+    if (q) act[it] = (act[it] ?? 0) + q;
+@@TRP-REPLACE@@
+    if (q) { act[it] = (act[it] ?? 0) + q; seen(it, e.date, e.commissary); }
+@@TRP-END@@
+@@TRP-FIND@@
+    for (const l of o.items ?? []) { const it = tunaCanon(l.item), r = (ord[it] ??= { q: 0, by: {} }); if (l.unit === 'kg') { r.kg = (r.kg ?? 0) + (l.qty || 0); continue; } r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+@@TRP-REPLACE@@
+    for (const l of o.items ?? []) { const it = tunaCanon(l.item), r = (ord[it] ??= { q: 0, by: {} }); seen(it, o.date, o.commissary); if (l.unit === 'kg') { r.kg = (r.kg ?? 0) + (l.qty || 0); continue; } r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+@@TRP-END@@
+@@TRP-FIND@@
+    const o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(a - o).toFixed(2), [st, cls] = !o && !a ? ['', ''] : !o ? ['Not ordered', ''] : d < 0 ? ['Short', 'bad'] : d > 0 ? ['Over', 'warn'] : ['Matched', 'good'];
+    const r = stockOf(it), oh = boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && r.q > 0 ? ' · ' + cnum(r.q) + ' pcs' : '');
+    return { it, unit: boUnitText(it), oh, a, o, kgOrd: ord[it]?.kg ?? 0, by: Object.entries(ord[it]?.by ?? {}).map(([b, q]) => [branchName(b), q]), d, st, cls };
+@@TRP-REPLACE@@
+    const r = stockOf(it), s = prKind(it) === 'pax' && tunaUnitOf(it) === 'kg' ? Math.floor(r.g / PR_PAX_G) : +(+r.q).toFixed(3), o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(s - a - o).toFixed(2);   // patch423: Balance = Stock inventory − Production − Branch order (in the order unit)
+    const oh = boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && r.q > 0 ? ' · ' + cnum(r.q) + ' pcs' : '');
+    return { it, unit: boUnitText(it), oh, a, o, kgOrd: ord[it]?.kg ?? 0, by: Object.entries(ord[it]?.by ?? {}).map(([b, q]) => [branchName(b), q]), s, d, ed: !all && from === to ? { c: com, d: from } : last[it] ?? { c: all ? set[0] : com, d: to } };
+@@TRP-END@@
+@@TRP-FIND@@
+  return { all, com, set, per, date, from, to, rows, comText, dateText, short: rows.filter((x) => x.st === 'Short').length, edit: isHQ() && !all && from === to, label: `${comText} · ${from === to ? dateText : 'Period ' + dateText}` };
+@@TRP-REPLACE@@
+  return { all, com, set, per, date, from, to, rows, comText, dateText, short: rows.filter((x) => x.d < 0).length, edit: isHQ(), label: `${comText} · ${from === to ? dateText : 'Period ' + dateText}` };
+@@TRP-END@@
+@@TRP-FIND@@
+    const rows = list.map((x) => `<tr><td><b>${esc(x.it)}</b><div class="tiny">${esc(x.unit)}</div></td><td class="r" style="white-space:nowrap">${esc(x.oh)}</td><td class="r">${x.a ? cnum(x.a) : '–'}</td><td class="r">${x.o ? cnum(x.o) : '–'}${x.by.length ? `<div class="tiny">${x.by.map(([b, q]) => `${esc(b)} ${cnum(q)}`).join(' · ')}</div>` : ''}${x.kgOrd ? `<div class="tiny">+ ${cnum(x.kgOrd, 3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${x.o || x.a ? (x.d > 0 ? '+' : '') + cnum(x.d) : '–'}</td><td>${x.st ? `<span class="pill ${x.cls}">${x.st}</span>` : ''}</td>${edit ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(D.com, D.from, x.it))}" aria-label="Edit ${esc(x.it)}">Edit</button></td>` : ''}</tr>`).join('');   // patch374: Edit after Status (one commissary, one day)
+@@TRP-REPLACE@@
+    const rows = list.map((x) => `<tr><td><b>${esc(x.it)}</b><div class="tiny">${esc(x.unit)}</div></td><td class="r" style="white-space:nowrap">${esc(x.oh)}</td><td class="r">${x.a ? cnum(x.a) : '–'}</td><td class="r">${x.o ? cnum(x.o) : '–'}${x.by.length ? `<div class="tiny">${x.by.map(([b, q]) => `${esc(b)} ${cnum(q)}`).join(' · ')}</div>` : ''}${x.kgOrd ? `<div class="tiny">+ ${cnum(x.kgOrd, 3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600${x.d < 0 ? ';color:var(--alert)' : ''}">${x.s || x.o || x.a ? (x.d > 0 ? '+' : '') + cnum(x.d) : '–'}</td>${edit ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(x.ed.c, x.ed.d, x.it))}" aria-label="Edit ${esc(x.it)}">Edit</button></td>` : ''}</tr>`).join('');   // patch423: no Status; Edit on every row (Head Office)
+@@TRP-END@@
+@@TRP-FIND@@
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th>${edit ? '<th aria-label="Edit"></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tiny">Stock inventory = on hand at ${there} now. Production = what Commissary Productions recorded there ${when}. Branch order = what its branches ordered for ${D.from === D.to ? esc(D.from) : 'those dates'}. Balance = production − branch order.${edit ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities.' : isHQ() ? ' Edit: choose one commissary and Date › Day.' : ''}</div>`
+@@TRP-REPLACE@@
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th>${edit ? '<th aria-label="Edit"></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tiny">Stock inventory = on hand at ${there} now. Production = what Commissary Productions recorded there ${when}. Branch order = what its branches ordered for ${D.from === D.to ? esc(D.from) : 'those dates'}. Balance = stock inventory − production − branch order; below zero shows in red.${edit ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities' + (D.all || D.from !== D.to ? ' — it opens one commissary and day (the latest with this product); change them in the form.' : '.') : ''}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+const MF_NOTE = 'Stock inventory = on hand now. Production = what Commissary Productions recorded in the dates shown. Branch order = what the branches ordered for those dates. Balance = production - branch order.';
+@@TRP-REPLACE@@
+const MF_NOTE = 'Stock inventory = on hand now. Production = what Commissary Productions recorded in the dates shown. Branch order = what the branches ordered for those dates. Balance = stock inventory - production - branch order.';
+@@TRP-END@@
+@@TRP-FIND@@
+    const head = ['Product', 'Unit', 'Stock inventory', 'Production', 'Branch order', 'Ordered per kilo (kg)', 'Balance', 'Status', 'Branch order by branch'].map((h) => ({ b: h }));
+    const rows = D.rows.map((x) => [x.it, x.unit, x.oh, num(x.a), num(x.o), num(x.kgOrd), x.o || x.a ? x.d : '', x.st, x.by.map(([b, q]) => `${b} ${cnum(q)}`).join(' · ')]);
+@@TRP-REPLACE@@
+    const head = ['Product', 'Unit', 'Stock inventory', 'Production', 'Branch order', 'Ordered per kilo (kg)', 'Balance', 'Branch order by branch'].map((h) => ({ b: h }));
+    const rows = D.rows.map((x) => [x.it, x.unit, x.oh, num(x.a), num(x.o), num(x.kgOrd), x.s || x.o || x.a ? x.d : '', x.by.map(([b, q]) => `${b} ${cnum(q)}`).join(' · ')]);
+@@TRP-END@@
+@@TRP-FIND@@
+    const body = D.rows.map((x) => [clean(x.it), clean(x.unit), clean(x.oh), x.a ? cnum(x.a) : '-', (x.o ? cnum(x.o) : '-') + (x.kgOrd ? `\n+ ${cnum(x.kgOrd, 3)} kg per kilo` : ''), x.o || x.a ? (x.d > 0 ? '+' : '') + cnum(x.d) : '-', x.st, clean(x.by.map(([b, q]) => `${b} ${cnum(q)}`).join(' · '))]);
+    doc.autoTable({ head: [['Product', 'Unit', 'Stock inventory', 'Production', 'Branch order', 'Balance', 'Status', 'Branch order by branch']], body, startY: 86, theme: 'grid', margin: { left: M, right: M },
+@@TRP-REPLACE@@
+    const body = D.rows.map((x) => [clean(x.it), clean(x.unit), clean(x.oh), x.a ? cnum(x.a) : '-', (x.o ? cnum(x.o) : '-') + (x.kgOrd ? `\n+ ${cnum(x.kgOrd, 3)} kg per kilo` : ''), x.s || x.o || x.a ? (x.d > 0 ? '+' : '') + cnum(x.d) : '-', clean(x.by.map(([b, q]) => `${b} ${cnum(q)}`).join(' · '))]);
+    doc.autoTable({ head: [['Product', 'Unit', 'Stock inventory', 'Production', 'Branch order', 'Balance', 'Branch order by branch']], body, startY: 86, theme: 'grid', margin: { left: M, right: M },
+@@TRP-END@@
+@@TRP-FIND@@
+      columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right', fontStyle: 'bold' }, 7: { cellWidth: 200 } },
+      didParseCell: (d) => { if (d.section === 'head' && [2, 3, 4, 5].includes(d.column.index)) d.cell.styles.halign = 'right'; if (d.section === 'body' && d.column.index === 6) { const s = D.rows[d.row.index]?.st; if (s === 'Short') d.cell.styles.textColor = [200, 30, 30]; else if (s === 'Over') d.cell.styles.textColor = [170, 110, 0]; else if (s === 'Matched') d.cell.styles.textColor = [20, 130, 60]; } } });
+@@TRP-REPLACE@@
+      columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right', fontStyle: 'bold' }, 6: { cellWidth: 220 } },
+      didParseCell: (d) => { if (d.section === 'head' && [2, 3, 4, 5].includes(d.column.index)) d.cell.styles.halign = 'right'; if (d.section === 'body' && d.column.index === 5 && D.rows[d.row.index]?.d < 0) d.cell.styles.textColor = [200, 30, 30]; } });
+@@TRP-END@@
+@@TRP-FIND@@
+  const m = U.modal, com = m.com, date = m.date, it = m.item, lv = tunaStockLv()[com] ?? {}, r = lv[it] ?? { g: 0, q: 0 }, u = tunaUnitOf(it), isKg = u === 'kg';
+@@TRP-REPLACE@@
+  const m = U.modal, com = m.com, date = m.date, it = m.item, mfeComs = [...new Set([...mfComs(), com])], lv = tunaStockLv()[com] ?? {}, r = lv[it] ?? { g: 0, q: 0 }, u = tunaUnitOf(it), isKg = u === 'kg';
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-bottom:6px">${esc(com)} · ${esc(date)}</div>
+@@TRP-REPLACE@@
+    <div class="grid2" style="gap:8px;margin-bottom:4px"><div class="field"><label for="mfe-com">Commissary</label>${mfeComs.length > 1 ? `<select id="mfe-com" data-chg="mfeCom">${mfeComs.map((c) => `<option value="${esc(c)}" ${c === com ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : `<div style="padding:8px 0;font-weight:600">${esc(com)}</div>`}</div><div class="field"><label for="mfe-date">Date</label><input type="date" id="mfe-date" data-chg="mfeDate" value="${esc(date)}"></div></div>
+    <div class="tiny" style="margin-bottom:6px">Changing the commissary or date reloads this form; save first if you changed anything.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg?.startsWith('spF:')) { (U.spF ??= {})[t.dataset.chg.slice(4)] = t.value; render(true); return; }   // Per supplier filters (patch243)
+    if (['mfCom', 'mfDate', 'mfMode', 'mfFrom', 'mfTo'].includes(t.dataset?.chg)) { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+@@TRP-REPLACE@@
+    if (t.dataset?.chg?.startsWith('spF:')) { (U.spF ??= {})[t.dataset.chg.slice(4)] = t.value; render(true); return; }   // Per supplier filters (patch243)
+    if ((t.dataset?.chg === 'mfeCom' || t.dataset?.chg === 'mfeDate') && U.modal?.kind === 'mfEdit') { const v = t.value, isCom = t.dataset.chg === 'mfeCom'; if (isCom ? mfComs().includes(v) : /^\d{4}-\d{2}-\d{2}$/.test(v)) { U.modal = { ...U.modal, [isCom ? 'com' : 'date']: v }; renderModal(true); } return; }   // patch423: Edit form › commissary / date
+    if (['mfCom', 'mfDate', 'mfMode', 'mfFrom', 'mfTo'].includes(t.dataset?.chg)) { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+@@TRP-END@@
