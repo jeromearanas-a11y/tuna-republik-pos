@@ -1,0 +1,33 @@
+@@TRP-FIND@@
+    const n = (s) => rows.filter((r) => r.st === s).length, g = rows.reduce((t, r) => t + r.tot.g, 0), mk = 'mon:' + line;   // product list starts minimized (remembered per device)
+@@TRP-REPLACE@@
+    const n = (s) => rows.filter((r) => r.st === s).length, g = rows.reduce((t, r) => t + r.tot.g, 0), mk = 'mon:card:' + line;   // patch421: the whole card starts minimized (remembered per device)
+@@TRP-END@@
+@@TRP-FIND@@
+    if (rows.length && !loanMin(mk)) {
+@@TRP-REPLACE@@
+    if (rows.length && !loanMin(mk)) {   // patch421: card open = product list open
+@@TRP-END@@
+@@TRP-FIND@@
+    } else if (rows.length) list = `<div class="tiny">Product list minimized · ${rows.length} product${rows.length === 1 ? '' : 's'}. Press Show to see, sort and filter them.${coms.length > 1 ? ' Totals add up all the commissaries shown; choose one above to see it alone.' : ''}</div>`;
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${nt ? 'Non-Tuna inventory' : 'Tuna inventory'}</h2><div class="row" style="gap:8px;align-items:center"><span class="tiny">${esc(coms.length === 1 ? coms[0] : coms.length + ' commissaries')}</span>${rows.length ? loanMinBtn(mk, nt ? 'Non-Tuna products' : 'Tuna products') : ''}</div></div>
+@@TRP-REPLACE@@
+    }
+    const hd = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">${nt ? 'Non-Tuna inventory' : 'Tuna inventory'}</h2><div class="row" style="gap:8px;align-items:center"><span class="tiny">${esc(coms.length === 1 ? coms[0] : coms.length + ' commissaries')}</span>${loanMinBtn(mk, nt ? 'Non-Tuna inventory' : 'Tuna inventory')}</div></div>`;
+    if (loanMin(mk)) return `<div class="card list" style="margin-bottom:12px;gap:8px">${hd}<div class="tiny">${rows.length ? `Minimized · ${rows.length} product${rows.length === 1 ? '' : 's'}${n('Low stock') ? ' · ' + n('Low stock') + ' low stock' : ''}${n('Out of stock') ? ' · ' + n('Out of stock') + ' out of stock' : ''}. Press Show to see the totals and the product list.` : `No ${nt ? 'non-tuna' : 'tuna'} products yet.`}</div></div>`;
+    return `<div class="card list" style="margin-bottom:12px;gap:8px">${hd}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!brs.length) return `<div class="card list" style="margin-bottom:12px"><h2 style="font-size:16px">Inventory per branch</h2><div class="tiny">No branches under ${esc(coms.length === 1 ? coms[0] : 'these commissaries')} yet. Put a branch under a commissary in Settings › Branch/Commissary › Edit.</div></div>`;
+  const data = brs.map((b) => {
+@@TRP-REPLACE@@
+  if (!brs.length) return `<div class="card list" style="margin-bottom:12px"><h2 style="font-size:16px">Inventory per branch</h2><div class="tiny">No branches under ${esc(coms.length === 1 ? coms[0] : 'these commissaries')} yet. Put a branch under a commissary in Settings › Branch/Commissary › Edit.</div></div>`;
+  const bhd = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Inventory per branch</h2><div class="row" style="gap:8px;align-items:center"><span class="tiny">${esc(coms.length === 1 ? coms[0] : 'all my commissaries')} · ${brs.length} branch${brs.length === 1 ? '' : 'es'}</span>${loanMinBtn('mon:card:br', 'Inventory per branch')}</div></div>`;
+  if (loanMin('mon:card:br')) return `<div class="card list" style="margin-bottom:12px;gap:8px">${bhd}<div class="tiny">Minimized · ${brs.length} branch${brs.length === 1 ? '' : 'es'}. Press Show to see each branch's items, stock and orders.</div></div>`;   // patch421: starts minimized
+  const data = brs.map((b) => {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Inventory per branch</h2><span class="tiny">${esc(coms.length === 1 ? coms[0] : 'all my commissaries')} · ${brs.length} branch${brs.length === 1 ? '' : 'es'}</span></div>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:12px;gap:8px">${bhd}
+@@TRP-END@@
