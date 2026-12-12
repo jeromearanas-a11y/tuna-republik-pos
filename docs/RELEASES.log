@@ -241,3 +241,4 @@
 2026-12-13  prod-p421  dpl_D4XpKJ8d2XgszdM965Wm3Cs6bbYf  patch421: Commissary Dashboard inventory cards start minimized; deploy dpl_D4XpKJ8d2XgszdM965Wm3Cs6bbYf
 2026-12-13  prod-p422  dpl_57JrMkpcPpYrKNAU99TsEBGJRkUx  patch422: Stock Inventory card All Commissary, Period, Export; deploy dpl_57JrMkpcPpYrKNAU99TsEBGJRkUx
 2026-12-13  prod-p423  dpl_7sMJVfuZZzdn5yJzUwsJ8UcfdaX6  patch423: Stock Inventory card Balance = stock - production - order, no Status, Edit everywhere; deploy dpl_7sMJVfuZZzdn5yJzUwsJ8UcfdaX6
+2026-12-13  prod-p424  dpl_5yARHLSuyKW5XR74L8uUxET8fmdc  patch424: Stock Inventory card Balance = stock + production - branch order; deploy dpl_5yARHLSuyKW5XR74L8uUxET8fmdc
