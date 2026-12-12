@@ -1,0 +1,149 @@
+@@TRP-FIND@@
+// branches ordered for that date, and Balance = production − branch order (Short / Over / Matched). One commissary, one date.
+function monFlowCard(coms) {
+@@TRP-REPLACE@@
+// branches ordered for that date, and Balance = production − branch order (Short / Over / Matched). One commissary, one date.
+// patch422: All Commissary (every commissary shown, added together), Date › Day or Period (From – To), Export (Excel & PDF)
+const MF_ALL = '*';
+const mfComs = () => { const cur = comCluster(); return cur ? [cur] : stkComs(); };
+const mfOkDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? '');
+function mfData(coms) {   // call inside withLine('TUNA', …)
+  const all = coms.length > 1 && U.mfCom === MF_ALL, com = all ? MF_ALL : coms.includes(U.mfCom) ? U.mfCom : myCom(coms), set = all ? coms : [com];
+  const per = U.mfMode === 'PERIOD', date = mfOkDate(U.mfDate) ? U.mfDate : dayKey(Date.now());
+  let from = per && mfOkDate(U.mfFrom) ? U.mfFrom : date, to = per && mfOkDate(U.mfTo) ? U.mfTo : date;
+  if (from > to) [from, to] = [to, from];
+  const inR = (d) => typeof d === 'string' && d >= from && d <= to, slv = tunaStockLv(), lv = {};
+  for (const c of set) for (const [it, r] of Object.entries(slv[c] ?? {})) { const t = (lv[it] ??= { g: 0, q: 0 }); t.g += Math.max(0, r.g || 0); t.q += Math.max(0, r.q || 0); }
+  const act = {}, ord = {};
+  for (const e of tunaEntries()) {
+    if (e.source !== 'PRODUCTION' || !set.includes(e.commissary) || !inR(e.date)) continue;
+    const it = tunaCanon(e.item), q = e.grams < 0 ? (e.pax ?? e.pcs ?? 0) : (e.qty ?? 0);
+    if (q) act[it] = (act[it] ?? 0) + q;
+  }
+  for (const o of Object.values(S.brorder ?? {})) {
+    if (!boLive(o) || o.cleared || !set.includes(o.commissary) || !inR(o.date)) continue;
+    for (const l of o.items ?? []) { const it = tunaCanon(l.item), r = (ord[it] ??= { q: 0, by: {} }); if (l.unit === 'kg') { r.kg = (r.kg ?? 0) + (l.qty || 0); continue; } r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+  }
+  const stockOf = (it) => lv[tunaCanon(it)] ?? { g: 0, q: 0 }, hasStock = (it) => { const r = stockOf(it); return r.g > 0 || r.q > 0; };
+  const names = [...new Set([...boItems().map(tunaCanon), ...Object.keys(ord), ...Object.keys(act)])].filter((it) => ord[it] || act[it] || hasStock(it));
+  const rows = names.map((it) => {
+    const o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(a - o).toFixed(2), [st, cls] = !o && !a ? ['', ''] : !o ? ['Not ordered', ''] : d < 0 ? ['Short', 'bad'] : d > 0 ? ['Over', 'warn'] : ['Matched', 'good'];
+    const r = stockOf(it), oh = boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && r.q > 0 ? ' · ' + cnum(r.q) + ' pcs' : '');
+    return { it, unit: boUnitText(it), oh, a, o, kgOrd: ord[it]?.kg ?? 0, by: Object.entries(ord[it]?.by ?? {}).map(([b, q]) => [branchName(b), q]), d, st, cls };
+  });
+  const comText = all ? 'All Commissary' : com, dateText = from === to ? from : `${from} to ${to}`;
+  return { all, com, set, per, date, from, to, rows, comText, dateText, short: rows.filter((x) => x.st === 'Short').length, edit: isHQ() && !all && from === to, label: `${comText} · ${from === to ? dateText : 'Period ' + dateText}` };
+}
+function monFlowCard(coms) {
+@@TRP-END@@
+@@TRP-FIND@@
+    const com = coms.includes(U.mfCom) ? U.mfCom : myCom(coms), date = /^\d{4}-\d{2}-\d{2}$/.test(U.mfDate ?? '') ? U.mfDate : dayKey(Date.now());
+    const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+    const lv = tunaStockLv()[com] ?? {}, ord = boOrdered(com, date), act = boActual(com, date);
+    const stockOf = (it) => lv[tunaCanon(it)] ?? { g: 0, q: 0 }, hasStock = (it) => { const r = stockOf(it); return (r.g || 0) > 0 || (r.q || 0) > 0; };
+    const onHand = (it) => { const r = stockOf(it); return boOnHand(lv, it) + (tunaUnitOf(it) === 'kg' && (r.q || 0) > 0 ? ' · ' + cnum(r.q) + ' pcs' : ''); };
+    const names = [...new Set([...boItems().map(tunaCanon), ...Object.keys(ord), ...Object.keys(act)])].filter((it) => ord[it] || act[it] || hasStock(it));
+    let short = 0;
+    const rows = names.map((it) => {
+      const o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(a - o).toFixed(2), [st, cls] = !o && !a ? ['', ''] : !o ? ['Not ordered', ''] : d < 0 ? ['Short', 'bad'] : d > 0 ? ['Over', 'warn'] : ['Matched', 'good'];
+      if (st === 'Short') short++;
+      const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${cnum(q)}`).join(' · ');
+      return `<tr><td><b>${esc(it)}</b><div class="tiny">${esc(boUnitText(it))}</div></td><td class="r" style="white-space:nowrap">${esc(onHand(it))}</td><td class="r">${a ? cnum(a) : '–'}</td><td class="r">${o ? cnum(o) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}${ord[it]?.kg ? `<div class="tiny">+ ${cnum(ord[it].kg, 3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${o || a ? (d > 0 ? '+' : '') + cnum(d) : '–'}</td><td>${st ? `<span class="pill ${cls}">${st}</span>` : ''}</td>${isHQ() ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(com, date, it))}" aria-label="Edit ${esc(it)}">Edit</button></td>` : ''}</tr>`;   // patch374: Edit after Status
+    }).join('');
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="font-size:16px">Stock Inventory – Production – Branch order</h2><span class="tiny">${names.length} product${names.length === 1 ? '' : 's'}${short ? ` · <b style="color:var(--alert)">${short} short</b>` : ''}</span></div>
+@@TRP-REPLACE@@
+    const D = mfData(coms), { rows: list, edit } = D, opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+    const rows = list.map((x) => `<tr><td><b>${esc(x.it)}</b><div class="tiny">${esc(x.unit)}</div></td><td class="r" style="white-space:nowrap">${esc(x.oh)}</td><td class="r">${x.a ? cnum(x.a) : '–'}</td><td class="r">${x.o ? cnum(x.o) : '–'}${x.by.length ? `<div class="tiny">${x.by.map(([b, q]) => `${esc(b)} ${cnum(q)}`).join(' · ')}</div>` : ''}${x.kgOrd ? `<div class="tiny">+ ${cnum(x.kgOrd, 3)} kg ordered per kilo</div>` : ''}</td><td class="r" style="font-weight:600">${x.o || x.a ? (x.d > 0 ? '+' : '') + cnum(x.d) : '–'}</td><td>${x.st ? `<span class="pill ${x.cls}">${x.st}</span>` : ''}</td>${edit ? `<td class="r"><button class="btn sm" data-act="mfEdit" data-v="${esc(mfKey(D.com, D.from, x.it))}" aria-label="Edit ${esc(x.it)}">Edit</button></td>` : ''}</tr>`).join('');   // patch374: Edit after Status (one commissary, one day)
+    const when = D.from === D.to ? `on ${esc(D.from)}` : `from ${esc(D.from)} to ${esc(D.to)}`, there = D.all ? 'all the commissaries shown' : esc(D.com);
+    return `<div class="card list" style="margin-bottom:12px;gap:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px">Stock Inventory – Production – Branch order</h2><div class="row noprint" style="gap:8px;align-items:center"><span class="tiny">${list.length} product${list.length === 1 ? '' : 's'}${D.short ? ` · <b style="color:var(--alert)">${D.short} short</b>` : ''}</span>${list.length ? `<button class="btn sm" data-act="mfExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>` : ''}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+        ${coms.length > 1 ? `<div class="field"><label for="mf-com">Commissary</label><select id="mf-com" data-chg="mfCom">${coms.map((c) => opt(c, c, c === com)).join('')}</select></div>` : `<div class="field"><label>Commissary</label><div style="padding:8px 0;font-weight:600">${esc(com)}</div></div>`}
+        <div class="field"><label for="mf-date">Date</label><input type="date" id="mf-date" data-chg="mfDate" value="${esc(date)}"></div></div>
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th>${isHQ() ? '<th aria-label="Edit"></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tiny">Stock inventory = on hand at ${esc(com)} now. Production = what Commissary Productions recorded there on ${esc(date)}. Branch order = what its branches ordered for ${esc(date)}. Balance = production − branch order.${isHQ() ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities.' : ''}</div>`
+        : `<div class="tiny">No stock, production or branch orders at ${esc(com)} for ${esc(date)}.</div>`}</div>`;
+@@TRP-REPLACE@@
+        ${coms.length > 1 ? `<div class="field"><label for="mf-com">Commissary</label><select id="mf-com" data-chg="mfCom">${opt(MF_ALL, 'All Commissary', D.all)}${coms.map((c) => opt(c, c, !D.all && c === D.com)).join('')}</select></div>` : `<div class="field"><label>Commissary</label><div style="padding:8px 0;font-weight:600">${esc(D.com)}</div></div>`}
+        <div class="field"><label for="mf-mode">Date</label><select id="mf-mode" data-chg="mfMode">${opt('DAY', 'Day', !D.per)}${opt('PERIOD', 'Period', D.per)}</select></div>
+        ${D.per ? `<div class="field"><label for="mf-from">From</label><input type="date" id="mf-from" data-chg="mfFrom" value="${esc(D.from)}"></div><div class="field"><label for="mf-to">To</label><input type="date" id="mf-to" data-chg="mfTo" value="${esc(D.to)}"></div>`
+          : `<div class="field"><label for="mf-date">Day</label><input type="date" id="mf-date" data-chg="mfDate" value="${esc(D.date)}"></div>`}</div>
+      ${rows ? `<div class="scroll"><table class="stk"><thead class="mfhead"><tr><th>Product</th><th class="r">Stock inventory</th><th class="r">Production</th><th class="r">Branch order</th><th class="r">Balance</th><th>Status</th>${edit ? '<th aria-label="Edit"></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tiny">Stock inventory = on hand at ${there} now. Production = what Commissary Productions recorded there ${when}. Branch order = what its branches ordered for ${D.from === D.to ? esc(D.from) : 'those dates'}. Balance = production − branch order.${edit ? ' Edit (Head Office): correct the stock by count, open the production run, or change branch order quantities.' : isHQ() ? ' Edit: choose one commissary and Date › Day.' : ''}</div>`
+        : `<div class="tiny">No stock, production or branch orders at ${esc(D.comText)} ${when}.</div>`}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  });
+}
+// patch372: Edit per product row (Head Office). One form for a product, commissary and date: Stock inventory (a stock count, source ADJUST,
+@@TRP-REPLACE@@
+  });
+}
+const mfExpName = (D, ext) => `stock-production-branch-order-${String(D.comText).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${D.from}${D.to !== D.from ? '-to-' + D.to : ''}.${ext}`;
+const MF_NOTE = 'Stock inventory = on hand now. Production = what Commissary Productions recorded in the dates shown. Branch order = what the branches ordered for those dates. Balance = production - branch order.';
+function mfExpModal() {
+  const off = DOWNLOADS ? '' : ' disabled', D = withLine('TUNA', () => mfData(mfComs()));
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export Stock Inventory – Production – Branch order"><h2 style="font-size:18px">Export Stock Inventory – Production – Branch order</h2><div class="tiny">${esc(D.label)}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="mfXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per product: Stock inventory, Production, Branch order (and by branch), Balance and Status.</span></span></button>
+    <button class="expopt" data-act="mfPdf"${off}>${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The same table, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+function mfXlsx() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  COM_WHOLE++; try {
+    const D = withLine('TUNA', () => mfData(mfComs())); if (!D.rows.length) return toast('Nothing to save for ' + D.label + '.', true);
+    const now = Date.now(), name = mfExpName(D, 'xlsx'), num = (v) => (v ? +(+v).toFixed(3) : '');
+    const head = ['Product', 'Unit', 'Stock inventory', 'Production', 'Branch order', 'Ordered per kilo (kg)', 'Balance', 'Status', 'Branch order by branch'].map((h) => ({ b: h }));
+    const rows = D.rows.map((x) => [x.it, x.unit, x.oh, num(x.a), num(x.o), num(x.kgOrd), x.o || x.a ? x.d : '', x.st, x.by.map(([b, q]) => `${b} ${cnum(q)}`).join(' · ')]);
+    const sheet = { name: 'Stock-Production-Order', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Stock Inventory – Production – Branch order' }], [`${D.label} · as of ${stampText(now)}`], [MF_NOTE], [], head, ...rows, [], [`${D.rows.length} product${D.rows.length === 1 ? '' : 's'}${D.short ? ' · ' + D.short + ' short' : ''}`]] };
+    Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+  } finally { COM_WHOLE--; }
+}
+async function mfPdf() {
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const D0 = withLine('TUNA', () => mfData(mfComs())); if (!D0.rows.length) return toast('Nothing to save for ' + D0.label + '.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  COM_WHOLE++; try {   // no await below
+    const D = withLine('TUNA', () => mfData(mfComs())), now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36, H = doc.internal.pageSize.getHeight();
+    const clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›−]/g, '').replace(/−/g, '-');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Tuna Republik · Stock Inventory – Production – Branch order', M, 44);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(`${D.label} · as of ${stampText(now)}`), M, 60);
+    doc.setFontSize(8.5); doc.setTextColor(110); doc.text(MF_NOTE, M, 73); doc.setTextColor(0);
+    const body = D.rows.map((x) => [clean(x.it), clean(x.unit), clean(x.oh), x.a ? cnum(x.a) : '-', (x.o ? cnum(x.o) : '-') + (x.kgOrd ? `\n+ ${cnum(x.kgOrd, 3)} kg per kilo` : ''), x.o || x.a ? (x.d > 0 ? '+' : '') + cnum(x.d) : '-', x.st, clean(x.by.map(([b, q]) => `${b} ${cnum(q)}`).join(' · '))]);
+    doc.autoTable({ head: [['Product', 'Unit', 'Stock inventory', 'Production', 'Branch order', 'Balance', 'Status', 'Branch order by branch']], body, startY: 86, theme: 'grid', margin: { left: M, right: M },
+      styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' },
+      columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right', fontStyle: 'bold' }, 7: { cellWidth: 200 } },
+      didParseCell: (d) => { if (d.section === 'head' && [2, 3, 4, 5].includes(d.column.index)) d.cell.styles.halign = 'right'; if (d.section === 'body' && d.column.index === 6) { const s = D.rows[d.row.index]?.st; if (s === 'Short') d.cell.styles.textColor = [200, 30, 30]; else if (s === 'Over') d.cell.styles.textColor = [170, 110, 0]; else if (s === 'Matched') d.cell.styles.textColor = [20, 130, 60]; } } });
+    doc.setFontSize(9); doc.text(`${D.rows.length} product${D.rows.length === 1 ? '' : 's'}${D.short ? ' · ' + D.short + ' short' : ''}`, M, doc.lastAutoTable.finalY + 16);
+    doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.setTextColor(0);
+    const name = mfExpName(D, 'pdf');
+    Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+  } finally { COM_WHOLE--; }
+}
+// patch372: Edit per product row (Head Office). One form for a product, commissary and date: Stock inventory (a stock count, source ADJUST,
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'mfEdit') html = withLine('TUNA', mfEditModal);   // patch372
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'mfEdit') html = withLine('TUNA', mfEditModal);   // patch372
+    else if (m.kind === 'mfExp') html = mfExpModal();   // patch422
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'mfEditSave': return withLine('TUNA', mfEditSave);
+    case 'mfProdRun': { if (!needHQ()) return; U.modal = null; renderModal(true); U.tab = 'tunaprod'; U.navMod = moduleOf('tunaprod').key; U.modTab[U.navMod] = 'tunaprod'; U.stkLine = 'TUNA'; return prEditLoad(v); }
+@@TRP-REPLACE@@
+    case 'mfEditSave': return withLine('TUNA', mfEditSave);
+    case 'mfExpOpen': return openModal({ kind: 'mfExp' });   // patch422: Stock Inventory – Production – Branch order › Export
+    case 'mfXlsx': if (U.modal?.kind === 'mfExp') { U.modal = null; renderModal(true); } return mfXlsx();
+    case 'mfPdf': if (U.modal?.kind === 'mfExp') { U.modal = null; renderModal(true); } return mfPdf();
+    case 'mfProdRun': { if (!needHQ()) return; U.modal = null; renderModal(true); U.tab = 'tunaprod'; U.navMod = moduleOf('tunaprod').key; U.modTab[U.navMod] = 'tunaprod'; U.stkLine = 'TUNA'; return prEditLoad(v); }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'mfCom' || t.dataset?.chg === 'mfDate') { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+@@TRP-REPLACE@@
+    if (['mfCom', 'mfDate', 'mfMode', 'mfFrom', 'mfTo'].includes(t.dataset?.chg)) { U[t.dataset.chg] = t.value; render(true); return; }   // Monitoring › Stock Inventory – Production – Branch order: commissary / date
+@@TRP-END@@
