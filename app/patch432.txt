@@ -1,0 +1,134 @@
+@@TRP-FIND@@
+  const out = {}, add = (s, it, k, g, q, b) => { const r = ((out[s] ??= {})[tunaCanon(it)] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; if (k === 'i' && b > 0) { if (tunaUnitOf(it) === 'box') r.iq += b; else r.ib += b; } };   // patch383: ib = No. of box recorded on stock-ins (box items: their own count)
+  for (const e of csInList()) if (e.storage) { if (e.adj) { const g = e.grams || 0, q = e.qty || 0; add(e.storage, e.item, g < 0 ? 'o' : 'i', Math.abs(g), 0); add(e.storage, e.item, q < 0 ? 'o' : 'i', 0, Math.abs(q)); } else add(e.storage, e.item, 'i', e.grams, e.qty, e.boxes); }   // patch375: count corrections (adj) add or take out
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e.item, 'i', e.grams, e.qty, e.boxes);   // patch382: stock in, not taken out; patch383: with its No. of box
+@@TRP-REPLACE@@
+  const out = {}, add = (s, e, k, g, q, b) => { const it = e.item, r = ((out[s] ??= {})[csKey(e, k === 'o')] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; if (k === 'i' && b > 0) { if (tunaUnitOf(it) === 'box') r.iq += b; else r.ib += b; } };   // patch383: ib = No. of box recorded on stock-ins (box items: their own count)   // patch432: e = the record (csKey)
+  for (const e of csInList()) if (e.storage) { if (e.adj) { const g = e.grams || 0, q = e.qty || 0; add(e.storage, e, g < 0 ? 'o' : 'i', Math.abs(g), 0); add(e.storage, e, q < 0 ? 'o' : 'i', 0, Math.abs(q)); } else add(e.storage, e, 'i', e.grams, e.qty, e.boxes); }   // patch375: count corrections (adj) add or take out
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e, 'i', e.grams, e.qty, e.boxes);   // patch382: stock in, not taken out; patch383: with its No. of box
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// patch411: Cold storage stock also shows each commissary's own stock (the same records and on hand as its commissary stock:
+@@TRP-REPLACE@@
+}
+// patch432: Item details split per box size (e.g. Tuna Belly · 10 kg/box and · 15 kg/box). Size = kg ÷ No. of box on the record.
+// Off (CS_SZ null) the stock rows are keyed by the item as before. On, by item + size; a stock out counts under a size only when
+// some stock in of that item has the same size, else under "box size not recorded".
+let CS_SZ = null;
+const CS_SEP = '@@';
+const csSzOf = (e) => (+e.boxes > 0 && +e.grams ? String(+(Math.abs(+e.grams) / +e.boxes / 1000).toFixed(2)) : '');
+const csKey = (e, out) => { const k = tunaCanon(e.item); if (!CS_SZ) return k; const z = csSzOf(e); return k + CS_SEP + (z && (!out || CS_SZ.get(k)?.has(z)) ? z : ''); };
+function csSzRun(fn) {
+  const keep = CS_SZ, m = new Map(), put = (e) => { const z = +e.grams > 0 ? csSzOf(e) : ''; if (!z) return; const k = tunaCanon(e.item); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(z); };
+  for (const e of csInList()) if (!e.adj) put(e);
+  for (const e of tunaEntries()) put(e);
+  CS_SZ = m; try { return fn(); } finally { CS_SZ = keep; }
+}
+const csSzList = (m, it) => { const pre = tunaCanon(it) + CS_SEP; return Object.keys(m ?? {}).filter((k) => k.startsWith(pre)).map((k) => [k.slice(pre.length), m[k]]).sort(([a], [b]) => (a === '') - (b === '') || +a - +b); };
+// patch411: Cold storage stock also shows each commissary's own stock (the same records and on hand as its commissary stock:
+@@TRP-END@@
+@@TRP-FIND@@
+  const out = {}, row = (c, it) => ((out[c] ??= {})[tunaCanon(it)] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 });
+  const put = (c, e, s) => { if (!c) return; const g = s * (e.grams || 0), q = s * (e.qty || 0), b = s > 0 && g > 0 ? +e.boxes || 0 : 0; if (!g && !q && !b) return; const r = row(c, e.item);
+@@TRP-REPLACE@@
+  const out = {}, row = (c, e, o) => ((out[c] ??= {})[csKey(e, o)] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 });   // patch432: keyed by csKey
+  const put = (c, e, s) => { if (!c) return; const g = s * (e.grams || 0), q = s * (e.qty || 0), b = s > 0 && g > 0 ? +e.boxes || 0 : 0; if (!g && !q && !b) return; const r = row(c, e, g < 0 || (!g && q < 0)); if (CS_SZ && g < 0 && +e.boxes > 0 && tunaUnitOf(e.item) !== 'box') r.ob = (r.ob || 0) + +e.boxes;   // patch432: boxes taken out (box size rows)
+@@TRP-END@@
+@@TRP-FIND@@
+function csGrand(lv, shown) { const g = {}; for (const s of shown) for (const [it, r] of Object.entries(lv[s] ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; }
+@@TRP-REPLACE@@
+function csGrand(lv, shown) { const g = {}; for (const s of shown) for (const [it, r] of Object.entries(lv[s] ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0, ob: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; }
+@@TRP-END@@
+@@TRP-FIND@@
+const csGrandAdd = (g, m) => { for (const [it, r] of Object.entries(m ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; };
+@@TRP-REPLACE@@
+const csGrandAdd = (g, m) => { for (const [it, r] of Object.entries(m ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0, ob: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const Z = { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }, has = (r) => r && (r.ig || r.iq || r.og || r.oq || r.ib), rows = [];
+  for (const [t, m, l] of parts) {
+@@TRP-REPLACE@@
+  const Z = { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }, has = (r) => r && (r.ig || r.iq || r.og || r.oq || r.ib), rows = [];
+  const SZ = csSzRun(() => { const g = csGroups(); return { lv: g.lv, clv: g.clv, parts: csGrandParts(g.lv, g.groups, g.cur) }; });   // patch432: the same, per box size
+  const szPush = (m, lvl) => { const l = csSzList(m, it).filter(([, r]) => has(r)); if (!l.some(([z]) => z)) return;
+    for (const [z, r] of l) rows.push({ name: tunaCanon(it) + ' · ' + (z ? cnum(+z) + ' kg/box' : 'box size not recorded'), tag: '', sz: true, lvl, r }); };
+  for (const [t, m, l] of parts) {
+@@TRP-END@@
+@@TRP-FIND@@
+    rows.push({ name: t, tag: all ? '' : 'total', key: 'Grand total ' + t, top: true, r: m[it] ?? Z });
+@@TRP-REPLACE@@
+    rows.push({ name: t, tag: all ? '' : 'total', key: 'Grand total ' + t, top: true, lvl: 0, r: m[it] ?? Z });
+    szPush(SZ.parts.find(([x]) => x === t)?.[1], 1);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (has(own)) rows.push({ name: 'Commissary stock', tag: '', key: t + ' commissary stock', r: own, note: fromCs ? 'includes stock in from a cold storage, counted in the total under that cold storage' : '' });
+    for (const s of l) if (has(lv[s]?.[it])) rows.push({ name: s, tag: 'cold storage', key: s, r: lv[s][it] });
+@@TRP-REPLACE@@
+    if (has(own)) { rows.push({ name: 'Commissary stock', tag: '', key: t + ' commissary stock', lvl: 1, r: own, note: fromCs ? 'includes stock in from a cold storage, counted in the total under that cold storage' : '' }); szPush(SZ.clv?.[t], 2); }
+    for (const s of l) if (has(lv[s]?.[it])) { rows.push({ name: s, tag: 'cold storage', key: s, lvl: 1, r: lv[s][it] }); szPush(SZ.lv?.[s], 2); }
+@@TRP-END@@
+@@TRP-FIND@@
+  return { it, rows, info, cur, cells: rows.map((x) => csItemCells(x.r, it)) };
+@@TRP-REPLACE@@
+  return { it, rows, info, cur, cells: rows.map((x) => csItemCells(x.r, it, x.sz)) };
+@@TRP-END@@
+@@TRP-FIND@@
+function csItemCells(r, it) {
+@@TRP-REPLACE@@
+function csItemCells(r, it, sz) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const inB = ib ? (r.iq ? bw + ' + ' + bx(r.iq) : bw) : bx(r.iq), ohB = ib && !r.og && !r.oq ? inB : bx(r.iq - r.oq);
+  return [inB, kgN(r.ig), bx(r.oq), kgN(r.og), ohB, kgN(r.ig - r.og)];
+@@TRP-REPLACE@@
+  const inB = ib ? (r.iq ? bw + ' + ' + bx(r.iq) : bw) : bx(r.iq), ohB = ib && !r.og && !r.oq ? inB : bx(r.iq - r.oq);
+  if (sz && (ib || r.ob > 0)) {   // patch432: a box size row: boxes in, boxes taken out, boxes left
+    const bn = (n) => { n = +(+n).toFixed(2); return cnum(n) + ' ' + (Math.abs(n) === 1 ? 'box' : 'boxes'); }, ob = r.ob > 0 ? r.ob : 0, w = (n, q) => (q ? bn(n) + ' + ' + bx(q) : bn(n));
+    return [inB, kgN(r.ig), w(ob, r.oq), kgN(r.og), w(ib - ob, r.iq - r.oq), kgN(r.ig - r.og)];
+  }
+  return [inB, kgN(r.ig), bx(r.oq), kgN(r.og), ohB, kgN(r.ig - r.og)];
+@@TRP-END@@
+@@TRP-FIND@@
+      const name = x.top ? `<b>${esc(x.name)}</b>${x.tag ? ` <span class="tiny">${esc(x.tag)}</span>` : ''}` : `${esc(x.name)}${x.tag ? ` <span class="tiny">(${esc(x.tag)})</span>` : ''}${x.note ? `<div class="tiny">${esc(x.note)}</div>` : ''}`;
+      return `<tr${bg}><td${x.top ? '' : ' style="padding-left:18px"'}>${name}</td>${d.cells[i].map((v, j) => `<td class="r"${j >= 4 ? ` style="font-weight:${x.top ? 700 : 600}${neg ? ';color:var(--alert)' : ''}"` : ''}>${esc(v)}</td>`).join('')}</tr>`; }).join('');
+@@TRP-REPLACE@@
+      const name = x.top ? `<b>${esc(x.name)}</b>${x.tag ? ` <span class="tiny">${esc(x.tag)}</span>` : ''}` : x.sz ? `<span style="font-size:13px">${esc(x.name)}</span>` : `${esc(x.name)}${x.tag ? ` <span class="tiny">(${esc(x.tag)})</span>` : ''}${x.note ? `<div class="tiny">${esc(x.note)}</div>` : ''}`;   // patch432: x.sz = a box size row
+      return `<tr${bg}><td${x.top ? '' : ` style="padding-left:${2 + 16 * (x.lvl || 1)}px"`}>${name}</td>${d.cells[i].map((v, j) => `<td class="r"${j >= 4 ? ` style="font-weight:${x.top ? 700 : x.sz ? 400 : 600}${neg ? ';color:var(--alert)' : ''}"` : ''}>${esc(v)}</td>`).join('')}</tr>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">Every commissary and cold storage shows both Box and Kg. Box = count in the item's own unit (${esc(csBoxWord(it))}); boxes received show in Stock in. Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Every commissary and cold storage shows both Box and Kg, then each box size below it (e.g. ${esc(tunaCanon(it))} · 10 kg/box): size = kg ÷ No. of box on each record; a stock out with no matching size shows under "box size not recorded". Box = count in the item's own unit (${esc(csBoxWord(it))}); boxes received show in Stock in. Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    d.nums = d.rows.map(({ r }, i) => [r.ib > 0 ? d.cells[i][0] : n2(r.iq), K(r.ig), n2(r.oq), K(r.og), r.ib > 0 && !r.og && !r.oq ? d.cells[i][4] : n2(r.iq - r.oq), K(r.ig - r.og)]);
+@@TRP-REPLACE@@
+    d.nums = d.rows.map(({ r, sz }, i) => { const zb = sz && (r.ib > 0 || r.ob > 0);   // patch432: box size rows keep their box text
+      return [r.ib > 0 ? d.cells[i][0] : n2(r.iq), K(r.ig), zb ? d.cells[i][2] : n2(r.oq), K(r.og), zb || (r.ib > 0 && !r.og && !r.oq) ? d.cells[i][4] : n2(r.iq - r.oq), K(r.ig - r.og)]; });
+@@TRP-END@@
+@@TRP-FIND@@
+const csItemRowName = (x) => (x.top ? x.name + (x.tag ? ' (' + x.tag + ')' : '') : '    ' + x.name + (x.tag ? ' (' + x.tag + ')' : '') + (x.note ? ' - ' + x.note : ''));
+@@TRP-REPLACE@@
+const csItemRowName = (x) => (x.top ? x.name + (x.tag ? ' (' + x.tag + ')' : '') : '    '.repeat(x.lvl || 1) + x.name + (x.tag ? ' (' + x.tag + ')' : '') + (x.note ? ' - ' + x.note : ''));   // patch432: box size rows one step further in
+@@TRP-END@@
+@@TRP-FIND@@
+  const sheet = { name: 'Item details', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Item details · ' + d.it }], [csItemLabel(d, now)], ...d.info.map(([k, v]) => [k, v]), ['Box = count in the item\'s own unit (' + csBoxWord(d.it) + '). Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage.'], [], head, ...rows] };
+@@TRP-REPLACE@@
+  const sheet = { name: 'Item details', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Item details · ' + d.it }], [csItemLabel(d, now)], ...d.info.map(([k, v]) => [k, v]), ['Box = count in the item\'s own unit (' + csBoxWord(d.it) + '). Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Rows "· N kg/box" split the stock by box size (kg ÷ No. of box on each record); a stock out with no matching size shows under "box size not recorded".'], [], head, ...rows] };
+@@TRP-END@@
+@@TRP-FIND@@
+  doc.setTextColor(110); doc.text(clean('Box = count in the item\'s own unit (' + bw + '). Kg = weight. On hand = stock in - stock out.'), M, y); doc.setTextColor(0);
+@@TRP-REPLACE@@
+  doc.setTextColor(110); doc.text(clean('Box = count in the item\'s own unit (' + bw + '). Kg = weight. On hand = stock in - stock out. Box size = kg / No. of box on each record.'), M, y); doc.setTextColor(0);
+@@TRP-END@@
+@@TRP-FIND@@
+    body: d.rows.map((x, i) => [clean(csItemRowName(x).trim()), ...d.cells[i].map(clean)]), startY: y + 12, theme: 'grid', margin: { left: M, right: M },
+@@TRP-REPLACE@@
+    body: d.rows.map((x, i) => [clean(csItemRowName(x).trim()), ...d.cells[i].map(clean)]), startY: y + 12, theme: 'grid', margin: { left: M, right: M },   // patch432: box size rows indented below
+@@TRP-END@@
+@@TRP-FIND@@
+    didParseCell: (c) => { if (c.section !== 'body') return; const x = d.rows[c.row.index]; if (x.top) { c.cell.styles.fontStyle = 'bold'; c.cell.styles.fillColor = [242, 242, 242]; } else if (c.column.index === 0) c.cell.styles.cellPadding = { top: 4, right: 4, bottom: 4, left: 16 }; if (c.column.index >= 5 && csNeg(x.r)) c.cell.styles.textColor = [200, 30, 30]; } });
+@@TRP-REPLACE@@
+    didParseCell: (c) => { if (c.section !== 'body') return; const x = d.rows[c.row.index]; if (x.top) { c.cell.styles.fontStyle = 'bold'; c.cell.styles.fillColor = [242, 242, 242]; } else if (c.column.index === 0) c.cell.styles.cellPadding = { top: 4, right: 4, bottom: 4, left: 4 + 12 * (x.lvl || 1) }; if (c.column.index >= 5 && csNeg(x.r)) c.cell.styles.textColor = [200, 30, 30]; } });
+@@TRP-END@@
