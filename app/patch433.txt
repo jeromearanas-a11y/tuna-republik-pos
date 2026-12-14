@@ -1,0 +1,35 @@
+@@TRP-FIND@@
+    const at = U.modal?.at ?? '', d = csItemData(it), off = DOWNLOADS ? '' : ' disabled';
+    const rows = d.rows.map((x, i) => { const neg = csNeg(x.r), bg = at && at === x.key ? ' style="background:var(--brand-soft)"' : x.top ? ' style="background:rgba(127,127,127,.06)"' : '';
+@@TRP-REPLACE@@
+    const at = U.modal?.at ?? '', d = csItemData(it), off = DOWNLOADS ? '' : ' disabled';
+    if (U.modal?.exp && d.rows.length) return csItemExpBox(it, d, off);   // patch433: Item details › Export box
+    const rows = d.rows.map((x, i) => { const neg = csNeg(x.r), bg = at && at === x.key ? ' style="background:var(--brand-soft)"' : x.top ? ' style="background:rgba(127,127,127,.06)"' : '';
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${rows ? `<button class="btn" data-act="csItemXlsx"${off}>Export Excel</button><button class="btn" data-act="csItemPdf"${off}>Export PDF</button>` : ''}<button class="btn grow" data-act="closeModal">Close</button></div>
+      ${rows && !DOWNLOADS ? '<div class="tiny">Saving files is not available in this view.</div>' : ''}</div></div>`;
+@@TRP-REPLACE@@
+      <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${rows ? `<button class="btn" data-act="csItemExp" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>` : ''}<button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;   // patch433: one Export button opens the Export box
+@@TRP-END@@
+@@TRP-FIND@@
+const csItemLabel = (d, now) => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${d.cur || 'All commissaries'} · as of ${stampText(now)}`;
+@@TRP-REPLACE@@
+// patch433: Item details › Export box (Excel, PDF), like the other Export boxes; Back returns to the item details
+function csItemExpBox(it, d, off) {
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Export item details"><h2 style="font-size:18px">Export Item details · ${esc(it)}</h2><div class="tiny">${esc(csItemLabel(d, Date.now()))}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="csItemXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Item info, then each commissary, its commissary stock and each cold storage, with each box size below it (e.g. ${esc(tunaCanon(it))} · 10 kg/box): Stock in, Stock out and On hand (Box and Kg).</span></span></button>
+    <button class="expopt" data-act="csItemPdf"${off}>${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The same table, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+    <div class="row" style="gap:6px"><button class="btn grow" data-act="csItemExpBack">Back to item details</button><button class="btn" data-act="closeModal">Close</button></div></div></div>`;
+}
+const csItemLabel = (d, now) => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${d.cur || (U.modal?.kind === 'csItem' && U.modal.only && U.modal.only !== 'All Commissary' ? U.modal.only : '') || 'All commissaries'} · as of ${stampText(now)}`;   // patch433: or the commissary chosen on the Grand Total card
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csItemXlsx': return withLine(U.modal?.line, csItemXlsx);   // patch428: Item details › Export
+    case 'csItemPdf': return withLine(U.modal?.line, csItemPdf);
+@@TRP-REPLACE@@
+    case 'csItemExp': case 'csItemExpBack': if (U.modal?.kind === 'csItem') { U.modal = { ...U.modal, exp: name === 'csItemExp' }; renderModal(true); } break;   // patch433: open / leave the Export box
+    case 'csItemXlsx': if (U.modal?.exp) { U.modal = { ...U.modal, exp: false }; renderModal(true); } return withLine(U.modal?.line, csItemXlsx);   // patch428: Item details › Export; patch433: from the Export box, back to the details
+    case 'csItemPdf': if (U.modal?.exp) { U.modal = { ...U.modal, exp: false }; renderModal(true); } return withLine(U.modal?.line, csItemPdf);
+@@TRP-END@@
