@@ -1,0 +1,33 @@
+@@TRP-FIND@@
+      return `<tr><td>${esc(it)}</td>${csCells(r, it).map((x, i) => `<td class="r"${i >= 4 ? ` style="${on}"` : ''}>${esc(x)}</td>`).join('')}</tr>`;
+@@TRP-REPLACE@@
+      return `<tr class="tnrow" data-act="csItem" data-v="${esc(it)}" data-d="${esc(s)}" title="Click to view the item details"><td><button class="linkbtn" data-act="csItem" data-v="${esc(it)}" data-d="${esc(s)}">${esc(it)}</button></td>${csCells(r, it).map((x, i) => `<td class="r"${i >= 4 ? ` style="${on}"` : ''}>${esc(x)}</td>`).join('')}</tr>`;   // patch427
+@@TRP-END@@
+@@TRP-FIND@@
+    const { lv, groups, cur } = csGroups(), cx = csComLv(true), parts = csGrandParts(lv, groups, cur);
+@@TRP-REPLACE@@
+    const { lv, clv, groups, cur } = csGroups(), cx = csComLv(true), parts = csGrandParts(lv, groups, cur), at = U.modal?.at ?? '';   // patch427: at = the table clicked
+    const Z = { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }, hl = (k) => (at && at === k ? ' style="background:var(--brand-soft)"' : ''), hlt = (k, base) => (at && at === k ? ' style="background:var(--brand-soft)"' : base);
+@@TRP-END@@
+@@TRP-FIND@@
+      if (!has(m[it])) continue;
+      const all = t === 'All Commissary';
+      rows += `<tr style="background:rgba(127,127,127,.06)"><td><b>${esc(t)}</b>${all ? '' : ' <span class="tiny">total</span>'}</td>${cell(m[it], true)}</tr>`;
+@@TRP-REPLACE@@
+      const all = t === 'All Commissary', own = all ? null : clv?.[t]?.[it], ownX = cx[t]?.[it];
+      if (!has(m[it]) && !has(own)) continue;
+      rows += `<tr${hlt('Grand total ' + t, ' style="background:rgba(127,127,127,.06)"')}><td><b>${esc(t)}</b>${all ? '' : ' <span class="tiny">total</span>'}</td>${cell(m[it] ?? Z, true)}</tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      if (has(cx[t]?.[it])) rows += `<tr><td style="padding-left:18px">Commissary stock</td>${cell(cx[t][it])}</tr>`;
+      for (const s of l) if (has(lv[s]?.[it])) rows += `<tr><td style="padding-left:18px">${esc(s)} <span class="tiny">(cold storage)</span></td>${cell(lv[s][it])}</tr>`;
+@@TRP-REPLACE@@
+      const fromCs = has(own) && (Math.abs((own.ig - own.og) - ((ownX?.ig ?? 0) - (ownX?.og ?? 0))) > 0 || Math.abs((own.iq - own.oq) - ((ownX?.iq ?? 0) - (ownX?.oq ?? 0))) > 1e-9);
+      if (has(own)) rows += `<tr${hl(t + ' commissary stock')}><td style="padding-left:18px">Commissary stock${fromCs ? '<div class="tiny">includes stock in from a cold storage, counted in the total under that cold storage</div>' : ''}</td>${cell(own)}</tr>`;
+      for (const s of l) if (has(lv[s]?.[it])) rows += `<tr${hl(s)}><td style="padding-left:18px">${esc(s)} <span class="tiny">(cold storage)</span></td>${cell(lv[s][it])}</tr>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csItem': if (!v) return; return openModal({ kind: 'csItem', it: v, line: stkLine() });   // patch426: Grand Total On hand per commissary › item details   // patch425: Recent stock in › item details
+@@TRP-REPLACE@@
+    case 'csItem': if (!v) return; return openModal({ kind: 'csItem', it: v, at: d ?? '', line: stkLine() });   // patch427: d = the table clicked (highlighted)   // patch426: Grand Total On hand per commissary › item details   // patch425: Recent stock in › item details
+@@TRP-END@@
