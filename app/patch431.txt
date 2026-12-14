@@ -1,0 +1,24 @@
+@@TRP-FIND@@
+  return { it, rows, info, cur, cells: rows.map((x) => csCells(x.r, it)) };
+@@TRP-REPLACE@@
+  return { it, rows, info, cur, cells: rows.map((x) => csItemCells(x.r, it)) };
+}
+// patch431: Item details always shows both Box and Kg for every commissary and cold storage (0 instead of -).
+// Boxes received show in Stock in; On hand keeps them while nothing has gone out yet.
+function csItemCells(r, it) {
+  const bx = (q) => csBoxTxt(q, it), ib = r.ib > 0 ? +(+r.ib).toFixed(2) : 0, bw = cnum(ib) + ' ' + (ib === 1 ? 'box' : 'boxes');
+  const inB = ib ? (r.iq ? bw + ' + ' + bx(r.iq) : bw) : bx(r.iq), ohB = ib && !r.og && !r.oq ? inB : bx(r.iq - r.oq);
+  return [inB, kgN(r.ig), bx(r.oq), kgN(r.og), ohB, kgN(r.ig - r.og)];
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">Box = count in the item's own unit (${esc(csBoxWord(it))}). Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Every commissary and cold storage shows both Box and Kg. Box = count in the item's own unit (${esc(csBoxWord(it))}); boxes received show in Stock in. Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    const pair = (g, q, zero) => { const [b, k] = csShow(g, q, it, zero); return [b ? +(+q).toFixed(2) : '', k ? { n: g / 1000 } : '']; };
+    d.nums = d.rows.map(({ r }, i) => [...(r.ib > 0 ? [d.cells[i][0], pair(r.ig, r.iq, false)[1]] : pair(r.ig, r.iq, false)), ...pair(r.og, r.oq, false), ...pair(r.ig - r.og, r.iq - r.oq, true)]);
+@@TRP-REPLACE@@
+    const n2 = (q) => +(+q).toFixed(2), K = (g) => ({ n: g / 1000 });   // patch431: both Box and Kg on every row
+    d.nums = d.rows.map(({ r }, i) => [r.ib > 0 ? d.cells[i][0] : n2(r.iq), K(r.ig), n2(r.oq), K(r.og), r.ib > 0 && !r.og && !r.oq ? d.cells[i][4] : n2(r.iq - r.oq), K(r.ig - r.og)]);
+@@TRP-END@@
