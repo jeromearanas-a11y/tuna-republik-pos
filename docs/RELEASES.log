@@ -244,3 +244,4 @@
 2026-12-13  prod-p424  dpl_5yARHLSuyKW5XR74L8uUxET8fmdc  patch424: Stock Inventory card Balance = stock + production - branch order; deploy dpl_5yARHLSuyKW5XR74L8uUxET8fmdc
 2026-12-14  prod-p425  dpl_FYfeoJFE24FhWZy4dzHps4apdyDH  patch425: Commissary Stock-in › Recent stock in: click a row to view the stock in details; deploy dpl_FYfeoJFE24FhWZy4dzHps4apdyDH
 2026-12-14  prod-p426  dpl_xoraNQo2f61sQQTXpfJzKdgqUdP4  patch426: Grand Total On hand per commissary: click an item to view its details; deploy dpl_xoraNQo2f61sQQTXpfJzKdgqUdP4
+2026-12-14  prod-p427  dpl_7qboNyaRWnq54JxNx4KRcg4drXSs  patch427: per-commissary, commissary stock and cold storage tables open Item details; deploy dpl_7qboNyaRWnq54JxNx4KRcg4drXSs
