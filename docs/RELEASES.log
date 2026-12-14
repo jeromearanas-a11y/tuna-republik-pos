@@ -245,3 +245,4 @@
 2026-12-14  prod-p425  dpl_FYfeoJFE24FhWZy4dzHps4apdyDH  patch425: Commissary Stock-in › Recent stock in: click a row to view the stock in details; deploy dpl_FYfeoJFE24FhWZy4dzHps4apdyDH
 2026-12-14  prod-p426  dpl_xoraNQo2f61sQQTXpfJzKdgqUdP4  patch426: Grand Total On hand per commissary: click an item to view its details; deploy dpl_xoraNQo2f61sQQTXpfJzKdgqUdP4
 2026-12-14  prod-p427  dpl_7qboNyaRWnq54JxNx4KRcg4drXSs  patch427: per-commissary, commissary stock and cold storage tables open Item details; deploy dpl_7qboNyaRWnq54JxNx4KRcg4drXSs
+2026-12-14  prod-p428  dpl_DUsPp5bmQYCD76oZZzzK4HPPkqyy  patch428: Item details per box and kg + Export Excel/PDF; deploy dpl_DUsPp5bmQYCD76oZZzzK4HPPkqyy
