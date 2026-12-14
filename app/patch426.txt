@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+const csOh = (parts) => { const base = parts[parts.length - 1][1], nz = (r) => r && (Math.abs(r.ig - r.og) > 0 || Math.abs(r.iq - r.oq) > 1e-9); return { cols: parts.map(([t]) => t), its: csByKg(base).filter((it) => parts.some(([, m]) => nz(m[it]))) }; };
+function csGrandCard(lv, groups, cur, tbl) {
+@@TRP-REPLACE@@
+const csOh = (parts) => { const base = parts[parts.length - 1][1], nz = (r) => r && (Math.abs(r.ig - r.og) > 0 || Math.abs(r.iq - r.oq) > 1e-9); return { cols: parts.map(([t]) => t), its: csByKg(base).filter((it) => parts.some(([, m]) => nz(m[it]))) }; };
+// patch426: Grand Total On hand per commissary › click an item: its details per commissary (commissary stock and each cold storage:
+// stock in, stock out, on hand), product info and the last stock in. Same scope as the card (the Dashboard shows every commissary).
+function csItemModal() {
+  const it = U.modal?.it; if (!it) return '';
+  const dash = U.tab === 'dashboard', keep = COM_FORCE; if (dash) { COM_FORCE = ''; COM_WHOLE++; }
+  try {
+    const { lv, groups, cur } = csGroups(), cx = csComLv(true), parts = csGrandParts(lv, groups, cur);
+    const p = tunaProd(it), unit = tunaUnitOf(it), unitTxt = unit === 'kg' ? 'kg' : tunaUnitPl(unit);
+    const cell = (r, b) => { const inn = csAmt(r.ig, r.iq, it) + (r.ib > 0 ? ` (${cnum(r.ib)} ${r.ib === 1 ? 'box' : 'boxes'})` : ''), neg = csNeg(r);
+      return `<td class="r">${esc(inn)}</td><td class="r">${esc(csAmt(r.og, r.oq, it))}</td><td class="r" style="font-weight:${b ? 700 : 600}${neg ? ';color:var(--alert)' : ''}">${esc(csAmt(r.ig - r.og, r.iq - r.oq, it))}</td>`; };
+    const has = (r) => r && (r.ig || r.iq || r.og || r.oq || r.ib);
+    let rows = '';
+    for (const [t, m, l] of parts) {
+      if (!has(m[it])) continue;
+      const all = t === 'All Commissary';
+      rows += `<tr style="background:rgba(127,127,127,.06)"><td><b>${esc(t)}</b>${all ? '' : ' <span class="tiny">total</span>'}</td>${cell(m[it], true)}</tr>`;
+      if (all) continue;
+      if (has(cx[t]?.[it])) rows += `<tr><td style="padding-left:18px">Commissary stock</td>${cell(cx[t][it])}</tr>`;
+      for (const s of l) if (has(lv[s]?.[it])) rows += `<tr><td style="padding-left:18px">${esc(s)} <span class="tiny">(cold storage)</span></td>${cell(lv[s][it])}</tr>`;
+    }
+    const names = new Set(parts.flatMap(([t, , l]) => [t, ...l]));
+    const last = tunaEntries().filter((e) => tunaCanon(e.item) === tunaCanon(it) && e.source !== 'ADJUST' && (names.has(e.commissary) || names.has(e.storage))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    const info = [['Line', stkNT() ? 'Non-tuna' : 'Tuna'], ['Unit', unitTxt], ['Low-stock level', p?.low > 0 ? `${cnum(p.low)} ${unit === 'kg' ? 'kg' : unitTxt}` : ''],
+      ['Last stock in', last ? [last.date, 'to ' + last.commissary, last.source === 'STORAGE' ? 'from ' + (last.storage || 'cold storage') : last.source === 'COMMISSARY' && last.from ? 'from ' + last.from : last.supplier ? 'from ' + last.supplier : '', csAmt(last.grams || 0, last.qty || 0, it)].filter(Boolean).join(' · ') : '']].filter(([, v]) => v);
+    return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Item details" style="width:min(100%,680px)"><h2 style="font-size:18px">Item details · ${esc(it)}</h2>
+      <div class="tiny" style="margin:-4px 0 8px">${info.map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join(' &nbsp;·&nbsp; ')}</div>
+      ${rows ? `<div class="scroll"><table class="stk" aria-label="Item details per commissary"><thead><tr><th>Commissary / cold storage</th><th class="r">Stock in</th><th class="r">Stock out</th><th class="r">On hand</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tiny" style="margin-top:6px">On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+      <div class="row" style="margin-top:10px"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+  } finally { if (dash) { COM_FORCE = keep; COM_WHOLE--; } }
+}
+function csGrandCard(lv, groups, cur, tbl) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const ohTbl = `<div style="font-weight:600;margin:6px 0 4px">Grand Total On hand per commissary</div><div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="Grand Total On hand per commissary"><thead><tr><th>Item</th>${oh.cols.map((t) => `<th class="r">${esc(t)}</th>`).join('')}</tr></thead><tbody>${oh.its.map((it) => `<tr><td>${esc(it)}</td>${parts.map(([t, m]) => ohTxt(csOhVal(m[it], it), t === 'All Commissary')).join('')}</tr>`).join('')}</tbody><tfoot><tr><td><b>Total (kg)</b></td>${parts.map(([, m]) => ohTd(ohG(m), true)).join('')}</tr></tfoot></table></div>`;
+@@TRP-REPLACE@@
+  const ohTbl = `<div style="font-weight:600;margin:6px 0 4px">Grand Total On hand per commissary</div><div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="Grand Total On hand per commissary"><thead><tr><th>Item</th>${oh.cols.map((t) => `<th class="r">${esc(t)}</th>`).join('')}</tr></thead><tbody>${oh.its.map((it) => `<tr class="tnrow" data-act="csItem" data-v="${esc(it)}" title="Click to view the item details"><td><button class="linkbtn" data-act="csItem" data-v="${esc(it)}">${esc(it)}</button></td>${parts.map(([t, m]) => ohTxt(csOhVal(m[it], it), t === 'All Commissary')).join('')}</tr>`).join('')}</tbody><tfoot><tr><td><b>Total (kg)</b></td>${parts.map(([, m]) => ohTd(ohG(m), true)).join('')}</tr></tfoot></table></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'tnView') html = S.tunain?.[m.id] ? withLine(lineOf(S.tunain[m.id]), tnViewModal) : '';   // patch425
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'tnView') html = S.tunain?.[m.id] ? withLine(lineOf(S.tunain[m.id]), tnViewModal) : '';   // patch425
+    else if (m.kind === 'csItem') html = withLine(m.line, csItemModal);   // patch426
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tnView': if (!S.tunain?.[v]) return; return openModal({ kind: 'tnView', id: v });   // patch425: Recent stock in › item details
+@@TRP-REPLACE@@
+    case 'tnView': if (!S.tunain?.[v]) return; return openModal({ kind: 'tnView', id: v });
+    case 'csItem': if (!v) return; return openModal({ kind: 'csItem', it: v, line: stkLine() });   // patch426: Grand Total On hand per commissary › item details   // patch425: Recent stock in › item details
+@@TRP-END@@
