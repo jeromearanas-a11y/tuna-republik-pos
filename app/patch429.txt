@@ -1,0 +1,70 @@
+@@TRP-FIND@@
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th rowspan="2" style="vertical-align:bottom">Item</th><th colspan="2" style="text-align:center">Stock in</th><th colspan="2" style="text-align:center">Stock out</th><th colspan="2" style="text-align:center">On hand</th></tr><tr>${'<th class="r">Box</th><th class="r">Kg</th>'.repeat(3)}</tr></thead><tbody>${its.map((it) => {
+@@TRP-REPLACE@@
+    const nk = its.filter((it) => csIsKgIt(it, m)).length, sep = (t) => `<tr><td colspan="7" style="font-weight:700;background:rgba(127,127,127,.08)">${t}</td></tr>`;   // patch429
+    return `<div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${esc(s)} stock"><thead><tr><th rowspan="2" style="vertical-align:bottom">Item</th><th colspan="2" style="text-align:center">Stock in</th><th colspan="2" style="text-align:center">Stock out</th><th colspan="2" style="text-align:center">On hand</th></tr><tr>${'<th class="r">Box</th><th class="r">Kg</th>'.repeat(3)}</tr></thead><tbody>${its.map((it, i) => {
+@@TRP-END@@
+@@TRP-FIND@@
+      return `<tr class="tnrow" data-act="csItem" data-v="${esc(it)}" data-d="${esc(s)}" title="Click to view the item details"><td><button class="linkbtn" data-act="csItem" data-v="${esc(it)}" data-d="${esc(s)}">${esc(it)}</button></td>${csCells(r, it).map((x, i) => `<td class="r"${i >= 4 ? ` style="${on}"` : ''}>${esc(x)}</td>`).join('')}</tr>`;   // patch427
+@@TRP-REPLACE@@
+      return (i === 0 && nk ? sep('Per kg') : '') + (i === nk ? sep('Per box') : '') + `<tr class="tnrow" data-act="csItem" data-v="${esc(it)}" data-d="${esc(s)}" title="Click to view the item details"><td><button class="linkbtn" data-act="csItem" data-v="${esc(it)}" data-d="${esc(s)}">${esc(it)}</button></td>${csCells(r, it).map((x, i) => `<td class="r"${i >= 4 ? ` style="${on}"` : ''}>${esc(x)}</td>`).join('')}</tr>`;   // patch427
+@@TRP-END@@
+@@TRP-FIND@@
+const csByKg = (m) => Object.keys(m).sort((a, b) => (m[b].ig - m[b].og) - (m[a].ig - m[a].og) || a.localeCompare(b));
+@@TRP-REPLACE@@
+// patch429: items per kg first (most kg on hand first), then items per box / pcs / pax (most on hand first)
+const csIsKgIt = (it, m) => { const r = m?.[it]; return r && (r.ig || r.og) ? true : r && (r.iq || r.oq) ? false : tunaUnitOf(it) === 'kg'; };   // per kg when the stock has kg; a kg item counted only in pcs goes per box
+const csByKg = (m) => Object.keys(m).sort((a, b) => (csIsKgIt(b, m) - csIsKgIt(a, m)) || (csIsKgIt(a, m) ? (m[b].ig - m[b].og) - (m[a].ig - m[a].og) : (m[b].iq - m[b].oq) - (m[a].iq - m[a].oq)) || a.localeCompare(b));
+const csBoxTot = (its, m) => { if (!its.length) return null; const g = new Map(); for (const it of its) { const k = csAmt(0, 2, it).replace(/^[^ ]+ /, ''), x = g.get(k) ?? { q: 0, it }; x.q += m[it] ? m[it].iq - m[it].oq : 0; g.set(k, x); } const v = [...g.values()]; return { neg: v.some((x) => x.q < -1e-9), txt: v.map((x) => csAmt(0, x.q, x.it)).join(' + ') }; };   // count total per unit (e.g. 118 pcs + 2 packs)
+@@TRP-END@@
+@@TRP-FIND@@
+  const ohTbl = `<div style="font-weight:600;margin:6px 0 4px">Grand Total On hand per commissary</div><div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="Grand Total On hand per commissary"><thead><tr><th>Item</th>${oh.cols.map((t) => `<th class="r">${esc(t)}</th>`).join('')}</tr></thead><tbody>${oh.its.map((it) => `<tr class="tnrow" data-act="csItem" data-v="${esc(it)}" title="Click to view the item details"><td><button class="linkbtn" data-act="csItem" data-v="${esc(it)}">${esc(it)}</button></td>${parts.map(([t, m]) => ohTxt(csOhVal(m[it], it), t === 'All Commissary')).join('')}</tr>`).join('')}</tbody><tfoot><tr><td><b>Total (kg)</b></td>${parts.map(([, m]) => ohTd(ohG(m), true)).join('')}</tr></tfoot></table></div>`;
+@@TRP-REPLACE@@
+  // patch429: Grand Total On hand per commissary in two tables: items per kg (Total kg), then items per box / pcs / pax
+  const ob = parts[parts.length - 1][1], kI = oh.its.filter((it) => csIsKgIt(it, ob)), bI = oh.its.filter((it) => !csIsKgIt(it, ob)), kgT = (m) => kI.reduce((s, it) => s + (m[it] ? m[it].ig - m[it].og : 0), 0), bt = csBoxTot(bI, parts[0][1]);
+  const ohRow = (it) => `<tr class="tnrow" data-act="csItem" data-v="${esc(it)}" title="Click to view the item details"><td><button class="linkbtn" data-act="csItem" data-v="${esc(it)}">${esc(it)}</button></td>${parts.map(([t, m]) => ohTxt(csOhVal(m[it], it), t === 'All Commissary')).join('')}</tr>`;
+  const ohT = (title, its, foot) => (its.length ? `<div style="font-weight:600;margin:6px 0 4px">${title}</div><div class="scroll" style="margin-bottom:8px"><table class="stk" aria-label="${title}"><thead><tr><th>Item</th>${oh.cols.map((t) => `<th class="r">${esc(t)}</th>`).join('')}</tr></thead><tbody>${its.map(ohRow).join('')}</tbody>${foot}</table></div>` : '');
+  const ohTbl = ohT('Grand Total On hand per commissary · Per kg', kI, `<tfoot><tr><td><b>Total (kg)</b></td>${parts.map(([, m]) => ohTd(kgT(m), true)).join('')}</tr></tfoot>`)
+    + ohT('Grand Total On hand per commissary · Per box', bI, bt ? `<tfoot><tr><td><b>Total</b></td>${parts.map(([, m]) => { const v = csBoxTot(bI, m); return `<td class="r" style="font-weight:700${v.neg ? ';color:var(--alert)' : ''}">${esc(v.txt)}</td>`; }).join('')}</tr></tfoot>` : '');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Most kg on hand first. On hand = stock in − stock out.</div>${ohTbl}${parts.map(([t, m, l, hc]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l, hc, t === 'All Commissary')}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">${note} Items per kg first (most kg on hand first), then items per box (most on hand first). On hand = stock in − stock out.</div>${ohTbl}${parts.map(([t, m, l, hc]) => `${cur ? '' : `<div style="font-weight:600;margin:8px 0 4px">${esc(t)} <span class="tiny" style="font-weight:400">· ${cs(l, hc, t === 'All Commissary')}</span></div>`}${tbl('Grand total ' + t, m, true)}`).join('')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const ohKg = (m) => Object.values(m).reduce((s, r) => s + (r.ig - r.og), 0), ohrows = gparts.length ? (({ cols, its }) => [[{ b: 'Grand Total On hand per commissary' }], ['Kg on hand per item (a count in pcs or packs shows as text). Total = kg.'], [{ b: 'Item' }, ...cols.map((t) => ({ b: t }))], ...its.map((it) => [it, ...gparts.map(([, m]) => { const v = csOhVal(m[it], it); return !v ? '' : v.isKg ? { n: v.g / 1000 } : v.txt; })]), [{ b: 'Total · Kg' }, ...gparts.map(([, m]) => ({ n: ohKg(m) / 1000 }))], []])(csOh(gparts)) : [];   // patch416/418: On hand per commissary, per item, then Total
+@@TRP-REPLACE@@
+  const ohKg = (m) => Object.values(m).reduce((s, r) => s + (r.ig - r.og), 0), ohrows = gparts.length ? (({ cols, its }) => {   // patch429: Per kg, then Per box
+    const ob = gparts[gparts.length - 1][1], kI = its.filter((it) => csIsKgIt(it, ob)), bI = its.filter((it) => !csIsKgIt(it, ob)), hd = [{ b: 'Item' }, ...cols.map((t) => ({ b: t }))], bt = csBoxTot(bI, gparts[0][1]);
+    const kv = (it) => [it, ...gparts.map(([, m]) => { const v = csOhVal(m[it], it); return !v ? '' : v.isKg ? { n: v.g / 1000 } : v.txt; })], bv = (it) => [it, ...gparts.map(([, m]) => csOhVal(m[it], it)?.txt ?? '')];
+    return [[{ b: 'Grand Total On hand per commissary' }], ['Per kg: kg on hand (a count in pcs shows as text). Per box: count on hand in the item\'s own unit (box, pcs, pax...).'],
+      ...(kI.length ? [[{ b: 'Per kg' }], hd, ...kI.map(kv), [{ b: 'Total · Kg' }, ...gparts.map(([, m]) => ({ n: kI.reduce((s, it) => s + (m[it] ? m[it].ig - m[it].og : 0), 0) / 1000 }))], []] : []),
+      ...(bI.length ? [[{ b: 'Per box' }], hd, ...bI.map(bv), ...(bt ? [[{ b: 'Total' }, ...gparts.map(([, m]) => csBoxTot(bI, m).txt)]] : []), []] : [])]; })(csOh(gparts)) : [];   // patch416/418: On hand per commissary, per item, then Total
+@@TRP-END@@
+@@TRP-FIND@@
+  if (gparts.length) {   // patch416: Grand Total On hand per commissary (kg), then All Commissary
+    const ohKg = (m) => Object.values(m).reduce((s, r) => s + (r.ig - r.og), 0), oh = csOh(gparts);   // patch418: per item
+    const body = [...oh.its.map((it) => [clean(it), ...gparts.map(([, m]) => { const v = csOhVal(m[it], it); return v ? clean(v.txt) : '-'; })]), ['Total (kg)', ...gparts.map(([, m]) => clean(kg(ohKg(m))))]];
+    const neg = [...oh.its.map((it) => gparts.map(([, m]) => !!csOhVal(m[it], it)?.neg)), gparts.map(([, m]) => ohKg(m) < 0)];
+    if (y > H - 90) { doc.addPage(); y = 44; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text('Grand Total On hand per commissary', M, y);
+    doc.autoTable({ head: [['Item', ...oh.cols.map(clean)]], body, startY: y + 6, theme: 'grid', margin: { left: M, right: M },
+      styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, columnStyles: Object.fromEntries(oh.cols.map((_, i) => [i + 1, { halign: 'right' }])),
+      didParseCell: (d) => { if (d.section === 'head' && d.column.index > 0) d.cell.styles.halign = 'right'; if (d.section !== 'body') return; const i = d.row.index, c = d.column.index; if (i === body.length - 1 || oh.cols[c - 1] === 'All Commissary') d.cell.styles.fontStyle = 'bold'; if (c > 0 && neg[i]?.[c - 1]) d.cell.styles.textColor = [200, 30, 30]; } });
+    y = doc.lastAutoTable.finalY + 24;
+@@TRP-REPLACE@@
+  if (gparts.length) {   // patch416: Grand Total On hand per commissary, then All Commissary; patch429: Per kg table, then Per box table
+    const oh = csOh(gparts), ob = gparts[gparts.length - 1][1], kI = oh.its.filter((it) => csIsKgIt(it, ob)), bI = oh.its.filter((it) => !csIsKgIt(it, ob)), bt = csBoxTot(bI, gparts[0][1]), kgT = (m) => kI.reduce((s, it) => s + (m[it] ? m[it].ig - m[it].og : 0), 0);
+    const ohTab = (title, its, tot) => { if (!its.length) return;
+      const body = [...its.map((it) => [clean(it), ...gparts.map(([, m]) => { const v = csOhVal(m[it], it); return v ? clean(v.txt) : '-'; })]), ...(tot ? [tot.row] : [])];
+      const neg = [...its.map((it) => gparts.map(([, m]) => !!csOhVal(m[it], it)?.neg)), ...(tot ? [tot.neg] : [])];
+      if (y > H - 90) { doc.addPage(); y = 44; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text(clean(title), M, y);
+      doc.autoTable({ head: [['Item', ...oh.cols.map(clean)]], body, startY: y + 6, theme: 'grid', margin: { left: M, right: M },
+        styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, columnStyles: Object.fromEntries(oh.cols.map((_, i) => [i + 1, { halign: 'right' }])),
+        didParseCell: (d) => { if (d.section === 'head' && d.column.index > 0) d.cell.styles.halign = 'right'; if (d.section !== 'body') return; const i = d.row.index, c = d.column.index; if ((tot && i === body.length - 1) || oh.cols[c - 1] === 'All Commissary') d.cell.styles.fontStyle = 'bold'; if (c > 0 && neg[i]?.[c - 1]) d.cell.styles.textColor = [200, 30, 30]; } });
+      y = doc.lastAutoTable.finalY + 24; };
+    ohTab('Grand Total On hand per commissary · Per kg', kI, { row: ['Total (kg)', ...gparts.map(([, m]) => clean(kg(kgT(m))))], neg: gparts.map(([, m]) => kgT(m) < 0) });
+    ohTab('Grand Total On hand per commissary · Per box', bI, bt ? { row: ['Total', ...gparts.map(([, m]) => clean(csBoxTot(bI, m).txt))], neg: gparts.map(([, m]) => csBoxTot(bI, m).neg) } : null);
+@@TRP-END@@
