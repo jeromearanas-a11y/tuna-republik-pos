@@ -1,0 +1,123 @@
+@@TRP-FIND@@
+// stock in, stock out, on hand), product info and the last stock in. Same scope as the card (the Dashboard shows every commissary).
+function csItemModal() {
+@@TRP-REPLACE@@
+// stock in, stock out, on hand), product info and the last stock in. Same scope as the card (the Dashboard shows every commissary).
+// patch428: Item details · per box and per kg (like the cold storage tables) + Export (Excel, PDF)
+function csItemScope(fn) { const dash = U.tab === 'dashboard', keep = COM_FORCE; if (dash) { COM_FORCE = ''; COM_WHOLE++; } try { return fn(); } finally { if (dash) { COM_FORCE = keep; COM_WHOLE--; } } }
+function csItemData(it) {   // rows of Item details: per commissary total, its commissary stock, its cold storages; then All Commissary
+  const { lv, clv, groups, cur } = csGroups(), cx = csComLv(true), parts = csGrandParts(lv, groups, cur);
+  const Z = { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }, has = (r) => r && (r.ig || r.iq || r.og || r.oq || r.ib), rows = [];
+  for (const [t, m, l] of parts) {
+    const all = t === 'All Commissary', own = all ? null : clv?.[t]?.[it], ownX = cx[t]?.[it];
+    if (!has(m[it]) && !has(own)) continue;
+    rows.push({ name: t, tag: all ? '' : 'total', key: 'Grand total ' + t, top: true, r: m[it] ?? Z });
+    if (all) continue;
+    const fromCs = has(own) && (Math.abs((own.ig - own.og) - ((ownX?.ig ?? 0) - (ownX?.og ?? 0))) > 0 || Math.abs((own.iq - own.oq) - ((ownX?.iq ?? 0) - (ownX?.oq ?? 0))) > 1e-9);
+    if (has(own)) rows.push({ name: 'Commissary stock', tag: '', key: t + ' commissary stock', r: own, note: fromCs ? 'includes stock in from a cold storage, counted in the total under that cold storage' : '' });
+    for (const s of l) if (has(lv[s]?.[it])) rows.push({ name: s, tag: 'cold storage', key: s, r: lv[s][it] });
+  }
+  const p = tunaProd(it), unit = tunaUnitOf(it), unitTxt = unit === 'kg' ? 'kg' : tunaUnitPl(unit);
+  const names = new Set(parts.flatMap(([t, , l]) => [t, ...l]));
+  const last = tunaEntries().filter((e) => tunaCanon(e.item) === tunaCanon(it) && e.source !== 'ADJUST' && (names.has(e.commissary) || names.has(e.storage))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+  const info = [['Line', stkNT() ? 'Non-tuna' : 'Tuna'], ['Unit', unitTxt], ['Box counted in', csBoxWord(it)], ['Low-stock level', p?.low > 0 ? `${cnum(p.low)} ${unit === 'kg' ? 'kg' : unitTxt}` : ''],
+    ['Last stock in', last ? [last.date, 'to ' + last.commissary, last.source === 'STORAGE' ? 'from ' + (last.storage || 'cold storage') : last.source === 'COMMISSARY' && last.from ? 'from ' + last.from : last.supplier ? 'from ' + last.supplier : '', csAmt(last.grams || 0, last.qty || 0, it)].filter(Boolean).join(' · ') : '']].filter(([, v]) => v);
+  return { it, rows, info, cur, cells: rows.map((x) => csCells(x.r, it)) };
+}
+const csItemHead = '<thead><tr><th rowspan="2" style="vertical-align:bottom">Commissary / cold storage</th><th colspan="2" style="text-align:center">Stock in</th><th colspan="2" style="text-align:center">Stock out</th><th colspan="2" style="text-align:center">On hand</th></tr><tr>' + '<th class="r">Box</th><th class="r">Kg</th>'.repeat(3) + '</tr></thead>';
+function csItemModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const dash = U.tab === 'dashboard', keep = COM_FORCE; if (dash) { COM_FORCE = ''; COM_WHOLE++; }
+  try {
+    const { lv, clv, groups, cur } = csGroups(), cx = csComLv(true), parts = csGrandParts(lv, groups, cur), at = U.modal?.at ?? '';   // patch427: at = the table clicked
+    const Z = { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }, hl = (k) => (at && at === k ? ' style="background:var(--brand-soft)"' : ''), hlt = (k, base) => (at && at === k ? ' style="background:var(--brand-soft)"' : base);
+    const p = tunaProd(it), unit = tunaUnitOf(it), unitTxt = unit === 'kg' ? 'kg' : tunaUnitPl(unit);
+    const cell = (r, b) => { const inn = csAmt(r.ig, r.iq, it) + (r.ib > 0 ? ` (${cnum(r.ib)} ${r.ib === 1 ? 'box' : 'boxes'})` : ''), neg = csNeg(r);
+      return `<td class="r">${esc(inn)}</td><td class="r">${esc(csAmt(r.og, r.oq, it))}</td><td class="r" style="font-weight:${b ? 700 : 600}${neg ? ';color:var(--alert)' : ''}">${esc(csAmt(r.ig - r.og, r.iq - r.oq, it))}</td>`; };
+    const has = (r) => r && (r.ig || r.iq || r.og || r.oq || r.ib);
+    let rows = '';
+    for (const [t, m, l] of parts) {
+      const all = t === 'All Commissary', own = all ? null : clv?.[t]?.[it], ownX = cx[t]?.[it];
+      if (!has(m[it]) && !has(own)) continue;
+      rows += `<tr${hlt('Grand total ' + t, ' style="background:rgba(127,127,127,.06)"')}><td><b>${esc(t)}</b>${all ? '' : ' <span class="tiny">total</span>'}</td>${cell(m[it] ?? Z, true)}</tr>`;
+      if (all) continue;
+      const fromCs = has(own) && (Math.abs((own.ig - own.og) - ((ownX?.ig ?? 0) - (ownX?.og ?? 0))) > 0 || Math.abs((own.iq - own.oq) - ((ownX?.iq ?? 0) - (ownX?.oq ?? 0))) > 1e-9);
+      if (has(own)) rows += `<tr${hl(t + ' commissary stock')}><td style="padding-left:18px">Commissary stock${fromCs ? '<div class="tiny">includes stock in from a cold storage, counted in the total under that cold storage</div>' : ''}</td>${cell(own)}</tr>`;
+      for (const s of l) if (has(lv[s]?.[it])) rows += `<tr${hl(s)}><td style="padding-left:18px">${esc(s)} <span class="tiny">(cold storage)</span></td>${cell(lv[s][it])}</tr>`;
+    }
+    const names = new Set(parts.flatMap(([t, , l]) => [t, ...l]));
+    const last = tunaEntries().filter((e) => tunaCanon(e.item) === tunaCanon(it) && e.source !== 'ADJUST' && (names.has(e.commissary) || names.has(e.storage))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    const info = [['Line', stkNT() ? 'Non-tuna' : 'Tuna'], ['Unit', unitTxt], ['Low-stock level', p?.low > 0 ? `${cnum(p.low)} ${unit === 'kg' ? 'kg' : unitTxt}` : ''],
+      ['Last stock in', last ? [last.date, 'to ' + last.commissary, last.source === 'STORAGE' ? 'from ' + (last.storage || 'cold storage') : last.source === 'COMMISSARY' && last.from ? 'from ' + last.from : last.supplier ? 'from ' + last.supplier : '', csAmt(last.grams || 0, last.qty || 0, it)].filter(Boolean).join(' · ') : '']].filter(([, v]) => v);
+    return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Item details" style="width:min(100%,680px)"><h2 style="font-size:18px">Item details · ${esc(it)}</h2>
+      <div class="tiny" style="margin:-4px 0 8px">${info.map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join(' &nbsp;·&nbsp; ')}</div>
+      ${rows ? `<div class="scroll"><table class="stk" aria-label="Item details per commissary"><thead><tr><th>Commissary / cold storage</th><th class="r">Stock in</th><th class="r">Stock out</th><th class="r">On hand</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tiny" style="margin-top:6px">On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+      <div class="row" style="margin-top:10px"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+  } finally { if (dash) { COM_FORCE = keep; COM_WHOLE--; } }
+}
+@@TRP-REPLACE@@
+  return csItemScope(() => {
+    const at = U.modal?.at ?? '', d = csItemData(it), off = DOWNLOADS ? '' : ' disabled';
+    const rows = d.rows.map((x, i) => { const neg = csNeg(x.r), bg = at && at === x.key ? ' style="background:var(--brand-soft)"' : x.top ? ' style="background:rgba(127,127,127,.06)"' : '';
+      const name = x.top ? `<b>${esc(x.name)}</b>${x.tag ? ` <span class="tiny">${esc(x.tag)}</span>` : ''}` : `${esc(x.name)}${x.tag ? ` <span class="tiny">(${esc(x.tag)})</span>` : ''}${x.note ? `<div class="tiny">${esc(x.note)}</div>` : ''}`;
+      return `<tr${bg}><td${x.top ? '' : ' style="padding-left:18px"'}>${name}</td>${d.cells[i].map((v, j) => `<td class="r"${j >= 4 ? ` style="font-weight:${x.top ? 700 : 600}${neg ? ';color:var(--alert)' : ''}"` : ''}>${esc(v)}</td>`).join('')}</tr>`; }).join('');
+    return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Item details" style="width:min(100%,820px)"><h2 style="font-size:18px">Item details · ${esc(it)}</h2>
+      <div class="tiny" style="margin:-4px 0 8px">${d.info.map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join(' &nbsp;·&nbsp; ')}</div>
+      ${rows ? `<div class="scroll"><table class="stk" aria-label="Item details per commissary">${csItemHead}<tbody>${rows}</tbody></table></div>
+      <div class="tiny" style="margin-top:6px">Box = count in the item's own unit (${esc(csBoxWord(it))}). Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage. Red = less than zero.</div>` : '<div class="tiny">No stock recorded for this item.</div>'}
+      <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${rows ? `<button class="btn" data-act="csItemXlsx"${off}>Export Excel</button><button class="btn" data-act="csItemPdf"${off}>Export PDF</button>` : ''}<button class="btn grow" data-act="closeModal">Close</button></div>
+      ${rows && !DOWNLOADS ? '<div class="tiny">Saving files is not available in this view.</div>' : ''}</div></div>`;
+  });
+}
+const csItemLabel = (d, now) => `${stkNT() ? 'Non-tuna' : 'Tuna'} · ${d.cur || 'All commissaries'} · as of ${stampText(now)}`;
+const csItemFile = (it, ext) => `item-details-${String(it).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'item'}-${stkNT() ? 'non-tuna' : 'tuna'}-${dayKey(Date.now())}.${ext}`;
+function csItemExpData() {   // the same rows as the box, whole numbers like the other stock exports
+  const it = U.modal?.kind === 'csItem' ? U.modal.it : ''; if (!it) return null;
+  COM_WHOLE++; try { return csItemScope(() => { const d = csItemData(it); if (!d.rows.length) return null;
+    const pair = (g, q, zero) => { const [b, k] = csShow(g, q, it, zero); return [b ? +(+q).toFixed(2) : '', k ? { n: g / 1000 } : '']; };
+    d.nums = d.rows.map(({ r }, i) => [...(r.ib > 0 ? [d.cells[i][0], pair(r.ig, r.iq, false)[1]] : pair(r.ig, r.iq, false)), ...pair(r.og, r.oq, false), ...pair(r.ig - r.og, r.iq - r.oq, true)]);
+    return d; }); } finally { COM_WHOLE--; }
+}
+const csItemRowName = (x) => (x.top ? x.name + (x.tag ? ' (' + x.tag + ')' : '') : '    ' + x.name + (x.tag ? ' (' + x.tag + ')' : '') + (x.note ? ' - ' + x.note : ''));
+function csItemXlsx() {
+  const d = csItemExpData(); if (!d) return toast('No stock recorded for this item.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const now = Date.now(), name = csItemFile(d.it, 'xlsx');
+  const head = ['Commissary / cold storage', 'Stock in · Box', 'Stock in · Kg', 'Stock out · Box', 'Stock out · Kg', 'On hand · Box', 'On hand · Kg'].map((h) => ({ b: h }));
+  const rows = d.rows.map((x, i) => [x.top ? { b: csItemRowName(x) } : csItemRowName(x), ...d.nums[i]]);
+  const sheet = { name: 'Item details', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Item details · ' + d.it }], [csItemLabel(d, now)], ...d.info.map(([k, v]) => [k, v]), ['Box = count in the item\'s own unit (' + csBoxWord(d.it) + '). Kg = weight. On hand = stock in − stock out. A stock-in From › Cold Storage is counted once, in its cold storage.'], [], head, ...rows] };
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+async function csItemPdf() {
+  const d = csItemExpData(); if (!d) return toast('No stock recorded for this item.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const now = Date.now(), label = csItemLabel(d, now), name = csItemFile(d.it, 'pdf'), bw = csBoxWord(d.it); toast('Making the PDF…');   // line-dependent text before the await
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' }), M = 36, H = doc.internal.pageSize.getHeight();
+  const clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/[^\x00-\xFF·×÷–…›−]/g, '').replace(/−/g, '-');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(clean('Tuna Republik · Item details · ' + d.it), M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(label), M, 60);
+  let y = 74; doc.setFontSize(8.5);
+  for (const [k, v] of d.info) { doc.text(doc.splitTextToSize(clean(k + ': ' + v), doc.internal.pageSize.getWidth() - 2 * M), M, y); y += 12; }
+  doc.setTextColor(110); doc.text(clean('Box = count in the item\'s own unit (' + bw + '). Kg = weight. On hand = stock in - stock out.'), M, y); doc.setTextColor(0);
+  doc.autoTable({ head: [[{ content: 'Commissary / cold storage', rowSpan: 2 }, { content: 'Stock in', colSpan: 2, styles: { halign: 'center' } }, { content: 'Stock out', colSpan: 2, styles: { halign: 'center' } }, { content: 'On hand', colSpan: 2, styles: { halign: 'center' } }], ['Box', 'Kg', 'Box', 'Kg', 'Box', 'Kg']],
+    body: d.rows.map((x, i) => [clean(csItemRowName(x).trim()), ...d.cells[i].map(clean)]), startY: y + 12, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' },
+    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right', fontStyle: 'bold' }, 6: { halign: 'right', fontStyle: 'bold' } },
+    didParseCell: (c) => { if (c.section !== 'body') return; const x = d.rows[c.row.index]; if (x.top) { c.cell.styles.fontStyle = 'bold'; c.cell.styles.fillColor = [242, 242, 242]; } else if (c.column.index === 0) c.cell.styles.cellPadding = { top: 4, right: 4, bottom: 4, left: 16 }; if (c.column.index >= 5 && csNeg(x.r)) c.cell.styles.textColor = [200, 30, 30]; } });
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.setTextColor(0);
+  Promise.resolve(saveFile(name, doc.output('arraybuffer'))).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tnView': if (!S.tunain?.[v]) return; return openModal({ kind: 'tnView', id: v });
+    case 'csItem': if (!v) return; return openModal({ kind: 'csItem', it: v, at: d ?? '', line: stkLine() });   // patch427: d = the table clicked (highlighted)   // patch426: Grand Total On hand per commissary › item details   // patch425: Recent stock in › item details
+@@TRP-REPLACE@@
+    case 'tnView': if (!S.tunain?.[v]) return; return openModal({ kind: 'tnView', id: v });
+    case 'csItemXlsx': return withLine(U.modal?.line, csItemXlsx);   // patch428: Item details › Export
+    case 'csItemPdf': return withLine(U.modal?.line, csItemPdf);
+    case 'csItem': if (!v) return; return openModal({ kind: 'csItem', it: v, at: d ?? '', line: stkLine() });   // patch427: d = the table clicked (highlighted)   // patch426: Grand Total On hand per commissary › item details   // patch425: Recent stock in › item details
+@@TRP-END@@
