@@ -1,0 +1,61 @@
+@@TRP-FIND@@
+.tnrec{overflow-y:auto}.tnrec thead th{position:sticky;top:0;z-index:1;background:var(--surface)}   /* patch384: Recent stock in shows 10 rows, scroll for the rest */
+.stk td.r,.stk .pill{white-space:nowrap}
+@@TRP-REPLACE@@
+.tnrec{overflow-y:auto}.tnrec thead th{position:sticky;top:0;z-index:1;background:var(--surface)}   /* patch384: Recent stock in shows 10 rows, scroll for the rest */
+.tnrow{cursor:pointer}.tnrow:hover td{background:rgba(127,127,127,.07)}   /* patch425: Recent stock in: click a row to view the item details */
+.stk td.r,.stk .pill{white-space:nowrap}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${recent.map((e) => `<tr>${edCol ? `<td style="white-space:nowrap">${tnCanEdit(e) ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}${hq ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td style="white-space:nowrap">${e.createdAt ? esc(clock(e.createdAt)) : '–'}</td><td>${esc(e.item)}</td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : e.source === 'STORAGE' ? esc(e.storage || 'Storage') : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents && e.mode !== 'KGP' ? e.qty + ' ' + pcWord(e.item) : tnQtyItem(e.qty, e.item))}</div>${e.priceCents && e.mode !== 'KGP' ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      ${recent.map((e) => `<tr class="tnrow" data-act="tnView" data-v="${esc(e.id)}" title="Click to view the details">${edCol ? `<td style="white-space:nowrap">${tnCanEdit(e) ? `<button class="btn sm" data-act="tunaEdit" data-v="${e.id}">Edit</button> ` : ''}${hq ? `<button class="btn sm" data-act="tunaVoid" data-v="${e.id}">Void</button>` : ''}</td>` : ''}<td style="white-space:nowrap">${esc(e.date)}</td><td style="white-space:nowrap">${e.createdAt ? esc(clock(e.createdAt)) : '–'}</td><td><button class="linkbtn" data-act="tnView" data-v="${esc(e.id)}">${esc(e.item)}</button></td><td>${esc(e.commissary)}${e.branch ? `<div class="tiny">${esc(branchName(e.branch))}</div>` : ''}</td><td>${e.source === 'COMMISSARY' ? esc(e.from) + ' <span class="tiny">(commissary)</span>' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : e.source === 'STORAGE' ? esc(e.storage || 'Storage') : esc(e.supplier || 'Supplier')}</td><td class="r">${e.boxes ? esc(String(e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '–'}</td><td class="r" style="white-space:nowrap">${e.source === 'ADJUST' && e.grams > 0 ? '+' : ''}${!e.grams && e.qty ? '' : kg(e.grams)}${e.qty ? `<div class="${e.grams ? 'tiny' : ''}">${e.source === 'ADJUST' && e.qty > 0 ? '+' : ''}${esc(e.priceCents && e.mode !== 'KGP' ? e.qty + ' ' + pcWord(e.item) : tnQtyItem(e.qty, e.item))}</div>${e.priceCents && e.mode !== 'KGP' ? `<div class="tiny">× ${peso(e.priceCents)} = ${peso(e.totalCents ?? e.qty * e.priceCents)}</div>` : ''}` : ''}${e.mode === 'KGP' && e.priceCents ? `<div class="tiny">× ${peso(e.priceCents)}/kg = ${peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents))}</div>` : ''}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+const tnRecName = (ext) => `stock-in-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+function tnRecExpModal() {
+@@TRP-REPLACE@@
+const tnRecName = (ext) => `stock-in-${stkNT() ? 'non-tuna' : 'tuna'}-${String(tnRecCom() || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+// patch425: Commissary Stock-in › Recent stock in: clicking a row (or the item name) shows every detail of that stock in,
+// plus what the receiving commissary has on hand of that item now. Edit is offered to those who may edit it.
+function tnViewModal() {
+  const e = S.tunain?.[U.modal?.id]; if (!e) return '';
+  const p = tunaProd(e.item), unit = tunaUnitOf(e.item), r = tunaStockLv()?.[e.commissary]?.[tunaCanon(e.item)] ?? { g: 0, q: 0 };
+  const sign = (n) => (e.source === 'ADJUST' && n > 0 ? '+' : '');
+  const from = e.source === 'COMMISSARY' ? (e.from ?? '') + ' (commissary)' : e.source === 'ADJUST' ? 'Stock count' : e.source === 'DIRECT' ? '–' : e.source === 'STORAGE' ? e.storage || 'Storage' : (e.supplier || 'Supplier') + ' (supplier)';
+  const perBox = e.kgPerBox ? kg(Math.round(e.kgPerBox * 1000)) : e.mode === 'KGB' && e.boxes > 0 && e.grams > 0 ? kg(Math.round(e.grams / e.boxes)) : '';
+  const qty = e.qty ? sign(e.qty) + (e.priceCents && e.mode !== 'KGP' ? e.qty + ' ' + pcWord(e.item) : tnQtyItem(e.qty, e.item)) : '';
+  const price = e.priceCents ? peso(e.priceCents) + (e.mode === 'KGP' ? ' per kg' : ' per ' + pcWord(e.item)) : '';
+  const amt = e.mode === 'KGP' && e.priceCents ? peso(e.totalCents ?? tnKgpAmt(e.grams, e.priceCents)) : e.priceCents ? peso(e.totalCents ?? e.qty * e.priceCents) : '';
+  const onHand = unit === 'kg' ? kg(r.g) + (r.q ? ' · ' + tnQtyItem(r.q, e.item) : '') : tnQtyItem(r.q, e.item) || '0';
+  const when = (ts) => ts ? new Date(ts).toLocaleString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const rows = [
+    ['Item', e.item], ['Line', lineOf(e) === 'NT' ? 'Non-tuna' : 'Tuna'], ['Unit', unit === 'kg' ? 'kg' : pcWord(e.item) === 'pax' ? 'pax' : tunaUnitsObj()[unit] ?? unit],
+    ['Date', e.date], ['Recorded', when(e.createdAt)], ['Stock in to', e.commissary], ['For branch', e.branch ? branchName(e.branch) : ''], ['From', from],
+    ['DR / invoice / ref. no.', e.ref], ['Note', e.note && e.note !== e.ref ? e.note : ''],
+    ['No. of box', e.boxes ? String(e.boxes) : ''], ['Kilos per box', perBox], ['Total weight', e.grams ? sign(e.grams) + kg(e.grams) : ''], ['Quantity', qty],
+    ['Price', price], ['Amount', amt], ['Recorded by', e.byName], ['Edited', e.editedAt ? [e.editedByName || '?', when(e.editedAt)].filter(Boolean).join(' · ') : ''],
+    [`On hand now at ${e.commissary}`, p ? onHand : ''],
+  ].filter(([, v]) => v != null && v !== '');
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Stock in details" style="width:min(100%,520px)"><h2 style="font-size:18px">Stock in details · ${esc(e.item)}</h2>
+    <div class="scroll"><table class="stk" aria-label="Stock in details"><tbody>${rows.map(([k, v]) => `<tr><th scope="row" style="text-align:left;white-space:nowrap">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px">${tnCanEdit(e) ? `<button class="btn" data-act="tunaEdit" data-v="${esc(e.id)}">Edit</button>` : ''}<button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+function tnRecExpModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'mfExp') html = mfExpModal();   // patch422
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'mfExp') html = mfExpModal();   // patch422
+    else if (m.kind === 'tnView') html = S.tunain?.[m.id] ? withLine(lineOf(S.tunain[m.id]), tnViewModal) : '';   // patch425
+    else if (m.kind === 'ntCats') html = ntCatsModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tnRecExpOpen': return openModal({ kind: 'tnRecExp' });   // patch386: Recent stock in › Export
+    case 'tnRecXlsx': if (U.modal?.kind === 'tnRecExp') { U.modal = null; renderModal(true); } return tnRecXlsx();
+@@TRP-REPLACE@@
+    case 'tnRecExpOpen': return openModal({ kind: 'tnRecExp' });   // patch386: Recent stock in › Export
+    case 'tnView': if (!S.tunain?.[v]) return; return openModal({ kind: 'tnView', id: v });   // patch425: Recent stock in › item details
+    case 'tnRecXlsx': if (U.modal?.kind === 'tnRecExp') { U.modal = null; renderModal(true); } return tnRecXlsx();
+@@TRP-END@@
