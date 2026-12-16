@@ -428,3 +428,4 @@ patch438 (2026-12-16): Dashboard > Reports: Print, Save & Print, Export data, Im
 patch439 (2026-12-16): Settings > System: new Import PDF data card (menu price list), for managers and up; its button left Dashboard > Reports in patch438.
 patch440 (2026-12-16): Dashboard > Overview: Sales overview and its boxes first, then the Daily / Monthly record, then Grand Total (Commissary & Cold storage stock) at the bottom.
 patch441 (2026-12-16): Local order > Current order: Table removed, Order slip no. added (optional, every order type). It shows on bills, Manage orders, kitchen tickets, the receipt and the orders CSV, and can be searched. Older orders and QR table orders keep their table.
+patch442 (2026-12-16): Local order > Current order: Order slip no. is required to send an order. An edited order that never had one (older, online) can still be saved without it.

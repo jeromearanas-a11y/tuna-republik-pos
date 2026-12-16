@@ -1,0 +1,9 @@
+@@TRP-FIND@@
+  }
+  if (U.type !== 'DINE_IN' && !U.cname.trim()) return 'Enter the customer name.';
+@@TRP-REPLACE@@
+  }
+  const eo = U.editId ? S.orders[U.editId] : null;   // patch442: the slip no. is required; an edited order that never had one (older, online) may stay without
+  if (!U.slip.trim() && (!eo || eo.slipNo)) return 'Enter the order slip no.';
+  if (U.type !== 'DINE_IN' && !U.cname.trim()) return 'Enter the customer name.';
+@@TRP-END@@
