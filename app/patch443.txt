@@ -1,0 +1,73 @@
+@@TRP-FIND@@
+.skyfill .muted,.skyfill .tiny{color:#1d3b4f}
+.hero-fig{font-size:clamp(44px,9vw,60px);font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:2px 0 0}
+@@TRP-REPLACE@@
+.skyfill .muted,.skyfill .tiny{color:#1d3b4f}
+.msales{max-width:calc(100vw - 32px)}
+@media (max-width:480px){.msales{padding:14px}.msales table{font-size:13px}.msales th,.msales td{padding-left:4px;padding-right:4px}.msales th{font-size:10.5px;letter-spacing:0}}
+.hero-fig{font-size:clamp(44px,9vw,60px);font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:2px 0 0}
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewDashboardMain() {
+@@TRP-REPLACE@@
+}
+// patch443: Monthly Sales = the 1st of the month to the chosen date (never past today), for the Dashboard's own branch and channel filters
+function monthSales() {
+  const day = U.dashDay ?? dayKey(Date.now()), end = dashRange(day, U.dashMode ?? 'DAILY').to, today = dayKey(Date.now()), from = end.slice(0, 8) + '01', to = end > today && today >= from ? today : end;
+  const br = dashBr(), ch = dashCh(), orders = chOrders(allOrders(), ch), a = aggregatePeriod(orders, from, to, br), days = +to.slice(8), lm = monthRange(from, -1);
+  const lto = lm.from.slice(0, 8) + String(Math.min(days, +lm.to.slice(8))).padStart(2, '0');   // the same days of last month
+  const mon = new Date(from + 'T00:00:00Z').toLocaleDateString('en-PH', { month: 'short', timeZone: 'UTC' });
+  return { from, to, br, ch, orders, a, days, prevCents: aggregatePeriod(orders, lm.from, lto, br).totalCents, label: `${mon} 1${days > 1 ? '–' + days : ''}, ${from.slice(0, 4)}`, title: 'Monthly Sales' + (ch === 'ONLINE' ? ' · Online' : ch === 'LOCAL' ? ' · Walk-in' : '') };
+}
+function monthBox() {   // the sky-blue box; a click opens the details per branch
+  const m = monthSales(), d = m.prevCents ? (m.a.totalCents / m.prevCents - 1) * 100 : null, part = (c) => aggregatePeriod(chOrders(m.orders, c), m.from, m.to, m.br);
+  const on = m.ch === 'ALL' ? part('ONLINE') : null, wi = on ? part('LOCAL') : null;
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${m.label}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),60px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + d.toFixed(1) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+}
+function monthSalesModal() {
+  const m = monthSales(), avg = (c) => peso(divRound(c, m.days)), a = m.a;
+  const rows = Object.keys(a.byBranch).map((b) => [b, aggregatePeriod(m.orders, m.from, m.to, b).grossCents]).sort((x, y) => y[1] - x[1]), none = branchesIn(m.br).filter((b) => !(b in a.byBranch));
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${m.label} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Gross Sales</th><th class="r">Average Sales/day</th></tr></thead><tbody>${rows.map(([b, c]) => `<tr><td>${esc(branchName(b))}</td><td class="r">${peso(c)}</td><td class="r">${avg(c)}</td></tr>`).join('')}</tbody>${rows.length > 1 ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(a.grossCents)}</b></td><td class="r"><b>${avg(a.grossCents)}</b></td></tr></tfoot>` : ''}</table></div>` : '<div class="empty">No sales yet this month.</div>'}
+    ${rows.length && none.length ? `<div class="tiny"><b>No sales yet:</b> ${none.map((b) => esc(branchName(b))).join(', ')}</div>` : ''}
+    ${rows.length ? `<div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+function viewDashboardMain() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const pr = previousRange(rng.from, rng.to), prevTotal = aggregatePeriod(orders, pr.from, pr.to, br).totalCents;
+  const delta = prevTotal ? ((a.totalCents / prevTotal - 1) * 100) : null, what = rng.from === rng.to ? 'day' : 'period';
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + periodsCard(orders, day, br) + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + periodsCard(orders, day, br) + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="skyfill"><div class="muted">${ch === 'ONLINE' ? 'Online sales' : ch === 'LOCAL' ? 'Walk-in sales' : 'Total sales'}</div><div class="hero-fig">${peso(a.totalCents)}</div>${ch === 'ALL' ? (() => { const on = aggregatePeriod(chOrders(orders, 'ONLINE'), rng.from, rng.to, br), wi = aggregatePeriod(chOrders(orders, 'LOCAL'), rng.from, rng.to, br); return `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>`; })() : ''}<div class="tiny">${delta == null ? 'No sales in the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days') : (delta >= 0 ? '▲ +' : '▼ ') + delta.toFixed(1) + '% vs the ' + (what === 'day' ? 'day before' : 'previous ' + pr.days + ' days')}</div></div>
+      <div class="tiles" style="flex:1 1 360px"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch?.[0] ?? '-')}</span></div></div></div>
+@@TRP-REPLACE@@
+      ${monthBox()}
+      <div style="flex:1 1 360px;min-width:0"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + rng.from : 'From ' + rng.from + ' to ' + rng.to}</div><div class="tiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch?.[0] ?? '-')}</span></div></div></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'settings') html = settingsModal();
+    else if (m.kind === 'bulk') html = bulkModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'settings') html = settingsModal();
+    else if (m.kind === 'monthSales') html = monthSalesModal();   // patch443
+    else if (m.kind === 'bulk') html = bulkModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'settings': return openModal({ kind: 'settings' });
+    case 'logoClear': return applyLogo('');
+@@TRP-REPLACE@@
+    case 'settings': return openModal({ kind: 'settings' });
+    case 'monthSales': return openModal({ kind: 'monthSales' });
+    case 'logoClear': return applyLogo('');
+@@TRP-END@@
