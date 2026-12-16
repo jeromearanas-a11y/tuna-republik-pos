@@ -438,3 +438,4 @@ patch448 (2026-12-16): Local Ordering: an Order slip no. can be used only once p
 patch449 (2026-12-16): Side bar: a button at the top shows the icons only, or the names again (per device). Dashboard: Sales: monthly and period and its Show sales for box removed; in Period mode the total sales stay in the From ... to ... line.
 patch450 (2026-12-16): Dashboard: the Monthly Sales box is medium size (figure up to 40px, was 60px).
 patch451 (2026-12-16): Dashboard: the four boxes beside Monthly Sales are two by two (one column on phones).
+patch452 (2026-12-16): Module menu boxes have no fill; Dashboard Overview and its pop-ups show no decimals; Grand Total stock box removed from the Dashboard (still in Commissary).

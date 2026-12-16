@@ -1,0 +1,91 @@
+@@TRP-FIND@@
+.tabs .tab.navtog:hover{border-color:var(--ring)}
+/* the open order panel no longer covers its own Close order button */
+@@TRP-REPLACE@@
+.tabs .tab.navtog:hover{border-color:var(--ring)}
+/* patch452: the module menu boxes have no fill; the open module is marked by its orange outline and text */
+.shell .tabs .tab:not(.navtog){background:none;border-color:var(--ring);color:var(--ink2)}
+.shell .tabs .tab[aria-current="page"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand-text,var(--brand))}
+.shell .tabs .tab[aria-current="page"] .ico{box-shadow:none}
+/* the open order panel no longer covers its own Close order button */
+@@TRP-END@@
+@@TRP-FIND@@
+function peso(cents) {
+  if (comWhole() && Math.round(+cents || 0) % 100 === 0) { const n = Math.round(+cents || 0) / 100 || 0; return (n < 0 ? '-' : '') + '₱' + Math.abs(n).toLocaleString('en-PH'); }   // patch420: whole pesos drop .00; centavos stay
+@@TRP-REPLACE@@
+function peso(cents) {
+  if (DASH0 > 0) { const n = Math.round((+cents || 0) / 100) || 0; return (n < 0 ? '-' : '') + '₱' + Math.abs(n).toLocaleString('en-PH'); }   // patch452: Dashboard › Overview shows whole pesos
+  if (comWhole() && Math.round(+cents || 0) % 100 === 0) { const n = Math.round(+cents || 0) / 100 || 0; return (n < 0 ? '-' : '') + '₱' + Math.abs(n).toLocaleString('en-PH'); }   // patch420: whole pesos drop .00; centavos stay
+@@TRP-END@@
+@@TRP-FIND@@
+function pieShares(values) {
+@@TRP-REPLACE@@
+function pieShares(values, T = 1000) {   // T = 100 gives whole percentages that add up to exactly 100
+@@TRP-END@@
+@@TRP-FIND@@
+  const base = values.map((v) => Math.floor((v * 1000) / total)), rem = values.map((v, i) => ((v * 1000) % total) / total);
+  let left = 1000 - base.reduce((s, v) => s + v, 0);
+@@TRP-REPLACE@@
+  const base = values.map((v) => Math.floor((v * T) / total)), rem = values.map((v, i) => ((v * T) % total) / total);
+  let left = T - base.reduce((s, v) => s + v, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+// no empty decimals (2,254 kg, not 2254.00 kg); real fractions stay (1,234.5 kg). Other modules keep their own format.
+let COM_WHOLE = 0;   // > 0 while drawing or exporting Commissary content outside the Commissary tabs
+@@TRP-REPLACE@@
+// no empty decimals (2,254 kg, not 2254.00 kg); real fractions stay (1,234.5 kg). Other modules keep their own format.
+let DASH0 = 0;   // patch452: > 0 while drawing Dashboard › Overview and its pop-ups: pesos and percentages without decimals (shown only; records and exports stay exact)
+const dash0 = (fn) => { DASH0++; try { return fn(); } finally { DASH0--; } };
+const pctD = (x) => (DASH0 > 0 ? String(Math.round(x) || 0) : x.toFixed(1));
+let COM_WHOLE = 0;   // > 0 while drawing or exporting Commissary content outside the Commissary tabs
+@@TRP-END@@
+@@TRP-FIND@@
+// patch440: Sales overview and its boxes first, then the Daily / Monthly record, then Grand Total at the bottom
+function viewDashboard() { return viewDashboardMain() + recordsCard() + dashColdCard(); }
+// patch389: Management Dashboard › Grand Total · Cold storage (Storage) stock (Tuna; every commissary this person may see), for people with Commissary Stock-in
+function dashColdCard() {
+  if (!allowedTabs().includes('commissary')) return '';
+  const keep = COM_FORCE; COM_FORCE = ''; COM_WHOLE++;   // patch419: whole numbers, as in Commissary
+  try { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable); } finally { COM_FORCE = keep; COM_WHOLE--; }
+}
+@@TRP-REPLACE@@
+// patch440: Sales overview and its boxes first, then the Daily / Monthly record. patch452: no decimals; the Grand Total stock box is in Commissary only
+function viewDashboard() { return dash0(() => viewDashboardMain() + recordsCard()); }
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${m.label}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),40px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + d.toFixed(1) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-REPLACE@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${m.label}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),40px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + pctD(d) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+        ['COGS (food cost)', a.foodCostPct + '%', 'orange'], ['Gross profit', peso(a.grossProfitCents), a.grossProfitCents < 0 ? 'red' : 'green']].map(([l, v, c]) => `<div class="card tile fill fl-${c}"><span class="muted">${l}</span><span class="v">${v}</span></div>`).join('')}
+@@TRP-REPLACE@@
+        ['COGS (food cost)', (DASH0 > 0 ? pctD(a.foodCostPct) : a.foodCostPct) + '%', 'orange'], ['Gross profit', peso(a.grossProfitCents), a.grossProfitCents < 0 ? 'red' : 'green']].map(([l, v, c]) => `<div class="card tile fill fl-${c}"><span class="muted">${l}</span><span class="v">${v}</span></div>`).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+  const W = 640, H = 220, L = 52, R = 74, T = 14, B = 30, rawMax = Math.max(...week.map((w) => w.cents), 1);
+@@TRP-REPLACE@@
+  const W = 640, H = 220, L = 52, R = 74, T = 14, B = 30, rawMax = Math.max(...week.map((w) => w.cents), DASH0 > 0 ? 20000 : 1);
+@@TRP-END@@
+@@TRP-FIND@@
+  const ticks = [0, max / 2, max].map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${t >= 1e5 ? Math.round(t / 1e5) / 10 + 'K' : t / 100}</text>`).join('');
+@@TRP-REPLACE@@
+  const ticks = [0, max / 2, max].map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${DASH0 > 0 ? (t >= 1e6 && t % 1e5 === 0 ? (t / 1e5).toLocaleString('en-PH') + 'K' : Math.round(t / 100).toLocaleString('en-PH')) : t >= 1e5 ? Math.round(t / 1e5) / 10 + 'K' : t / 100}</text>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <ul class="legend">${methods.map(([m, v]) => `<li><span class="sw" style="background:${cols[m]}"></span><span>${m === 'OTHER' ? 'Other (' + folded.map(([k]) => METHOD_LABEL[k]).join(', ') + ')' : METHOD_LABEL[m]}</span><b>${peso(v)}</b><span class="pct">${(v / tot * 100).toFixed(1)}%</span></li>`).join('')}</ul>
+    <div class="tiny" style="margin-top:6px"><b>Digital payments</b> (card, e-wallets, QR Ph, bank): ${peso(digitalCents)} · ${(digitalCents / tot * 100).toFixed(1)}% of payments received</div>`;
+@@TRP-REPLACE@@
+    <ul class="legend">${methods.map(([m, v]) => `<li><span class="sw" style="background:${cols[m]}"></span><span>${m === 'OTHER' ? 'Other (' + folded.map(([k]) => METHOD_LABEL[k]).join(', ') + ')' : METHOD_LABEL[m]}</span><b>${peso(v)}</b><span class="pct">${pctD(v / tot * 100)}%</span></li>`).join('')}</ul>
+    <div class="tiny" style="margin-top:6px"><b>Digital payments</b> (card, e-wallets, QR Ph, bank): ${peso(digitalCents)} · ${pctD(digitalCents / tot * 100)}% of payments received</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const sh = pieShares(sl.map((x) => x.v)); sl.forEach((x, i) => { x.pct = sh[i] / 10; });
+@@TRP-REPLACE@@
+  const sh = pieShares(sl.map((x) => x.v), DASH0 > 0 ? 100 : 1000); sl.forEach((x, i) => { x.pct = DASH0 > 0 ? sh[i] : sh[i] / 10; });
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'monthSales') html = m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal();   // patch443, patch444, patch445
+@@TRP-REPLACE@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); }   // patch443, patch444, patch445
+@@TRP-END@@
