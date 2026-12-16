@@ -1,0 +1,92 @@
+@@TRP-FIND@@
+.phone .cart-fab{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:31;min-height:52px;border-radius:14px;background:var(--brand);color:var(--brand-ink);border:0;font-weight:700;justify-content:space-between;align-items:center;padding:0 18px}
+/* the open order panel no longer covers its own Close order button */
+@@TRP-REPLACE@@
+.phone .cart-fab{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:31;min-height:52px;border-radius:14px;background:var(--brand);color:var(--brand-ink);border:0;font-weight:700;justify-content:space-between;align-items:center;padding:0 18px}
+/* patch449: the module menu can show the icons only; its top button switches, remembered on this device */
+.shell.navi,.tablet .shell.navi,.phone .shell.navi{grid-template-columns:48px minmax(0,1fr)}
+.shell.navi .tabs .tab{flex-direction:row;justify-content:center;gap:0;min-height:44px;padding:0}
+.shell.navi .tabs .tab .tab-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.shell.navi .tabs .tab .ico{width:30px;height:30px;border-radius:8px}
+.shell.navi .tabs .tab .ico svg{width:18px;height:18px}
+.shell.navi .tabs .badge{position:absolute;top:1px;right:1px;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:10px}
+.tabs .tab.navtog{background:none;border-color:transparent;color:var(--ink2)}
+.tabs .tab.navtog:hover{border-color:var(--ring)}
+/* the open order panel no longer covers its own Close order button */
+@@TRP-END@@
+@@TRP-FIND@@
+.skutbl{max-width:720px}.skusend{max-width:560px}.skuxfer{max-width:640px}.skuent{max-width:640px}.skuprod{max-width:560px}.dchkbox{max-width:480px;padding:8px 12px}.prodbox,.brtbox{max-width:640px}.prodbox .card{box-shadow:none;border-width:0 0 1px;border-radius:0;padding-inline:0}.prodbox .card:last-child{border-bottom-width:0}
+@@TRP-REPLACE@@
+.skutbl{max-width:720px}.skusend{max-width:560px}.skuxfer{max-width:640px}.skuent{max-width:640px}.skuprod{max-width:560px}.prodbox,.brtbox{max-width:640px}.prodbox .card{box-shadow:none;border-width:0 0 1px;border-radius:0;padding-inline:0}.prodbox .card:last-child{border-bottom-width:0}
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+const tabIcon = (t) => (ICON_PATHS[t] ? `<span class="ico" style="background:${TAB_COLOR[t] ?? '#52514e'}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${ICON_PATHS[t]}</svg></span>` : '');
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+// patch449: module menu with the icons only (on) or with the names (off, the default)
+const navIcons = () => dev.get('navi', '') === '1';
+const navToggle = () => { const on = navIcons(), l = on ? 'Show names' : 'Icons only'; return `<button class="tab navtog" data-act="navIcons" title="${l}" aria-label="${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="${on ? 'M13.5 9.5l3 2.5-3 2.5' : 'M16.5 9.5l-3 2.5 3 2.5'}"/></svg><span class="tab-l">${l}</span></button>`; };
+const tabIcon = (t) => (ICON_PATHS[t] ? `<span class="ico" style="background:${TAB_COLOR[t] ?? '#52514e'}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${ICON_PATHS[t]}</svg></span>` : '');
+@@TRP-END@@
+@@TRP-FIND@@
+const DASH_BOXES = ['periods', 'localdel', 'hour', 'trend', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+@@TRP-REPLACE@@
+const DASH_BOXES = ['localdel', 'hour', 'trend', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+@@TRP-END@@
+@@TRP-FIND@@
+// Monthly (to the chosen day) and Period sales, for the branch filter. Same aggregatePeriod as the Reports, so the figures match.
+// Which sales boxes show: tick Monthly / Period (at least one stays ticked). Remembered on this device.
+const DASH_PERIODS = [['MONTHLY', 'Monthly'], ['PERIOD', 'Period']];   // patch447: Daily, Weekly and Yearly removed
+const dashChecks = () => { const raw = dev.get('dchk', 'MONTHLY').split(','), on = DASH_PERIODS.map((x) => x[0]).filter((k) => raw.includes(k)); return on.length ? on : ['MONTHLY']; };
+function dashCheckToggle(k) { const on = dashChecks(), next = on.includes(k) ? on.filter((x) => x !== k) : [...on, k]; if (next.length && DASH_PERIODS.some((x) => x[0] === k)) dev.set('dchk', next.join(',')); }
+// One box per ticked period. Daily/Weekly/Monthly/Yearly end on the chosen date (week starts Monday); Period uses the From / To of the option box. Same aggregatePeriod as the Reports, so the figures match.
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function periodsCard(orders, day, br) {
+  const names = { MONTHLY: 'Monthly', PERIOD: 'Period' }, on = dashChecks();
+  const tiles = DASH_PERIODS.filter(([g]) => on.includes(g)).map(([g], i) => { const r = dashRange(day, g), a = aggregatePeriod(orders, r.from, r.to, br);
+    return `<div class="tile fill" style="background:color-mix(in srgb,${multi(i)} 22%,var(--surface))"><span class="muted">${names[g]} sales</span><span class="v">${peso(a.totalCents)}</span><span class="tiny">${a.transactions} transaction${a.transactions === 1 ? '' : 's'} · net ${peso(a.netCents)}</span><span class="tiny">${r.from === r.to ? r.from : r.from + ' to ' + r.to}</span></div>`; }).join('');
+  const boxes = `<div class="skubox dchkbox noprint"><h3 style="font-size:14px;margin-bottom:2px">Show sales for</h3><div class="row" style="gap:6px 16px;flex-wrap:wrap">${DASH_PERIODS.map(([k, l]) => `<label style="display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" class="rchk" data-chg="dashCheck" data-v="${k}" ${on.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`;
+  return `${boxes}<div class="${dcls('periods')}" style="margin-block:12px">${dTitle('periods', 'Sales: monthly and period')}${dOpen('periods')}<div class="tiles">${tiles}</div><div class="tiny">Monthly is from the 1st of the month to ${day}. Period uses the From and To dates: choose Period in Show, above, to set them. Same figures as the Reports.</div></div></div>`;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + periodsCard(orders, day, br) + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="flex:1 1 360px;min-width:0"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + rng.from : 'From ' + rng.from + ' to ' + rng.to}</div><div class="tiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-REPLACE@@
+      <div style="flex:1 1 360px;min-width:0"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + rng.from : 'From ' + rng.from + ' to ' + rng.to}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${periodsCard(orders, day, br)}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell">
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab${m.key === 'commissary' ? ' peach' : ''}" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(layoutNow() === 'desktop' ? m.label : m.short)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-REPLACE@@
+    <div class="shell${navIcons() ? ' navi' : ''}">
+    <nav class="tabs" aria-label="Modules">${navToggle()}${mods.map((m) => `<button class="tab${m.key === 'commissary' ? ' peach' : ''}" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(layoutNow() === 'desktop' ? m.label : m.short)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'tab': U.tab = v; if (!MODULES.find((x) => x.key === U.navMod)?.tabs.includes(v)) U.navMod = moduleOf(v).key; U.modTab[U.navMod] = v; U.cartOpen = false; break;
+    case 'layout': if (!Object.hasOwn(LAYOUTS, v)) break; dev.set('layout', v); toast(v === 'auto' ? `Auto layout on this device: ${LAYOUTS[layoutNow()]}.` : `${LAYOUTS[v]} layout on this device.`); break;
+@@TRP-REPLACE@@
+    case 'tab': U.tab = v; if (!MODULES.find((x) => x.key === U.navMod)?.tabs.includes(v)) U.navMod = moduleOf(v).key; U.modTab[U.navMod] = v; U.cartOpen = false; break;
+    case 'navIcons': dev.set('navi', navIcons() ? '' : '1'); break;
+    case 'layout': if (!Object.hasOwn(LAYOUTS, v)) break; dev.set('layout', v); toast(v === 'auto' ? `Auto layout on this device: ${LAYOUTS[layoutNow()]}.` : `${LAYOUTS[v]} layout on this device.`); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dashCheck': dashCheckToggle(v?.dataset?.v ?? v); break;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'dashCheck') { act('dashCheck', t); return; }
+@@TRP-REPLACE@@
+@@TRP-END@@

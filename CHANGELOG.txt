@@ -435,3 +435,4 @@ patch445 (2026-12-16): Dashboard > Monthly Sales > branch: only dates with sales
 patch446 (2026-12-16): Dashboard > Monthly Sales > branch > order slips: Time duration (order placed to marked served) and Minutes to serve, with the average; stacked layout on phones.
 patch447 (2026-12-16): Dashboard: Show and Show sales for offer only Monthly (default) and Period; Minutes to serve renamed Minutes serve.
 patch448 (2026-12-16): Local Ordering: an Order slip no. can be used only once per branch, for good. Dashboard: Show is a small box in the title row, before Sales.
+patch449 (2026-12-16): Side bar: a button at the top shows the icons only, or the names again (per device). Dashboard: Sales: monthly and period and its Show sales for box removed; in Period mode the total sales stay in the From ... to ... line.
