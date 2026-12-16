@@ -1,0 +1,107 @@
+@@TRP-FIND@@
+const dayName = (d, long) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+const monthSpan = (m) => monthDayName(m.from) + (m.to === m.from ? '' : ' – ' + monthDayName(m.to));
+function monthDaysModal(b) {
+@@TRP-REPLACE@@
+const monthSpan = (m) => monthDayName(m.from) + (m.to === m.from ? '' : ' – ' + monthDayName(m.to));
+// patch462: the same mm/dd/yy on the rest of the Dashboard (Overview, Reports, exports). Months are written out: December 2026.
+const daySpan = (a, b) => monthDayName(a) + (a === b ? '' : ' to ' + monthDayName(b));
+const monthWords = (k) => new Date(k.slice(0, 7) + '-01T00:00:00Z').toLocaleDateString('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayStamp = (ts) => (ts ? monthDayName(dayKey(ts)) + ' ' + clock(ts) : '–');
+function monthDaysModal(b) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), chName = ch === 'ONLINE' ? 'Online' : ch === 'LOCAL' ? 'Walk-in' : '', brName = br ? branchName(br) : 'All branches', per = rng.from === rng.to ? rng.from : rng.from + ' to ' + rng.to;
+@@TRP-REPLACE@@
+  const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), chName = ch === 'ONLINE' ? 'Online' : ch === 'LOCAL' ? 'Walk-in' : '', brName = br ? branchName(br) : 'All branches', per = daySpan(rng.from, rng.to);
+@@TRP-END@@
+@@TRP-FIND@@
+    week.some((w) => w.cents) ? T('Sales by day, last 7 days', ['Date', 'Sales'], week.map((w) => [dayName(w.day, true), money(w.cents)]), ['Total', money(sumC(week, (w) => w.cents))], 'The seven days up to the last date chosen.', [1], sc(week[0].day + ' to ' + week[6].day)) : null,
+@@TRP-REPLACE@@
+    week.some((w) => w.cents) ? T('Sales by day, last 7 days', ['Date', 'Sales'], week.map((w) => [monthDayName(w.day), money(w.cents)]), ['Total', money(sumC(week, (w) => w.cents))], 'The seven days up to the last date chosen.', [1], sc(daySpan(week[0].day, week[6].day))) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+    T(mo ? 'Monthly record' : 'Daily record', [mo ? 'Month' : 'Date', 'Orders', 'Sales', 'Food cost', 'Expenses', 'Profit'], rec.rows.map((r) => [r.key, r.transactions, money(r.salesCents), money(r.cogsCents), money(r.expensesCents), money(r.profitCents)]), ['Total', tr.transactions, money(tr.salesCents), money(tr.cogsCents), money(tr.expensesCents), money(tr.profitCents)], `Sales are net of VAT and discounts, every sales channel. Profit = sales - food cost - expenses entered in Finance.${rec.truncated ? ` The latest ${rec.rows.length} ${mo ? 'months' : 'days'}.` : ''}`, [1, 2, 3, 4, 5], [brName, mo ? 'by month' : 'by day'].join(' · ')),
+@@TRP-REPLACE@@
+    T(mo ? 'Monthly record' : 'Daily record', [mo ? 'Month' : 'Date', 'Orders', 'Sales', 'Food cost', 'Expenses', 'Profit'], rec.rows.map((r) => [mo ? monthWords(r.key) : monthDayName(r.key), r.transactions, money(r.salesCents), money(r.cogsCents), money(r.expensesCents), money(r.profitCents)]), ['Total', tr.transactions, money(tr.salesCents), money(tr.cogsCents), money(tr.expensesCents), money(tr.profitCents)], `Sales are net of VAT and discounts, every sales channel. Profit = sales - food cost - expenses entered in Finance.${rec.truncated ? ` The latest ${rec.rows.length} ${mo ? 'months' : 'days'}.` : ''}`, [1, 2, 3, 4, 5], [brName, mo ? 'by month' : 'by day'].join(' · ')),
+@@TRP-END@@
+@@TRP-FIND@@
+    ${pts.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${i === pts.length - 1 ? 5 : 4}" fill="${multi(i)}" stroke="var(--surface)" stroke-width="2"><title>${week[i].day} · ${peso(week[i].cents)}</title></circle>`).join('')}
+@@TRP-REPLACE@@
+    ${pts.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${i === pts.length - 1 ? 5 : 4}" fill="${multi(i)}" stroke="var(--surface)" stroke-width="2"><title>${monthDayName(week[i].day)} · ${peso(week[i].cents)}</title></circle>`).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${week.map((w, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${w.day.slice(5)}</text>`).join('')}</svg></div></div>`;
+@@TRP-REPLACE@@
+    ${week.map((w, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${monthDayName(w.day)}</text>`).join('')}</svg></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const label = (k) => (m ? new Date(k + '-01T00:00:00Z').toLocaleDateString('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : new Date(k + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+@@TRP-REPLACE@@
+  const label = (k) => (m ? monthWords(k) : monthDayName(k));
+@@TRP-END@@
+@@TRP-FIND@@
+  const lines = [[m ? 'Month' : 'Date', 'Orders', 'Sales (net of VAT)', 'Food cost', 'Expenses', 'Profit'], ...rows.map((r) => [r.key, r.transactions, p(r.salesCents), p(r.cogsCents), p(r.expensesCents), p(r.profitCents)]), ['Total', tot.transactions, p(tot.salesCents), p(tot.cogsCents), p(tot.expensesCents), p(tot.profitCents)]];
+@@TRP-REPLACE@@
+  const lines = [[m ? 'Month' : 'Date', 'Orders', 'Sales (net of VAT)', 'Food cost', 'Expenses', 'Profit'], ...rows.map((r) => [m ? monthWords(r.key) : monthDayName(r.key), r.transactions, p(r.salesCents), p(r.cogsCents), p(r.expensesCents), p(r.profitCents)]), ['Total', tot.transactions, p(tot.salesCents), p(tot.cogsCents), p(tot.expensesCents), p(tot.profitCents)]];
+@@TRP-END@@
+@@TRP-FIND@@
+  if (U.topRange === 'WEEK') { const f = new Date(new Date(day + 'T00:00:00Z').getTime() - 6 * 86400000).toISOString().slice(0, 10); return { from: f, to: day, label: 'last 7 days to ' + day }; }
+  if (U.topRange === 'MONTH') { const m = monthRange(day); return { ...m, label: 'month of ' + day.slice(0, 7) }; }
+@@TRP-REPLACE@@
+  if (U.topRange === 'WEEK') { const f = new Date(new Date(day + 'T00:00:00Z').getTime() - 6 * 86400000).toISOString().slice(0, 10); return { from: f, to: day, label: 'last 7 days to ' + monthDayName(day) }; }
+  if (U.topRange === 'MONTH') { const m = monthRange(day); return { ...m, label: 'month of ' + monthWords(day) }; }
+@@TRP-END@@
+@@TRP-FIND@@
+  return { from: day, to: day, label: day };
+@@TRP-REPLACE@@
+  return { from: day, to: day, label: monthDayName(day) };
+@@TRP-END@@
+@@TRP-FIND@@
+    box.innerHTML = `<b style="font-size:18px">Tuna Republik</b><div class="tiny" style="margin-bottom:8px">Printed ${esc(stampText(Date.now()))}</div>`; box.appendChild(clone); doc.body.appendChild(box);
+@@TRP-REPLACE@@
+    box.innerHTML = `<b style="font-size:18px">Tuna Republik</b><div class="tiny" style="margin-bottom:8px">Printed ${esc(dayStamp(Date.now()))}</div>`; box.appendChild(clone); doc.body.appendChild(box);
+@@TRP-END@@
+@@TRP-FIND@@
+const timeCell = (ts) => (ts ? { ts } : '–');   // a time cell: short on screen (no year), full in the file
+@@TRP-REPLACE@@
+const timeCell = (ts) => (ts ? { ts } : '–');   // a time cell: mm/dd/yy and the time
+@@TRP-END@@
+@@TRP-FIND@@
+  const scope = `${from === to ? from : from + ' to ' + to} · ${br ? branchName(br) : 'All branches'}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}`;
+@@TRP-REPLACE@@
+  const scope = `${daySpan(from, to)} · ${br ? branchName(br) : 'All branches'}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      rows.push([b.label, x, a.transactions, money(a.grossCents), money(-a.discountCents), money(a.totalCents), money(a.netCents), money(a.grossProfitCents)]);
+@@TRP-REPLACE@@
+      rows.push([gran === 'DAILY' ? monthDayName(b.key) : gran === 'WEEKLY' ? 'Week of ' + monthDayName(b.key) : gran === 'MONTHLY' ? monthWords(b.key) : b.key, x, a.transactions, money(a.grossCents), money(-a.discountCents), money(a.totalCents), money(a.netCents), money(a.grossProfitCents)]);
+@@TRP-END@@
+@@TRP-FIND@@
+    const iscope = `${allDates ? 'All dates' : from === to ? from : from + ' to ' + to} · ${br ? branchName(br) : 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+@@TRP-REPLACE@@
+    const iscope = `${allDates ? 'All dates' : daySpan(from, to)} · ${br ? branchName(br) : 'All branches'}`, nPh = (l) => l.reduce((s, x) => s + x.n, 0), pct = (a, b) => (b ? Math.round((a * 100) / b) + '%' : '–');
+@@TRP-END@@
+@@TRP-FIND@@
+const cellText = (v, csv) => { if (v && typeof v === 'object') return 'ts' in v ? (csv ? dayKey(v.ts) + ' ' + clock(v.ts) : dayKey(v.ts).slice(5) + ' ' + clock(v.ts)) + (v.tail ?? '') : (csv ? pesoNum(v.c) : peso(v.c)); return String(v ?? ''); };
+@@TRP-REPLACE@@
+const cellText = (v, csv) => { if (v && typeof v === 'object') return 'ts' in v ? dayStamp(v.ts) + (v.tail ?? '') : (csv ? pesoNum(v.c) : peso(v.c)); return String(v ?? ''); };
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card rcard" data-rt="${ti}" style="margin-top:12px"><div class="printonly" style="margin-bottom:8px"><b style="font-size:18px">Tuna Republik</b><div>${esc(t.title)} · ${esc(t.scope)}</div><div class="tiny">Printed ${esc(stampText(Date.now()))}</div></div>
+@@TRP-REPLACE@@
+    return `<div class="card rcard" data-rt="${ti}" style="margin-top:12px"><div class="printonly" style="margin-bottom:8px"><b style="font-size:18px">Tuna Republik</b><div>${esc(t.title)} · ${esc(t.scope)}</div><div class="tiny">Printed ${esc(dayStamp(Date.now()))}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.text(`Page ${i} of ${n}`, W - M, H - 16, { align: 'right' }); }
+@@TRP-REPLACE@@
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text('Printed ' + clean(dayStamp(now)), M, H - 16); doc.text(`Page ${i} of ${n}`, W - M, H - 16, { align: 'right' }); }
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">${rng.from === rng.to ? rng.from : rng.from + ' to ' + rng.to} · paid orders</div></div></div>`;
+@@TRP-REPLACE@@
+    <div class="tiny">${daySpan(rng.from, rng.to)} · paid orders</div></div></div>`;
+@@TRP-END@@
