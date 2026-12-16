@@ -1,0 +1,114 @@
+@@TRP-FIND@@
+  const scope = `${from === to ? from : from + ' to ' + to} · ${br ?? 'All branches'}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}`;
+@@TRP-REPLACE@@
+  const scope = `${from === to ? from : from + ' to ' + to} · ${br ? branchName(br) : 'All branches'}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${only ? '' : `<div class="row">`}${only ? '' : '<button class="btn primary sm" data-act="repPrint">Print</button>'}${only ? '' : `<button class="btn sm" data-act="repSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('saveprint', 'sm')}Save &amp; Print</button><button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export data</button>${isHQ() ? `<button class="btn sm" data-act="importOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('import', 'sm')}Import data</button>` : ''}${isMgr() ? `<button class="btn sm" data-act="pdfOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('pdf', 'sm')}Import PDF data</button>` : ''}</div>`}</div>
+@@TRP-REPLACE@@
+      ${only ? '' : `<button class="btn sm" data-act="repExportOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+// Export data: coloured icons so the choices read at a glance (green = Excel, blue = CSV, orange = the export button).
+@@TRP-REPLACE@@
+// Export: coloured icons so the choices read at a glance (green = Excel, blue = CSV, red = PDF, orange = the export button).
+@@TRP-END@@
+@@TRP-FIND@@
+  import: ['#7a3fc4', '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 20h14"/>'],
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  saveprint: ['#0369a1', '<path d="M7 9V4h10v5M7 17H5a1 1 0 01-1-1v-5a2 2 0 012-2h12a2 2 0 012 2v5a1 1 0 01-1 1h-2"/><path d="M8 14h8v6H8z"/>'],
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+const exportTile = (k, cls = '') => `<span class="ico ${cls}" style="background:${EXPORT_ICON[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${EXPORT_ICON[k][1]}</svg></span>`;
+function exportModal() {
+@@TRP-REPLACE@@
+const exportTile = (k, cls = '') => `<span class="ico ${cls}" style="background:${EXPORT_ICON[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${EXPORT_ICON[k][1]}</svg></span>`;
+// patch438: Reports › Export: one box, PDF or Excel, for the report on screen or every report (replaces Print, Save & Print, Export data, Import data and Import PDF data)
+function exportModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const t = reportTable(), off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export data"><h2 style="font-size:18px">Export data</h2><div class="tiny">${esc(t.scope)}. Nothing is changed or deleted in the POS.</div>
+    <button class="expopt" data-act="repXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Every report, one sheet each (one per ticked period for Sales by period). Money is saved as numbers you can add up.</span></span></button>
+    <button class="expopt" data-act="repSave"${off}>${exportTile('csv')}<span><b>Current report (.csv)</b><span class="tiny">${esc(t.title)}, as a plain table for any spreadsheet.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view.</div>'}
+@@TRP-REPLACE@@
+  const t = reportTable(), all = !!U.modal?.all, off = DOWNLOADS ? '' : ' disabled', name = reportList().find(([k]) => k === (U.repKind ?? 'SALES'))?.[1] ?? t.title;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export reports"><h2 style="font-size:18px">Export</h2><div class="tiny">${esc(t.scope)}. Nothing is changed in the POS.</div>
+    <div class="seg" style="grid-template-columns:1fr 1fr" role="group" aria-label="What to export"><button data-act="repExpAll" data-v="" aria-pressed="${!all}">${esc(name)}</button><button data-act="repExpAll" data-v="1" aria-pressed="${all}">All reports</button></div>
+    <button class="expopt" data-act="repPdf">${exportTile('pdf')}<span><b>PDF</b><span class="tiny">${all ? 'Every report, one after the other' : esc(name)}, ready to print or share.</span></span></button>
+    <button class="expopt" data-act="repXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">${all ? 'Every report, one sheet each' : esc(name)}. Money is saved as numbers you can add up.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view. PDF opens on screen.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+}
+const xlsxCell = (v, bold) => { if (v && typeof v === 'object') return 'ts' in v ? cellText(v, true) : { n: v.c / 100 }; if (typeof v === 'number') return v; return v === '' || v == null ? '' : (bold ? { b: String(v) } : String(v)); };
+@@TRP-REPLACE@@
+}
+const repExpTables = (all) => (all ? reportList().flatMap(([k]) => reportTables(k)) : reportTables());
+function repExpName(all, ext) {
+  const { from, to } = reportRange(), br = reportBranch(), slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `report-${all ? 'all' : slug(reportList().find(([k]) => k === (U.repKind ?? 'SALES'))?.[1] ?? 'report')}-${from}${to === from ? '' : '-to-' + to}${br ? '-' + slug(branchName(br)) : ''}.${ext}`;
+}
+async function reportPdf(all) {
+  const ts = repExpTables(all), title = all ? 'Reports' : ts[0].title, name = repExpName(all, 'pdf'), scope = ts[0].scope;   // read now, before the PDF maker loads
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: ts.some((t) => t.head.length > 6) ? 'landscape' : 'portrait' }), M = 36, H = doc.internal.pageSize.getHeight(), W = doc.internal.pageSize.getWidth();
+  const clean = (v) => String(v ?? '').replace(/₱/g, 'PHP ').replace(/−/g, '-').replace(/[^\x00-\xFF·×÷–…›]/g, '');
+  const cell = (c) => clean(c && typeof c === 'object' && !('ts' in c) ? ((c.c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : cellText(c, true));
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(clean('Tuna Republik · ' + title), M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(scope) + ' · amounts in PHP', M, 60);
+  let y = 84;
+  for (const t of ts) {
+    if (y > H - 110) { doc.addPage(); y = 44; }
+    if (ts.length > 1) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(clean(t.title), M, y); y += 6; } else y -= 8;
+    doc.autoTable({ head: [t.head.map(clean)], body: t.rows.length ? t.rows.map((r) => r.map(cell)) : [[{ content: 'Nothing to report for this period.', colSpan: t.head.length }]], ...(t.foot && t.rows.length ? { foot: [t.foot.map(cell)], showFoot: 'lastPage' } : {}), startY: y, theme: 'grid', margin: { left: M, right: M, bottom: 34 },
+      styles: { fontSize: t.head.length > 9 ? 7.5 : 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [242, 242, 242], textColor: 20, fontStyle: 'bold', lineWidth: 0.1 },
+      didParseCell: (d) => { if (t.num?.includes(d.column.index) && d.cell.colSpan === 1) d.cell.styles.halign = 'right'; } });
+    y = doc.lastAutoTable.finalY + 12;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
+    const note = doc.splitTextToSize(clean(t.note), W - 2 * M); if (y + note.length * 10 > H - 34) { doc.addPage(); y = 44; }
+    doc.text(note, M, y); doc.setTextColor(0); y += note.length * 10 + 18;
+  }
+  const n = doc.getNumberOfPages(); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120);
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text('Printed ' + clean(stampText(now)), M, H - 16); doc.text(`Page ${i} of ${n}`, W - M, H - 16, { align: 'right' }); }
+  const buf = doc.output('arraybuffer'); if (!DOWNLOADS) return pdfViewer(title, buf, name);
+  Promise.resolve(saveFile(name, buf)).then((ok) => { if (ok) toast('PDF saved: ' + name); });
+}
+const xlsxCell = (v, bold) => { if (v && typeof v === 'object') return 'ts' in v ? cellText(v, true) : { n: v.c / 100 }; if (typeof v === 'number') return v; return v === '' || v == null ? '' : (bold ? { b: String(v) } : String(v)); };
+@@TRP-END@@
+@@TRP-FIND@@
+function reportXlsx() {
+  const { from, to } = reportRange(), br = reportBranch();
+  const sheets = reportList().flatMap(([k]) => reportTables(k)).map((t) => {
+@@TRP-REPLACE@@
+function reportXlsx(all) {
+  const name = repExpName(all, 'xlsx'), sheets = repExpTables(all).map((t) => {
+@@TRP-END@@
+@@TRP-FIND@@
+  saveFile(`report-all-${from}${to === from ? '' : '-to-' + to}${br ? '-' + br : ''}.xlsx`, xlsxBuild(sheets));
+@@TRP-REPLACE@@
+  Promise.resolve(saveFile(name, xlsxBuild(sheets))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'repPrint': return printNow('page');
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'repSavePrint': {   // save the report on screen as a file, then open the print dialog (printing goes ahead even if the save is declined)
+      if (!DOWNLOADS) return printNow('page');
+      Promise.resolve(reportSave()).then((ok) => { if (!ok) toast('Not saved. Printing anyway.'); printNow('page'); }); return;
+    }
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'repXlsx': U.modal = null; renderModal(true); return reportXlsx();
+    case 'repSave': if (U.modal?.kind === 'export') { U.modal = null; renderModal(true); } return reportSave();
+@@TRP-REPLACE@@
+    case 'repExpAll': if (U.modal?.kind !== 'export') return; U.modal.all = v === '1'; return renderModal(true);
+    case 'repPdf': case 'repXlsx': { const all = !!U.modal?.all; U.modal = null; renderModal(true); return name === 'repPdf' ? reportPdf(all) : reportXlsx(all); }
+@@TRP-END@@
