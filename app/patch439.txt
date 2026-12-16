@@ -1,0 +1,8 @@
+@@TRP-FIND@@
+      ${isHQ() ? card('commissary', 'Import data', 'Restore records from a full backup file. Head Office only.', 'importOpen', 'Import backup') : ''}
+      ${card('online', 'Storefront kiosk', `Turn this device into a customer self-order screen for the ${esc(branchName(ctx.branch))} branch. Orders land in Online Order for staff to accept. Tap “Staff” on the kiosk to leave it${lockedDown() ? ' (needs a staff sign-in)' : ''}.${live ? '' : ' Needs live sync, or kiosk orders stay on that device.'}`, 'kioskOn', 'Start kiosk on this device')}
+@@TRP-REPLACE@@
+      ${isHQ() ? card('commissary', 'Import data', 'Restore records from a full backup file. Head Office only.', 'importOpen', 'Import backup') : ''}
+      ${card('menu', 'Import PDF data', 'Read a menu price list (PDF) and add the items you tick to the Menu. Items already on the menu are not changed.', 'pdfOpen', 'Import PDF')}
+      ${card('online', 'Storefront kiosk', `Turn this device into a customer self-order screen for the ${esc(branchName(ctx.branch))} branch. Orders land in Online Order for staff to accept. Tap “Staff” on the kiosk to leave it${lockedDown() ? ' (needs a staff sign-in)' : ''}.${live ? '' : ' Needs live sync, or kiosk orders stay on that device.'}`, 'kioskOn', 'Start kiosk on this device')}
+@@TRP-END@@
