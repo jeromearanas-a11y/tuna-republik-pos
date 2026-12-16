@@ -1,0 +1,100 @@
+@@TRP-FIND@@
+const openShift = (branch = ctx.branch) => Object.values(S.shifts).find((s) => s.branch === branch && !s.closedAt) ?? null;
+const orderLabel = (o) => '#' + String(o.no).padStart(3, '0');
+@@TRP-REPLACE@@
+const openShift = (branch = ctx.branch) => Object.values(S.shifts).find((s) => s.branch === branch && !s.closedAt) ?? null;
+// patch441: where an order goes, plus its paper order slip no.; only older orders and QR table orders have a table
+const orderPlace = (o) => (o.type === 'DINE_IN' && o.table ? 'Table ' + o.table : TYPE_LABEL[o.type]) + (o.slipNo ? ' · Slip ' + o.slipNo : '');
+const orderLabel = (o) => '#' + String(o.no).padStart(3, '0');
+@@TRP-END@@
+@@TRP-FIND@@
+  tab: null, cat: 'ALL', q: '', cart: [], type: 'DINE_IN', table: '1', cname: '', cphone: '', addr: '', guests: '1',
+@@TRP-REPLACE@@
+  tab: null, cat: 'ALL', q: '', cart: [], type: 'DINE_IN', slip: '', cname: '', cphone: '', addr: '', guests: '1',
+@@TRP-END@@
+@@TRP-FIND@@
+      ${U.type === 'DINE_IN' ? `<div class="field"><label>Table</label><select data-in="table">${Array.from({ length: 12 }, (_, i) => `<option ${U.table === String(i + 1) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div>` : ''}
+@@TRP-REPLACE@@
+      <div class="field"><label for="co-slip">Order slip no.:</label><input id="co-slip" data-in="slip" maxlength="20" autocomplete="off" value="${esc(U.slip)}"></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (U.type === 'DINE_IN' && !U.table) return 'Choose a table.';
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+    id, no: old ? old.no : nextOrderNo(), branch: old ? old.branch : ctx.branch, type: U.type, table: U.type === 'DINE_IN' ? U.table : null,
+@@TRP-REPLACE@@
+    id, no: old ? old.no : nextOrderNo(), branch: old ? old.branch : ctx.branch, type: U.type, table: U.type === 'DINE_IN' ? old?.table ?? null : null, slipNo: U.slip.trim(),
+@@TRP-END@@
+@@TRP-FIND@@
+  U.cart = []; U.discSel = {}; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; U.editId = null;
+@@TRP-REPLACE@@
+  U.cart = []; U.discSel = {}; U.slip = ''; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; U.editId = null;
+@@TRP-END@@
+@@TRP-FIND@@
+  Object.assign(U, { editId: id, orderView: 'new', type: o.type, table: o.table ?? U.table, cname: o.customerName, cphone: o.customerContact, addr: o.deliveryAddress ?? '', guests: String(o.guests), tab: 'order', cartOpen: true });
+}
+function cancelEdit() { U.editId = null; U.cart = []; U.discSel = {}; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; }
+@@TRP-REPLACE@@
+  Object.assign(U, { editId: id, orderView: 'new', type: o.type, slip: o.slipNo ?? '', cname: o.customerName, cphone: o.customerContact, addr: o.deliveryAddress ?? '', guests: String(o.guests), tab: 'order', cartOpen: true });
+}
+function cancelEdit() { U.editId = null; U.cart = []; U.discSel = {}; U.slip = ''; U.cname = ''; U.cphone = ''; U.addr = ''; U.guests = '1'; U.cartOpen = false; }
+@@TRP-END@@
+@@TRP-FIND@@
+      ${list.length ? list.map((o) => `<button class="item" data-act="selOrder" data-v="${o.id}" aria-pressed="${sel?.id === o.id}"><span><b>${orderLabel(o)}</b>${o.source === 'ONLINE' ? ' 🌐' : ''} · ${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}${o.customerName ? ' · ' + esc(o.customerName) : ''}<br><span class="tiny">${clock(o.createdAt)} · ${o.items.reduce((s, i) => s + i.qty, 0)} items${o.status !== 'OPEN' ? ' · ' + o.status.toLowerCase() : ''}</span></span><b class="num">${peso(o.pricing.totalCents)}</b></button>`).join('') : `<div class="empty">${U.cashTab === 'open' ? 'No open bills. Orders sent from the Order screen appear here.' : 'Nothing closed yet today.'}</div>`}
+@@TRP-REPLACE@@
+      ${list.length ? list.map((o) => `<button class="item" data-act="selOrder" data-v="${o.id}" aria-pressed="${sel?.id === o.id}"><span><b>${orderLabel(o)}</b>${o.source === 'ONLINE' ? ' 🌐' : ''} · ${esc(orderPlace(o))}${o.customerName ? ' · ' + esc(o.customerName) : ''}<br><span class="tiny">${clock(o.createdAt)} · ${o.items.reduce((s, i) => s + i.qty, 0)} items${o.status !== 'OPEN' ? ' · ' + o.status.toLowerCase() : ''}</span></span><b class="num">${peso(o.pricing.totalCents)}</b></button>`).join('') : `<div class="empty">${U.cashTab === 'open' ? 'No open bills. Orders sent from the Order screen appear here.' : 'Nothing closed yet today.'}</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  let body = `<div class="card list"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${orderLabel(o)} · ${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}</h2><span class="pill ${status[0]}">${status[1]}</span></div>
+@@TRP-REPLACE@@
+  let body = `<div class="card list"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${orderLabel(o)} · ${esc(orderPlace(o))}</h2><span class="pill ${status[0]}">${status[1]}</span></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  L.push(o.type === 'DINE_IN' ? 'Dine-in · Table ' + o.table : TYPE_LABEL[o.type]);
+@@TRP-REPLACE@@
+  L.push(o.type === 'DINE_IN' && o.table ? 'Dine-in · Table ' + o.table : TYPE_LABEL[o.type]);
+  if (o.slipNo) L.push('Order slip no.: ' + o.slipNo);
+@@TRP-END@@
+@@TRP-FIND@@
+  const match = (o) => !q || [orderLabel(o), String(o.no), o.table ?? '', o.customerName, o.customerContact, o.deliveryAddress ?? '', o.receiptNo ?? '', ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(q);
+@@TRP-REPLACE@@
+  const match = (o) => !q || [orderLabel(o), String(o.no), o.slipNo ?? '', o.table ?? '', o.customerName, o.customerContact, o.deliveryAddress ?? '', o.receiptNo ?? '', ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(q);
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<div class="card list" style="gap:6px"><div class="row" style="justify-content:space-between"><b>${orderLabel(o)} · ${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}${o.customerName ? ' · ' + esc(o.customerName) : ''}</b><b class="num">${peso(o.pricing.totalCents)}</b></div>
+@@TRP-REPLACE@@
+    return `<div class="card list" style="gap:6px"><div class="row" style="justify-content:space-between"><b>${orderLabel(o)} · ${esc(orderPlace(o))}${o.customerName ? ' · ' + esc(o.customerName) : ''}</b><b class="num">${peso(o.pricing.totalCents)}</b></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="margin-bottom:10px"><div class="field grow"><label>Search</label><input id="om-q" type="search" data-in="omQ" value="${esc(U.omQ)}" placeholder="Order no., table, customer, item"></div><div class="field"><label>Day</label><input type="date" data-in="omDay" value="${day}"></div></div>
+@@TRP-REPLACE@@
+    <div class="row" style="margin-bottom:10px"><div class="field grow"><label>Search</label><input id="om-q" type="search" data-in="omQ" value="${esc(U.omQ)}" placeholder="Order no., slip no., customer, item"></div><div class="field"><label>Day</label><input type="date" data-in="omDay" value="${day}"></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<article class="tk ${st}"><div class="tk-h"><div><b>${orderLabel(o)}</b><div class="tiny">${o.type === 'DINE_IN' ? 'Table ' + esc(o.table) : TYPE_LABEL[o.type]}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>${o.deliveryAddress ? `<div class="tiny">Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}</div>
+@@TRP-REPLACE@@
+  return `<article class="tk ${st}"><div class="tk-h"><div><b>${orderLabel(o)}</b><div class="tiny">${esc(orderPlace(o))}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>${o.deliveryAddress ? `<div class="tiny">Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = ['Day', 'Time', 'Order', 'Channel', 'Branch', 'Type', 'Table', 'Customer', 'Delivery address', 'Status', 'Items', 'Total (PHP)', 'Payments', 'Receipt no.'];
+  const rows = exportableOrders().map((o) => [dayKey(o.createdAt), clock(o.createdAt), orderLabel(o), isOnlineOrder(o) ? 'Online' : 'Walk-in', o.branch, TYPE_LABEL[o.type] ?? o.type, o.table ?? '', o.customerName ?? '', o.deliveryAddress ?? '', o.status,
+@@TRP-REPLACE@@
+  const head = ['Day', 'Time', 'Order', 'Channel', 'Branch', 'Type', 'Table', 'Order slip no.', 'Customer', 'Delivery address', 'Status', 'Items', 'Total (PHP)', 'Payments', 'Receipt no.'];
+  const rows = exportableOrders().map((o) => [dayKey(o.createdAt), clock(o.createdAt), orderLabel(o), isOnlineOrder(o) ? 'Online' : 'Walk-in', o.branch, TYPE_LABEL[o.type] ?? o.type, o.table ?? '', o.slipNo ?? '', o.customerName ?? '', o.deliveryAddress ?? '', o.status,
+@@TRP-END@@
+@@TRP-FIND@@
+  advanceTicket(id); toast(o.type === 'LOCAL_DELIVERY' ? `${orderLabel(o)} is out for delivery.` : o.type === 'DINE_IN' ? `${orderLabel(o)} served to table ${o.table ?? ''}.` : `${orderLabel(o)} handed to the customer.`);
+@@TRP-REPLACE@@
+  advanceTicket(id); toast(o.type === 'LOCAL_DELIVERY' ? `${orderLabel(o)} is out for delivery.` : o.type === 'DINE_IN' ? `${orderLabel(o)} served${o.table ? ' to table ' + o.table : ''}.` : `${orderLabel(o)} handed to the customer.`);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'clear': if (U.editId) cancelEdit(); else { U.cart = []; U.discSel = {}; } break;
+@@TRP-REPLACE@@
+    case 'clear': if (U.editId) cancelEdit(); else { U.cart = []; U.discSel = {}; U.slip = ''; } break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (['cname', 'cphone', 'addr', 'guests', 'table'].includes(key)) U[key] = val;
+@@TRP-REPLACE@@
+  if (['cname', 'cphone', 'addr', 'guests', 'slip'].includes(key)) U[key] = val;
+@@TRP-END@@
