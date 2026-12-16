@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Ordering', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary & Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Order', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', tunarep: 'List of Commissary & Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', comlist: 'Commissaries', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:4px 0 8px">The menu for Online Ordering (Take an online order and the customer kiosk), with its own items, names, prices and photos. Local Ordering keeps its own menu. ${list.length ? '' : '<b>It is empty, so Online Ordering shows the local menu for now.</b> Copy the local menu to start, or add items one by one.'}</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:4px 0 8px">The menu for Online Order (Take an online order and the customer kiosk), with its own items, names, prices and photos. Local Ordering keeps its own menu. ${list.length ? '' : '<b>It is empty, so Online Order shows the local menu for now.</b> Copy the local menu to start, or add items one by one.'}</p>
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'online', label: 'Online Ordering', icon: 'online', tabs: ['online'] },
+@@TRP-REPLACE@@
+  { key: 'online', label: 'Online Order', icon: 'online', tabs: ['online'] },
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online orders', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', tunarep: 'List of Commissary & Cold Storage', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online Order', commissary: 'Commissary Stock-in', common: 'Dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', tunarep: 'List of Commissary & Cold Storage', costing: 'Ingredients & costing', comlist: 'Commissaries', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+      ${card('online', 'Storefront kiosk', `Turn this device into a customer self-order screen for the ${esc(branchName(ctx.branch))} branch. Orders land in Online Ordering for staff to accept. Tap “Staff” on the kiosk to leave it${lockedDown() ? ' (needs a staff sign-in)' : ''}.${live ? '' : ' Needs live sync, or kiosk orders stay on that device.'}`, 'kioskOn', 'Start kiosk on this device')}
+@@TRP-REPLACE@@
+      ${card('online', 'Storefront kiosk', `Turn this device into a customer self-order screen for the ${esc(branchName(ctx.branch))} branch. Orders land in Online Order for staff to accept. Tap “Staff” on the kiosk to leave it${lockedDown() ? ' (needs a staff sign-in)' : ''}.${live ? '' : ' Needs live sync, or kiosk orders stay on that device.'}`, 'kioskOn', 'Start kiosk on this device')}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${cloud() ? '<a class="btn sm" href="./online" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate Online Orders page">Online POS ↗</a>' : ''}${mgr ? '<button class="btn sm" data-act="kioskOn" title="Turn this device into a customer self-order screen">Kiosk mode</button>' : ''}</div>
+@@TRP-REPLACE@@
+      ${cloud() ? '<a class="btn sm" href="./online" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" title="Open the separate Online Order page">Online POS ↗</a>' : ''}${mgr ? '<button class="btn sm" data-act="kioskOn" title="Turn this device into a customer self-order screen">Kiosk mode</button>' : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = `<header class="kiosk-top"><div class="brand">${brandMark()}<div><b>${esc(m?.header || 'Tuna Republik')}</b><span class="tiny">${esc(m?.branchName || 'Online ordering')}${tbl ? ' · Table ' + tbl : ''}</span></div></div></header>`;
+@@TRP-REPLACE@@
+  const head = `<header class="kiosk-top"><div class="brand">${brandMark()}<div><b>${esc(m?.header || 'Tuna Republik')}</b><span class="tiny">${esc(m?.branchName || 'Online Order')}${tbl ? ' · Table ' + tbl : ''}</span></div></div></header>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const chips = views.length > 1 ? `<div class="subtabs" aria-label="Online Orders screens" style="margin:0 0 12px">${views.map(([k, l]) => `<button class="chip" data-act="olPage" data-v="${k}" aria-pressed="${v === k}">${esc(l)}</button>`).join('')}</div>` : '';
+  const body = !ok ? `<div class="card empty">${ctx.user ? 'This sign-in has no Online Ordering access. Ask a manager to add it in Settings › Users.' : 'Sign in to handle online orders.'}</div>`
+@@TRP-REPLACE@@
+  const chips = views.length > 1 ? `<div class="subtabs" aria-label="Online Order screens" style="margin:0 0 12px">${views.map(([k, l]) => `<button class="chip" data-act="olPage" data-v="${k}" aria-pressed="${v === k}">${esc(l)}</button>`).join('')}</div>` : '';
+  const body = !ok ? `<div class="card empty">${ctx.user ? 'This sign-in has no Online Order access. Ask a manager to add it in Settings › Users.' : 'Sign in to handle online orders.'}</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · Online Orders</b>${syncLabel()}</div></div>
+@@TRP-REPLACE@@
+      <div class="brand">${brandMark()}<div><b>Tuna Republik · Online Order</b>${syncLabel()}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${MOD_IMG.online[0]}" alt="${MOD_IMG.online[1]}"><h1>Online Orders · ${esc(branchName(ctx.branch))}</h1></div></div>${chips}${body}</main></div>`;
+@@TRP-REPLACE@@
+    <div class="shell applyonly"><main><div class="modhead"><div class="modtitle"><img class="mascot" src="${MOD_IMG.online[0]}" alt="${MOD_IMG.online[1]}"><h1>Online Order · ${esc(branchName(ctx.branch))}</h1></div></div>${chips}${body}</main></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${info ? `${info.img ? `<img src="${esc(info.img)}" alt="${esc(METHOD_LABEL[k])} QR code" style="max-width:180px">` : ''}<div>${esc(METHOD_LABEL[k])}${info.bank ? ' · ' + esc(info.bank) : ''}${info.number ? ' · <b class="num">' + esc(info.number) + '</b>' : ''}${info.name ? ' · ' + esc(info.name) : ''}</div>` : `<div class="tiny">No ${esc(METHOD_LABEL[k])} account set up yet. Add it in Online Ordering › Digital payment, or send your details by hand.</div>`}
+@@TRP-REPLACE@@
+      ${info ? `${info.img ? `<img src="${esc(info.img)}" alt="${esc(METHOD_LABEL[k])} QR code" style="max-width:180px">` : ''}<div>${esc(METHOD_LABEL[k])}${info.bank ? ' · ' + esc(info.bank) : ''}${info.number ? ' · <b class="num">' + esc(info.number) + '</b>' : ''}${info.name ? ' · ' + esc(info.name) : ''}</div>` : `<div class="tiny">No ${esc(METHOD_LABEL[k])} account set up yet. Add it in Online Order › Digital payment, or send your details by hand.</div>`}
+@@TRP-END@@

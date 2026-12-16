@@ -1,0 +1,88 @@
+@@TRP-FIND@@
+/* tablet mode: touch-first layout for 10-12" tablets (the default; Settings › Screen layout switches a device to Desktop) */
+@@TRP-REPLACE@@
+/* tablet mode: touch-first layout for 10-12" tablets (the default; Settings › Layout › Screen layout: Auto, Phone, Tablet or Desktop) */
+@@TRP-END@@
+@@TRP-FIND@@
+}
+/* Small dish boxes on Local Ordering and Online Ordering (2026-11-17): more dishes per row, photo still shown whole */
+@@TRP-REPLACE@@
+}
+/* patch436: Settings > Layout > Screen layout "Phone" (also what Auto picks on a phone): slim icon menu, one column, the order panel slides up from below */
+.phone body{font-size:15px}
+.phone .shell{grid-template-columns:64px minmax(0,1fr);gap:8px}
+.phone .tabs .tab{flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:5px 0;font-size:10px;letter-spacing:-.01em;text-align:center}
+.phone .tabs .tab .tab-l{max-width:100%}
+.phone .tabs .tab .tl-full{display:none}
+.phone .tabs .tab .tl-short{display:block}
+.phone .tabs .badge{position:absolute;top:2px;right:2px;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:10px}
+.phone .btn.sm{min-height:40px}
+.phone .qty button{width:40px;height:40px}
+.phone .field input,.phone .field select,.phone .field textarea{font-size:16px}
+.phone .modhead h1{font-size:20px}
+.phone .modtitle .mascot{height:56px}
+.phone .card{padding:12px}
+.phone .two,.phone .ol-cols,.phone .order{grid-template-columns:minmax(0,1fr)}
+.phone .cart{position:fixed;left:0;right:0;bottom:0;z-index:30;border-radius:16px 16px 0 0;transform:translateY(100%);visibility:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.25);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.phone .shell .card.cart,.phone .cart{top:auto;max-height:86vh}
+.phone .cart.open{transform:none;visibility:visible;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.phone .cart-fab{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:31;min-height:52px;border-radius:14px;background:var(--brand);color:var(--brand-ink);border:0;font-weight:700;justify-content:space-between;align-items:center;padding:0 18px}
+/* the open order panel no longer covers its own Close order button */
+@media (max-width:900px){.cart.open{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}.cart-fab{z-index:31}}
+/* Small dish boxes on Local Ordering and Online Ordering (2026-11-17): more dishes per row, photo still shown whole */
+@@TRP-END@@
+@@TRP-FIND@@
+const tabletMode = () => dev.get('layout', 'tablet') !== 'desktop';   // tablet is the default
+@@TRP-REPLACE@@
+const LAYOUTS = { auto: 'Auto', phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop' };
+const layoutPick = () => { const v = dev.get('layout', 'tablet'); return Object.hasOwn(LAYOUTS, v) ? v : 'tablet'; };   // tablet is the default
+// Auto (patch436): a phone or a very narrow window is Phone, a computer with a mouse is Desktop, anything else is Tablet.
+// The screen size, not the window height, tells a phone held sideways: the keyboard on a tablet makes the window low.
+function autoLayout() {
+  const w = globalThis.innerWidth || 1024, mq = (q) => !!globalThis.matchMedia?.(q).matches, sc = globalThis.screen;
+  if (w <= 600 || (mq('(pointer: coarse)') && sc && Math.min(sc.width, sc.height) < 600)) return 'phone';
+  return mq('(pointer: fine)') && w > 900 ? 'desktop' : 'tablet';
+}
+const layoutNow = () => (layoutPick() === 'auto' ? autoLayout() : layoutPick());
+let shownLayout = '';
+function applyLayout() {
+  const now = layoutNow(), cl = globalThis.document?.documentElement?.classList;
+  cl?.toggle('tablet', now === 'tablet'); cl?.toggle('phone', now === 'phone'); shownLayout = now;
+}
+const autoCheck = () => { if (layoutPick() === 'auto' && layoutNow() !== shownLayout) { applyLayout(); render(false); } };
+globalThis.addEventListener?.('resize', autoCheck);
+globalThis.matchMedia?.('(pointer: fine)')?.addEventListener?.('change', autoCheck);   // a mouse was plugged in or removed
+@@TRP-END@@
+@@TRP-FIND@@
+  const tab = tabletMode(), c = S.config;
+@@TRP-REPLACE@@
+  const pick = layoutPick(), c = S.config;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="layout" data-v="tablet" aria-pressed="${tab}">Tablet</button><button data-act="layout" data-v="desktop" aria-pressed="${!tab}">Desktop</button></div>
+      <div class="tiny" style="color:var(--ink2)">Tablet: big touch buttons and a slim icon menu, for tablets at the counter and in the kitchen. Desktop: smaller controls and full menu names, for a computer with a mouse. Saved on this device only.</div></div>`;
+@@TRP-REPLACE@@
+      <div class="seg" role="group" aria-label="Screen layout">${Object.entries(LAYOUTS).map(([k, l]) => `<button data-act="layout" data-v="${k}" aria-pressed="${pick === k}">${l}</button>`).join('')}</div>
+      ${pick === 'auto' ? `<div class="note">Auto is showing the <b>${LAYOUTS[layoutNow()]}</b> layout on this device.</div>` : ''}
+      <div class="tiny" style="color:var(--ink2)">Auto: the POS picks Phone, Tablet or Desktop to suit this device. Phone: a slim icon menu and one column, for a phone. Tablet: big touch buttons, for tablets at the counter and in the kitchen. Desktop: smaller controls and full menu names, for a computer with a mouse. Saved on this device only.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>This device</b>${shareCtl()}</div><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${tab ? 'Tablet' : 'Desktop'}</div></div>`;
+@@TRP-REPLACE@@
+    <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>This device</b>${shareCtl()}</div><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not shared with other devices).'} · Branch: ${esc(branchName(ctx.branch))} · Role: ${esc(ctx.can.label)}${ctx.user ? ' · Signed in as ' + esc(ctx.user.name) : ''} · Layout: ${LAYOUTS[pick]}${pick === 'auto' ? ' (' + LAYOUTS[layoutNow()] + ')' : ''}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  globalThis.document?.documentElement?.classList?.toggle('tablet', tabletMode());
+@@TRP-REPLACE@@
+  applyLayout();
+@@TRP-END@@
+@@TRP-FIND@@
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab${m.key === 'commissary' ? ' peach' : ''}" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(tabletMode() ? m.short : m.label)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-REPLACE@@
+    <nav class="tabs" aria-label="Modules">${mods.map((m) => `<button class="tab${m.key === 'commissary' ? ' peach' : ''}" data-act="mod" data-v="${m.key}" title="${esc(m.label)}" ${curMod === m.key ? 'aria-current="page"' : ''}>${tabIcon(m.icon)}<span class="tab-l tl-full">${esc(layoutNow() === 'desktop' ? m.label : m.short)}</span><span class="tab-l tl-short">${esc(m.short)}</span>${modBadge(m)}</button>`).join('')}</nav>
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'layout': dev.set('layout', v === 'desktop' ? 'desktop' : 'tablet'); toast(v === 'desktop' ? 'Desktop layout on this device.' : 'Tablet layout on this device.'); break;
+@@TRP-REPLACE@@
+    case 'layout': if (!Object.hasOwn(LAYOUTS, v)) break; dev.set('layout', v); toast(v === 'auto' ? `Auto layout on this device: ${LAYOUTS[layoutNow()]}.` : `${LAYOUTS[v]} layout on this device.`); break;
+@@TRP-END@@
