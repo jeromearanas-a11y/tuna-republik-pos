@@ -1,0 +1,107 @@
+@@TRP-FIND@@
+.msales{max-width:calc(100vw - 32px)}
+.msales td{vertical-align:middle}
+@@TRP-REPLACE@@
+.msales{max-width:calc(100vw - 32px)}
+.mshd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mshd>div{min-width:0}
+.msales td{vertical-align:middle}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${m.label} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div class="mshd"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${m.label} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>${rows.length ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales msday" role="dialog" aria-label="Monthly Sales per day, ${esc(branchName(b))}"><div><h2 style="font-size:18px">${esc(branchName(b))}</h2><div class="tiny">${m.title} · ${m.label}</div></div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales msday" role="dialog" aria-label="Monthly Sales per day, ${esc(branchName(b))}"><div class="mshd"><div><h2 style="font-size:18px">${esc(branchName(b))}</h2><div class="tiny">${m.title} · ${m.label}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order slips, ${esc(branchName(b))}, ${monthDayName(d, true)}"><div><h2 style="font-size:18px">Order slips · ${monthDayName(d, true)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order slips, ${esc(branchName(b))}, ${monthDayName(d, true)}"><div class="mshd"><div><h2 style="font-size:18px">Order slips · ${monthDayName(d, true)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn" data-act="monthDays" data-v="${esc(b)}">‹ Back to dates</button></div></div>`;
+}
+@@TRP-REPLACE@@
+    <button class="btn" data-act="monthDays" data-v="${esc(b)}">‹ Back to dates</button></div></div>`;
+}
+// patch453: Export (Excel or PDF) of the Monthly Sales pop-up on screen: sales per branch, one branch day by day, or the order slips of one date. Exact amounts, with centavos.
+const monthExpBtn = () => `<button class="btn sm noprint" data-act="monthExp" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center;flex:none">${exportTile('export', 'sm')}Export</button>`;
+function monthExpTable() {   // the table on screen as a report table ({ title, scope, head, rows, foot, num, note }) and its file name
+  const { b, d } = U.modal ?? {}, m = monthSales(), slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), ch = m.ch === 'ONLINE' ? 'Online' : m.ch === 'LOCAL' ? 'Walk-in' : '';
+  const per = `${m.from}${m.to === m.from ? '' : '-to-' + m.to}`, tail = ch ? '-' + slug(ch) : '', sc = (x) => [...x, ch].filter(Boolean).join(' · ');
+  if (b && d) {
+    const list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort((x, y) => x.paidAt - y.paidAt), sum = (f) => money(list.reduce((t, o) => t + f(o), 0));
+    const from = (o) => o.kTimes?.NEW ?? o.createdAt, to = (o) => o.kTimes?.SERVED ?? null, done = list.filter(to), at = (t) => (dayKey(t) === d ? '' : dayKey(t) + ' ') + clock(t), mn = (ms) => { const n = mins(ms); return n < 1 ? '<1' : n; };
+    const avg = done.length ? mn(done.reduce((t, o) => t + Math.max(0, to(o) - from(o)), 0) / done.length) : null;
+    return { file: `order-slips-${d}-${slug(branchName(b))}${tail}`, title: 'Order slips', scope: sc([branchName(b), monthDayName(d, true)]), fs: 8.5, cols: { 3: { minCellWidth: 50 }, 4: { minCellWidth: 50 }, 5: { minCellWidth: 50 } }, num: [6, 8, 9],
+      head: ['Slip no.', 'Order no.', 'Type', 'Paid at', 'Order placed', 'Served', 'Minutes serve', 'Items', 'Gross sales', 'Amount paid'],
+      rows: list.map((o) => [String(o.slipNo || '–'), orderLabel(o), (isOnlineOrder(o) ? 'Online · ' : '') + orderPlace({ ...o, slipNo: '' }), clock(o.paidAt), at(from(o)), to(o) ? at(to(o)) : 'Not served yet', to(o) ? mn(to(o) - from(o)) : '–',
+        (o.items ?? []).map((i) => `${i.qty} × ${i.name}${(i.mods ?? []).map((x) => ' + ' + x.name).join('')}`).join('; '), money(o.pricing.grossCents), money(o.pricing.totalCents)]),
+      foot: [`Total: ${list.length} slip${list.length === 1 ? '' : 's'}`, '', '', '', '', '', avg == null ? '' : 'Average ' + avg, '', sum((o) => o.pricing.grossCents), sum((o) => o.pricing.totalCents)],
+      note: 'Minutes serve is from when the order was placed to when it was marked served in the Kitchen Display. Gross sales is before discounts; Amount paid is after discounts and service charge.' };
+  }
+  if (b) {
+    const by = {}; let c = 0, n = 0; for (const o of monthPaid(m, b)) { const k = dayKey(o.paidAt); by[k] = by[k] ?? { c: 0, n: 0 }; by[k].c += o.pricing.grossCents; by[k].n++; c += o.pricing.grossCents; n++; }
+    return { file: `monthly-sales-${per}-${slug(branchName(b))}${tail}`, title: 'Monthly Sales per day', scope: sc([branchName(b), m.label]), num: [1, 2], head: ['Date', 'Sales per day', 'No. of order slips'],
+      rows: Object.keys(by).sort().map((k) => [monthDayName(k, true), money(by[k].c), by[k].n]), foot: ['Total', money(c), n], note: 'Only dates with sales are listed. Gross sales, before discounts. Each paid order counts as one order slip, on the day it was paid.' };
+  }
+  const a = m.a, avg = (c) => money(divRound(c, m.days)), none = branchesIn(m.br).filter((x) => !(x in a.byBranch));
+  const rows = Object.keys(a.byBranch).map((x) => [x, aggregatePeriod(m.orders, m.from, m.to, x).grossCents]).sort((x, y) => y[1] - x[1]);
+  return { file: `monthly-sales-${per}-${m.br ? slug(branchName(m.br)) : 'all-branches'}${tail}`, title: 'Monthly Sales per branch', scope: sc([m.br ? branchName(m.br) : 'All branches', m.label]), num: [1, 2], head: ['Branch', 'Gross Sales', 'Average Sales/day'],
+    rows: rows.map(([x, c]) => [branchName(x), money(c), avg(c)]), foot: ['Total', money(a.grossCents), avg(a.grossCents)],
+    note: `Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` - discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.${none.length ? ' No sales yet: ' + none.map(branchName).join(', ') + '.' : ''}` };
+}
+function monthExpModal() {
+  const t = monthExpTable(), off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Export ${esc(t.title)}"><h2 style="font-size:18px">Export · ${esc(t.title)}</h2><div class="tiny">${esc(t.scope)}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="monthXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">Money is saved as numbers you can add up, with centavos.</span></span></button>
+    <button class="expopt" data-act="monthPdf">${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The same table, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view. PDF opens on screen.</div>'}
+    <button class="btn" data-act="monthExpBack">‹ Back</button></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+async function reportPdf(all) {
+  const ts = repExpTables(all), title = all ? 'Reports' : ts[0].title, name = repExpName(all, 'pdf'), scope = ts[0].scope;   // read now, before the PDF maker loads
+@@TRP-REPLACE@@
+function reportPdf(all) { const ts = repExpTables(all); return tablesPdf(ts, all ? 'Reports' : ts[0].title, repExpName(all, 'pdf')); }   // the tables are read now, before the PDF maker loads
+async function tablesPdf(ts, title, name) {   // patch453: also the Monthly Sales pop-ups
+  const scope = ts[0].scope;
+@@TRP-END@@
+@@TRP-FIND@@
+    doc.autoTable({ head: [t.head.map(clean)], body: t.rows.length ? t.rows.map((r) => r.map(cell)) : [[{ content: 'Nothing to report for this period.', colSpan: t.head.length }]], ...(t.foot && t.rows.length ? { foot: [t.foot.map(cell)], showFoot: 'lastPage' } : {}), startY: y, theme: 'grid', margin: { left: M, right: M, bottom: 34 },
+      styles: { fontSize: t.head.length > 9 ? 7.5 : 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [242, 242, 242], textColor: 20, fontStyle: 'bold', lineWidth: 0.1 },
+@@TRP-REPLACE@@
+    doc.autoTable({ head: [t.head.map(clean)], body: t.rows.length ? t.rows.map((r) => r.map(cell)) : [[{ content: 'Nothing to report for this period.', colSpan: t.head.length }]], ...(t.foot && t.rows.length ? { foot: [t.foot.map(cell)], showFoot: 'lastPage' } : {}), startY: y, theme: 'grid', rowPageBreak: 'avoid', columnStyles: t.cols ?? {}, margin: { left: M, right: M, bottom: 34 },
+      styles: { fontSize: t.fs ?? (t.head.length > 9 ? 7.5 : 9), cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [242, 242, 242], textColor: 20, fontStyle: 'bold', lineWidth: 0.1 },
+@@TRP-END@@
+@@TRP-FIND@@
+function reportXlsx(all) {
+  const name = repExpName(all, 'xlsx'), sheets = repExpTables(all).map((t) => {
+@@TRP-REPLACE@@
+const reportXlsx = (all) => tablesXlsx(repExpTables(all), repExpName(all, 'xlsx'));
+function tablesXlsx(ts, name) {
+  const sheets = ts.map((t) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); }   // patch443, patch444, patch445
+@@TRP-REPLACE@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); if (m.x) html = `<div inert>${html}</div>${monthExpModal()}`; }   // patch443, patch444, patch445
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'monthDays': return openModal({ kind: 'monthSales', b: v });
+    case 'monthSlips': return U.modal?.b ? openModal({ kind: 'monthSales', b: U.modal.b, d: v }) : undefined;
+@@TRP-REPLACE@@
+    case 'monthDays': return openModal({ kind: 'monthSales', b: v });
+    case 'monthExp': return U.modal?.kind === 'monthSales' ? openModal({ ...U.modal, x: 1 }) : undefined;   // patch453
+    case 'monthExpBack': case 'monthPdf': case 'monthXlsx': {
+      if (U.modal?.kind !== 'monthSales') return;
+      const t = name === 'monthExpBack' ? null : monthExpTable(), { x, ...back } = U.modal; openModal(back);
+      return !t ? undefined : name === 'monthPdf' ? tablesPdf([t], t.title, t.file + '.pdf') : tablesXlsx([t], t.file + '.xlsx');
+    }
+    case 'monthSlips': return U.modal?.b ? openModal({ kind: 'monthSales', b: U.modal.b, d: v }) : undefined;
+@@TRP-END@@

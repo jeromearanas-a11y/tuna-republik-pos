@@ -439,3 +439,4 @@ patch449 (2026-12-16): Side bar: a button at the top shows the icons only, or th
 patch450 (2026-12-16): Dashboard: the Monthly Sales box is medium size (figure up to 40px, was 60px).
 patch451 (2026-12-16): Dashboard: the four boxes beside Monthly Sales are two by two (one column on phones).
 patch452 (2026-12-16): Module menu boxes have no fill; Dashboard Overview and its pop-ups show no decimals; Grand Total stock box removed from the Dashboard (still in Commissary).
+patch453 (2026-12-16): Dashboard Monthly Sales pop-ups (per branch, per date, order slips) have an Export box: Excel or PDF, exact amounts; PDF rows never split across pages.
