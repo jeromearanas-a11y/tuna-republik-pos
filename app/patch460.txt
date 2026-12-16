@@ -1,0 +1,16 @@
+@@TRP-FIND@@
+  const mon = new Date(from + 'T00:00:00Z').toLocaleDateString('en-PH', { month: 'short', timeZone: 'UTC' });
+  return { from, to, br, ch, orders, a, days, prevCents: aggregatePeriod(orders, lm.from, lto, br).totalCents, label: `${mon} 1${days > 1 ? '–' + days : ''}, ${from.slice(0, 4)}`, title: 'Monthly Sales' + (ch === 'ONLINE' ? ' · Online' : ch === 'LOCAL' ? ' · Walk-in' : '') };
+@@TRP-REPLACE@@
+  return { from, to, br, ch, orders, a, days, prevCents: aggregatePeriod(orders, lm.from, lto, br).totalCents, title: 'Monthly Sales' + (ch === 'ONLINE' ? ' · Online' : ch === 'LOCAL' ? ' · Walk-in' : '') };
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${m.label}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),40px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + pctD(d) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-REPLACE@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${monthSpan(m)}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),40px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + pctD(d) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    T('Sales overview', ['Item', 'Value'], [[`Monthly Sales (${m.label})`, money(m.a.totalCents)], ...(mode === 'PERIOD' ? [['Sales in the period', money(a.totalCents)]] : []), ...split, ['Transactions', a.transactions], ['Average transaction', money(a.averageCents)], ['Top product', a.topProducts[0]?.name ?? '-'], ['Top branch', top[0] ? branchName(top[0][0]) : '-'],
+@@TRP-REPLACE@@
+    T('Sales overview', ['Item', 'Value'], [[`Monthly Sales (${monthSpan(m)})`, money(m.a.totalCents)], ...(mode === 'PERIOD' ? [['Sales in the period', money(a.totalCents)]] : []), ...split, ['Transactions', a.transactions], ['Average transaction', money(a.averageCents)], ['Top product', a.topProducts[0]?.name ?? '-'], ['Top branch', top[0] ? branchName(top[0][0]) : '-'],
+@@TRP-END@@

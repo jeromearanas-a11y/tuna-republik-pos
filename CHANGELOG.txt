@@ -446,3 +446,4 @@ patch456 (2026-12-16): Dashboard Overview: Export button beside the Sales overvi
 patch457 (2026-12-16): Dashboard data no longer late: cloud4.js loads the sales and other small records first and the photos after, keeps the copy on the device in IndexedDB (it had outgrown localStorage on phones and Safari), checks the full record list on opening; the app shows Loading or Updating instead of a zero, and does not save a photo record before its photo has arrived.
 patch458 (2026-12-16): Module menu: the icons have no coloured tile (the drawing carries the colour); under the mouse pointer the module name shows on light see-through orange, as a label beside the icon when the menu shows icons only.
 patch459 (2026-12-16): Dashboard > Monthly Sales pop-up: dates as mm/dd/yy in the branch view, its order slips, the period line and their exports.
+patch460 (2026-12-16): Dashboard > the Monthly Sales box and its line in the Dashboard export show the dates as mm/dd/yy.
