@@ -1,0 +1,64 @@
+@@TRP-FIND@@
+.msales.msday td:first-child{white-space:nowrap}
+.msday .scroll{min-height:150px;overflow:auto}
+@@TRP-REPLACE@@
+.msales.msday td:first-child{white-space:nowrap}
+.msales.msslip td:first-child{white-space:normal}
+.msslip tbody td{vertical-align:top}
+.msslip td:last-child{white-space:nowrap}
+.msday .scroll{min-height:150px;overflow:auto}
+@@TRP-END@@
+@@TRP-FIND@@
+// patch444: one branch of the Monthly Sales pop-up, day by day: Date, Sales per day (gross, so the days add up to the branch's Gross Sales) and No. of order slips (paid orders)
+@@TRP-REPLACE@@
+// patch444, patch445: one branch of the Monthly Sales pop-up, day by day: Date, Sales per day (gross, so the days add up to the branch's Gross Sales) and No. of order slips (paid orders). Only dates with sales are listed.
+const monthPaid = (m, b) => m.orders.filter((o) => o.branch === b && branchMatch(b, m.br) && o.status === 'PAID' && o.paidAt && dayKey(o.paidAt) >= m.from && dayKey(o.paidAt) <= m.to);
+const monthDayName = (d, long) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const o of m.orders) {
+    if (o.branch !== b || !branchMatch(b, m.br) || o.status !== 'PAID' || !o.paidAt) continue;
+    const d = dayKey(o.paidAt); if (d < m.from || d > m.to) continue;
+    by[d] = by[d] ?? { c: 0, n: 0 }; by[d].c += o.pricing.grossCents; by[d].n++; cents += o.pricing.grossCents; slips++;
+  }
+  const rows = Array.from({ length: m.days }, (_, i) => { const d = m.from.slice(0, 8) + String(i + 1).padStart(2, '0'), x = by[d];
+    return `<tr${x ? '' : ' style="color:var(--muted)"'}><td>${new Date(d + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}</td><td class="r">${peso(x?.c ?? 0)}</td><td class="r">${x?.n ?? 0}</td></tr>`; }).join('');
+@@TRP-REPLACE@@
+  for (const o of monthPaid(m, b)) { const d = dayKey(o.paidAt); by[d] = by[d] ?? { c: 0, n: 0 }; by[d].c += o.pricing.grossCents; by[d].n++; cents += o.pricing.grossCents; slips++; }
+  const rows = Object.keys(by).sort().map((d) => `<tr><td>${monthDayName(d)}</td><td class="r">${peso(by[d].c)}</td><td class="r" style="padding-top:0;padding-bottom:0"><button type="button" data-act="monthSlips" data-v="${d}" aria-haspopup="dialog" aria-label="${by[d].n} order slip${by[d].n === 1 ? '' : 's'} on ${monthDayName(d)}, view" style="background:none;border:0;padding:10px 0 10px 16px;min-width:56px;min-height:44px;font:inherit;font-weight:600;text-align:right;color:var(--brand-text);text-decoration:underline;cursor:pointer">${by[d].n} ›</button></td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table><thead><tr><th>Date</th><th class="r">Sales per day</th><th class="r">No. of order slips</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(cents)}</b></td><td class="r"><b>${slips}</b></td></tr></tfoot></table></div>
+    <div class="tiny">Gross sales, before discounts. Each paid order counts as one order slip, on the day it was paid.</div>
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Date</th><th class="r">Sales per day</th><th class="r">No. of order slips</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(cents)}</b></td><td class="r"><b>${slips}</b></td></tr></tfoot></table></div>
+    <div class="tiny">Click the number of order slips to see them. Only dates with sales are listed.</div><div class="tiny">Gross sales, before discounts. Each paid order counts as one order slip, on the day it was paid.</div>` : '<div class="empty">No sales yet this month.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="monthSales">‹ All branches</button><button class="btn" style="flex:1" data-act="closeModal">Close</button></div></div></div>`;
+}
+@@TRP-REPLACE@@
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="monthSales">‹ All branches</button><button class="btn" style="flex:1" data-act="closeModal">Close</button></div></div></div>`;
+}
+// patch445: the order slips of one date, laid over the day list
+function monthSlipsModal(b, d) {
+  const m = monthSales(), list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort((x, y) => x.paidAt - y.paidAt), sum = list.reduce((t, o) => t + o.pricing.grossCents, 0);
+  const rows = list.map((o) => `<tr><td><b>${o.slipNo ? esc(o.slipNo) : '–'}</b><div class="tiny">${orderLabel(o)} · ${clock(o.paidAt)}</div><div class="tiny">${isOnlineOrder(o) ? 'Online · ' : ''}${esc(orderPlace({ ...o, slipNo: '' }))}</div></td><td>${(o.items ?? []).map((i) => `<div>${i.qty} × ${esc(i.name)}${(i.mods ?? []).map((x) => `<span class="tiny"> + ${esc(x.name)}</span>`).join('')}</div>`).join('')}</td><td class="r">${peso(o.pricing.grossCents)}${o.pricing.totalCents !== o.pricing.grossCents ? `<div class="tiny">Paid ${peso(o.pricing.totalCents)}</div>` : ''}</td></tr>`).join('');
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order slips, ${esc(branchName(b))}, ${monthDayName(d, true)}"><div><h2 style="font-size:18px">Order slips · ${monthDayName(d, true)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Slip no.</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(sum)}</b></td></tr></tfoot></table></div>${list.some((o) => !o.slipNo) ? '<div class="tiny">– means no order slip no. was entered for that order.</div>' : ''}` : '<div class="empty">No paid orders on this date.</div>'}
+    <button class="btn" data-act="monthDays" data-v="${esc(b)}">‹ Back to dates</button></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'monthSales') html = m.b ? monthDaysModal(m.b) : monthSalesModal();   // patch443, patch444
+@@TRP-REPLACE@@
+    else if (m.kind === 'monthSales') html = m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal();   // patch443, patch444, patch445
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'monthDays': return openModal({ kind: 'monthSales', b: v });
+    case 'logoClear': return applyLogo('');
+@@TRP-REPLACE@@
+    case 'monthDays': return openModal({ kind: 'monthSales', b: v });
+    case 'monthSlips': return U.modal?.b ? openModal({ kind: 'monthSales', b: U.modal.b, d: v }) : undefined;
+    case 'logoClear': return applyLogo('');
+@@TRP-END@@
