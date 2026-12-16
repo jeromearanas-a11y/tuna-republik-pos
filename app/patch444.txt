@@ -1,0 +1,58 @@
+@@TRP-FIND@@
+.msales{max-width:calc(100vw - 32px)}
+@media (max-width:480px){.msales{padding:14px}.msales table{font-size:13px}.msales th,.msales td{padding-left:4px;padding-right:4px}.msales th{font-size:10.5px;letter-spacing:0}}
+@@TRP-REPLACE@@
+.msales{max-width:calc(100vw - 32px)}
+.msales td{vertical-align:middle}
+.msales.msday td:first-child{white-space:nowrap}
+.msday .scroll{min-height:150px;overflow:auto}
+.msday thead th,.msday tfoot td{position:sticky;background:var(--surface);z-index:1}
+.msday thead th{top:0}
+.msday tfoot td{bottom:0;border-top:1px solid var(--ring)}
+@media (max-width:480px){.msales{padding:14px}.msales table{font-size:13px}.msales th,.msales td{padding-left:4px;padding-right:4px}.msales th{font-size:10.5px;letter-spacing:0}}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Gross Sales</th><th class="r">Average Sales/day</th></tr></thead><tbody>${rows.map(([b, c]) => `<tr><td>${esc(branchName(b))}</td><td class="r">${peso(c)}</td><td class="r">${avg(c)}</td></tr>`).join('')}</tbody>${rows.length > 1 ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(a.grossCents)}</b></td><td class="r"><b>${avg(a.grossCents)}</b></td></tr></tfoot>` : ''}</table></div>` : '<div class="empty">No sales yet this month.</div>'}
+@@TRP-REPLACE@@
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Gross Sales</th><th class="r">Average Sales/day</th></tr></thead><tbody>${rows.map(([b, c]) => `<tr><td style="padding-top:0;padding-bottom:0"><button type="button" data-act="monthDays" data-v="${esc(b)}" aria-label="${esc(branchName(b))}, sales per day" style="background:none;border:0;padding:10px 0;min-height:44px;width:100%;font:inherit;font-weight:600;text-align:left;color:var(--brand-text);text-decoration:underline;cursor:pointer">${esc(branchName(b))} ›</button></td><td class="r">${peso(c)}</td><td class="r">${avg(c)}</td></tr>`).join('')}</tbody>${rows.length > 1 ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(a.grossCents)}</b></td><td class="r"><b>${avg(a.grossCents)}</b></td></tr></tfoot>` : ''}</table></div>` : '<div class="empty">No sales yet this month.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length ? `<div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+@@TRP-REPLACE@@
+    ${rows.length ? `<div class="tiny">Click a branch to see its sales per day.</div><div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+@@TRP-REPLACE@@
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+// patch444: one branch of the Monthly Sales pop-up, day by day: Date, Sales per day (gross, so the days add up to the branch's Gross Sales) and No. of order slips (paid orders)
+function monthDaysModal(b) {
+  const m = monthSales(), by = {}; let cents = 0, slips = 0;
+  for (const o of m.orders) {
+    if (o.branch !== b || !branchMatch(b, m.br) || o.status !== 'PAID' || !o.paidAt) continue;
+    const d = dayKey(o.paidAt); if (d < m.from || d > m.to) continue;
+    by[d] = by[d] ?? { c: 0, n: 0 }; by[d].c += o.pricing.grossCents; by[d].n++; cents += o.pricing.grossCents; slips++;
+  }
+  const rows = Array.from({ length: m.days }, (_, i) => { const d = m.from.slice(0, 8) + String(i + 1).padStart(2, '0'), x = by[d];
+    return `<tr${x ? '' : ' style="color:var(--muted)"'}><td>${new Date(d + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}</td><td class="r">${peso(x?.c ?? 0)}</td><td class="r">${x?.n ?? 0}</td></tr>`; }).join('');
+  return `<div class="scrim"><div class="modal msales msday" role="dialog" aria-label="Monthly Sales per day, ${esc(branchName(b))}"><div><h2 style="font-size:18px">${esc(branchName(b))}</h2><div class="tiny">${m.title} · ${m.label}</div></div>
+    <div class="scroll"><table><thead><tr><th>Date</th><th class="r">Sales per day</th><th class="r">No. of order slips</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(cents)}</b></td><td class="r"><b>${slips}</b></td></tr></tfoot></table></div>
+    <div class="tiny">Gross sales, before discounts. Each paid order counts as one order slip, on the day it was paid.</div>
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="monthSales">‹ All branches</button><button class="btn" style="flex:1" data-act="closeModal">Close</button></div></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'monthSales') html = monthSalesModal();   // patch443
+@@TRP-REPLACE@@
+    else if (m.kind === 'monthSales') html = m.b ? monthDaysModal(m.b) : monthSalesModal();   // patch443, patch444
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'monthSales': return openModal({ kind: 'monthSales' });
+    case 'logoClear': return applyLogo('');
+@@TRP-REPLACE@@
+    case 'monthSales': return openModal({ kind: 'monthSales' });
+    case 'monthDays': return openModal({ kind: 'monthSales', b: v });
+    case 'logoClear': return applyLogo('');
+@@TRP-END@@
