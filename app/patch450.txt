@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+.skyfill{background:#87ceeb;color:#0b0b0b;border-radius:12px;padding:12px 18px}
+@@TRP-REPLACE@@
+.skyfill{background:#87ceeb;color:#0b0b0b;border-radius:12px;padding:10px 14px}
+@@TRP-END@@
+@@TRP-FIND@@
+function monthBox() {   // the sky-blue box; a click opens the details per branch
+@@TRP-REPLACE@@
+function monthBox() {   // the sky-blue box, medium size since patch450; a click opens the details per branch
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${m.label}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),60px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + d.toFixed(1) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-REPLACE@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${m.label}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),40px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + d.toFixed(1) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-END@@
