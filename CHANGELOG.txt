@@ -442,3 +442,4 @@ patch452 (2026-12-16): Module menu boxes have no fill; Dashboard Overview and it
 patch453 (2026-12-16): Dashboard Monthly Sales pop-ups (per branch, per date, order slips) have an Export box: Excel or PDF, exact amounts; PDF rows never split across pages.
 patch454 (2026-12-16): Dashboard Overview has an Export box (Excel, PDF) beside Show; every coloured box there has one very light orange fill.
 patch455 (2026-12-16): Dashboard Overview: the Export box beside Show is removed (the Monthly Sales pop-ups keep their Export button; the light orange boxes stay).
+patch456 (2026-12-16): Dashboard Overview: Export button beside the Sales overview title, opening Excel and PDF (the Dashboard tables for the period, sales and branch chosen).

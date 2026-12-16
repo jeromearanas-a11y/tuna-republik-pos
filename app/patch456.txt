@@ -1,0 +1,85 @@
+@@TRP-FIND@@
+}
+function viewDashboardMain() {
+@@TRP-REPLACE@@
+}
+// patch456: Export button beside the Sales overview title: the Dashboard's figures for the period, sales channel and branch chosen on screen, as Excel (one sheet per box) or PDF. Exact amounts, with centavos.
+function dashExpModal() {
+  const off = DOWNLOADS ? '' : ' disabled', x = dashExpTables();
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Export Dashboard"><h2 style="font-size:18px">Export · Dashboard</h2><div class="tiny">${esc(x.ts[0].scope)}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="dashXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One sheet for each part of the Dashboard. Money is saved as numbers you can add up, with centavos.</span></span></button>
+    <button class="expopt" data-act="dashPdf">${exportTile('pdf')}<span><b>PDF</b><span class="tiny">The same tables, ready to print or share.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving files is not available in this view. PDF opens on screen.</div>'}
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+function dashExpTables() {   // { file, ts }: one report table per Dashboard box; a box with nothing in it is left out. Customer names and addresses are never included.
+  const day = U.dashDay ?? dayKey(Date.now()), br = dashBr(), mode = U.dashMode ?? 'MONTHLY', rng = dashRange(day, mode), ch = dashCh(), all = allOrders(), orders = chOrders(all, ch), a = aggregatePeriod(orders, rng.from, rng.to, br), m = monthSales();
+  const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), chName = ch === 'ONLINE' ? 'Online' : ch === 'LOCAL' ? 'Walk-in' : '', brName = br ? branchName(br) : 'All branches', per = rng.from === rng.to ? rng.from : rng.from + ' to ' + rng.to;
+  const sc = (p) => [brName, p, chName].filter(Boolean).join(' · '), scope = sc(per), sumC = (rows, f) => rows.reduce((t, r) => t + f(r), 0), pc = (c, t) => (t ? divRound(c * 1000, t) / 10 : 0) + '%';
+  const part = (c) => aggregatePeriod(chOrders(orders, c), rng.from, rng.to, br), top = Object.entries(a.byBranch).sort((x, y) => y[1] - x[1]);
+  const split = ch === 'ALL' ? [['Walk-in', part('LOCAL')], ['Online', part('ONLINE')]].flatMap(([l, p]) => [[`${l} sales`, money(p.totalCents)], [`${l} transactions`, p.transactions]]) : [];
+  const T = (title, head, rows, foot, note, num, sco) => ({ title, scope: sco ?? scope, sub: sco, head, rows, foot, note, num });
+  const ld = localDeliverySummary(orders, rng.from, rng.to, br, Date.now(), S.config.warnMin, S.config.lateMin), hrs = Object.keys(a.byHour).map(Number).sort((x, y) => x - y), week = dailyTotals(orders, rng.to, 7, br), pay = Object.entries(a.byMethod).sort((x, y) => y[1] - x[1]), payC = sumC(pay, (p) => p[1]);
+  const gc = gcashRows(orders, rng, br), ts = topSoldData(), byS = U.topBy === 'SALES', rec = recordData(), mo = U.recGrain === 'MONTH', tr = rec.tot;
+  const list = [
+    T('Sales overview', ['Item', 'Value'], [[`Monthly Sales (${m.label})`, money(m.a.totalCents)], ...(mode === 'PERIOD' ? [['Sales in the period', money(a.totalCents)]] : []), ...split, ['Transactions', a.transactions], ['Average transaction', money(a.averageCents)], ['Top product', a.topProducts[0]?.name ?? '-'], ['Top branch', top[0] ? branchName(top[0][0]) : '-'],
+      ['Net sales (ex-VAT)', money(a.netCents)], ['Discounts', money(a.discountCents)], ['Customers', a.customers], ['Voids', a.voids], ['Voids amount', money(a.voidCents)], ['Refunds', a.refunds], ['Refunds amount', money(a.refundCents)], ['COGS (food cost)', a.foodCostPct + '%'], ['Gross profit', money(a.grossProfitCents)]], null, 'From paid orders on the day they were paid. Net profit needs a full period: see the Finance tab.', [1]),
+    ld.list.length ? T('Local delivery monitoring', ['Item', 'Value'], [['Orders', ld.total], ['In progress', ld.inProgress], ['Late in kitchen', ld.late], ['Completed', ld.stage.COMPLETED], ['Unpaid', ld.unpaid], ['Voided or refunded', ld.cancelled], ['Paid sales', money(ld.paidCents)], ...(ld.avgReadyMin == null ? [] : [['Average kitchen time to ready (min)', ld.avgReadyMin]])], null, 'Local delivery orders placed in the period. Customer details are not included.', [1]) : null,
+    T('Sales by branch', ['Branch', 'Transactions', 'Sales'], top.map(([b, c]) => [branchName(b), a.branchTx[b] ?? 0, money(c)]), ['Total', a.transactions, money(a.totalCents)], 'After discounts, from paid orders.', [1, 2]),
+    T('Sales by hour', ['Hour', 'Sales'], hrs.map((h) => [`${String(h).padStart(2, '0')}:00`, money(a.byHour[h])]), ['Total', money(a.totalCents)], 'Only hours with sales are listed.', [1]),
+    week.some((w) => w.cents) ? T('Sales by day, last 7 days', ['Date', 'Sales'], week.map((w) => [monthDayName(w.day, true), money(w.cents)]), ['Total', money(sumC(week, (w) => w.cents))], 'The seven days up to the last date chosen.', [1], sc(week[0].day + ' to ' + week[6].day)) : null,
+    T('Top products', ['Product', 'Sold', 'Sales'], a.topProducts.map((x) => [x.name, x.qty, money(x.cents)]), null, 'The six best sellers by units. Sales are before discounts.', [1, 2]),
+    T('Sales by category', ['Category', 'Sales'], a.categories.map((x) => [x.name, money(x.cents)]), ['Total', money(sumC(a.categories, (x) => x.cents))], 'Before discounts.', [1]),
+    T('Payment methods', ['Method', 'Amount', 'Share'], pay.map(([k, c]) => [METHOD_LABEL[k] ?? k, money(c), pc(c, payC)]), ['Total', money(payC), pay.length ? '100%' : ''], 'Share of all payments received.', [1, 2]),
+    gc.tot.n ? T('GCash payments per branch', ['Branch', 'GCash payments', 'GCash total'], gc.rows.map((r) => [branchName(r.b), r.n, money(r.c)]), ['Total', gc.tot.n, money(gc.tot.c)], 'From paid orders.', [1, 2]) : null,
+    T('Top sold items', ['Item', 'Units', 'Sales', 'Share'], ts.rows.map((r) => [r.name, r.qty, money(r.cents), r.sharePct + '%']), null, `The ten best sellers ${byS ? 'by sales' : 'by units'}; share is of all ${byS ? 'sales' : 'units'} (${ts.totalQty} units, ${peso(ts.totalCents)}). Menu price × quantity before discounts, every sales channel.`, [1, 2, 3], [brName, ts.label].join(' · ')),
+    T(mo ? 'Monthly record' : 'Daily record', [mo ? 'Month' : 'Date', 'Orders', 'Sales', 'Food cost', 'Expenses', 'Profit'], rec.rows.map((r) => [r.key, r.transactions, money(r.salesCents), money(r.cogsCents), money(r.expensesCents), money(r.profitCents)]), ['Total', tr.transactions, money(tr.salesCents), money(tr.cogsCents), money(tr.expensesCents), money(tr.profitCents)], `Sales are net of VAT and discounts, every sales channel. Profit = sales - food cost - expenses entered in Finance.${rec.truncated ? ` The latest ${rec.rows.length} ${mo ? 'months' : 'days'}.` : ''}`, [1, 2, 3, 4, 5], [brName, mo ? 'by month' : 'by day'].join(' · ')),
+  ].filter((t) => t?.rows.length);
+  return { ts: list, file: `dashboard-${rng.from}${rng.to === rng.from ? '' : '-to-' + rng.to}-${slug(brName)}${chName ? '-' + slug(chName) : ''}` };
+}
+function viewDashboardMain() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:18px">Sales overview</h2>
+@@TRP-REPLACE@@
+  const head = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row" style="gap:10px;align-items:center"><h2 style="font-size:18px">Sales overview</h2><button class="btn sm noprint" data-act="dashExpOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center;flex:none">${exportTile('export', 'sm')}Export</button></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (ts.length > 1) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(clean(t.title), M, y); y += 6; } else y -= 8;
+@@TRP-REPLACE@@
+    if (ts.length > 1) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(clean(t.title), M, y); if (t.sub) { const w = doc.getTextWidth(clean(t.title)); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(clean(t.sub), M + w + 8, y); } y += 6; } else y -= 8;
+@@TRP-END@@
+@@TRP-FIND@@
+function gcashBranchCard(orders, rng, br) {
+@@TRP-REPLACE@@
+function gcashRows(orders, rng, br) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const tot = rows.reduce((t, r) => ({ c: t.c + r.c, n: t.n + r.n }), { c: 0, n: 0 });
+@@TRP-REPLACE@@
+  return { rows, tot: rows.reduce((t, r) => ({ c: t.c + r.c, n: t.n + r.n }), { c: 0, n: 0 }) };
+}
+function gcashBranchCard(orders, rng, br) {
+  const { rows, tot } = gcashRows(orders, rng, br);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'export') html = exportModal();
+    else if (m.kind === 'csExp') html = csExpModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'export') html = exportModal();
+    else if (m.kind === 'dashExp') html = dashExpModal();   // patch456
+    else if (m.kind === 'csExp') html = csExpModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'pdfGo': return pdfGo();
+    case 'repExportOpen': return openModal({ kind: 'export' });
+@@TRP-REPLACE@@
+    case 'pdfGo': return pdfGo();
+    case 'dashExpOpen': return U.tab === 'dashboard' ? openModal({ kind: 'dashExp' }) : undefined;   // patch456
+    case 'dashXlsx': case 'dashPdf': {
+      if (U.modal?.kind !== 'dashExp') return;
+      const x = dashExpTables(); U.modal = null; renderModal(true);
+      return name === 'dashPdf' ? tablesPdf(x.ts, 'Dashboard', x.file + '.pdf') : tablesXlsx(x.ts, x.file + '.xlsx');
+    }
+    case 'repExportOpen': return openModal({ kind: 'export' });
+@@TRP-END@@
