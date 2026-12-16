@@ -1,0 +1,26 @@
+@@TRP-FIND@@
+   The left module menu still stays in view; on phones the module strip scrolls away too. The order panel sits near the top. */
+@@TRP-REPLACE@@
+   The left module menu still stays in view, on phones too (patch434). The order panel sits near the top. */
+@@TRP-END@@
+@@TRP-FIND@@
+@media (max-width:600px){.shell .tabs{position:static}}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+@media (max-width:600px){   /* phones: no room for a side column, so a strip on top (icon beside the name) that scrolls */
+  .shell,.tablet .shell{display:block}
+  .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;top:var(--hh,96px);z-index:15;background:var(--page);padding:8px 0;border-bottom:1px solid var(--grid);margin-bottom:4px}
+  .tabs .tab,.tablet .tabs .tab{width:auto;flex:none;white-space:nowrap}
+@@TRP-REPLACE@@
+/* patch434: the module menu is on the left on every screen; on a low screen it scrolls by itself so every module can be reached */
+.shell .tabs{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+.shell .tabs .tab{flex:none}
+@media (max-width:600px){   /* phones: a slim left column, the icon above a small name */
+  .shell,.tablet .shell{grid-template-columns:64px minmax(0,1fr);gap:8px}
+  .tabs .tab,.tablet .tabs .tab{flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:5px 0;font-size:10px;letter-spacing:-.01em;text-align:center}
+  .tabs .tab .tab-l{max-width:100%}
+  .shell main .seg{display:flex;flex-wrap:wrap;min-width:0!important}
+  .shell main .seg button{flex:1 1 auto}
+  .tabs .badge,.tablet .tabs .badge{position:absolute;top:2px;right:2px;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:10px}
+@@TRP-END@@
