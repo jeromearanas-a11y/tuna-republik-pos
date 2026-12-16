@@ -449,3 +449,4 @@ patch459 (2026-12-16): Dashboard > Monthly Sales pop-up: dates as mm/dd/yy in th
 patch460 (2026-12-16): Dashboard > the Monthly Sales box and its line in the Dashboard export show the dates as mm/dd/yy.
 patch461 (2026-12-16): Dashboard > Overview: the From ... to ... line and the No paid orders message show the dates as mm/dd/yy.
 patch462 (2026-12-16): Dashboard: every other date on the Overview, the Reports tab and their exports shows as mm/dd/yy; months are written out.
+patch463 (2026-12-16): Monthly Sales pop-ups: No. of Order Slip and OS #: labels; order slips are sorted by order slip no.

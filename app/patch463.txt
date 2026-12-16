@@ -1,0 +1,44 @@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Date</th><th class="r">Sales per day</th><th class="r">No. of order slips</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(cents)}</b></td><td class="r"><b>${slips}</b></td></tr></tfoot></table></div>
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Date</th><th class="r">Sales per day</th><th class="r">No. of Order Slip</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(cents)}</b></td><td class="r"><b>${slips}</b></td></tr></tfoot></table></div>
+@@TRP-END@@
+@@TRP-FIND@@
+const serveMin = (ms) => { const n = mins(ms), h = Math.floor(n / 60), d = Math.floor(h / 24); return `${n < 1 ? '&lt;1' : n.toLocaleString('en-PH')} min<span class="ph"> serve</span>${n >= 60 ? `<div class="tiny">${d ? `${d} day${d === 1 ? '' : 's'} ${h % 24} hr` : `${h} hr ${n % 60} min`}</div>` : ''}`; };
+function monthSlipsModal(b, d) {
+@@TRP-REPLACE@@
+const serveMin = (ms) => { const n = mins(ms), h = Math.floor(n / 60), d = Math.floor(h / 24); return `${n < 1 ? '&lt;1' : n.toLocaleString('en-PH')} min<span class="ph"> serve</span>${n >= 60 ? `<div class="tiny">${d ? `${d} day${d === 1 ? '' : 's'} ${h % 24} hr` : `${h} hr ${n % 60} min`}</div>` : ''}`; };
+// patch463: by order slip no., counted as numbers (2 before 10); slips without a number come last, by time paid
+const bySlip = (x, y) => { const a = String(x.slipNo ?? '').trim(), b = String(y.slipNo ?? '').trim(); return (!a - !b) || a.localeCompare(b, 'en', { numeric: true }) || x.paidAt - y.paidAt; };
+function monthSlipsModal(b, d) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const m = monthSales(), list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort((x, y) => x.paidAt - y.paidAt), sum = list.reduce((t, o) => t + o.pricing.grossCents, 0);
+@@TRP-REPLACE@@
+  const m = monthSales(), list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort(bySlip), sum = list.reduce((t, o) => t + o.pricing.grossCents, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map((o) => `<tr><td class="s1"><b>${o.slipNo ? esc(o.slipNo) : '–'}</b><div class="tiny">${orderLabel(o)} · ${isOnlineOrder(o) ? 'Online · ' : ''}${esc(orderPlace({ ...o, slipNo: '' }))}</div><div class="tiny nw">Paid ${clock(o.paidAt)}</div></td><td class="s3">${span(o)}</td><td class="s4 r">${to(o) ? serveMin(to(o) - from(o)) : '–'}</td><td class="s5">${(o.items ?? []).map((i) => `<div>${i.qty} × ${esc(i.name)}${(i.mods ?? []).map((x) => `<span class="tiny"> + ${esc(x.name)}</span>`).join('')}</div>`).join('')}</td><td class="s2 r">${peso(o.pricing.grossCents)}${o.pricing.totalCents !== o.pricing.grossCents ? `<div class="tiny">Paid ${peso(o.pricing.totalCents)}</div>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const rows = list.map((o) => `<tr><td class="s1"><b><span class="ph">OS #: </span>${o.slipNo ? esc(o.slipNo) : '–'}</b><div class="tiny">${orderLabel(o)} · ${isOnlineOrder(o) ? 'Online · ' : ''}${esc(orderPlace({ ...o, slipNo: '' }))}</div><div class="tiny nw">Paid ${clock(o.paidAt)}</div></td><td class="s3">${span(o)}</td><td class="s4 r">${to(o) ? serveMin(to(o) - from(o)) : '–'}</td><td class="s5">${(o.items ?? []).map((i) => `<div>${i.qty} × ${esc(i.name)}${(i.mods ?? []).map((x) => `<span class="tiny"> + ${esc(x.name)}</span>`).join('')}</div>`).join('')}</td><td class="s2 r">${peso(o.pricing.grossCents)}${o.pricing.totalCents !== o.pricing.grossCents ? `<div class="tiny">Paid ${peso(o.pricing.totalCents)}</div>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Slip no.</th><th>Time duration</th><th class="r">Minutes serve</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="s1" colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="s4 r">${avg == null ? '' : `<b>Average ${serveMin(avg)}</b>`}</td><td class="s5"></td><td class="s2 r"><b>${peso(sum)}</b></td></tr></tfoot></table></div><div class="tiny">Time duration is from when the order was placed to when it was marked served in the Kitchen Display.${list.some((o) => !o.slipNo) ? ' A – under Slip no. means none was entered.' : ''}</div>` : '<div class="empty">No paid orders on this date.</div>'}
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>OS #:</th><th>Time duration</th><th class="r">Minutes serve</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="s1" colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="s4 r">${avg == null ? '' : `<b>Average ${serveMin(avg)}</b>`}</td><td class="s5"></td><td class="s2 r"><b>${peso(sum)}</b></td></tr></tfoot></table></div><div class="tiny">Time duration is from when the order was placed to when it was marked served in the Kitchen Display.${list.some((o) => !o.slipNo) ? ' A – under OS # means none was entered.' : ''}</div>` : '<div class="empty">No paid orders on this date.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    const list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort((x, y) => x.paidAt - y.paidAt), sum = (f) => money(list.reduce((t, o) => t + f(o), 0));
+@@TRP-REPLACE@@
+    const list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort(bySlip), sum = (f) => money(list.reduce((t, o) => t + f(o), 0));
+@@TRP-END@@
+@@TRP-FIND@@
+      head: ['Slip no.', 'Order no.', 'Type', 'Paid at', 'Order placed', 'Served', 'Minutes serve', 'Items', 'Gross sales', 'Amount paid'],
+@@TRP-REPLACE@@
+      head: ['OS #:', 'Order no.', 'Type', 'Paid at', 'Order placed', 'Served', 'Minutes serve', 'Items', 'Gross sales', 'Amount paid'],
+@@TRP-END@@
+@@TRP-FIND@@
+    return { file: `monthly-sales-${per}-${slug(branchName(b))}${tail}`, title: 'Monthly Sales per day', scope: sc([branchName(b), monthSpan(m)]), num: [1, 2], head: ['Date', 'Sales per day', 'No. of order slips'],
+@@TRP-REPLACE@@
+    return { file: `monthly-sales-${per}-${slug(branchName(b))}${tail}`, title: 'Monthly Sales per day', scope: sc([branchName(b), monthSpan(m)]), num: [1, 2], head: ['Date', 'Sales per day', 'No. of Order Slip'],
+@@TRP-END@@
