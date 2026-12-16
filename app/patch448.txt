@@ -1,0 +1,67 @@
+@@TRP-FIND@@
+.rchk{appearance:none;-webkit-appearance:none;width:16px;height:16px;box-sizing:border-box;margin:0;border:2px solid var(--ink2);border-radius:50%;display:inline-grid;place-items:center;flex:none;cursor:pointer;background:none}.rchk:checked{border-color:var(--brand)}.rchk:checked::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand)}.rchk:focus-visible{outline:2px solid var(--brand);outline-offset:2px}label:has(>.rchk:checked){color:var(--brand-text);font-weight:700}
+.skubox{max-width:620px;width:100%;border:1px solid var(--ring);border-radius:12px;background:var(--surface);padding:12px 14px;margin-block:10px}
+@@TRP-REPLACE@@
+.rchk{appearance:none;-webkit-appearance:none;width:16px;height:16px;box-sizing:border-box;margin:0;border:2px solid var(--ink2);border-radius:50%;display:inline-grid;place-items:center;flex:none;cursor:pointer;background:none}.rchk:checked{border-color:var(--brand)}.rchk:checked::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand)}.rchk:focus-visible{outline:2px solid var(--brand);outline-offset:2px}label:has(>.rchk:checked){color:var(--brand-text);font-weight:700}
+.dashbox{display:flex;gap:14px;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--ring);border-radius:8px;background:var(--page)}.tablet .dashbox{min-height:52px}
+.dashbox button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:500;color:var(--ink2);cursor:pointer}.dashbox button[aria-checked=true]{font-weight:700;color:var(--brand-text)}
+.dashbox .rdot{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink2)}.dashbox [aria-checked=true] .rdot{border-color:var(--brand);background:radial-gradient(circle,var(--brand) 0 3px,transparent 3.5px)}
+@media(max-width:640px){.dhctl{display:grid;grid-template-columns:1fr 1fr;width:100%}.dhctl>.field.noprint{grid-column:1/-1}}
+.skubox{max-width:620px;width:100%;border:1px solid var(--ring);border-radius:12px;background:var(--surface);padding:12px 14px;margin-block:10px}
+@@TRP-END@@
+@@TRP-FIND@@
+
+function nextOrderNo() {
+@@TRP-REPLACE@@
+
+// patch448: a paper order slip no. is used once per branch, for good (voided and refunded orders too). 1, 01 and 001 are the same number.
+const slipKey = (s) => String(s ?? '').toLowerCase().replace(/[\s#]+/g, '').replace(/^0+(?=[0-9])/, '');
+function slipUsed(s) {   // the message when another order of this branch has this slip no., else ''
+  const k = slipKey(s), eo = U.editId ? S.orders[U.editId] : null; if (!k || (eo?.slipNo && slipKey(eo.slipNo) === k)) return '';
+  const o = allOrders().filter((x) => x.branch === (eo?.branch ?? ctx.branch) && x.id !== U.editId && x.slipNo && slipKey(x.slipNo) === k).sort((a, b) => b.createdAt - a.createdAt)[0];
+  return o ? `Order slip no. ${o.slipNo} is already used: order ${orderLabel(o)}, ${new Date(o.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' })} ${clock(o.createdAt)}. Enter a different number.` : '';
+}
+function nextOrderNo() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="co-slip">Order slip no.:</label><input id="co-slip" data-in="slip" maxlength="20" autocomplete="off" value="${esc(U.slip)}"></div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="co-slip">Order slip no.:</label><input id="co-slip" data-in="slip" maxlength="20" autocomplete="off" aria-describedby="co-slip-dup" value="${esc(U.slip)}"><div id="co-slip-dup" class="tiny" role="status" style="color:var(--alert);font-weight:600">${esc(slipUsed(U.slip))}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!U.slip.trim() && (!eo || eo.slipNo)) return 'Enter the order slip no.';
+  if (U.type !== 'DINE_IN' && !U.cname.trim()) return 'Enter the customer name.';
+@@TRP-REPLACE@@
+  if (!U.slip.trim() && (!eo || eo.slipNo)) return 'Enter the order slip no.';
+  const dup = slipUsed(U.slip); if (dup) return dup;
+  if (U.type !== 'DINE_IN' && !U.cname.trim()) return 'Enter the customer name.';
+@@TRP-END@@
+@@TRP-FIND@@
+function dashOptions(mode, day, rng) {
+  const note = mode === 'PERIOD' ? '' : `<div class="tiny">${rng.from} to ${rng.to}</div>`;
+@@TRP-REPLACE@@
+function dashOptions(mode, day, rng) {   // patch448: a small box in the title row, before Sales and Branch
+@@TRP-END@@
+@@TRP-FIND@@
+    ? `<div class="field"><label>From</label><input type="date" data-in="dashFrom" value="${rng.from}"></div><div class="field"><label>To</label><input type="date" data-in="dashTo" value="${rng.to}"></div>`
+    : `<div class="field"><label>Ending on</label><input type="date" data-in="dashDay" value="${day}"></div>`;
+  // patch345: Show is small round bullets instead of boxes
+  return `<div class="card dashopt noprint" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="flex:1 1 320px"><label>Show</label><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;min-height:40px" role="radiogroup" aria-label="Dashboard period">${DASH_MODES.map(([k, l]) => `<button data-act="dashMode" data-v="${k}" role="radio" aria-checked="${mode === k}" style="display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:6px 2px;min-height:36px;font-size:14px;font-weight:${mode === k ? 700 : 500};color:${mode === k ? 'var(--brand-text)' : 'var(--ink2)'};cursor:pointer"><span aria-hidden="true" style="width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid ${mode === k ? 'var(--brand)' : 'var(--ink2)'};display:inline-grid;place-items:center;flex:none">${mode === k ? '<span style="width:6px;height:6px;border-radius:50%;background:var(--brand)"></span>' : ''}</span>${l}</button>`).join('')}</div></div>${dates}</div>${note}</div>`;
+@@TRP-REPLACE@@
+    ? `<div class="field noprint"><label>From</label><input type="date" data-in="dashFrom" aria-label="From" value="${rng.from}"></div><div class="field noprint"><label>To</label><input type="date" data-in="dashTo" aria-label="To" value="${rng.to}"></div>`
+    : `<div class="field noprint"><label>Ending on</label><input type="date" data-in="dashDay" aria-label="Ending on" value="${day}"></div>`;
+  return `<div class="field dashopt noprint"><label>Show</label><div class="dashbox" role="radiogroup" aria-label="Dashboard period">${DASH_MODES.map(([k, l]) => `<button data-act="dashMode" data-v="${k}" role="radio" aria-checked="${mode === k}"><span class="rdot" aria-hidden="true"></span>${l}</button>`).join('')}</div></div>${dates}`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row">${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : dashClu() ? `<div class="field"><label>Branch</label><select data-in="dashCl" aria-label="Branch, ${esc(dashClu())} cluster"><option value="" ${br === 'CL:' + dashClu() ? 'selected' : ''}>All ${esc(dashClu())} branches</option>${cbList(dashClu()).map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>${dashOptions(mode, day, rng)}`;
+@@TRP-REPLACE@@
+    <div class="row dhctl">${dashOptions(mode, day, rng)}${onlineOnly() ? '' : `<div class="field"><label>Sales</label>${chSelect('dashCh', ch)}</div>`}${allBranches() ? `<div class="field"><label>Branch</label><select data-in="dashBranch"><option value="ALL" ${!br ? 'selected' : ''}>All branches</option>${clusterOptions(br)}${myBranches().map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : dashClu() ? `<div class="field"><label>Branch</label><select data-in="dashCl" aria-label="Branch, ${esc(dashClu())} cluster"><option value="" ${br === 'CL:' + dashClu() ? 'selected' : ''}>All ${esc(dashClu())} branches</option>${cbList(dashClu()).map((b) => `<option value="${esc(b)}" ${br === b ? 'selected' : ''}>${esc(branchName(b))}</option>`).join('')}</select></div>` : `<span class="pill">${esc(branchName(ctx.branch))}</span>`}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (['cname', 'cphone', 'addr', 'guests', 'slip'].includes(key)) U[key] = val;
+}
+@@TRP-REPLACE@@
+  if (['cname', 'cphone', 'addr', 'guests', 'slip'].includes(key)) U[key] = val;
+  if (key === 'slip') { const w = document.getElementById('co-slip-dup'); if (w) w.textContent = slipUsed(val); }
+}
+@@TRP-END@@
