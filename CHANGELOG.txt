@@ -433,3 +433,4 @@ patch443 (2026-12-16): Dashboard > Sales overview: Total sales box is now Monthl
 patch444 (2026-12-16): Dashboard > Monthly Sales pop-up: click a branch to see Date, Sales per day and No. of order slips for the month.
 patch445 (2026-12-16): Dashboard > Monthly Sales > branch: only dates with sales are listed; a click on No. of order slips opens the order slips of that date (slip no., items, sales).
 patch446 (2026-12-16): Dashboard > Monthly Sales > branch > order slips: Time duration (order placed to marked served) and Minutes to serve, with the average; stacked layout on phones.
+patch447 (2026-12-16): Dashboard: Show and Show sales for offer only Monthly (default) and Period; Minutes to serve renamed Minutes serve.

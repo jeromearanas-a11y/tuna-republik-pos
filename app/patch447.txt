@@ -1,0 +1,61 @@
+@@TRP-FIND@@
+// Daily / Weekly / Monthly / Annual sales ending on the chosen day (week starts Monday), for the branch filter. Same aggregatePeriod as the Reports, so the figures match.
+// Which sales boxes show: tick Daily / Weekly / Monthly / Yearly / Period (at least one stays ticked). Remembered on this device.
+const DASH_PERIODS = [['DAILY', 'Daily'], ['WEEKLY', 'Weekly'], ['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly'], ['PERIOD', 'Period']];
+const dashChecks = () => { const raw = dev.get('dchk', 'DAILY,WEEKLY,MONTHLY,YEARLY').split(','), on = DASH_PERIODS.map((x) => x[0]).filter((k) => raw.includes(k)); return on.length ? on : ['DAILY']; };
+@@TRP-REPLACE@@
+// Monthly (to the chosen day) and Period sales, for the branch filter. Same aggregatePeriod as the Reports, so the figures match.
+// Which sales boxes show: tick Monthly / Period (at least one stays ticked). Remembered on this device.
+const DASH_PERIODS = [['MONTHLY', 'Monthly'], ['PERIOD', 'Period']];   // patch447: Daily, Weekly and Yearly removed
+const dashChecks = () => { const raw = dev.get('dchk', 'MONTHLY').split(','), on = DASH_PERIODS.map((x) => x[0]).filter((k) => raw.includes(k)); return on.length ? on : ['MONTHLY']; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const names = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', PERIOD: 'Period', YEARLY: 'Annual' }, on = dashChecks();
+@@TRP-REPLACE@@
+  const names = { MONTHLY: 'Monthly', PERIOD: 'Period' }, on = dashChecks();
+@@TRP-END@@
+@@TRP-FIND@@
+  return `${boxes}<div class="${dcls('periods')}" style="margin-block:12px">${dTitle('periods', 'Sales: daily, weekly, monthly, annual')}${dOpen('periods')}<div class="tiles">${tiles}</div><div class="tiny">Each total ends on ${day}: the week starts Monday, the month on the 1st, the year on 1 January. Period uses the From and To dates above. Same figures as the Reports.</div></div></div>`;
+}
+// Option box under the dashboard title: Daily / Weekly / Monthly / Yearly end on the chosen date; Period uses its own From and To.
+const DASH_MODES = [['DAILY', 'Daily'], ['WEEKLY', 'Weekly'], ['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly'], ['PERIOD', 'Period']];
+@@TRP-REPLACE@@
+  return `${boxes}<div class="${dcls('periods')}" style="margin-block:12px">${dTitle('periods', 'Sales: monthly and period')}${dOpen('periods')}<div class="tiles">${tiles}</div><div class="tiny">Monthly is from the 1st of the month to ${day}. Period uses the From and To dates: choose Period in Show, above, to set them. Same figures as the Reports.</div></div></div>`;
+}
+// Option box under the dashboard title. patch447: only Monthly (the default; ends on the chosen date) and Period (its own From and To)
+const DASH_MODES = [['MONTHLY', 'Monthly'], ['PERIOD', 'Period']];
+@@TRP-END@@
+@@TRP-FIND@@
+  const note = mode === 'DAILY' ? '' : mode === 'PERIOD' ? '' : `<div class="tiny">${rng.from} to ${rng.to}${mode === 'WEEKLY' ? ' · week starts Monday' : ''}</div>`;
+@@TRP-REPLACE@@
+  const note = mode === 'PERIOD' ? '' : `<div class="tiny">${rng.from} to ${rng.to}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    : `<div class="field"><label>${mode === 'DAILY' ? 'Day' : 'Ending on'}</label><input type="date" data-in="dashDay" value="${day}"></div>`;
+  // patch345: Show (Daily / Weekly / Monthly / Yearly / Period) is now small round bullets instead of boxes
+@@TRP-REPLACE@@
+    : `<div class="field"><label>Ending on</label><input type="date" data-in="dashDay" value="${day}"></div>`;
+  // patch345: Show is small round bullets instead of boxes
+@@TRP-END@@
+@@TRP-FIND@@
+  const day = U.dashDay ?? dayKey(Date.now()), end = dashRange(day, U.dashMode ?? 'DAILY').to, today = dayKey(Date.now()), from = end.slice(0, 8) + '01', to = end > today && today >= from ? today : end;
+@@TRP-REPLACE@@
+  const day = U.dashDay ?? dayKey(Date.now()), end = dashRange(day, U.dashMode ?? 'MONTHLY').to, today = dayKey(Date.now()), from = end.slice(0, 8) + '01', to = end > today && today >= from ? today : end;
+@@TRP-END@@
+@@TRP-FIND@@
+// patch445: the order slips of one date, laid over the day list. patch446: Time duration (order placed to Mark served in the Kitchen Display) and Minutes to serve
+const serveMin = (ms) => { const n = mins(ms), h = Math.floor(n / 60), d = Math.floor(h / 24); return `${n < 1 ? '&lt;1' : n.toLocaleString('en-PH')} min<span class="ph"> to serve</span>${n >= 60 ? `<div class="tiny">${d ? `${d} day${d === 1 ? '' : 's'} ${h % 24} hr` : `${h} hr ${n % 60} min`}</div>` : ''}`; };
+@@TRP-REPLACE@@
+// patch445: the order slips of one date, laid over the day list. patch446: Time duration (order placed to Mark served in the Kitchen Display) and Minutes serve
+const serveMin = (ms) => { const n = mins(ms), h = Math.floor(n / 60), d = Math.floor(h / 24); return `${n < 1 ? '&lt;1' : n.toLocaleString('en-PH')} min<span class="ph"> serve</span>${n >= 60 ? `<div class="tiny">${d ? `${d} day${d === 1 ? '' : 's'} ${h % 24} hr` : `${h} hr ${n % 60} min`}</div>` : ''}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Slip no.</th><th>Time duration</th><th class="r">Minutes to serve</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="s1" colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="s4 r">${avg == null ? '' : `<b>Average ${serveMin(avg)}</b>`}</td><td class="s5"></td><td class="s2 r"><b>${peso(sum)}</b></td></tr></tfoot></table></div><div class="tiny">Time duration is from when the order was placed to when it was marked served in the Kitchen Display.${list.some((o) => !o.slipNo) ? ' A – under Slip no. means none was entered.' : ''}</div>` : '<div class="empty">No paid orders on this date.</div>'}
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Slip no.</th><th>Time duration</th><th class="r">Minutes serve</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="s1" colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="s4 r">${avg == null ? '' : `<b>Average ${serveMin(avg)}</b>`}</td><td class="s5"></td><td class="s2 r"><b>${peso(sum)}</b></td></tr></tfoot></table></div><div class="tiny">Time duration is from when the order was placed to when it was marked served in the Kitchen Display.${list.some((o) => !o.slipNo) ? ' A – under Slip no. means none was entered.' : ''}</div>` : '<div class="empty">No paid orders on this date.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  const mode = U.dashMode ?? 'DAILY', rng = dashRange(day, mode), ch = dashCh(), orders = chOrders(allOrders(), ch), a = aggregatePeriod(orders, rng.from, rng.to, br), week = dailyTotals(orders, rng.to, 7, br);
+@@TRP-REPLACE@@
+  const mode = U.dashMode ?? 'MONTHLY', rng = dashRange(day, mode), ch = dashCh(), orders = chOrders(allOrders(), ch), a = aggregatePeriod(orders, rng.from, rng.to, br), week = dailyTotals(orders, rng.to, 7, br);
+@@TRP-END@@
