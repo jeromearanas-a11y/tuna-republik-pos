@@ -1,0 +1,54 @@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div class="mshd"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${m.label} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>${rows.length ? monthExpBtn() : ''}</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div class="mshd"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${monthSpan(m)} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>${rows.length ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const monthDayName = (d, long) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+@@TRP-REPLACE@@
+const dayName = (d, long) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+const monthDayName = (d) => `${d.slice(5, 7)}/${d.slice(8)}/${d.slice(2, 4)}`;   // patch459: mm/dd/yy in the Monthly Sales pop-up, its order slips and their exports
+const monthSpan = (m) => monthDayName(m.from) + (m.to === m.from ? '' : ' – ' + monthDayName(m.to));
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales msday" role="dialog" aria-label="Monthly Sales per day, ${esc(branchName(b))}"><div class="mshd"><div><h2 style="font-size:18px">${esc(branchName(b))}</h2><div class="tiny">${m.title} · ${m.label}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales msday" role="dialog" aria-label="Monthly Sales per day, ${esc(branchName(b))}"><div class="mshd"><div><h2 style="font-size:18px">${esc(branchName(b))}</h2><div class="tiny">${m.title} · ${monthSpan(m)}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const span = (o) => { const x = from(o), y = to(o), far = dayKey(x) !== d || (y && dayKey(y) !== d), at = (t) => (far ? monthDayName(dayKey(t)).replace(/^\w+, /, '') + ', ' : '') + clock(t); return `<span class="nw">${at(x)} –</span> <span class="nw">${y ? at(y) : 'not served yet'}</span>`; };
+@@TRP-REPLACE@@
+  const span = (o) => { const x = from(o), y = to(o), far = dayKey(x) !== d || (y && dayKey(y) !== d), at = (t) => (far ? monthDayName(dayKey(t)) + ', ' : '') + clock(t); return `<span class="nw">${at(x)} –</span> <span class="nw">${y ? at(y) : 'not served yet'}</span>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order slips, ${esc(branchName(b))}, ${monthDayName(d, true)}"><div class="mshd"><div><h2 style="font-size:18px">Order slips · ${monthDayName(d, true)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order slips, ${esc(branchName(b))}, ${monthDayName(d)}"><div class="mshd"><div><h2 style="font-size:18px">Order slips · ${monthDayName(d)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    const from = (o) => o.kTimes?.NEW ?? o.createdAt, to = (o) => o.kTimes?.SERVED ?? null, done = list.filter(to), at = (t) => (dayKey(t) === d ? '' : dayKey(t) + ' ') + clock(t), mn = (ms) => { const n = mins(ms); return n < 1 ? '<1' : n; };
+@@TRP-REPLACE@@
+    const from = (o) => o.kTimes?.NEW ?? o.createdAt, to = (o) => o.kTimes?.SERVED ?? null, done = list.filter(to), at = (t) => (dayKey(t) === d ? '' : monthDayName(dayKey(t)) + ', ') + clock(t), mn = (ms) => { const n = mins(ms); return n < 1 ? '<1' : n; };
+@@TRP-END@@
+@@TRP-FIND@@
+    return { file: `order-slips-${d}-${slug(branchName(b))}${tail}`, title: 'Order slips', scope: sc([branchName(b), monthDayName(d, true)]), fs: 8.5, cols: { 3: { minCellWidth: 50 }, 4: { minCellWidth: 50 }, 5: { minCellWidth: 50 } }, num: [6, 8, 9],
+@@TRP-REPLACE@@
+    return { file: `order-slips-${d}-${slug(branchName(b))}${tail}`, title: 'Order slips', scope: sc([branchName(b), monthDayName(d)]), fs: 8.5, cols: { 3: { minCellWidth: 50 }, 4: { minCellWidth: 50 }, 5: { minCellWidth: 50 } }, num: [6, 8, 9],
+@@TRP-END@@
+@@TRP-FIND@@
+    return { file: `monthly-sales-${per}-${slug(branchName(b))}${tail}`, title: 'Monthly Sales per day', scope: sc([branchName(b), m.label]), num: [1, 2], head: ['Date', 'Sales per day', 'No. of order slips'],
+      rows: Object.keys(by).sort().map((k) => [monthDayName(k, true), money(by[k].c), by[k].n]), foot: ['Total', money(c), n], note: 'Only dates with sales are listed. Gross sales, before discounts. Each paid order counts as one order slip, on the day it was paid.' };
+@@TRP-REPLACE@@
+    return { file: `monthly-sales-${per}-${slug(branchName(b))}${tail}`, title: 'Monthly Sales per day', scope: sc([branchName(b), monthSpan(m)]), num: [1, 2], head: ['Date', 'Sales per day', 'No. of order slips'],
+      rows: Object.keys(by).sort().map((k) => [monthDayName(k), money(by[k].c), by[k].n]), foot: ['Total', money(c), n], note: 'Only dates with sales are listed. Gross sales, before discounts. Each paid order counts as one order slip, on the day it was paid.' };
+@@TRP-END@@
+@@TRP-FIND@@
+  return { file: `monthly-sales-${per}-${m.br ? slug(branchName(m.br)) : 'all-branches'}${tail}`, title: 'Monthly Sales per branch', scope: sc([m.br ? branchName(m.br) : 'All branches', m.label]), num: [1, 2], head: ['Branch', 'Gross Sales', 'Average Sales/day'],
+@@TRP-REPLACE@@
+  return { file: `monthly-sales-${per}-${m.br ? slug(branchName(m.br)) : 'all-branches'}${tail}`, title: 'Monthly Sales per branch', scope: sc([m.br ? branchName(m.br) : 'All branches', monthSpan(m)]), num: [1, 2], head: ['Branch', 'Gross Sales', 'Average Sales/day'],
+@@TRP-END@@
+@@TRP-FIND@@
+    week.some((w) => w.cents) ? T('Sales by day, last 7 days', ['Date', 'Sales'], week.map((w) => [monthDayName(w.day, true), money(w.cents)]), ['Total', money(sumC(week, (w) => w.cents))], 'The seven days up to the last date chosen.', [1], sc(week[0].day + ' to ' + week[6].day)) : null,
+@@TRP-REPLACE@@
+    week.some((w) => w.cents) ? T('Sales by day, last 7 days', ['Date', 'Sales'], week.map((w) => [dayName(w.day, true), money(w.cents)]), ['Total', money(sumC(week, (w) => w.cents))], 'The seven days up to the last date chosen.', [1], sc(week[0].day + ' to ' + week[6].day)) : null,
+@@TRP-END@@
