@@ -1,0 +1,75 @@
+@@TRP-FIND@@
+const scheduleRender = () => { if (rafPending) return; rafPending = true; (globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 0)))(() => { rafPending = false; render(); }); };
+@@TRP-REPLACE@@
+const scheduleRender = () => {
+  if (rafPending) return; rafPending = true;
+  const go = () => { if (rafPending) { rafPending = false; render(); } };
+  globalThis.requestAnimationFrame?.(go); setTimeout(go, globalThis.requestAnimationFrame ? 250 : 0);   // patch457: a covered window gets no animation frames, and new sales must still show
+};
+@@TRP-END@@
+@@TRP-FIND@@
+function save(coll, id, doc) {
+  S[coll][id] = doc; if (coll === 'menu') rebuildMenu(); scheduleRender();
+@@TRP-REPLACE@@
+function save(coll, id, doc) {
+  // patch457: its photo is not on this device yet, so saving now would wipe it
+  if (DB && cloud()?.known && !cloud().known(coll)) { toast('Not saved: this device is still loading the photos. Try again in a moment.', true); return; }
+  S[coll][id] = doc; if (coll === 'menu') rebuildMenu(); scheduleRender();
+@@TRP-END@@
+@@TRP-FIND@@
+  const c = cloud();
+  if (live) return `<span class="sync"><span class="dot ${c?.offline ? '' : 'on'}"></span>${c?.offline ? 'Offline · changes will send when back online' : 'Live sync on'}</span>`;
+@@TRP-REPLACE@@
+  const c = cloud();
+  if (c?.loading) return '<span class="sync"><span class="dot"></span>Loading the latest data…</span>';
+  if (live && c?.updating) return '<span class="sync"><span class="dot"></span>Updating…</span>';
+  if (live) return `<span class="sync"><span class="dot ${c?.offline ? '' : 'on'}"></span>${c?.offline ? 'Offline · changes will send when back online' : 'Live sync on'}</span>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<span class="sync"><span class="dot"></span>${c ? 'This device only · <button class="linkbtn" data-act="cloudShare">Share this device</button>' : 'This device only (not shared)'}</span>`;
+}
+@@TRP-REPLACE@@
+  return `<span class="sync"><span class="dot"></span>${c ? 'This device only · <button class="linkbtn" data-act="cloudShare">Share this device</button>' : 'This device only (not shared)'}</span>`;
+}
+// patch457: on a shared device the sales load first and the photos after. Until then: a Loading message, never a zero or a screen
+// that could save a menu item or client without its photo. Dashboard, Reports, Kitchen and Finance need only the first part.
+const loadCard = (what) => `<div class="card empty" role="status" aria-live="polite"><b>Loading ${what}…</b><div class="tiny" style="margin-top:6px">This takes a few seconds, longer on slow internet.</div></div>`;
+const NEEDS_LOANS = ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep', 'loanusers', 'staffpics', 'users', 'system', 'settings', 'branch'];
+function stillLoading(tab) {
+  const c = cloud(); if (!c?.missing || ['dashboard', 'reports', 'kitchen', 'finance'].includes(tab)) return '';
+  if (c.missing('menu')) return loadCard('the menu');
+  return NEEDS_LOANS.includes(tab) && c.missing('loans') ? loadCard('the photos and records') : '';
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. Send an order, then take payment in Cashier, and the figures appear here.</div>` + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + rng.from : 'from ' + rng.from + ' to ' + rng.to}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div>` + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (qrMode()) { if (Q.st === 'idle') qrInit(); $('app').innerHTML = qrView(); renderModal(false); return; }   // website /order: a customer ordering from their own phone
+  if (kioskMode() && !U.signInFor && !applyOnly()) { $('app').innerHTML = kioskView(); renderModal(false); return; }   // customer self-order screen: no staff menus
+@@TRP-REPLACE@@
+  if (qrMode()) { if (Q.st === 'idle') qrInit(); $('app').innerHTML = qrView(); renderModal(false); return; }   // website /order: a customer ordering from their own phone
+  if (cloud()?.loading) {   // patch457: shared device, nothing loaded yet
+    $('app').innerHTML = `<header class="top"><div class="top-row"><div class="brand">${brandMark()}<div><b>Tuna Republik</b>${syncLabel()}</div></div></div></header><main style="padding:16px">${loadCard(kioskMode() || onlineOnly() || comOnly() || applyOnly() ? 'the latest data' : 'the latest sales')}</main>`;
+    renderModal(false); return;
+  }
+  if (kioskMode() && !U.signInFor && !applyOnly() && stillLoading('order')) { $('app').innerHTML = `<main style="padding:16px">${loadCard('the menu')}</main>`; renderModal(false); return; }
+  if (kioskMode() && !U.signInFor && !applyOnly()) { $('app').innerHTML = kioskView(); renderModal(false); return; }   // customer self-order screen: no staff menus
+@@TRP-END@@
+@@TRP-FIND@@
+    $('app').innerHTML = safeView(onlineView); olNotify(allowedTabs());
+@@TRP-REPLACE@@
+    $('app').innerHTML = safeView(() => stillLoading('online') || onlineView()); olNotify(allowedTabs());
+@@TRP-END@@
+@@TRP-FIND@@
+    $('app').innerHTML = safeView(applyView);
+@@TRP-REPLACE@@
+    $('app').innerHTML = safeView(() => stillLoading('loans') || applyView());
+@@TRP-END@@
+@@TRP-FIND@@
+    <main>${modHead(mods)}${safeView(() => views[U.tab]())}</main></div>`;
+@@TRP-REPLACE@@
+    <main>${modHead(mods)}${safeView(() => stillLoading(U.tab) || views[U.tab]())}</main></div>`;
+@@TRP-END@@

@@ -8,6 +8,8 @@
 //   public.app_accounts read or write, so the key below is the public anon key, not a secret.
 // - The first device to share uploads its data; later devices switch to the shared data (their own is kept as a backup).
 // - Offline: the last shared data is kept on the device, and changes made offline are sent when the connection returns.
+// - patch457: the copy on the device is in IndexedDB, one entry per record (the photos made it too big for localStorage on
+//   phones and in Safari, so it silently stopped being saved). Sales and the other small records load first, photos after.
 (() => {
   const URL_ = 'https://bkecnvjjwotbpretrcxm.supabase.co';
   const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrZWNudmpqd290YnByZXRyY3htIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNTMyMDksImV4cCI6MjEwNzkyOTIwOX0.yoh_sq9QViuueAAM1iBv60TC80ZcDOG_dl1s7kPXyno';
@@ -134,6 +136,7 @@
         if (!confirm(`Other devices already share data (${count} records). This device will switch to the shared data. Its own data is kept on it as a backup. Continue?`)) return;
         const own = ls.get(LOCAL); if (own) ls.set(BACKUP, own);
       }
+      await store.clear();
       ls.set(FLAG, '1'); ls.set(ME, JSON.stringify(who)); ls.del(CACHE); ls.del(OUTBOX); ls.del(STAMPS);
       location.reload();
     } catch (e) {
@@ -144,10 +147,12 @@
   async function stop() {
     if (!confirm('Stop sharing on this device? It keeps a copy of the shared data and works on its own from now on.')) return;
     if (Object.keys(readJSON(OUTBOX, {})).length && !confirm('Some changes made offline have not reached the other devices yet. Stop anyway?')) return;
+    if (!got.full) await sync(); // the photos may still be on their way
     // keep the latest shared data as this device's own data
     const d = {}; for (const c of COLLS) d[c] = cache[c] ?? {}; if (cache.config?.main) d.config = cache.config.main;
     ls.set(LOCAL, JSON.stringify(d));
     ls.del(FLAG); ls.del(CACHE); ls.del(OUTBOX); ls.del(ME); ls.del(STAMPS);
+    await store.clear();
     try { await sb.auth.signOut(); } catch { /* offline: the session simply stays unused */ }
     location.reload();
   }
@@ -159,9 +164,14 @@
   const pending = new Map();    // 'c/id' -> writes in flight; realtime echoes for it are ignored meanwhile
   let outbox = readJSON(OUTBOX, {}); // 'c/id' -> data, changes still to send
   let loaded = false;
-  const api = { offline: false };
+  const api = { offline: false, fresh: false }; // fresh: the sales on screen were checked with the server since this page opened
+  const HEAVY = [['menu', 'olmenu'], ['loans', 'clients', 'tunapics', 'staffpics']]; // loaded after everything else, in this order (photos; loans go with their clients)
+  const isHeavy = (c) => HEAVY.some((g) => g.includes(c));
+  const got = { light: false, full: false, set: new Set() }; // which records this device has: the small ones, all, or these heavy collections
+  const known = (c) => !isHeavy(c) || got.full || got.set.has(c);
   const snap = (m) => ({ docs: Object.entries(m).map(([id, d]) => ({ id, data: () => d })) });
   const emit = (c) => {
+    if (!loaded) return; // half-loaded records would look like missing sales
     for (const cb of subs[c] ?? []) cb(snap(cache[c] ?? {}));
     for (const [k, set] of Object.entries(docSubs)) if (k.startsWith(c + '/')) { const d = cache[c]?.[k.slice(c.length + 1)]; for (const cb of set) cb({ exists: d !== undefined, data: () => d }); }
   };
@@ -170,33 +180,155 @@
   const stamps = {};
   let seen = 0, lastSync = 0;
   const stamp = (t) => { const v = Date.parse(t ?? ''); return Number.isFinite(v) ? v : 0; };
-  let cacheT = 0;
-  const keepCache = () => {
+  // The copy on this device. IndexedDB has room for the photos; if the browser refuses it, localStorage keeps what fits.
+  const store = (() => {
+    let dbp = null;
+    const open = () => (dbp ??= new Promise((res) => {
+      const t = setTimeout(() => res(null), 3000); // some browsers never answer: work without a saved copy
+      try {
+        const r = indexedDB.open('tr4', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('docs');
+        r.onsuccess = () => { clearTimeout(t); r.result.onversionchange = () => r.result.close(); res(r.result); };
+        r.onerror = r.onblocked = () => { clearTimeout(t); res(null); };
+      } catch { clearTimeout(t); res(null); }
+    }));
+    const run = async (mode, f) => {
+      const d = await open(); if (!d) return null;
+      return new Promise((res) => {
+        try {
+          const tx = d.transaction('docs', mode), out = f(tx.objectStore('docs')) ?? {};
+          tx.oncomplete = () => res(out); tx.onerror = tx.onabort = () => res(null);
+        } catch { dbp = null; res(null); } // the connection was closed (phones do this): open it again next time
+      });
+    };
+    return {
+      read: async () => {
+        const r = await run('readonly', (o) => ({ k: o.getAllKeys(), v: o.getAll() }));
+        return r ? { keys: r.k.result, vals: r.v.result } : null;
+      },
+      write: async (puts, dels) => !!(await run('readwrite', (o) => { for (const [k, v] of puts) o.put(v, k); for (const k of dels) o.delete(k); })),
+      clear: async () => { clearTimeout(cacheT); dirty.clear(); await run('readwrite', (o) => { o.clear(); }); },
+    };
+  })();
+  const dirty = new Set(); // records changed since the copy was last saved
+  let cacheT = 0, saving = null, oldCopy = false;
+  const mark = (k) => dirty.add(k);
+  const keepCache = () => { clearTimeout(cacheT); cacheT = setTimeout(saveCopy, 400); };
+  // A change still on its way to the server is not saved here yet: if the page closes now, the server's version counts
+  // (changes made offline are in the outbox, which is put on top of the copy).
+  function saveCopy() {
     clearTimeout(cacheT);
-    cacheT = setTimeout(() => { if (ls.set(CACHE, JSON.stringify(cache))) ls.set(STAMPS, JSON.stringify({ seen, rows: stamps })); else ls.del(STAMPS); }, 800);
-  };
+    if (saving) return saving.then(keepCache);
+    const puts = [], dels = [], keys = [];
+    for (const k of dirty) {
+      if (pending.get(k) || outbox[k] !== undefined) continue;
+      const [c, id] = split(k), d = cache[c]?.[id];
+      if (d === undefined) dels.push(k); else puts.push([k, { d, t: stamps[k] ?? 0 }]);
+      keys.push(k);
+    }
+    for (const k of keys) dirty.delete(k);
+    puts.push(['!meta', { light: got.light, full: got.full, set: [...got.set] }]);
+    saving = store.write(puts, dels).then((ok) => {
+      if (ok) { if (oldCopy && got.full) { ls.del(CACHE); ls.del(STAMPS); oldCopy = false; } return; }
+      for (const k of keys) dirty.add(k);
+      // no IndexedDB here: keep everything if it fits, else everything but the photos; never leave an older copy behind
+      const st = (m) => ({ seen, rows: Object.fromEntries(Object.entries(stamps).filter(([k]) => m[split(k)[0]])) });
+      const small = Object.fromEntries(Object.entries(cache).filter(([c]) => !isHeavy(c)));
+      const ok2 = [cache, small].some((m) => { ls.del(STAMPS); return ls.set(CACHE, JSON.stringify(m)) && ls.set(STAMPS, JSON.stringify(st(m))); });
+      if (!ok2) { ls.del(CACHE); ls.del(STAMPS); }
+    }).finally(() => { saving = null; });
+    return saving;
+  }
+  addEventListener('pagehide', () => { if (dirty.size) saveCopy(); });
+  async function readCopy() {
+    const r = await store.read();
+    if (r?.keys.length) {
+      oldCopy = ls.get(CACHE) !== null;
+      r.keys.forEach((k, i) => {
+        const v = r.vals[i];
+        if (k === '!meta') { got.light = !!v.light; got.full = !!v.full; got.set = new Set(v.set ?? []); return; }
+        const [c, id] = split(k); (cache[c] ??= {})[id] = v.d;
+        if (v.t) { stamps[k] = v.t; if (v.t > seen) seen = v.t; }
+      });
+      if (!got.light) seen = 0;
+      return got.light;
+    }
+    // first time after patch457: the copy an earlier version kept in localStorage (it can be old; it is checked below)
+    const saved = readJSON(CACHE, null);
+    if (!saved) return false;
+    Object.assign(cache, saved); oldCopy = true;
+    const st = readJSON(STAMPS, null);
+    if (st && st.rows && Number(st.seen) > 0) { Object.assign(stamps, st.rows); seen = Number(st.seen); }
+    for (const [c, m] of Object.entries(cache)) for (const id of Object.keys(m)) mark(c + '/' + id);
+    got.light = true; got.full = ['menu', 'clients'].every((c) => Object.keys(cache[c] ?? {}).length > 0);
+    return true;
+  }
   const keepOutbox = () => ls.set(OUTBOX, JSON.stringify(outbox));
   function overlayOutbox(m) { for (const [k, data] of Object.entries(outbox)) { const [c, id] = split(k); (m[c] ??= {})[id] = data; } }
-  async function loadAll() {
-    const fresh = {}, st = {};
-    let top = 0;
+  const wrote = {}; // 'c/id' -> when this device last changed it, so an answer that is already on its way cannot undo it
+  const mine = (k, t0) => pending.get(k) || outbox[k] !== undefined || (wrote[k] ?? 0) >= t0;
+  function drop(k) { const [c, id] = split(k); delete stamps[k]; mark(k); if (cache[c] && id in cache[c]) { delete cache[c][id]; return c; } return null; }
+  // tell the app that the state of the connection changed (it redraws when a collection is announced)
+  let told = '';
+  const tell = () => { const s = [loaded, api.offline, api.fresh, got.light, got.full, ...got.set].join(); if (s !== told) { told = s; emit('shifts'); } };
+  async function rows(q) { // every page of a query
+    const out = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await sb.from(TABLE).select('collection,id,data,updated_at').order('collection').order('id').range(from, from + PAGE - 1);
+      const { data, error } = await q().order('collection').order('id').range(from, from + PAGE - 1);
       if (error) throw error;
-      for (const r of data) { (fresh[r.collection] ??= {})[r.id] = r.data; const t = stamp(r.updated_at); st[r.collection + '/' + r.id] = t; if (t > top) top = t; }
-      if (data.length < PAGE) break;
+      out.push(...data);
+      if (data.length < PAGE) return out;
     }
-    for (const k of Object.keys(stamps)) delete stamps[k];
-    Object.assign(stamps, st); seen = top; lastSync = Date.now();
-    for (const k of pending.keys()) { const [c, id] = split(k); if (cache[c]?.[id] !== undefined) (fresh[c] ??= {})[id] = cache[c][id]; }
-    overlayOutbox(fresh);
-    for (const c of new Set([...Object.keys(cache), ...Object.keys(fresh), ...Object.keys(subs)])) { cache[c] = fresh[c] ?? {}; emit(c); }
-    loaded = true; api.offline = false; keepCache();
+  }
+  // The small records in one request: all a new device needs to show the sales (about 1% of the full download).
+  async function loadLight() {
+    const t0 = Date.now(), heavy = '(' + HEAVY.flat().join(',') + ')', touched = new Set(), have = new Set();
+    const before = Object.entries(cache).flatMap(([c, m]) => (isHeavy(c) ? [] : Object.keys(m).map((id) => c + '/' + id)));
+    for (const r of await rows(() => sb.from(TABLE).select('collection,id,data,updated_at').not('collection', 'in', heavy))) {
+      const k = r.collection + '/' + r.id; have.add(k);
+      if (!((wrote[k] ?? 0) >= t0) && take(r)) touched.add(r.collection);
+    }
+    for (const k of before) if (!have.has(k) && !mine(k, t0)) { const c = drop(k); if (c) touched.add(c); }
+    const first = !loaded;
+    got.light = loaded = api.fresh = true; api.offline = false;
+    overlayOutbox(cache);
+    for (const c of first ? new Set([...Object.keys(cache), ...Object.keys(subs)]) : touched) emit(c);
+    tell(); keepCache();
+  }
+  // Fetch these records, small ones first. A few requests at a time.
+  async function fetchRows(need) {
+    const groups = [need.filter((r) => !isHeavy(r.collection)), ...HEAVY.map((g) => need.filter((r) => g.includes(r.collection)))];
+    for (const [i, g] of groups.entries()) {
+      const by = {}; for (const r of g) (by[r.collection] ??= []).push(r.id);
+      const jobs = Object.entries(by).flatMap(([c, ids]) => { const n = i ? 20 : 120, out = []; for (let a = 0; a < ids.length; a += n) out.push([c, ids.slice(a, a + n)]); return out; });
+      const work = async () => {
+        for (let j; (j = jobs.shift());) {
+          const t0 = Date.now(), { data, error } = await sb.from(TABLE).select('collection,id,data,updated_at').eq('collection', j[0]).in('id', j[1]);
+          if (error) throw error;
+          let n = 0; for (const r of data) if (!((wrote[r.collection + '/' + r.id] ?? 0) >= t0) && take(r)) n++;
+          if (n) { emit(j[0]); keepCache(); }
+        }
+      };
+      await Promise.all([work(), work(), work(), work()]);
+      if (!i) { api.fresh = true; api.offline = false; tell(); } else { for (const c of HEAVY[i - 1]) got.set.add(c); tell(); }
+    }
+  }
+  // Compare with the server's full list (no data, so it is small): fetch what is new or changed, drop what was deleted.
+  async function loadAll() {
+    if (!got.light || !seen) await loadLight();
+    const t0 = Date.now(), before = new Set([...Object.keys(stamps), ...Object.entries(cache).flatMap(([c, m]) => Object.keys(m).map((id) => c + '/' + id))]);
+    const list = await rows(() => sb.from(TABLE).select('collection,id,updated_at')), there = new Set(), gone = new Set();
+    for (const r of list) there.add(r.collection + '/' + r.id);
+    for (const k of before) if (!there.has(k) && !mine(k, t0)) { const c = drop(k); if (c) gone.add(c); }
+    for (const c of gone) emit(c);
+    await fetchRows(list.filter((r) => { const k = r.collection + '/' + r.id; return stamp(r.updated_at) > (stamps[k] ?? 0) || (cache[r.collection]?.[r.id] === undefined && !mine(k, t0)); }));
+    got.full = true; lastSync = checked = Date.now(); api.offline = false; api.fresh = true; tell(); keepCache();
   }
   // Catch up: list the records changed since the newest one this device has (small: no data), fetch only those that are
-  // newer than this device's copy, and reload everything only if a record went missing or very many changed.
+  // newer than this device's copy, and compare the full list only if a record went missing or very many changed.
+  let checked = 0;
   async function catchUp() {
-    if (!seen) return loadAll();
+    if (!seen || !got.full || Date.now() - checked > 600000) return loadAll(); // the full list on opening and every 10 minutes, so nothing missed stays missed
     const since = new Date(seen - 10000).toISOString();
     const [list, all] = await Promise.all([
       sb.from(TABLE).select('collection,id,updated_at').gte('updated_at', since).order('updated_at').limit(PAGE),
@@ -206,51 +338,56 @@
     if (all.error) throw all.error;
     const need = list.data.filter((r) => stamp(r.updated_at) > (stamps[r.collection + '/' + r.id] ?? 0));
     const known = new Set([...Object.keys(stamps), ...need.map((r) => r.collection + '/' + r.id)]).size;
-    if (all.count !== known || need.length > 25 || list.data.length >= PAGE) return loadAll();
-    const touched = new Set();
-    for (const r of need) {
-      const { data, error } = await sb.from(TABLE).select('collection,id,data,updated_at').eq('collection', r.collection).eq('id', r.id).maybeSingle();
-      if (error) throw error;
-      if (data && take(data)) touched.add(data.collection);
-    }
-    for (const c of touched) emit(c);
-    if (need.length) keepCache();
-    lastSync = Date.now(); api.offline = false;
+    if (all.count !== known || list.data.length >= PAGE) return loadAll();
+    await fetchRows(need);
+    lastSync = Date.now(); api.offline = false; api.fresh = true; tell();
   }
   // a record from the server: note its time; use it unless this device has its own newer change waiting to send
   function take(r) {
     const k = r.collection + '/' + r.id, t = stamp(r.updated_at);
-    if (t > (stamps[k] ?? 0)) stamps[k] = t;
-    if (t > seen) seen = t;
-    if (pending.get(k) || outbox[k] !== undefined) return false;
-    (cache[r.collection] ??= {})[r.id] = r.data;
+    if (r.data === undefined || pending.get(k) || outbox[k] !== undefined) return false;
+    if (t < (stamps[k] ?? 0) && cache[r.collection]?.[r.id] !== undefined) return false; // a newer version arrived meanwhile
+    stamps[k] = t; if (t > seen) seen = t;
+    (cache[r.collection] ??= {})[r.id] = r.data; mark(k);
     return true;
   }
+  const held = {}; // 'c/id' -> the newest change of a record that arrived while this device was saving the same record
   function onChange(p) {
     const row = p.eventType === 'DELETE' ? p.old : p.new;
     if (!row?.collection || !row.id) return;
     const k = row.collection + '/' + row.id;
-    if (p.eventType === 'DELETE') delete stamps[k]; else { const t = stamp(row.updated_at); if (t > (stamps[k] ?? 0)) stamps[k] = t; if (t > seen) seen = t; }
+    if (pending.get(k) || outbox[k] !== undefined) { if (p.eventType !== 'DELETE') held[k] = row; return; }
+    if (p.eventType !== 'DELETE' && row.data === undefined) { if (got.full) fetchRows([row]).catch(() => {}); return; } // too big for the live channel (a photo)
+    if (p.eventType === 'DELETE') { if (drop(k)) emit(row.collection); } else if (take(row)) emit(row.collection);
+    keepCache();
+  }
+  // this device's change is saved: note the server's time, then use a newer change by another device that came in meanwhile
+  function sent(k, t) {
+    const h = held[k], v = stamp(t);
+    if (v > (stamps[k] ?? 0)) stamps[k] = v;
+    if (v > seen) seen = v;
     if (pending.get(k) || outbox[k] !== undefined) return;
-    const m = (cache[row.collection] ??= {});
-    if (p.eventType === 'DELETE') delete m[row.id]; else m[row.id] = row.data;
-    emit(row.collection); keepCache();
+    delete held[k]; mark(k);
+    if (h && stamp(h.updated_at) > (stamps[k] ?? 0) && take(h)) emit(h.collection);
+    keepCache();
   }
   async function flush() {
     for (const [k, data] of Object.entries(outbox)) {
       const [c, id] = split(k);
-      const { error } = await sb.from(TABLE).upsert({ collection: c, id, data }, { onConflict: 'collection,id' });
-      if (error) { if (isNet(error)) { api.offline = true; return; } delete outbox[k]; keepOutbox(); continue; }
-      if (outbox[k] === data) { delete outbox[k]; keepOutbox(); }
+      const { data: r, error } = await sb.from(TABLE).upsert({ collection: c, id, data }, { onConflict: 'collection,id' }).select('updated_at').maybeSingle();
+      if (error) { if (isNet(error)) { api.offline = true; tell(); return; } delete outbox[k]; delete stamps[k]; delete held[k]; keepOutbox(); continue; }
+      if (outbox[k] === data) { delete outbox[k]; keepOutbox(); wrote[k] = Date.now(); sent(k, r?.updated_at); }
     }
     api.offline = false;
   }
   // Send waiting changes, then catch up. One at a time; a request made meanwhile runs once more afterwards.
+  // no internet and no saved copy: the app opens anyway, so orders can be taken and sent later
+  function showWhatIsHere() { if (loaded) return; loaded = true; for (const c of new Set([...Object.keys(cache), ...Object.keys(subs)])) emit(c); }
   let syncing = null, syncAgain = false;
   function sync() {
     if (syncing) { syncAgain = true; return syncing; }
-    syncing = flush().then(() => (api.offline ? null : catchUp())).catch(() => { api.offline = true; })
-      .finally(() => { syncing = null; if (syncAgain) { syncAgain = false; sync(); } });
+    syncing = flush().then(() => (api.offline ? null : catchUp())).catch((e) => { api.offline = true; if (!isNet(e)) console.warn('Tuna Republik sync', e); })
+      .finally(() => { if (api.offline) showWhatIsHere(); tell(); syncing = null; if (syncAgain) { syncAgain = false; sync(); } });
     return syncing;
   }
   // Live changes come through a realtime channel (about a third of a second). Phones and tablets lose it when they sleep
@@ -276,37 +413,42 @@
     const away = hiddenAt ? Date.now() - hiddenAt : 0;
     hiddenAt = 0;
     if (!chanOk || away > 60000) subscribe(); // after a long sleep the old connection is usually dead without saying so
-    else sync();
+    sync();
   }
   let started = false;
   function start() {
     if (started) return; started = true;
-    subscribe();
+    subscribe(); sync(); // do not wait for the live channel: some networks never open it
+    setTimeout(() => { if (!loaded) { api.offline = true; showWhatIsHere(); tell(); } }, 25000); // a connection that does not answer counts as none
     addEventListener('online', wake);
     addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else wake(); });
     setInterval(() => {
       if (Object.keys(outbox).length || api.offline) sync();
-      else if (!document.hidden && Date.now() - lastSync > 25000) { if (chanOk) sync(); else subscribe(); }
+      else if (!document.hidden && Date.now() - lastSync > 25000) { sync(); if (!chanOk) subscribe(); }
     }, 15000);
   }
   // Apply a change locally at once (so every screen updates), then send it. Offline: keep it and send it later.
   async function write(c, id, data) {
     const k = c + '/' + id;
-    pending.set(k, (pending.get(k) ?? 0) + 1);
-    (cache[c] ??= {})[id] = data; emit(c); keepCache();
+    pending.set(k, (pending.get(k) ?? 0) + 1); wrote[k] = Date.now();
+    (cache[c] ??= {})[id] = data; mark(k); emit(c);
+    let at = null;
     try {
-      const { error } = await sb.from(TABLE).upsert({ collection: c, id, data }, { onConflict: 'collection,id' });
+      const { data: r, error } = await sb.from(TABLE).upsert({ collection: c, id, data }, { onConflict: 'collection,id' }).select('updated_at').maybeSingle();
+      at = r?.updated_at ?? null;
       if (error && !isNet(error)) throw Object.assign(new Error(error.code === '42501' ? 'You do not have permission to save this. Sign in again on this device.' : error.message), { code: error.code });
       if (error) { outbox[k] = data; keepOutbox(); api.offline = true; }
       else if (outbox[k] !== undefined) { delete outbox[k]; keepOutbox(); }
     } catch (e) {
       if (isNet(e)) { outbox[k] = data; keepOutbox(); api.offline = true; return; }
-      setTimeout(() => loadAll().catch(() => {}), 0);
+      setTimeout(() => { delete stamps[k]; delete wrote[k]; delete held[k]; loadAll().catch(() => {}); }, 0); // not accepted: back to the server's version
       throw e;
     } finally {
       const n = pending.get(k) - 1;
       if (n > 0) pending.set(k, n); else pending.delete(k);
+      wrote[k] = Date.now(); if (at) sent(k, at); else keepCache();
+      tell();
     }
   }
   const db = {
@@ -339,7 +481,8 @@
   const ready = (async () => {
     if (ls.get(FLAG) !== '1') return null; // this device has not been shared: it keeps its own data
     const { data } = await sb.auth.getSession();
-    let who = data.session ? await whoAmI() : null;
+    const copy = readCopy(); // read the saved copy while the sign-in is checked
+    let who = data.session ? await Promise.race([whoAmI(), new Promise((r) => setTimeout(r, 8000))]) : null; // no answer in 8 s: treated as offline
     if (who === undefined) who = readJSON(ME, null) ?? { email: data.session.user.email }; // offline: trust the saved sign-in
     if (!who) {
       if (!document.body) await new Promise((r) => addEventListener('DOMContentLoaded', r, { once: true }));
@@ -348,12 +491,7 @@
     }
     me = who; ls.set(ME, JSON.stringify(me));
     // show the last shared data at once (also when offline), then refresh from the server
-    const saved = readJSON(CACHE, null);
-    if (saved) {
-      Object.assign(cache, saved); overlayOutbox(cache); loaded = true;
-      const st = readJSON(STAMPS, null);
-      if (st && st.rows && Number(st.seen) > 0) { Object.assign(stamps, st.rows); seen = Number(st.seen); }
-    }
+    loaded = await copy; overlayOutbox(cache);
     sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && ls.get(FLAG) === '1') location.reload(); });
     return db;
   })();
@@ -444,7 +582,11 @@
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message || 'request failed');
     return data;
   }
-  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, staff, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; }, get offline() { return api.offline || Object.keys(outbox).length > 0; } };
+  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, staff, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; },
+    // loading: shared, but nothing to show yet. updating: showing the saved copy until it is checked. missing(c): collection c is still on its way.
+    get loading() { return ls.get(FLAG) === '1' && !loaded; }, get updating() { return loaded && !api.fresh && !api.offline; },
+    missing: (c) => loaded && !api.offline && !known(c), known: (c) => known(c), // known: a record of c may be changed (its photo is here too, so saving it keeps the photo)
+    get offline() { return api.offline || Object.keys(outbox).length > 0; } };
   globalThis.claude = Object.assign(globalThis.claude ?? {}, {
     use: async (name) => (name === 'db' ? ready : null),
   });
