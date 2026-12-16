@@ -447,3 +447,4 @@ patch457 (2026-12-16): Dashboard data no longer late: cloud4.js loads the sales 
 patch458 (2026-12-16): Module menu: the icons have no coloured tile (the drawing carries the colour); under the mouse pointer the module name shows on light see-through orange, as a label beside the icon when the menu shows icons only.
 patch459 (2026-12-16): Dashboard > Monthly Sales pop-up: dates as mm/dd/yy in the branch view, its order slips, the period line and their exports.
 patch460 (2026-12-16): Dashboard > the Monthly Sales box and its line in the Dashboard export show the dates as mm/dd/yy.
+patch461 (2026-12-16): Dashboard > Overview: the From ... to ... line and the No paid orders message show the dates as mm/dd/yy.
