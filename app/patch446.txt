@@ -1,0 +1,26 @@
+@@TRP-FIND@@
+.msslip td:last-child{white-space:nowrap}
+@@TRP-REPLACE@@
+.modal.msslip{width:min(100%,720px)}
+.msslip .nw,.msslip td.s2,.msslip td.s4{white-space:nowrap}
+.msslip .ph{display:none}
+@media (max-width:640px){.msslip .ph{display:inline}.msslip .scroll{padding-right:10px}.msslip thead{display:none}.msslip table,.msslip tbody,.msslip tfoot{display:block}.msslip tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--ring)}.msales.msslip td{padding:0;border:0;position:static}.msslip .s1{grid-area:1/1}.msslip .s2{grid-area:1/2}.msslip .s3{grid-area:2/1}.msslip .s4{grid-area:2/2}.msslip .s5{grid-area:3/1/auto/span 2}.msslip tfoot .s4{grid-area:2/1/auto/span 2;text-align:left}.msslip tfoot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--ring)}.msslip tfoot tr{border:0}}
+@@TRP-END@@
+@@TRP-FIND@@
+// patch445: the order slips of one date, laid over the day list
+@@TRP-REPLACE@@
+// patch445: the order slips of one date, laid over the day list. patch446: Time duration (order placed to Mark served in the Kitchen Display) and Minutes to serve
+const serveMin = (ms) => { const n = mins(ms), h = Math.floor(n / 60), d = Math.floor(h / 24); return `${n < 1 ? '&lt;1' : n.toLocaleString('en-PH')} min<span class="ph"> to serve</span>${n >= 60 ? `<div class="tiny">${d ? `${d} day${d === 1 ? '' : 's'} ${h % 24} hr` : `${h} hr ${n % 60} min`}</div>` : ''}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = list.map((o) => `<tr><td><b>${o.slipNo ? esc(o.slipNo) : '–'}</b><div class="tiny">${orderLabel(o)} · ${clock(o.paidAt)}</div><div class="tiny">${isOnlineOrder(o) ? 'Online · ' : ''}${esc(orderPlace({ ...o, slipNo: '' }))}</div></td><td>${(o.items ?? []).map((i) => `<div>${i.qty} × ${esc(i.name)}${(i.mods ?? []).map((x) => `<span class="tiny"> + ${esc(x.name)}</span>`).join('')}</div>`).join('')}</td><td class="r">${peso(o.pricing.grossCents)}${o.pricing.totalCents !== o.pricing.grossCents ? `<div class="tiny">Paid ${peso(o.pricing.totalCents)}</div>` : ''}</td></tr>`).join('');
+@@TRP-REPLACE@@
+  const from = (o) => o.kTimes?.NEW ?? o.createdAt, to = (o) => o.kTimes?.SERVED ?? null, done = list.filter(to), avg = done.length ? done.reduce((t, o) => t + Math.max(0, to(o) - from(o)), 0) / done.length : null;
+  const span = (o) => { const x = from(o), y = to(o), far = dayKey(x) !== d || (y && dayKey(y) !== d), at = (t) => (far ? monthDayName(dayKey(t)).replace(/^\w+, /, '') + ', ' : '') + clock(t); return `<span class="nw">${at(x)} –</span> <span class="nw">${y ? at(y) : 'not served yet'}</span>`; };
+  const rows = list.map((o) => `<tr><td class="s1"><b>${o.slipNo ? esc(o.slipNo) : '–'}</b><div class="tiny">${orderLabel(o)} · ${isOnlineOrder(o) ? 'Online · ' : ''}${esc(orderPlace({ ...o, slipNo: '' }))}</div><div class="tiny nw">Paid ${clock(o.paidAt)}</div></td><td class="s3">${span(o)}</td><td class="s4 r">${to(o) ? serveMin(to(o) - from(o)) : '–'}</td><td class="s5">${(o.items ?? []).map((i) => `<div>${i.qty} × ${esc(i.name)}${(i.mods ?? []).map((x) => `<span class="tiny"> + ${esc(x.name)}</span>`).join('')}</div>`).join('')}</td><td class="s2 r">${peso(o.pricing.grossCents)}${o.pricing.totalCents !== o.pricing.grossCents ? `<div class="tiny">Paid ${peso(o.pricing.totalCents)}</div>` : ''}</td></tr>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Slip no.</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="r"><b>${peso(sum)}</b></td></tr></tfoot></table></div>${list.some((o) => !o.slipNo) ? '<div class="tiny">– means no order slip no. was entered for that order.</div>' : ''}` : '<div class="empty">No paid orders on this date.</div>'}
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Slip no.</th><th>Time duration</th><th class="r">Minutes to serve</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="s1" colspan="2"><b>Total · ${list.length} order slip${list.length === 1 ? '' : 's'}</b></td><td class="s4 r">${avg == null ? '' : `<b>Average ${serveMin(avg)}</b>`}</td><td class="s5"></td><td class="s2 r"><b>${peso(sum)}</b></td></tr></tfoot></table></div><div class="tiny">Time duration is from when the order was placed to when it was marked served in the Kitchen Display.${list.some((o) => !o.slipNo) ? ' A – under Slip no. means none was entered.' : ''}</div>` : '<div class="empty">No paid orders on this date.</div>'}
+@@TRP-END@@
