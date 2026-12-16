@@ -1,0 +1,11 @@
+@@TRP-FIND@@
+function viewDashboard() { return dashColdCard() + viewDashboardMain() + recordsCard(); }
+@@TRP-REPLACE@@
+// patch437: the Daily / Monthly record sits right below Grand Total (at the bottom, as before, for people who have no Grand Total card)
+function viewDashboard() { const g = dashColdCard(), r = recordsCard(); return g ? g + r + viewDashboardMain() : viewDashboardMain() + r; }
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="${dcls('records')}" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h2 style="font-size:16px">${m ? 'Monthly' : 'Daily'} record · sales, expenses, profit${br ? ' · ' + esc(branchName(br)) : ''}</h2>${minBtn('records')}</div>
+@@TRP-REPLACE@@
+  return `<div class="${dcls('records')}" style="margin-block:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h2 style="font-size:16px">${m ? 'Monthly' : 'Daily'} record · sales, expenses, profit${br ? ' · ' + esc(branchName(br)) : ''}</h2>${minBtn('records')}</div>
+@@TRP-END@@

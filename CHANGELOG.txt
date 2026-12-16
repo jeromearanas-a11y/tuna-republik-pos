@@ -423,3 +423,4 @@ patch433 (2026-12-14): Commissary Stock-in › Item details: the Export Excel / 
 patch434 (2026-12-16): The module menu (Dashboard ... Settings) is on the left on every screen. Phones: a slim left column (icon above a small name) that stays in view, in place of the top strip; on a low screen the menu scrolls by itself. Button groups wrap on phones.
 patch435 (2026-12-16): Online Ordering / Online Orders renamed to Online Order everywhere people see it (module heading, access names, separate /online page, kiosk and help texts).
 patch436 (2026-12-16): Settings > Layout > Screen layout: Auto and Phone added next to Tablet and Desktop (Tablet stays the default); the open order panel no longer covers its Close order button on small screens.
+patch437 (2026-12-16): Dashboard: the Daily / Monthly record (sales, expenses, profit) moved from the bottom to right below Grand Total.
