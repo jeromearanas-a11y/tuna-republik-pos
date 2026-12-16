@@ -1,0 +1,9 @@
+@@TRP-FIND@@
+// patch437: the Daily / Monthly record sits right below Grand Total (at the bottom, as before, for people who have no Grand Total card)
+function viewDashboard() { const g = dashColdCard(), r = recordsCard(); return g ? g + r + viewDashboardMain() : viewDashboardMain() + r; }
+// patch389: Management Dashboard › Grand Total · Cold storage (Storage) stock at the top (Tuna; every commissary this person may see), for people with Commissary Stock-in
+@@TRP-REPLACE@@
+// patch440: Sales overview and its boxes first, then the Daily / Monthly record, then Grand Total at the bottom
+function viewDashboard() { return viewDashboardMain() + recordsCard() + dashColdCard(); }
+// patch389: Management Dashboard › Grand Total · Cold storage (Storage) stock (Tuna; every commissary this person may see), for people with Commissary Stock-in
+@@TRP-END@@

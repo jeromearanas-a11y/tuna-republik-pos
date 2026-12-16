@@ -426,3 +426,4 @@ patch436 (2026-12-16): Settings > Layout > Screen layout: Auto and Phone added n
 patch437 (2026-12-16): Dashboard: the Daily / Monthly record (sales, expenses, profit) moved from the bottom to right below Grand Total.
 patch438 (2026-12-16): Dashboard > Reports: Print, Save & Print, Export data, Import data and Import PDF data replaced by one Export box (PDF or Excel; the report on screen or all reports). Import backup stays in Settings > System.
 patch439 (2026-12-16): Settings > System: new Import PDF data card (menu price list), for managers and up; its button left Dashboard > Reports in patch438.
+patch440 (2026-12-16): Dashboard > Overview: Sales overview and its boxes first, then the Daily / Monthly record, then Grand Total (Commissary & Cold storage stock) at the bottom.
