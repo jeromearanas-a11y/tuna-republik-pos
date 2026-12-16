@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+.skyfill .muted,.skyfill .tiny{color:#1d3b4f}
+.msales{max-width:calc(100vw - 32px)}
+@@TRP-REPLACE@@
+.skyfill .muted,.skyfill .tiny{color:#1d3b4f}
+@media(min-width:641px){.mstiles{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* patch451: the four boxes beside Monthly Sales, two by two */
+.msales{max-width:calc(100vw - 32px)}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="flex:1 1 360px;min-width:0"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + rng.from : 'From ' + rng.from + ' to ' + rng.to}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-REPLACE@@
+      <div style="flex:1 1 360px;min-width:0"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + rng.from : 'From ' + rng.from + ' to ' + rng.to}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-END@@

@@ -437,3 +437,4 @@ patch447 (2026-12-16): Dashboard: Show and Show sales for offer only Monthly (de
 patch448 (2026-12-16): Local Ordering: an Order slip no. can be used only once per branch, for good. Dashboard: Show is a small box in the title row, before Sales.
 patch449 (2026-12-16): Side bar: a button at the top shows the icons only, or the names again (per device). Dashboard: Sales: monthly and period and its Show sales for box removed; in Period mode the total sales stay in the From ... to ... line.
 patch450 (2026-12-16): Dashboard: the Monthly Sales box is medium size (figure up to 40px, was 60px).
+patch451 (2026-12-16): Dashboard: the four boxes beside Monthly Sales are two by two (one column on phones).
