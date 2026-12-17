@@ -1,0 +1,188 @@
+@@TRP-FIND@@
+.msslip .ph{display:none}
+@media (max-width:640px){.msslip .ph{display:inline}.msslip .scroll{padding-right:10px}.msslip thead{display:none}.msslip table,.msslip tbody,.msslip tfoot{display:block}.msslip tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--ring)}.msales.msslip td{padding:0;border:0;position:static}.msslip .s1{grid-area:1/1}.msslip .s2{grid-area:1/2}.msslip .s3{grid-area:2/1}.msslip .s4{grid-area:2/2}.msslip .s5{grid-area:3/1/auto/span 2}.msslip tfoot .s4{grid-area:2/1/auto/span 2;text-align:left}.msslip tfoot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--ring)}.msslip tfoot tr{border:0}}
+@@TRP-REPLACE@@
+.msslip .ph{display:none}
+.msslip .slin{width:120px;max-width:100%;min-height:44px;padding:0 12px;border:1px solid var(--ring);border-radius:8px;background:var(--page);color:inherit;font-family:inherit;font-size:16px;font-weight:600}
+.msslip .slck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.msslip .slck input{width:22px;height:22px;flex:none;accent-color:var(--brand)}
+@media (max-width:640px){.msslip .ph{display:inline}.msslip .scroll{padding-right:10px}.msslip thead{display:none}.msslip table,.msslip tbody,.msslip tfoot{display:block}.msslip tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--ring)}.msales.msslip td{padding:0;border:0;position:static}.msslip .s1{grid-area:1/1}.msslip .s2{grid-area:1/2}.msslip .s3{grid-area:2/1}.msslip .s4{grid-area:2/2}.msslip .s5{grid-area:3/1/auto/span 2}.msslip tfoot .s4{grid-area:2/1/auto/span 2;text-align:left}.msslip tfoot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--ring)}.msslip tfoot tr{border:0}}
+@@TRP-END@@
+@@TRP-FIND@@
+const allOrders = () => Object.values(S.orders);
+@@TRP-REPLACE@@
+// patch464: order slips cleared on the Dashboard (cleared:{at,by,name}) are hidden from every screen and total; only order and receipt numbers still count them, so a number is never given twice
+const allOrders = () => Object.values(S.orders).filter((o) => !o?.cleared);
+@@TRP-END@@
+@@TRP-FIND@@
+const branchOrders = () => allOrders().filter((o) => o.branch === ctx.branch);
+const openShift = (branch = ctx.branch) => Object.values(S.shifts).find((s) => s.branch === branch && !s.closedAt) ?? null;
+@@TRP-REPLACE@@
+const branchOrders = () => allOrders().filter((o) => o.branch === ctx.branch);
+const numberedOrders = () => Object.values(S.orders).filter((o) => o.branch === ctx.branch);
+const openShift = (branch = ctx.branch) => Object.values(S.shifts).find((s) => s.branch === branch && !s.closedAt) ?? null;
+@@TRP-END@@
+@@TRP-FIND@@
+  return branchOrders().filter((o) => dayKey(o.createdAt) === today).reduce((m, o) => Math.max(m, o.no), 0) + 1;
+@@TRP-REPLACE@@
+  return numberedOrders().filter((o) => dayKey(o.createdAt) === today).reduce((m, o) => Math.max(m, o.no), 0) + 1;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (isOnlineOrder(order)) return 'OL-' + String(branchOrders().reduce((m, o) => { const x = /^OL-(\d+)$/.exec(String(o.receiptNo ?? '')); return x ? Math.max(m, Number(x[1])) : m; }, 0) + 1).padStart(8, '0');
+  return String(branchOrders().reduce((m, o) => { const n = Number(o.receiptNo ?? 0); return Number.isFinite(n) ? Math.max(m, n) : m; }, 0) + 1).padStart(8, '0');
+@@TRP-REPLACE@@
+  if (isOnlineOrder(order)) return 'OL-' + String(numberedOrders().reduce((m, o) => { const x = /^OL-(\d+)$/.exec(String(o.receiptNo ?? '')); return x ? Math.max(m, Number(x[1])) : m; }, 0) + 1).padStart(8, '0');
+  return String(numberedOrders().reduce((m, o) => { const n = Number(o.receiptNo ?? 0); return Number.isFinite(n) ? Math.max(m, n) : m; }, 0) + 1).padStart(8, '0');
+@@TRP-END@@
+@@TRP-FIND@@
+  const sel = S.orders[U.sel] && S.orders[U.sel].branch === ctx.branch ? S.orders[U.sel] : null;
+@@TRP-REPLACE@@
+  const sel = S.orders[U.sel] && !S.orders[U.sel].cleared && S.orders[U.sel].branch === ctx.branch ? S.orders[U.sel] : null;
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length ? `<div class="tiny">Click a branch to see its sales per day.</div><div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+@@TRP-REPLACE@@
+    ${rows.length ? `<div class="tiny">Click a branch to see its sales per day.</div><div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+    ${slipHiddenBtn()}<button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="monthSales">‹ All branches</button><button class="btn" style="flex:1" data-act="closeModal">Close</button></div></div></div>`;
+@@TRP-REPLACE@@
+    ${slipHiddenBtn(b)}<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="monthSales">‹ All branches</button><button class="btn" style="flex:1" data-act="closeModal">Close</button></div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const bySlip = (x, y) => { const a = String(x.slipNo ?? '').trim(), b = String(y.slipNo ?? '').trim(); return (!a - !b) || a.localeCompare(b, 'en', { numeric: true }) || x.paidAt - y.paidAt; };
+function monthSlipsModal(b, d) {
+@@TRP-REPLACE@@
+const bySlip = (x, y) => { const a = String(x.slipNo ?? '').trim(), b = String(y.slipNo ?? '').trim(); return (!a - !b) || a.localeCompare(b, 'en', { numeric: true }) || x.paidAt - y.paidAt; };
+// patch464: Edit (the OS # only; items and money stay as paid) and Clear data (Administrator + password; the slips are hidden, not deleted, and can be restored) in the Order Slip pop-up
+const slipHidden = (b, d) => { const m = monthSales(); return chOrders(Object.values(S.orders).filter((o) => o?.cleared && o.status === 'PAID' && o.paidAt && (!b || o.branch === b) && branchMatch(o.branch, m.br)), m.ch).filter((o) => { const k = dayKey(o.paidAt); return d ? k === d : k >= m.from && k <= m.to; }).sort((x, y) => (dayKey(x.paidAt) < dayKey(y.paidAt) ? -1 : dayKey(x.paidAt) > dayKey(y.paidAt) ? 1 : bySlip(x, y))); };
+const slipHiddenBtn = (b, d) => { const n = isAdmin() ? slipHidden(b, d).length : 0; return n ? `<button class="btn sm" data-act="slipHidden" aria-haspopup="dialog" style="align-self:flex-start">Cleared order slips (${n})</button>` : ''; };
+const slipN = (n) => `${n} order slip${n === 1 ? '' : 's'}`, slipGross = (l) => l.reduce((t, o) => t + o.pricing.grossCents, 0);
+const slipItems = (o) => (o.items ?? []).map((i) => `<div>${i.qty} × ${esc(i.name)}</div>`).join('');
+const slipOf = (o) => `<div class="tiny">${orderLabel(o)} · ${isOnlineOrder(o) ? 'Online · ' : ''}${esc(orderPlace({ ...o, slipNo: '' }))}</div><div class="tiny nw">Paid ${clock(o.paidAt)}</div>`;
+function slipWork(b, d, list) {   // the same list with a box to type the OS # (edit), a tick box (clear), or the last question before clearing (sure)
+  const { e, ids = [] } = U.modal, pick = list.filter((o) => ids.includes(o.id)), hd = (t) => `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="${t}, ${esc(branchName(b))}, ${monthDayName(d)}"><div><h2 style="font-size:18px">${t} · ${monthDayName(d)}</h2><div class="tiny">${esc(branchName(b))}</div></div>`;
+  if (e === 'sure') return `${hd('Clear Order Slip')}<div class="note"><b>Clear ${slipN(pick.length)}, ${peso(slipGross(pick))}?</b> They leave the Dashboard, Reports, Cashier and every sales total, for everyone, and their OS # can be used again. They are hidden, not deleted: an Administrator can restore them here.</div>
+    <div class="tiny"><b>OS #:</b> ${pick.map((o) => esc(o.slipNo || 'none') + ' (' + orderLabel(o) + ')').join(', ')}</div>
+    ${loanResetAdmins().length ? `<div class="field"><label for="slip-pw">Administrator password</label><input id="slip-pw" type="password" autocomplete="current-password" placeholder="Enter the Administrator password"></div>` : '<div class="note">Order slips can only be cleared with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div>'}
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="slipClear">‹ Back</button>${loanResetAdmins().length ? '<button class="btn danger" style="flex:1" id="slip-yes" data-act="slipClearYes">Clear now</button>' : ''}</div></div></div>`;
+  const ed = e === 'edit', rows = list.map((o) => `<tr><td class="s1">${ed ? `<span class="ph">OS #: </span><input class="slin" data-slip="${esc(o.id)}" maxlength="20" autocomplete="off" aria-label="OS # of order ${orderLabel(o)}" value="${esc(o.slipNo ?? '')}">` : `<label class="slck"><input type="checkbox" data-chg="slipPick" data-slip="${esc(o.id)}" ${ids.includes(o.id) ? 'checked' : ''}><b><span class="ph">OS #: </span>${o.slipNo ? esc(o.slipNo) : '–'}</b></label>`}${slipOf(o)}</td><td class="s5">${slipItems(o)}</td><td class="s2 r">${peso(o.pricing.grossCents)}</td></tr>`).join('');
+  return `${hd(ed ? 'Edit Order Slip' : 'Clear Order Slip')}<div class="tiny">${ed ? 'Change the OS #, then Save. Items and amounts stay as paid.' : 'Tick the order slips to clear. Nothing is cleared yet.'}</div>
+    ${ed ? '' : `<label class="slck"><input type="checkbox" id="slip-all" data-chg="slipAll" ${ids.length && ids.length === list.length ? 'checked' : ''}><b>All ${slipN(list.length)} of this date</b></label>`}
+    <div class="scroll"><table><thead><tr><th>OS #:</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="slipBack">Cancel</button>${ed ? '<button class="btn primary" style="flex:1" data-act="slipSave">Save</button>' : `<button class="btn danger" style="flex:1" id="slip-go" data-act="slipClearAsk" ${ids.length ? '' : 'disabled'}>${ids.length ? 'Clear ' + slipN(ids.length) + '…' : 'Clear…'}</button>`}</div></div></div>`;
+}
+function slipHiddenModal(b, d) {
+  const list = slipHidden(b, d);
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Cleared order slips"><div><h2 style="font-size:18px">Cleared order slips</h2><div class="tiny">${b ? esc(branchName(b)) + ' · ' : ''}${d ? monthDayName(d) : monthSpan(monthSales())}. Hidden from every screen and total until restored.</div></div>
+    ${list.length ? `<div class="scroll"><table><thead><tr><th>OS #:</th><th>Items</th><th class="r">Sales</th></tr></thead><tbody>${list.map((o) => `<tr><td class="s1"><b><span class="ph">OS #: </span>${o.slipNo ? esc(o.slipNo) : '–'}</b><div class="tiny">${b ? '' : esc(branchName(o.branch)) + ' · '}${monthDayName(dayKey(o.paidAt))}</div>${slipOf(o)}<div class="tiny">Cleared ${dayStamp(o.cleared.at)}${o.cleared.name ? ' by ' + esc(o.cleared.name) : ''}</div></td><td class="s5">${slipItems(o)}</td><td class="s2 r">${peso(o.pricing.grossCents)}<div style="margin-top:6px"><button class="btn sm" data-act="slipRestore" data-v="${esc(o.id)}" aria-label="Restore order ${orderLabel(o)}">Restore</button></div></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No cleared order slips.</div>'}
+    <div class="row" style="gap:8px"><button class="btn" style="flex:1" data-act="slipBack">‹ Back</button>${list.length > 1 ? `<button class="btn" style="flex:1" data-act="slipRestore" data-v="all">Restore all (${list.length})</button>` : ''}</div></div></div>`;
+}
+function slipPicked() {   // the ticked slips; keeps the button and the All box in step without redrawing the list
+  const all = [...document.querySelectorAll('#modal input[data-chg="slipPick"]')], ids = all.filter((x) => x.checked).map((x) => x.dataset.slip), go = $('slip-go'), a = $('slip-all');
+  if (go) { go.disabled = !ids.length; go.textContent = ids.length ? 'Clear ' + slipN(ids.length) + '…' : 'Clear…'; }
+  if (a) { a.checked = all.length > 0 && ids.length === all.length; a.indeterminate = ids.length > 0 && ids.length < all.length; }
+  return ids;
+}
+function slipSave() {
+  const { b, d } = U.modal ?? {}; if (!isMgr()) return toast('A manager role is needed to edit order slips.', true);
+  const ch = {}; for (const x of document.querySelectorAll('#modal input[data-slip]')) { const o = S.orders[x.dataset.slip], v = x.value.trim(); if (o && !o.cleared && v !== String(o.slipNo ?? '').trim()) ch[o.id] = v; }
+  const ids = Object.keys(ch); if (!ids.length) return toast('Nothing changed.');
+  const now = (o) => ch[o.id] ?? o.slipNo;
+  for (const id of ids) {   // a number is used once per branch, as on Local Order
+    if (!ch[id]) return toast(`Enter the OS # of order ${orderLabel(S.orders[id])}.`, true);
+    const k = slipKey(ch[id]), x = allOrders().find((o) => o.id !== id && o.branch === S.orders[id].branch && now(o) && slipKey(now(o)) === k);
+    if (!k) return toast(`"${ch[id]}" is not an OS #. Enter a number.`, true);
+    if (x) return toast(`OS # ${ch[id]} is already used: order ${orderLabel(x)}, ${monthDayName(dayKey(x.createdAt))} ${clock(x.createdAt)}. Enter a different number.`, true);
+  }
+  const st = meStamp();
+  for (const id of ids) { const o = clone(S.orders[id]), from = o.slipNo ?? null; o.slipNo = ch[id]; o.edits = [...(Array.isArray(o.edits) ? o.edits : []), { at: st.at, by: st.by, name: st.name, changes: [{ f: 'slipNo', from, to: ch[id] }] }].slice(-20); save('orders', id, o); }
+  openModal({ kind: 'monthSales', b, d }); toast(ids.length === 1 ? 'OS # saved.' : ids.length + ' OS # saved.');
+}
+async function slipClearYes() {
+  const m = U.modal; if (!isAdmin() || m?.e !== 'sure' || U.slipBusy) return;
+  if (U.pwLock && Date.now() < U.pwLock) return toast('Too many wrong passwords. Wait 30 seconds.', true);
+  const pw = $('slip-pw')?.value ?? ''; if (!pw) return toast('Enter the Administrator password to clear order slips.', true);
+  const btn = $('slip-yes'); U.slipBusy = true; if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  let ok = false; try { ok = await adminPwOk(pw); } catch { ok = false; }
+  U.slipBusy = false; const here = U.modal === m;
+  if (!ok) {
+    U.pwFails = (U.pwFails ?? 0) + 1; const lock = U.pwFails >= 5; if (lock) { U.pwLock = Date.now() + 30000; U.pwFails = 0; }
+    if (here) renderModal(true); return toast(lock ? 'Too many wrong passwords. Wait 30 seconds.' : 'Wrong Administrator password. Nothing was cleared.', true);
+  }
+  U.pwFails = 0; if (!here || !isAdmin()) return;   // closed while checking: nothing is cleared
+  const st = meStamp(), list = m.ids.map((id) => S.orders[id]).filter((o) => o && !o.cleared && o.status === 'PAID');
+  for (const o0 of list) { const o = clone(o0); o.cleared = { at: st.at, by: st.by, name: st.name }; save('orders', o.id, o); }
+  openModal({ kind: 'monthSales', b: m.b, d: m.d }); toast(slipN(list.length) + ' cleared. To bring them back, use Cleared order slips.');
+}
+function slipRestore(v) {
+  const { b, d } = U.modal ?? {}; if (!isAdmin()) return toast('Only the Administrator can restore order slips.', true);
+  const list = slipHidden(b, d).filter((o) => v === 'all' || o.id === v); if (!list.length) return;
+  if (!askOk(`Restore ${slipN(list.length)}, ${dash0(() => peso(slipGross(list)))}? They count in the Dashboard, Reports and sales totals again.`)) return;
+  const dup = list.filter((o) => slipKey(o.slipNo) && [...allOrders(), ...list].some((x) => x.id !== o.id && x.branch === o.branch && slipKey(x.slipNo) === slipKey(o.slipNo)));
+  for (const o0 of list) { const o = clone(o0); delete o.cleared; save('orders', o.id, o); }
+  openModal({ kind: 'monthSales', b, d, ...(slipHidden(b, d).length ? { r: 1 } : {}) });
+  toast(slipN(list.length) + ' restored.' + (dup.length ? ` OS # ${[...new Set(dup.map((o) => o.slipNo))].join(', ')} is now on more than one slip: use Edit to change it.` : ''), !!dup.length);
+}
+function monthSlipsModal(b, d) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const m = monthSales(), list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort(bySlip), sum = list.reduce((t, o) => t + o.pricing.grossCents, 0);
+  const from = (o) => o.kTimes?.NEW ?? o.createdAt, to = (o) => o.kTimes?.SERVED ?? null, done = list.filter(to), avg = done.length ? done.reduce((t, o) => t + Math.max(0, to(o) - from(o)), 0) / done.length : null;
+@@TRP-REPLACE@@
+  const m = monthSales(), list = monthPaid(m, b).filter((o) => dayKey(o.paidAt) === d).sort(bySlip), sum = list.reduce((t, o) => t + o.pricing.grossCents, 0);
+  if (U.modal?.e && list.length) return slipWork(b, d, list);
+  const from = (o) => o.kTimes?.NEW ?? o.createdAt, to = (o) => o.kTimes?.SERVED ?? null, done = list.filter(to), avg = done.length ? done.reduce((t, o) => t + Math.max(0, to(o) - from(o)), 0) / done.length : null;
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order slips, ${esc(branchName(b))}, ${monthDayName(d)}"><div class="mshd"><div><h2 style="font-size:18px">Order slips · ${monthDayName(d)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>${rows ? monthExpBtn() : ''}</div>
+@@TRP-REPLACE@@
+  return `<div class="scrim"><div class="modal msales msday msslip" role="dialog" aria-modal="true" aria-label="Order Slip, ${esc(branchName(b))}, ${monthDayName(d)}"><div class="mshd"><div><h2 style="font-size:18px">Order Slip · ${monthDayName(d)}</h2><div class="tiny">${esc(branchName(b))}${m.ch === 'ONLINE' ? ' · Online' : m.ch === 'LOCAL' ? ' · Walk-in' : ''}</div></div>${rows ? monthExpBtn() : ''}</div>
+    ${rows && isMgr() ? `<div class="row noprint" style="gap:8px"><button class="btn sm" data-act="slipEdit">Edit</button>${isAdmin() ? '<button class="btn sm danger" data-act="slipClear">Clear data</button>' : ''}</div>` : ''}${slipHiddenBtn(b, d)}
+@@TRP-END@@
+@@TRP-FIND@@
+    return { file: `order-slips-${d}-${slug(branchName(b))}${tail}`, title: 'Order slips', scope: sc([branchName(b), monthDayName(d)]), fs: 8.5, cols: { 3: { minCellWidth: 50 }, 4: { minCellWidth: 50 }, 5: { minCellWidth: 50 } }, num: [6, 8, 9],
+@@TRP-REPLACE@@
+    return { file: `order-slip-${d}-${slug(branchName(b))}${tail}`, title: 'Order Slip', scope: sc([branchName(b), monthDayName(d)]), fs: 8.5, cols: { 3: { minCellWidth: 50 }, 4: { minCellWidth: 50 }, 5: { minCellWidth: 50 } }, num: [6, 8, 9],
+@@TRP-END@@
+@@TRP-FIND@@
+const dvWhere = (d) => [d.branch ? branchName(d.branch) : null, d.commissary, d.status].filter((x) => typeof x === 'string' && x).join(' · ');
+@@TRP-REPLACE@@
+const dvWhere = (d) => [d.branch ? branchName(d.branch) : null, d.commissary, d.status, d.cleared ? 'cleared' : null].filter((x) => typeof x === 'string' && x).join(' · ');
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); if (m.x) html = `<div inert>${html}</div>${monthExpModal()}`; }   // patch443, patch444, patch445
+@@TRP-REPLACE@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); if (m.x) html = `<div inert>${html}</div>${monthExpModal()}`; else if (m.r) html = `<div inert>${html}</div>${dash0(() => slipHiddenModal(m.b, m.d))}`; }   // patch443, patch444, patch445
+@@TRP-END@@
+@@TRP-FIND@@
+    }
+    case 'monthSlips': return U.modal?.b ? openModal({ kind: 'monthSales', b: U.modal.b, d: v }) : undefined;
+@@TRP-REPLACE@@
+    }
+    case 'slipEdit': case 'slipClear': case 'slipClearAsk': case 'slipBack': case 'slipHidden': {   // patch464
+      const m = U.modal; if (m?.kind !== 'monthSales') return; const { e, ids, r, x, ...base } = m;
+      if (name === 'slipEdit') return isMgr() ? openModal({ ...base, e: 'edit' }) : undefined;
+      if (name === 'slipBack') return openModal(base);
+      if (!isAdmin()) return toast('Only the Administrator can clear order slips.', true);
+      if (name === 'slipHidden') return openModal({ ...base, r: 1 });
+      if (name === 'slipClear') return openModal({ ...base, e: 'clear', ids: ids ?? [] });
+      const pick = slipPicked(); return pick.length ? openModal({ ...base, e: 'sure', ids: pick }) : undefined;
+    }
+    case 'slipSave': return slipSave();
+    case 'slipClearYes': return slipClearYes();
+    case 'slipRestore': return slipRestore(v);
+    case 'monthSlips': return U.modal?.b ? openModal({ kind: 'monthSales', b: U.modal.b, d: v }) : undefined;
+@@TRP-END@@
+@@TRP-FIND@@
+    const t = e.target;
+    if (t.dataset?.chg === 'uTab') { const sb = $('u-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch360: a user's module screens
+@@TRP-REPLACE@@
+    const t = e.target;
+    if (t.dataset?.chg === 'slipAll') { document.querySelectorAll('#modal input[data-chg="slipPick"]').forEach((x) => { x.checked = t.checked; }); slipPicked(); return; }   // patch464
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'uTab') { const sb = $('u-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch360: a user's module screens
+@@TRP-END@@
