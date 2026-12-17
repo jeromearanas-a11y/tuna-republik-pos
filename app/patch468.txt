@@ -1,0 +1,168 @@
+@@TRP-FIND@@
+#navtip[hidden]{display:none}
+:root[data-theme="dark"] #navtip{background:rgba(92,54,28,.85);color:#ffd9b8}
+@@TRP-REPLACE@@
+#navtip[hidden]{display:none}
+/* patch468: sidebar sub-menu: a module with more than one screen lists its screens in a box to the right of its menu box */
+#navfly{position:fixed;z-index:46;display:grid;gap:2px;min-width:200px;max-width:280px;max-height:calc(100vh - 16px);overflow:auto;padding:6px;border:1px solid var(--peach-line);border-radius:10px;background:var(--surface,#fff);box-shadow:0 6px 22px rgba(0,0,0,.16)}
+#navfly[hidden]{display:none}
+#navfly .nf-h{padding:6px 10px 4px;font-size:12px;font-weight:700;color:var(--ink2)}
+#navfly .nf-i{all:unset;box-sizing:border-box;display:block;padding:9px 12px;border-radius:7px;font-size:14px;line-height:1.25;color:var(--ink);cursor:pointer}
+#navfly .nf-i:hover,#navfly .nf-i:focus-visible{background:var(--brand-soft)}
+#navfly .nf-i[aria-current="page"]{color:var(--brand-text,var(--brand));font-weight:600;box-shadow:inset 0 0 0 1px var(--brand)}
+:root[data-theme="dark"] #navtip{background:rgba(92,54,28,.85);color:#ffd9b8}
+@@TRP-END@@
+@@TRP-FIND@@
+  .top,#toast,#navtip,nav.tabs,.cart-fab{display:none!important}
+@@TRP-REPLACE@@
+  .top,#toast,#navtip,#navfly,nav.tabs,.cart-fab{display:none!important}
+@@TRP-END@@
+@@TRP-FIND@@
+// patch449: module menu with the icons only (on) or with the names (off, the default)
+function navTip(e) {   // patch458: the module's name beside its icon while the mouse pointer (or the keyboard) is on it
+@@TRP-REPLACE@@
+// patch449: module menu with the icons only (on) or with the names (off, the default)
+// patch468: sidebar sub-menu box: under the mouse pointer, and after a click or tap on a module, a module with more than one
+// screen lists its screens in a box to the right of its menu box; pick one to go straight to it. Other modules keep the name label.
+let navFlyT = 0;
+function navFlyHide(ms) { clearTimeout(navFlyT); const go = () => { const f = $('navfly'); if (f) f.hidden = true; }; if (ms) navFlyT = setTimeout(go, ms); else go(); }
+function navFly(key, b) {
+  const m = key && b ? navModules(allowedTabs()).find((x) => x.key === key) : null;
+  if (!m || m.mine.length < 2 || m.key === 'loans') { navFlyHide(0); return false; }
+  clearTimeout(navFlyT);
+  let f = $('navfly');
+  if (!f) { f = document.createElement('div'); f.id = 'navfly'; f.setAttribute('role', 'menu'); document.body.appendChild(f); }
+  const cur = curModule().key === key;
+  f.setAttribute('aria-label', m.label + ' screens');
+  f.innerHTML = `<div class="nf-h">${esc(m.label)}</div>` + m.mine.map((t) => `<button type="button" class="nf-i" role="menuitem" data-act="navSub" data-v="${esc(key + '|' + t)}" ${cur && U.tab === t ? 'aria-current="page"' : ''}>${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t] ?? t)}</button>`).join('');
+  f.hidden = false;
+  const r = b.getBoundingClientRect(), h = f.offsetHeight, w = f.offsetWidth;
+  f.style.left = Math.max(4, Math.min(r.right + 6, innerWidth - w - 4)) + 'px';
+  f.style.top = Math.max(8, Math.min(r.top, innerHeight - h - 8)) + 'px';
+  const t = $('navtip'); if (t) t.hidden = true;
+  return true;
+}
+function navTip(e) {   // patch458: the module's name beside its icon while the mouse pointer (or the keyboard) is on it
+@@TRP-END@@
+@@TRP-FIND@@
+function navTip(e) {   // patch458: the module's name beside its icon while the mouse pointer (or the keyboard) is on it
+  const b = e?.target?.closest?.('.shell .tabs .tab[data-tip]'), seen = b && [...b.querySelectorAll('.tab-l')].find((x) => x.offsetWidth > 1);
+@@TRP-REPLACE@@
+function navTip(e) {   // patch458: the module's name beside its icon while the mouse pointer (or the keyboard) is on it
+  if (e?.target?.closest?.('#navfly')) { clearTimeout(navFlyT); return; }   // patch468: the pointer is on the sub-menu box
+  const mb = e?.target?.closest?.('.shell .tabs .tab[data-act="mod"]');
+  if (mb && navFly(mb.dataset.v, mb)) return;
+  if (!mb) navFlyHide(e?.type === 'pointerover' ? 250 : 0);
+  const b = e?.target?.closest?.('.shell .tabs .tab[data-tip]'), seen = b && [...b.querySelectorAll('.tab-l')].find((x) => x.offsetWidth > 1);
+@@TRP-END@@
+@@TRP-FIND@@
+const comBrOK = (b) => !comAllowed() || (!allBranches() && b === ctx.branch) || comOK(branchInfo(b).cluster);
+@@TRP-REPLACE@@
+// patch468: Settings › Users › Franchisee & branch access: a user limited to some franchisees (user.frLocks, names; covers all their
+// branches, also ones added later) and/or single branches (user.brLocks) sees and uses only those branches; their working branch stays.
+const frKey = (s) => String(s ?? '').trim().toLowerCase();
+const userFrs = (u) => (Array.isArray(u?.frLocks) ? u.frLocks.filter((x) => typeof x === 'string' && x.trim()) : []);
+const userBrs = (u) => (Array.isArray(u?.brLocks) ? u.brLocks.filter((x) => typeof x === 'string' && x) : []);
+let brMemo = null;
+const brAllowed = () => {   // null = every branch, else the Set of allowed branches
+  const u = ctx.user; if (brMemo && brMemo.u === u && brMemo.f === u?.frLocks && brMemo.b === u?.brLocks && brMemo.c === S.config && brMemo.n === BRANCHES.length) return brMemo.v;
+  const f = userFrs(u).map(frKey), bl = userBrs(u);
+  const v = f.length || bl.length ? new Set(BRANCHES.filter((x) => bl.includes(x) || (brKind(branchInfo(x).own) === 'FRANCHISE' && f.includes(frKey(branchInfo(x).franchisee))))) : null;
+  brMemo = { u, f: u?.frLocks, b: u?.brLocks, c: S.config, n: BRANCHES.length, v }; return v;
+};
+const brLockOK = (b) => { const a = brAllowed(); return !a || a.has(b) || b === ctx.branch; };
+const comBrOK = (b) => (!comAllowed() || (!allBranches() && b === ctx.branch) || comOK(branchInfo(b).cluster)) && brLockOK(b);
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = (kind === 'FRANCHISE' && frAll() ? BRANCHES : myBranches()).filter((b) => !brIsHO(b) && brKind(branchInfo(b).own) === kind);
+@@TRP-REPLACE@@
+  const list = (kind === 'FRANCHISE' && frAll() && !brAllowed() ? BRANCHES : myBranches()).filter((b) => !brIsHO(b) && brKind(branchInfo(b).own) === kind);
+@@TRP-END@@
+@@TRP-FIND@@
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return (et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>') + (u.comLock ? '<div class="tiny">' + esc(u.comLock) + ' only</div>' : '') + (hasClusterAcc(u) ? '<div class="tiny">All ' + esc(u.clusterAccess) + ' branches</div>' : ''); };
+@@TRP-REPLACE@@
+const accessLabel = (u) => { const rt = ROLES[u.role]?.tabs ?? [], et = effectiveTabs(rt, u.tabs); return (et.length === rt.length ? 'Role default' : '<span title="' + esc(et.map((t) => TAB_LABEL[t]).join(', ')) + '">' + et.length + ' of ' + rt.length + ' modules</span>') + (u.comLock ? '<div class="tiny">' + esc(u.comLock) + ' only</div>' : '') + (hasClusterAcc(u) ? '<div class="tiny">All ' + esc(u.clusterAccess) + ' branches</div>' : '') + brLockLabel(u); };
+const brLockLabel = (u) => { const f = userFrs(u).length, b = userBrs(u).length; return f || b ? '<div class="tiny">' + [f ? f + ' franchisee' + (f === 1 ? '' : 's') : '', b ? b + ' branch' + (b === 1 ? '' : 'es') : ''].filter(Boolean).join(' + ') + ' only</div>' : ''; };   // patch468
+@@TRP-END@@
+@@TRP-FIND@@
+const uHidden = (u) => [...(u.comHide ?? []), ...(u.subHide ?? [])];
+function userModal() {
+@@TRP-REPLACE@@
+const uHidden = (u) => [...(u.comHide ?? []), ...(u.subHide ?? [])];
+// patch468: Settings › Users › Franchisee & branch access: every franchisee with its branches, then Company owned and Commissaries
+function uBrGroups() {
+  const list = BRANCHES.filter((b) => !brIsHO(b)), byName = (a, b) => branchName(a).localeCompare(branchName(b)), fr = new Map();
+  for (const b of list.filter((x) => brKind(branchInfo(x).own) === 'FRANCHISE')) { const n = String(branchInfo(b).franchisee ?? '').trim(), k = frKey(n); if (!fr.has(k)) fr.set(k, { fr: n, title: n || 'No franchisee yet', list: [] }); fr.get(k).list.push(b); }
+  const frs = [...fr.values()].sort((a, b) => (!a.fr) - (!b.fr) || a.title.localeCompare(b.title)); frs.forEach((g) => g.list.sort(byName));
+  const co = list.filter((x) => brKind(branchInfo(x).own) === 'COMPANY').sort(byName), cm = list.filter((x) => brKind(branchInfo(x).own) === 'COMMISSARY').sort(byName);
+  return [...frs, ...(co.length ? [{ fr: '', title: 'Company owned', list: co }] : []), ...(cm.length ? [{ fr: '', title: 'Commissaries', list: cm }] : [])];
+}
+function uBrLockField(u) {
+  const gs = uBrGroups(); if (!gs.length) return '';
+  const fs = userFrs(u).map(frKey), bs = userBrs(u), box = 'width:20px;height:20px;min-height:0;flex:none;margin:0';
+  return `<div class="field" id="u-brlock"><label>Franchisee &amp; branch access</label><div class="tiny" style="margin-bottom:4px">Tick the franchisees or single branches this person can see and use. A ticked franchisee covers all its branches, also ones added later. Only those branches are shown to them (Dashboard, Reports, Finance, Commissary and branch lists); their own branch always stays. Leave all unticked for every branch.</div>
+      <div style="max-height:320px;overflow:auto;border:1px solid var(--ring);border-radius:8px;padding:4px 10px">${gs.map((g, gi) => { const gon = !!g.fr && fs.includes(frKey(g.fr)), all = g.list.every((b) => bs.includes(b));
+        return `<div style="padding:4px 0;${gi ? 'border-top:1px dashed var(--ring)' : ''}"><label style="display:flex;gap:8px;align-items:center;min-height:34px"><input type="checkbox" class="u-brg" data-chg="uBrG" data-g="${gi}" ${g.fr ? `data-fr="${esc(g.fr)}"` : ''} style="${box}" ${gon || (!g.fr && all) ? 'checked' : ''}> <b>${esc(g.title)}</b> <span class="tiny">${g.fr ? 'Franchisee · ' : ''}${g.list.length} branch${g.list.length === 1 ? '' : 'es'}</span></label>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 6px;margin-left:28px">${g.list.map((b) => `<label style="display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px"><input type="checkbox" class="u-br" data-chg="uBr" data-g="${gi}" data-br="${esc(b)}" style="width:18px;height:18px;min-height:0;flex:none;margin:0" ${gon || bs.includes(b) ? 'checked' : ''} ${gon ? 'disabled' : ''}> ${esc(branchName(b))}</label>`).join('')}</div></div>`; }).join('')}</div></div>`;
+}
+function uBrPicked() {   // what the Franchisee & branch access box has ticked
+  const box = $('u-brlock'); if (!box) return null;
+  const frLocks = [...box.querySelectorAll('.u-brg[data-fr]')].filter((x) => x.checked).map((x) => x.dataset.fr);
+  const brLocks = [...box.querySelectorAll('.u-br')].filter((x) => x.checked && !x.disabled).map((x) => x.dataset.br);
+  return { frLocks, brLocks };
+}
+function userModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+    ` : ''}
+    ${isHQ() && u.role !== 'FBLOAN' && !ROLES[u.role]?.hq && !ROLES[u.role]?.acct ? `<div class="field"><label>List of Franchisee</label><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-frlist" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${u.frList ? 'checked' : ''}> Can see every franchisee</label><div class="tiny">Settings › Branch/Commissary › List of Franchisee (and the Franchisee table) show every franchisee, not only those under this person's commissaries. View only.</div></div>` : ''}
+@@TRP-REPLACE@@
+    ` : ''}
+    ${isHQ() && u.role !== 'FBLOAN' && !brAllowed() ? uBrLockField(u) : ''}
+    ${isHQ() && u.role !== 'FBLOAN' && !ROLES[u.role]?.hq && !ROLES[u.role]?.acct ? `<div class="field"><label>List of Franchisee</label><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="u-frlist" style="width:20px;height:20px;min-height:0;flex:none;margin:0" ${u.frList ? 'checked' : ''}> Can see every franchisee</label><div class="tiny">Settings › Branch/Commissary › List of Franchisee (and the Franchisee table) show every franchisee, not only those under this person's commissaries. View only.</div></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+  if ($('u-loanrole') && canManageLoanUsers()) { const lr = $('u-loanrole').value; delete doc.loanRole; if (LOAN_ROLES[lr]) doc.loanRole = lr; }   // patch392: FB Loan access (Maker / Reviewer / Approver)
+@@TRP-REPLACE@@
+  if ($('u-comlock')) { const cl = [...document.querySelectorAll('#u-comlock .u-com')].filter((x) => x.checked).map((x) => x.dataset.com); delete doc.comLock; delete doc.comLocks; if (cl.length) { doc.comLocks = cl; if (cl.length === 1) doc.comLock = cl[0]; } }   // Commissary access (Hide in Commissary is under Module access since patch360)
+  { const p = uBrPicked(); if (p) { delete doc.frLocks; delete doc.brLocks; if (p.frLocks.length) doc.frLocks = p.frLocks; if (p.brLocks.length) doc.brLocks = p.brLocks; } }   // patch468: Franchisee & branch access
+  if ($('u-loanrole') && canManageLoanUsers()) { const lr = $('u-loanrole').value; delete doc.loanRole; if (LOAN_ROLES[lr]) doc.loanRole = lr; }   // patch392: FB Loan access (Maker / Reviewer / Approver)
+@@TRP-END@@
+@@TRP-FIND@@
+      U.tab = m.mine.includes(U.modTab[v]) ? U.modTab[v] : m.mine[0]; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+@@TRP-REPLACE@@
+      U.tab = m.mine.includes(U.modTab[v]) ? U.modTab[v] : m.mine[0]; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+    case 'navSub': {   // patch468: a screen picked in the sidebar sub-menu box
+      const i = String(v).indexOf('|'), k = String(v).slice(0, i), t = String(v).slice(i + 1), m = navModules(allowedTabs()).find((x) => x.key === k);
+      if (!m || !m.mine.includes(t)) break;
+      U.navMod = k; U.tab = t; U.modTab[k] = t; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'fuCluster') { const b = $('fu-brs'); if (b) b.innerHTML = fuBrList(t.value); return; }   // patch336
+    if (t.dataset?.chg === 'uCluster') { const b = $('u-branch'); if (b) b.innerHTML = uBrOpts(t.value, null); return; }   // patch334
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'fuCluster') { const b = $('fu-brs'); if (b) b.innerHTML = fuBrList(t.value); return; }   // patch336
+    if (t.dataset?.chg === 'uBrG') { for (const x of document.querySelectorAll('#u-brlock .u-br[data-g="' + t.dataset.g + '"]')) { x.checked = t.checked; if (t.dataset.fr) x.disabled = t.checked; } return; }   // patch468: a franchisee covers its branches
+    if (t.dataset?.chg === 'uBr') { const g = document.querySelector('#u-brlock .u-brg[data-g="' + t.dataset.g + '"]'); if (g && !g.dataset.fr) g.checked = [...document.querySelectorAll('#u-brlock .u-br[data-g="' + t.dataset.g + '"]')].every((x) => x.checked); return; }
+    if (t.dataset?.chg === 'uCluster') { const b = $('u-branch'); if (b) b.innerHTML = uBrOpts(t.value, null); return; }   // patch334
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', ...($('u-loanrole') ? { loanRole: $('u-loanrole').value } : {}), ...($('u-frlist') ? { frList: $('u-frlist').checked } : {}), role: t.value }; renderModal(true); return; }
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'uRole') { U.modal.draft = { name: $('u-name')?.value ?? '', username: $('u-user')?.value ?? '', branch: $('u-branch')?.value, level: $('u-level')?.value ?? '', position: $('u-pos')?.value ?? '', clusterAccess: $('u-clacc')?.checked ? 'y' : '', comHome: $('u-comhome')?.value ?? '', ...($('u-loanrole') ? { loanRole: $('u-loanrole').value } : {}), ...($('u-frlist') ? { frList: $('u-frlist').checked } : {}), ...(uBrPicked() ?? {}), role: t.value }; renderModal(true); return; }
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const ev of ['click', 'scroll', 'keydown']) document.addEventListener(ev, () => navTip(), { capture: true, passive: true });
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+@@TRP-REPLACE@@
+  for (const ev of ['click', 'scroll', 'keydown']) document.addEventListener(ev, () => navTip(), { capture: true, passive: true });
+  document.addEventListener('click', (e) => {   // patch468: after a click or tap on a module, its screens show beside it
+    const mb = e.target?.closest?.('.shell .tabs .tab[data-act="mod"]'); if (!mb) return;
+    const k = mb.dataset.v; setTimeout(() => { const nb = [...document.querySelectorAll('.shell .tabs .tab[data-act="mod"]')].find((x) => x.dataset.v === k); if (nb) navFly(k, nb); }, 0);
+  });
+  document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => render(false), 0); });
+@@TRP-END@@
