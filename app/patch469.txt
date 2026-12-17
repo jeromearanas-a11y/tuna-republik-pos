@@ -1,0 +1,54 @@
+@@TRP-FIND@@
+function navFlyHide(ms) { clearTimeout(navFlyT); const go = () => { const f = $('navfly'); if (f) f.hidden = true; }; if (ms) navFlyT = setTimeout(go, ms); else go(); }
+function navFly(key, b) {
+@@TRP-REPLACE@@
+function navFlyHide(ms) { clearTimeout(navFlyT); const go = () => { const f = $('navfly'); if (f) f.hidden = true; }; if (ms) navFlyT = setTimeout(go, ms); else go(); }
+// patch469: what the sub-menu box lists. Online Order: its screens (Incoming orders, Take an online order; managers also QR codes and
+// Digital payment). FB Loan: the same boxes as on its screen (Dashboard … Reports), only those this sign-in may open. Others: the module's screens.
+function navFlyItems(m) {
+  const here = curModule().key === m.key;
+  if (m.key === 'online') {
+    if (!m.mine.includes('online')) return [];
+    const pend = olPending().length, mgr = isMgr(), v = !mgr && ['qr', 'pay'].includes(U.ol.view) ? 'queue' : U.ol.view || 'queue';
+    return [['queue', 'Incoming orders' + (pend ? ' (' + pend + ')' : '')], ['new', 'Take an online order'], ...(mgr ? [['qr', 'QR codes'], ['pay', 'Digital payment']] : [])]
+      .map(([k, l]) => ({ act: 'navOl', v: k, label: l, cur: here && U.tab === 'online' && v === k }));
+  }
+  if (m.key === 'loans') {
+    if (applyOnly()) return [];
+    let x = null; try { x = loanCtx(); } catch { x = null; }
+    const n = (st) => (x ? x.every.filter((l) => loanStatus(l) === st).length : 0);
+    const on = (k) => here && (k === 'DASH' ? U.tab === 'loandash' : k === 'APPLY' ? U.tab === 'loans' : k === 'REPAY' ? U.tab === 'loanrepay' : k === 'REPORTS' ? U.tab === 'loanrep' : U.tab === 'loanpend' && U.lPend === k);
+    return [['DASH', 'Dashboard'], ['APPLY', 'Application'], ['FOR_REVIEW', 'For Review', n('FOR_REVIEW')], ['FOR_APPROVAL', 'For Approval', n('FOR_APPROVAL')], ['REPAY', 'Repayment'], ['REPORTS', 'Reports']]
+      .filter(([k]) => loanModOk(k) && allowedTabs().includes(LOAN_MOD_TAB[k]))
+      .map(([k, l, c]) => ({ act: 'loanBox', v: k, label: l + (c ? ' (' + c + ')' : ''), cur: on(k) }));
+  }
+  return m.mine.map((t) => ({ act: 'navSub', v: m.key + '|' + t, label: SUBTAB_LABEL[t] ?? TAB_LABEL[t] ?? t, cur: here && U.tab === t }));
+}
+function navFly(key, b) {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!m || m.mine.length < 2 || m.key === 'loans') { navFlyHide(0); return false; }
+@@TRP-REPLACE@@
+  const items = m ? navFlyItems(m) : [];
+  if (items.length < 2) { navFlyHide(0); return false; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const cur = curModule().key === key;
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  f.innerHTML = `<div class="nf-h">${esc(m.label)}</div>` + m.mine.map((t) => `<button type="button" class="nf-i" role="menuitem" data-act="navSub" data-v="${esc(key + '|' + t)}" ${cur && U.tab === t ? 'aria-current="page"' : ''}>${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t] ?? t)}</button>`).join('');
+@@TRP-REPLACE@@
+  f.innerHTML = `<div class="nf-h">${esc(m.label)}</div>` + items.map((i) => `<button type="button" class="nf-i" role="menuitem" data-act="${i.act}" data-v="${esc(i.v)}" ${i.cur ? 'aria-current="page"' : ''}>${esc(i.label)}</button>`).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+      U.tab = m.mine.includes(U.modTab[v]) ? U.modTab[v] : m.mine[0]; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+@@TRP-REPLACE@@
+      U.tab = m.mine.includes(U.modTab[v]) ? U.modTab[v] : m.mine[0]; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+    case 'navOl': {   // patch469: an Online Order screen picked in the sidebar sub-menu box
+      if (!allowedTabs().includes('online') || !['queue', 'new', 'qr', 'pay'].includes(v) || (!isMgr() && ['qr', 'pay'].includes(v))) break;
+      U.navMod = 'online'; U.tab = 'online'; U.modTab.online = 'online'; U.ol.view = v; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+@@TRP-END@@
