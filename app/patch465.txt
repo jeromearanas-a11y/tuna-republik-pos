@@ -1,0 +1,12 @@
+@@TRP-FIND@@
+const isMin = (id) => dashMin().has(id);
+@@TRP-REPLACE@@
+const DASH_SHUT = ['gcash'];   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+const dashKey = (id) => (DASH_SHUT.includes(id) ? '+' + id : id);
+const isMin = (id) => dashMin().has(dashKey(id)) !== DASH_SHUT.includes(id);
+@@TRP-END@@
+@@TRP-FIND@@
+function dashToggle(id) { const m = dashMin(); if (m.has(id)) m.delete(id); else m.add(id); dev.set('dmin', [...m].join(',')); }
+@@TRP-REPLACE@@
+function dashToggle(id) { const m = dashMin(), k = dashKey(id); if (m.has(k)) m.delete(k); else m.add(k); dev.set('dmin', [...m].join(',')); }
+@@TRP-END@@
