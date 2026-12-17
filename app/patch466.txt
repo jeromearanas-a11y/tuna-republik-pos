@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+const REPORTS = [['SALES', 'Sales summary'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-REPLACE@@
+const REPORTS = [['SALES', 'Sales summary'], ['ZREAD', 'Z-reading'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-END@@
+@@TRP-FIND@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-REPLACE@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'ZREAD' ? zreadTables() : kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'IMPORTS' && !isMgr()) kind = 'SALES';   // the review is management-level; a stale selection falls back
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(chOrders(allOrders(), repCh()), Object.values(S.shifts), from, to, br), a = r.sales;
+@@TRP-REPLACE@@
+  if (kind === 'IMPORTS' && !isMgr()) kind = 'SALES';   // the review is management-level; a stale selection falls back
+  if (kind === 'ZREAD') return zreadTables()[0];
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(chOrders(allOrders(), repCh()), Object.values(S.shifts), from, to, br), a = r.sales;
+@@TRP-END@@
+@@TRP-FIND@@
+    rows: r.exceptions.map((x) => [timeCell(x.at), orderLabel({ no: x.orderNo }), x.branch, x.status === 'VOIDED' ? 'Void' : 'Refund', money(x.totalCents), x.reason]), foot: ['Total', '', '', '', money(r.exceptions.reduce((s, x) => s + x.totalCents, 0)), ''], note: 'Orders voided or refunded in the period, with the reason entered by the manager.' };
+}
+@@TRP-REPLACE@@
+    rows: r.exceptions.map((x) => [timeCell(x.at), orderLabel({ no: x.orderNo }), x.branch, x.status === 'VOIDED' ? 'Void' : 'Refund', money(x.totalCents), x.reason]), foot: ['Total', '', '', '', money(r.exceptions.reduce((s, x) => s + x.totalCents, 0)), ''], note: 'Orders voided or refunded in the period, with the reason entered by the manager.' };
+}
+// patch466: Z-reading: the end-of-day reading of one branch for one day (receipt numbers used, sales, discounts, VAT, voids and refunds,
+// payments, cash drawer, and the running total of sales). One table per day and branch that had sales, voids, refunds or a shift; at most 31.
+function zreadTables() {
+  const { from, to } = reportRange(), br = reportBranch(), orders = chOrders(allOrders(), repCh()), shifts = Object.values(S.shifts), ch = repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()], MAX = 31, out = [];
+  const note = 'End-of-day reading of one branch for one day. Paid orders count on the day they were paid. Receipt numbers are the first and last used that day. Senior Citizen and PWD discounts include the VAT taken off. Accumulated sales = every paid sale of the branch up to that day (refunded and cleared order slips are not counted). Cash drawer covers the shifts opened that day.';
+  let cut = false;
+  for (const { from: day } of periodBuckets(from, to, 'DAILY')) for (const b of branchesIn(br)) {
+    const r = reportData(orders, shifts, day, day, b), a = r.sales;
+    if (!a.transactions && !a.voids && !a.refunds && !r.shifts.length) continue;
+    if (out.length >= MAX) { cut = true; continue; }
+    const mine = orders.filter((o) => o.branch === b && o.status === 'PAID' && o.paidAt), paid = mine.filter((o) => dayKey(o.paidAt) === day);
+    const before = mine.filter((o) => dayKey(o.paidAt) < day).reduce((s, o) => s + o.pricing.totalCents, 0), sum = (k) => paid.reduce((s, o) => s + (o.pricing[k] ?? 0), 0);
+    const nums = paid.map((o) => String(o.receiptNo ?? '')).filter((x) => /^\d+$/.test(x)).sort(), ol = paid.map((o) => String(o.receiptNo ?? '')).filter((x) => x.startsWith('OL-')).sort();
+    const by = {}; r.payments.forEach((p) => { by[p.method] = (by[p.method] ?? 0) + p.amountCents; });
+    const sh = r.shifts, shut = sh.filter((s) => s.actualCents != null), tot = (l, k) => l.reduce((s, x) => s + (x[k] ?? 0), 0);
+    const rows = [['Beginning receipt no.', nums[0] ?? '–'], ['Ending receipt no.', nums.at(-1) ?? '–'], ...(ol.length ? [['Online receipts', ol[0] + (ol.length > 1 ? ' to ' + ol.at(-1) : '')]] : []),
+      ['Transactions', a.transactions], ['Customers', a.customers], ['', ''],
+      ['Gross sales (VAT included)', money(a.grossCents)], ['Less: discounts', money(-a.discountCents)],
+      ...Object.entries(a.byDiscount).sort((x, y) => y[1] - x[1]).map(([n, c]) => ['    ' + n, money(-c)]),
+      ['Service charge', money(a.serviceChargeCents)], ['Total sales', money(a.totalCents)], ['', ''],
+      ['VATable sales', money(sum('vatableSalesCents'))], ['VAT', money(a.vatCents)], ['VAT-exempt sales', money(sum('vatExemptSalesCents'))], ['', ''],
+      ['Voided orders', `${a.voids} (${peso(a.voidCents)})`], ['Refunded orders', `${a.refunds} (${peso(a.refundCents)})`], ['', ''],
+      ['Payments', ''], ...Object.entries(by).sort((x, y) => y[1] - x[1]).map(([m, c]) => ['    ' + (METHOD_LABEL[m] ?? m), money(c)]), ['    Total received', money(r.paymentsCents)], ['', ''],
+      ['Cash drawer', sh.length ? `${sh.length} shift${sh.length === 1 ? '' : 's'}` + (sh.length > shut.length ? `, ${sh.length - shut.length} still open` : '') : 'No shift opened'],
+      ...(sh.length ? [['    Opening cash', money(tot(sh, 'openingCents'))], ['    Cash sales', money(tot(sh, 'cashSales'))], ['    Cash in', money(tot(sh, 'cashIn'))], ['    Cash out', money(-tot(sh, 'cashOut'))], ['    Expected cash', money(tot(sh, 'expectedCents'))],
+        ...(shut.length ? [['    Counted cash' + (shut.length < sh.length ? ' (closed shifts)' : ''), money(tot(shut, 'actualCents'))], ['    Variance' + (shut.length < sh.length ? ' (closed shifts)' : ''), money(tot(shut, 'varianceCents'))]] : [])] : []),
+      ['', ''], ['Beginning accumulated sales', money(before)], ['Sales this day', money(a.totalCents)]];
+    out.push({ title: `Z-reading · ${branchName(b)} · ${monthDayName(day)}`, scope: `${monthDayName(day)} · ${branchName(b)}${ch}`, head: ['Line', 'Amount'], num: [1], rows, foot: ['Ending accumulated sales', money(before + a.totalCents)], note });
+  }
+  if (cut) out.forEach((t) => { t.note += ` Only the first ${MAX} readings are shown; choose a shorter range or one branch.`; });
+  return out.length ? out : [{ title: 'Z-reading', scope: `${daySpan(from, to)} · ${br ? branchName(br) : 'All branches'}${ch}`, head: ['Line', 'Amount'], num: [1], rows: [], note }];
+}
+@@TRP-END@@
