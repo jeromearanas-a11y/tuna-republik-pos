@@ -211,10 +211,12 @@ const RV = { TODO: ['To review', 'todo'], MISSING: ['Missing photo', 'miss'], AP
 const pill = (s) => `<span class="pill ${RV[s]?.[1] ?? ''}">${esc(RV[s]?.[0] ?? s)}</span>`;
 const rvLine = (d) => { const r = d.review; return r ? `${r.status === 'APPROVED' ? 'Approved' : 'Rejected'} by ${esc(r.byName || '–')} · ${esc(stampText(r.at))}${r.reason ? ' · “' + esc(r.reason) + '”' : ''}` : hasId(d) ? 'Not reviewed yet.' : 'No ID photo yet.'; };
 const slotLabel = (s) => (s === 'EXTRA' ? 'Extra photo' : s === 'HOLDER' ? 'Customer holding the ID' : 'Photo of the ID');
+// order slips cleared in the POS (cleared: { at, by, name }) are hidden here too, until the Administrator restores them there
+const CLEARED = 'That order slip was cleared in the POS.';
 function rows(br) {
   const out = [];
   for (const o of Object.values(S.orders)) {
-    if (!o || (br && o.branch !== br)) continue;
+    if (!o || o.cleared || (br && o.branch !== br)) continue;
     (o.discounts ?? []).forEach((d, di) => {
       if (!isIdDisc(d)) return;
       const ph = photosOf(d);
@@ -275,6 +277,7 @@ async function addPhotos(id, di, files) {
       ups.push({ ref: path, size: blob.size, url: URL.createObjectURL(blob) });
     }
     const o = (await getRow('orders', id)) ?? S.orders[id], d = o?.discounts?.[di];
+    if (o?.cleared) throw new Error(CLEARED);
     if (!d || !isIdDisc(d)) throw new Error('That sale was changed or removed. Refresh and try again.');
     const st = stampMe();
     for (const u of ups) {
@@ -295,6 +298,7 @@ async function review(id, di, status) {
   if (status === 'REJECTED' && !reason) return toast('Type the reason for rejecting.', true);
   try {
     const o = (await getRow('orders', id)) ?? S.orders[id], d = o?.discounts?.[di];
+    if (o?.cleared) { U.modal = null; throw new Error(CLEARED); }
     if (!d) throw new Error('That sale was changed or removed. Refresh and try again.');
     if (status === 'APPROVED' && !hasId(d)) return toast('There is no ID photo to approve yet. Add the ID photo first.', true);
     const st = stampMe();
@@ -408,7 +412,7 @@ function reviewBox(all) {
 function modal() {
   const m = U.modal; if (!m) return '';
   const o = S.orders[m.id], d = o?.discounts?.[m.di];
-  if (!o || !d) { U.modal = null; return ''; }
+  if (!o || o.cleared || !d) { U.modal = null; return ''; }
   const ph = photosOf(d); needUrls(ph);
   const pics = ph.map((p) => { const src = srcOf(p); return `<figure>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(slotLabel(p.slot))}"></a>` : `<div class="empty tiny">${esc(URLS[p.ref]?.err ?? (p.store === 'cloud' ? 'Loading the photo…' : 'This photo was saved in the Claude app copy of the POS.'))}</div>`}
       <figcaption class="tiny">${esc(slotLabel(p.slot))} · ${esc(stampText(p.at))}${p.byName ? ' · ' + esc(p.byName) : ''}</figcaption></figure>`; }).join('');
@@ -514,7 +518,7 @@ document.addEventListener('click', async (e) => {
     case 'pickSave': {
       if (!U.pick.length) return toast('Choose a photo first.', true);
       const [id, di] = U.pickSale.split(':');
-      if (!id || !S.orders[id]?.discounts?.[Number(di)]) return toast('Choose which sale these photos are for.', true);
+      if (!id || S.orders[id]?.cleared || !S.orders[id]?.discounts?.[Number(di)]) return toast('Choose which sale these photos are for.', true);
       const fs = U.pick.map((p) => p.file); U.pick.forEach((p) => URL.revokeObjectURL(p.url)); U.pick = []; U.pickSale = '';
       await addPhotos(id, Number(di), fs); return;
     }

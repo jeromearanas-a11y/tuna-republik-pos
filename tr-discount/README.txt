@@ -7,6 +7,8 @@ Branch / + Add branch / Refresh and the Add ID photo box.
 Review ID photos list added on 2026-11-26 (dpl_E7x4PoxB1BQgL6n3ccK6PTbYJMM6): tabs To review / Rejected / Approved / All
 (with counts, choice kept in localStorage trd.rvf), 30 rows at a time, thumbnail + Review/View opens the photo window;
 Approve / Reject (reason needed) closes the window after saving.
+Cleared order slips (POS patch464, order.cleared) are hidden since 2026-12-18 (dpl_DAR3o49CrwG3CnZWFpXPHuiLGcLZ): not listed or
+counted, no photo or review can be saved on them; they come back when the Administrator restores them in the POS.
 
 Files
 - app.tmpl.html  the app (HTML + CSS + JS in one file). __KEY__ is the POS's public Supabase anon key.
