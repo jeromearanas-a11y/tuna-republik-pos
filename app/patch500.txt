@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary, Tuna and Non-Tuna">' + clusterPicker(true) + stkBoxes() + '</div>' + csStockCard() + '</div>'; } finally { COM_FORCE = keep; } }   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-REPLACE@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csStockCard() + '</div>'; } finally { COM_FORCE = keep; } }   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['coldstk', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep', 'comlist'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['coldstk', 'csdlv', 'tunarep', 'commissary', 'tunaprod', 'brorder', 'comorder', 'comlist'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const SKY_TABS = ['coldstk', 'csdlv', 'commissary', 'tunaprod'];   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed)
+@@TRP-REPLACE@@
+const SKY_TABS = ['coldstk', 'csdlv', 'tunarep', 'commissary', 'tunaprod'];   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-END@@
+@@TRP-FIND@@
+const stkLine = () => STK_FORCE ?? (U.stkLine === 'NT' && ['commissary', 'tunaprod', 'coldstk', 'csdlv'].includes(U.tab) ? 'NT' : 'TUNA');
+@@TRP-REPLACE@@
+const stkLine = () => STK_FORCE ?? (U.stkLine === 'NT' && ['commissary', 'tunaprod', 'csdlv'].includes(U.tab) ? 'NT' : 'TUNA');   // patch500: Cold Storage › Cold Storage is Tuna only
+@@TRP-END@@
