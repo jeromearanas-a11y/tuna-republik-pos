@@ -1,0 +1,69 @@
+@@TRP-FIND@@
+  const out = {}, add = (s, e, k, g, q, b) => { const it = e.item, r = ((out[s] ??= {})[csKey(e, k === 'o')] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; if (k === 'i' && b > 0) { if (tunaUnitOf(it) === 'box') r.iq += b; else r.ib += b; } };   // patch383: ib = No. of box recorded on stock-ins (box items: their own count)   // patch432: e = the record (csKey)
+@@TRP-REPLACE@@
+  const out = {}, add = (s, e, k, g, q, b) => { const it = e.item, r = ((out[s] ??= {})[csKey(e, k === 'o')] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); r[k + 'g'] += g || 0; r[k + 'q'] += q || 0; if (k === 'i' && b > 0) { if (tunaUnitOf(it) === 'box') r.iq += b; else r.ib += b; } if (k === 'o' && b > 0 && tunaUnitOf(it) !== 'box') { r.ob = (r.ob || 0) + b; r.obg = (r.obg || 0) + (g || 0); } };   // patch505: ob = boxes taken out, obg = their kg   // patch383: ib = No. of box recorded on stock-ins (box items: their own count)   // patch432: e = the record (csKey)
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty); } else if (e.kind === 'SUP2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes);   // patch497: deliveries; patch503: from a supplier = stock in
+@@TRP-REPLACE@@
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty, e.boxes); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes); } else if (e.kind === 'SUP2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes);   // patch497: deliveries; patch503: from a supplier = stock in; patch505: CS2CS boxes move too
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of tunaEntries()) put(e);
+  CS_SZ = m; try { return fn(); } finally { CS_SZ = keep; }
+@@TRP-REPLACE@@
+  for (const e of tunaEntries()) put(e);
+  for (const e of dlvList()) if (e.kind === 'SUP2CS' || e.kind === 'CS2CS') put(e);   // patch505
+  CS_SZ = m; try { return fn(); } finally { CS_SZ = keep; }
+@@TRP-END@@
+@@TRP-FIND@@
+  return [...inn, ...pair(r.og, r.oq, false), ...pair(r.ig - r.og, r.iq - r.oq, true)];
+}
+const csNeg = (r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9;
+@@TRP-REPLACE@@
+  const ou = pair(r.og, r.oq, false), oh = pair(r.ig - r.og, r.iq - r.oq, true), wb = (n, q, t) => { n = +(+n).toFixed(2); const s = cnum(n) + ' ' + (Math.abs(n) === 1 ? 'box' : 'boxes'); return q ? s + ' + ' + t : s; };
+  if (r.ob > 0) ou[0] = wb(r.ob, r.oq, ou[0]);   // patch505: boxes taken out
+  if (csBxOn(r)) oh[0] = wb(r.ib - (r.ob || 0), r.iq - r.oq, oh[0]);   // patch505: boxes on hand
+  return [...inn, ...ou, ...oh];
+}
+// patch505: boxes on hand = boxes in - boxes out, shown only when every kg taken out was recorded with its No. of box
+const csBxOn = (r) => !!r && (r.ib > 0 || r.ob > 0) && (r.og || 0) <= (r.obg || 0) + 0.5;
+const csNeg = (r) => r.ig - r.og < 0 || r.iq - r.oq < -1e-9 || (csBxOn(r) && r.ib - (r.ob || 0) < -1e-9);
+@@TRP-END@@
+@@TRP-FIND@@
+function csGrand(lv, shown) { const g = {}; for (const s of shown) for (const [it, r] of Object.entries(lv[s] ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0, ob: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; }
+@@TRP-REPLACE@@
+function csGrand(lv, shown) { const g = {}; for (const s of shown) for (const [it, r] of Object.entries(lv[s] ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0, ob: 0, obg: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; }
+@@TRP-END@@
+@@TRP-FIND@@
+const csGrandAdd = (g, m) => { for (const [it, r] of Object.entries(m ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0, ob: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; };
+@@TRP-REPLACE@@
+const csGrandAdd = (g, m) => { for (const [it, r] of Object.entries(m ?? {})) { const t = (g[it] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0, ob: 0, obg: 0 }); for (const k in t) t[k] += r[k] || 0; } return g; };
+@@TRP-END@@
+@@TRP-FIND@@
+  return [inB, kgN(r.ig), bx(r.oq), kgN(r.og), ohB, kgN(r.ig - r.og)];
+@@TRP-REPLACE@@
+  const bw2 = (n, q) => { n = +(+n).toFixed(2); const s = cnum(n) + ' ' + (Math.abs(n) === 1 ? 'box' : 'boxes'); return q ? s + ' + ' + bx(q) : s; };   // patch505: boxes out and on hand
+  return [inB, kgN(r.ig), r.ob > 0 ? bw2(r.ob, r.oq) : bx(r.oq), kgN(r.og), csBxOn(r) ? bw2(ib - (r.ob || 0), r.iq - r.oq) : ohB, kgN(r.ig - r.og)];
+@@TRP-END@@
+@@TRP-FIND@@
+      return [r.ib > 0 ? d.cells[i][0] : n2(r.iq), K(r.ig), zb ? d.cells[i][2] : n2(r.oq), K(r.og), zb || (r.ib > 0 && !r.og && !r.oq) ? d.cells[i][4] : n2(r.iq - r.oq), K(r.ig - r.og)]; });
+@@TRP-REPLACE@@
+      return [r.ib > 0 ? d.cells[i][0] : n2(r.iq), K(r.ig), zb || r.ob > 0 ? d.cells[i][2] : n2(r.oq), K(r.og), zb || csBxOn(r) || (r.ib > 0 && !r.og && !r.oq) ? d.cells[i][4] : n2(r.iq - r.oq), K(r.ig - r.og)]; });   // patch505
+@@TRP-END@@
+@@TRP-FIND@@
+  const cnt = (f, ib) => { const g = new Map(); for (const it of its) { const r = m[it]; if (!r) continue; const k = csBoxWord(it); g.set(k, (g.get(k) ?? 0) + f(r)); if (ib && r.ib > 0) g.set('boxes', (g.get('boxes') ?? 0) + r.ib); } const v = [...g].filter(([, q]) => Math.abs(q) > 1e-9); return { txt: v.map(([k, q]) => cnum(+q.toFixed(2)) + ' ' + k).join(' + ') || '–', neg: v.some(([, q]) => q < -1e-9) }; };
+@@TRP-REPLACE@@
+  const cnt = (f, bf) => { const g = new Map(); for (const it of its) { const r = m[it]; if (!r) continue; const k = csBoxWord(it); g.set(k, (g.get(k) ?? 0) + f(r)); const b = bf ? bf(r) : 0; if (b) g.set('boxes', (g.get('boxes') ?? 0) + b); } const v = [...g].filter(([, q]) => Math.abs(q) > 1e-9); return { txt: v.map(([k, q]) => cnum(+q.toFixed(2)) + ' ' + k).join(' + ') || '–', neg: v.some(([, q]) => q < -1e-9) }; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const ci = cnt((r) => r.iq, true), co = cnt((r) => r.oq), ch = cnt((r) => r.iq - r.oq);
+@@TRP-REPLACE@@
+  const bxAll = its.every((it) => !m[it] || !(m[it].ib > 0 || m[it].ob > 0) || csBxOn(m[it]));   // patch505: boxes on hand in the Total only when known for every item
+  const ci = cnt((r) => r.iq, (r) => (r.ib > 0 ? r.ib : 0)), co = cnt((r) => r.oq, (r) => (r.ob > 0 ? r.ob : 0)), ch = cnt((r) => r.iq - r.oq, (r) => (bxAll && csBxOn(r) ? r.ib - (r.ob || 0) : 0));
+@@TRP-END@@
+@@TRP-FIND@@
+  const rowOf = ({ grp, s, it, r }) => [grp, s, it, ...((p) => (r.ib > 0 ? [csCells(r, it)[0], p[1]] : p))(pair(r.ig, r.iq, it, false)), ...pair(r.og, r.oq, it, false), ...pair(r.ig - r.og, r.iq - r.oq, it, true), csBoxWord(it)];
+@@TRP-REPLACE@@
+  const rowOf = ({ grp, s, it, r }) => { const cc = csCells(r, it), sw = (p, on, i) => (on ? [cc[i], p[1]] : p); return [grp, s, it, ...sw(pair(r.ig, r.iq, it, false), r.ib > 0, 0), ...sw(pair(r.og, r.oq, it, false), r.ob > 0, 2), ...sw(pair(r.ig - r.og, r.iq - r.oq, it, true), csBxOn(r), 4), csBoxWord(it)]; };   // patch505: boxes out and on hand
+@@TRP-END@@
