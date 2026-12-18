@@ -1,0 +1,27 @@
+@@TRP-FIND@@
+const BO_DCOL = [['kinilaw', 'Kinilaw', 'pax'], ['tinola', 'Tinola', 'pax'], ['kebab', 'Kebab', 'pax'], ['sashimiG', 'Sashimi', 'kg']];   // patch482: item columns in Branch order/Stock out
+@@TRP-REPLACE@@
+const BO_DCOL = [];   // patch489: no Kinilaw, Tinola, Kebab and Sashimi columns in Branch order/Stock out (patch482 added them)
+@@TRP-END@@
+@@TRP-FIND@@
+const BO_HEAD = ['Date needed', 'Branch', 'Commissary', 'Products', 'Kinilaw (pax)', 'Tinola (pax)', 'Kebab (pax)', 'Sashimi (kg)', 'Status', 'Total', 'Notes / by'];
+const boORow = (o) => [o.date || '', branchName(o.branch), o.commissary || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), ...boDetVals(boDetSum([o])), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+@@TRP-REPLACE@@
+const BO_HEAD = ['Date needed', 'Branch', 'Commissary', 'Products', 'Status', 'Total', 'Notes / by'];   // patch489: no item columns in Print/PDF
+const boORow = (o) => [o.date || '', branchName(o.branch), o.commissary || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+@@TRP-END@@
+@@TRP-FIND@@
+  const T = boOTotals(D.list), H = D.head ?? BO_HEAD, ti = H.indexOf('Total'), dc = !D.head, dv = dc ? boDetVals(boDetSum(D.list.filter(boLive))) : [];   // patch405: columns follow D.head (commissary orders have no Status); patch483: dc = branch orders with item columns
+@@TRP-REPLACE@@
+  const T = boOTotals(D.list), H = D.head ?? BO_HEAD, ti = H.indexOf('Total'), dc = false, dv = dc ? boDetVals(boDetSum(D.list.filter(boLive))) : [];   // patch405: columns follow D.head (commissary orders have no Status); patch483: dc = branch orders with item columns
+@@TRP-END@@
+@@TRP-FIND@@
+  const H = D.head ?? BO_HEAD, ti = H.indexOf('Total'), dc = !D.head, dv = dc ? boDetVals(boDetSum(D.list.filter(boLive))) : [];   // patch405: columns follow D.head
+@@TRP-REPLACE@@
+  const H = D.head ?? BO_HEAD, ti = H.indexOf('Total'), dc = false, dv = dc ? boDetVals(boDetSum(D.list.filter(boLive))) : [];   // patch405: columns follow D.head
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly / Pompano ordered at their price per pc; other products carry no price in a branch order. Kinilaw, Tinola, Kebab (pax) and Sashimi (kg) = Tuna Portion ordered per item; orders placed before items show –.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly / Pompano ordered at their price per pc; other products carry no price in a branch order.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+@@TRP-END@@
