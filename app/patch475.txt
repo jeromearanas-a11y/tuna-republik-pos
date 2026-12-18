@@ -1,0 +1,50 @@
+@@TRP-FIND@@
+// Tuna used extras: Tuna Portion shows the pax it makes (1 kg ÷ 120 g per pax); Tuna Panga and Tuna Belly take the actual
+// no. of pcs and the price per pc (line total = pcs × price)
+@@TRP-REPLACE@@
+// Tuna used extras: Tuna Portion takes the actual no. of pax made (patch475: typed in, no longer kg ÷ 120 g); Tuna Panga and
+// Tuna Belly take the actual no. of pcs and the price per pc (line total = pcs × price). PR_PAX_G (120 g) is still used by
+// Branch orders and the Commissary dashboard to show Tuna Portion on hand as about N pax.
+@@TRP-END@@
+@@TRP-FIND@@
+  if (k === 'pax') return g > 0 ? `= ${prPax(g)} pax (${kg(g)} ÷ ${PR_PAX_G} g)` : `Total pax = kg ÷ ${PR_PAX_G} g`;
+@@TRP-REPLACE@@
+  if (k === 'pax') return '';   // patch475: Tuna Portion pax is typed in (No. of pax), not worked out from the kilos
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!(gramsFromKg(num(r, '.pr-ik')) > 0)) return bad(r, '.pr-ik', `${at}: enter the kg used first.`);
+    if (prKind(item) === 'pcs') for (const [j, x] of [...r.querySelectorAll('[data-prrow]')].entries()) {
+@@TRP-REPLACE@@
+    if (!(gramsFromKg(num(r, '.pr-ik')) > 0)) return bad(r, '.pr-ik', `${at}: enter the kg used first.`);
+    if (prKind(item) === 'pax') { const n = Number(num(r, '.pr-ix')); if (!num(r, '.pr-ix') || !Number.isInteger(n) || n < 1) return bad(r, '.pr-ix', `${at}: enter the actual no. of pax made first.`); }   // patch475
+    if (prKind(item) === 'pcs') for (const [j, x] of [...r.querySelectorAll('[data-prrow]')].entries()) {
+@@TRP-END@@
+@@TRP-FIND@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => { const rows = [...r.querySelectorAll('[data-prrow]')].map((x) => ({ pcs: x.querySelector('.pr-ip')?.value ?? '', price: x.querySelector('.pr-iv')?.value ?? '' })); return { item: r.querySelector('.pr-ii')?.value ?? '', boxes: r.querySelector('.pr-ib')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', ...(rows.length ? { rows } : {}) }; });
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => { const rows = [...r.querySelectorAll('[data-prrow]')].map((x) => ({ pcs: x.querySelector('.pr-ip')?.value ?? '', price: x.querySelector('.pr-iv')?.value ?? '' })); return { item: r.querySelector('.pr-ii')?.value ?? '', boxes: r.querySelector('.pr-ib')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', ...(rows.length ? { rows } : {}), ...(r.querySelector('.pr-ix') ? { pax: r.querySelector('.pr-ix').value } : {}) }; });
+@@TRP-END@@
+@@TRP-FIND@@
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">No. of boxes is optional. Tuna Portion shows the total pax (kg ÷ ${PR_PAX_G} g). Tuna Panga, Tuna Belly and Pompano: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-REPLACE@@
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">No. of boxes is optional. Tuna Portion: enter the actual no. of pax made. Tuna Panga, Tuna Belly and Pompano: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+        : k === 'pax' ? `<div style="flex:1 1 100%;padding-left:22px;min-width:0"><span class="pr-x" style="font-weight:600;white-space:nowrap">${esc(prExtraText(ln))}</span></div>` : ''}</div>`; }).join('')}
+@@TRP-REPLACE@@
+        : k === 'pax' ? `<div style="flex:1 1 100%;padding-left:22px;min-width:0;display:flex;gap:6px;align-items:center"><div class="field" style="margin:0;flex:0 1 200px;min-width:0"><input class="pr-ix" inputmode="numeric" placeholder="No. of pax" data-in="prKg" aria-label="No. of pax made, line ${i + 1}" value="${esc(ln.pax ?? '')}"></div><span class="tiny" aria-hidden="true">pax made</span></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+    if (k === 'pax') extra.pax = prPax(g);
+@@TRP-REPLACE@@
+    if (k === 'pax') {   // patch475: the actual no. of pax made, typed in (was kg ÷ 120 g)
+      const pr = String(l.pax ?? '').trim(), n = Number(pr);
+      if (!pr || !Number.isInteger(n) || n < 1 || n > 1000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the actual no. of pax made (a whole number).`, true);
+      extra.pax = n;
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+  U.prIn = ins.map((e) => ({ item: e.item, boxes: e.boxes != null ? String(e.boxes) : '', kg: String(+(-e.grams / 1000).toFixed(3)), ...(prKind(e.item) === 'pcs' ? { rows: (Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [{}]).map((p) => ({ pcs: p.pcs != null ? String(p.pcs) : '', price: p.priceCents != null ? (p.priceCents / 100).toFixed(2) : '' })) } : {}) }));
+@@TRP-REPLACE@@
+  U.prIn = ins.map((e) => ({ item: e.item, boxes: e.boxes != null ? String(e.boxes) : '', kg: String(+(-e.grams / 1000).toFixed(3)), ...(prKind(e.item) === 'pax' ? { pax: e.pax != null ? String(e.pax) : '' } : {}), ...(prKind(e.item) === 'pcs' ? { rows: (Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [{}]).map((p) => ({ pcs: p.pcs != null ? String(p.pcs) : '', price: p.priceCents != null ? (p.priceCents / 100).toFixed(2) : '' })) } : {}) }));
+@@TRP-END@@
