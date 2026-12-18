@@ -1,0 +1,97 @@
+@@TRP-FIND@@
+const boUnitText = (item) => (prKind(item) === 'pax' || tunaIsPcs(tunaCanon(item)) ? 'pax' : tunaUnitOf(item) === 'kg' ? 'pcs' : tunaUnitPl(tunaUnitOf(item)) + '');
+@@TRP-REPLACE@@
+// patch473: New branch order › Choose product lists every product: all Tuna (Commissary Stock-in › Tuna) then all Non-Tuna, in two
+// groups. An item's unit and stock on hand come from its own line (boLn); items kept by the kilo other than Tuna Portion, Tuna Panga,
+// Tuna Belly and Pompano (Tuna Loins, Salmon …, Non-Tuna kg items) are ordered by the kilo only (boKgOnly). None on hand = greyed out.
+const boTunaItems = () => withLine('TUNA', () => tunaProducts().map((p) => p.name));
+const boNTItems = () => withLine('NT', () => tunaProducts().map((p) => p.name));
+const boAllItems = () => [...boTunaItems(), ...boNTItems()];
+const boLn = (it) => (!it || withLine('TUNA', () => tunaProd(it)) ? 'TUNA' : withLine('NT', () => tunaProd(it)) ? 'NT' : 'TUNA');
+const boLv = (com) => ({ ...(withLine('TUNA', () => tunaStockLv())[com] ?? {}), ...(withLine('NT', () => tunaStockLv())[com] ?? {}) });
+function boItemOpts(sel, lvc, bact, opt) {
+  const one = (it) => { const no = !!lvc && boAvail(lvc, it) === 0, ko = boKgOnly(it), o = opt(it, `${it} (${ko ? 'kg' : boUnitText(it)})${bact && !ko && boLn(it) === 'TUNA' ? ` · Actual production ${boQtyText(bact[tunaCanon(it)] ?? 0, it)}` : ''}${lvc ? ` · On hand ${boOnHand(lvc, it)}` : ''}${no ? ' · not available' : ''}`, sel === it); return no && sel !== it ? o.replace('<option ', '<option disabled ') : o; };
+  const nt = boNTItems();
+  return `<optgroup label="Tuna">${boTunaItems().map(one).join('')}</optgroup>${nt.length ? `<optgroup label="Non-Tuna">${nt.map(one).join('')}</optgroup>` : ''}`;
+}
+const boUnitText = (item) => withLine(boLn(item), () => (prKind(item) === 'pax' || tunaIsPcs(tunaCanon(item)) ? 'pax' : tunaUnitOf(item) === 'kg' ? 'pcs' : tunaUnitPl(tunaUnitOf(item)) + ''));
+@@TRP-END@@
+@@TRP-FIND@@
+const boKgOk = (item) => !!item && tunaUnitOf(item) === 'kg';
+@@TRP-REPLACE@@
+const boKgOk = (item) => !!item && withLine(boLn(item), () => tunaUnitOf(item)) === 'kg';
+const boKgOnly = (item) => boKgOk(item) && !prKind(item);   // patch473: by the kilo only (no Per pc / Per kilo choice)
+@@TRP-END@@
+@@TRP-FIND@@
+const boOnHand = (lv, it) => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return kg(g) + (prKind(it) === 'pax' ? ` ≈ ${Math.floor(g / PR_PAX_G)} pax` : ''); } return tnQtyItem(Math.max(0, r.q || 0), it); };
+@@TRP-REPLACE@@
+const boOnHand = (lv, it) => withLine(boLn(it), () => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return kg(g) + (prKind(it) === 'pax' ? ` ≈ ${Math.floor(g / PR_PAX_G)} pax` : ''); } return tnQtyItem(Math.max(0, r.q || 0), it); });
+@@TRP-END@@
+@@TRP-FIND@@
+const boAvail = (lv, it) => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return prKind(it) === 'pax' ? Math.floor(g / PR_PAX_G) : g > 0 ? null : 0; } return Math.max(0, Math.floor((r.q || 0) * 100) / 100); };
+@@TRP-REPLACE@@
+const boAvail = (lv, it) => withLine(boLn(it), () => { const r = lv?.[tunaCanon(it)] ?? { g: 0, q: 0 }; if (tunaUnitOf(it) === 'kg') { const g = Math.max(0, r.g || 0); return prKind(it) === 'pax' ? Math.floor(g / PR_PAX_G) : g > 0 ? null : 0; } return Math.max(0, Math.floor((r.q || 0) * 100) / 100); });
+@@TRP-END@@
+@@TRP-FIND@@
+  const com = p === 'cc' ? com0 : branchInfo($('bo-branch')?.value || ctx.branch).cluster ?? '', lv = com ? tunaStockLv()[com] ?? {} : null;
+@@TRP-REPLACE@@
+  const com = p === 'cc' ? com0 : branchInfo($('bo-branch')?.value || ctx.branch).cluster ?? '', lv = com ? boLv(com) : null;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (boKgOk(item) && r.querySelector(`.${p}-lu`)?.value === 'kg') {   // per kilo (patch259)
+@@TRP-REPLACE@@
+    if (boKgOk(item) && (boKgOnly(item) || r.querySelector(`.${p}-lu`)?.value === 'kg')) {   // per kilo (patch259)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '', price: r.querySelector('.bo-lp')?.value ?? '', unit: r.querySelector('.bo-lu')?.value === 'kg' ? 'kg' : '' }));
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '', price: r.querySelector('.bo-lp')?.value ?? '', unit: r.querySelector('.bo-lu')?.value === 'kg' || boKgOnly(r.querySelector('.bo-li')?.value ?? '') ? 'kg' : '' }));
+@@TRP-END@@
+@@TRP-FIND@@
+  const coms = stkComs(), listAll = allBranches(), all = true, d = U.boDraft ?? {}, items = boItems();   // patch381; patch395: every user picks the Commissary and Branch on New branch order (the list below keeps listAll)
+@@TRP-REPLACE@@
+  const coms = stkComs(), listAll = allBranches(), all = true, d = U.boDraft ?? {}, items = boAllItems();   // patch473: every Tuna and Non-Tuna product   // patch381; patch395: every user picks the Commissary and Branch on New branch order (the list below keeps listAll)
+@@TRP-END@@
+@@TRP-FIND@@
+  const lines = U.boLines?.length ? U.boLines : [{}], lvc = com ? tunaStockLv()[com] ?? {} : null, bDate = d.date || dayKey(Date.now()), bact = com ? boActual(com, bDate) : null;   // Choose product: actual production at the commissary on the Date needed + stock on hand
+@@TRP-REPLACE@@
+  const lines = U.boLines?.length ? U.boLines : [{}], lvc = com ? boLv(com) : null, bDate = d.date || dayKey(Date.now()), bact = com ? boActual(com, bDate) : null;   // Choose product: actual production at the commissary on the Date needed + stock on hand
+@@TRP-END@@
+@@TRP-FIND@@
+    ${lines.map((ln, i) => { const kgU = boKgOk(ln.item) && ln.unit === 'kg', pk = prKind(ln.item) === 'pcs' && !kgU, opts = pk && com ? boPriceOpts(com, ln.item).filter((p) => p.left > 0 || String(p.c) === String(ln.price ?? '')) : []; return `<div class="row" data-boline="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-REPLACE@@
+    ${lines.map((ln, i) => { const kgU = boKgOk(ln.item) && (boKgOnly(ln.item) || ln.unit === 'kg'), pk = prKind(ln.item) === 'pcs' && !kgU, opts = pk && com ? boPriceOpts(com, ln.item).filter((p) => p.left > 0 || String(p.c) === String(ln.price ?? '')) : []; return `<div class="row" data-boline="${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${items.map((it) => { const no = !!lvc && boAvail(lvc, it) === 0, o = opt(it, `${it} (${boUnitText(it)})${bact ? ` · Actual production ${boQtyText(bact[tunaCanon(it)] ?? 0, it)}` : ''}${lvc ? ` · On hand ${boOnHand(lvc, it)}` : ''}${no ? ' · not available' : ''}`, ln.item === it); return no && ln.item !== it ? o.replace('<option ', '<option disabled ') : o; }).join('')}</select></div>
+      ${boKgOk(ln.item) ? `<div class="field" style="margin:0;flex:0 0 auto"><select class="bo-lu" data-chg="boItem" aria-label="Per ${prKind(ln.item) === 'pax' ? 'pax' : 'pc'} or per kilo, line ${i + 1}">${opt('', prKind(ln.item) === 'pax' ? 'Per pax' : 'Per pc', !kgU)}${opt('kg', 'Per kilo', kgU)}</select></div>` : ''}
+@@TRP-REPLACE@@
+      <div class="field" style="margin:0;flex:2;min-width:0"><select class="bo-li" data-chg="boItem" aria-label="Product, line ${i + 1}">${opt('', 'Choose product…', !ln.item)}${boItemOpts(ln.item, lvc, bact, opt)}</select></div>
+      ${boKgOk(ln.item) && !boKgOnly(ln.item) ? `<div class="field" style="margin:0;flex:0 0 auto"><select class="bo-lu" data-chg="boItem" aria-label="Per ${prKind(ln.item) === 'pax' ? 'pax' : 'pc'} or per kilo, line ${i + 1}">${opt('', prKind(ln.item) === 'pax' ? 'Per pax' : 'Per pc', !kgU)}${opt('kg', 'Per kilo', kgU)}</select></div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+      <p class="muted" style="margin:0">Order Tuna Portion (pax) and products counted in pcs from the branch's commissary.</p>`}${form}</div>
+@@TRP-REPLACE@@
+      <p class="muted" style="margin:0">Order any Tuna or Non-Tuna product from the branch's commissary. Products with none on hand there are greyed out.</p>`}${form}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const d = U.boDraft ?? {}, branch = d.branch ?? ctx.branch, date = d.date ?? '', note = cleanText(d.note, 80), items = boItems();
+@@TRP-REPLACE@@
+  const d = U.boDraft ?? {}, branch = d.branch ?? ctx.branch, date = d.date ?? '', note = cleanText(d.note, 80), items = boAllItems();
+@@TRP-END@@
+@@TRP-FIND@@
+    const q = Number(raw), kgU = boKgOk(l.item) && l.unit === 'kg';   // per kilo (patch259)
+@@TRP-REPLACE@@
+    const q = Number(raw), kgU = boKgOk(l.item) && (boKgOnly(l.item) || l.unit === 'kg');   // per kilo (patch259; patch473: kilo-only items)
+@@TRP-END@@
+@@TRP-FIND@@
+  { const com = branchInfo(branch).cluster ?? '', lv = com ? tunaStockLv()[com] ?? {} : null, tot = {};   // not available at the commissary (none on hand) or more than it has: not placed
+@@TRP-REPLACE@@
+  { const com = branchInfo(branch).cluster ?? '', lv = com ? boLv(com) : null, tot = {};   // not available at the commissary (none on hand) or more than it has: not placed
+@@TRP-END@@
+@@TRP-FIND@@
+    for (const l of o.items ?? []) { const it = tunaCanon(l.item), r = (ord[it] ??= { q: 0, by: {} }); seen(it, o.date, o.commissary); if (l.unit === 'kg') { r.kg = (r.kg ?? 0) + (l.qty || 0); continue; } r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+@@TRP-REPLACE@@
+    for (const l of o.items ?? []) { if (boLn(l.item) !== stkLine()) continue;   // patch473: Tuna orders in the Tuna table, Non-Tuna in the Non-Tuna one
+      const it = tunaCanon(l.item), r = (ord[it] ??= { q: 0, by: {} }); seen(it, o.date, o.commissary); if (l.unit === 'kg') { r.kg = (r.kg ?? 0) + (l.qty || 0); continue; } r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+@@TRP-END@@
