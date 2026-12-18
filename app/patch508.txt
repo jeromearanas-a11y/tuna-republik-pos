@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+  const hp = kind === 'SUP2CS' ? to : f, hand = hp ? dlvHandAll(kind, hp, items) : {}, hpName = hp ? dlvPlace(kind, kind === 'SUP2CS' ? 'to' : 'from', hp) : '';   // patch507: stock per item
+  const opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`, none = (id) => `<select id="${id}" disabled><option value="">None yet</option></select>`;
+@@TRP-REPLACE@@
+  const hp = kind === 'SUP2CS' ? to : f, hand = hp ? dlvHandAll(kind, hp, items) : {}, hpName = hp ? dlvPlace(kind, kind === 'SUP2CS' ? 'to' : 'from', hp) : '';   // patch507: stock per item
+  const hz = (it) => { const [g, q] = hand[it] ?? [0, 0]; return !(g > 0) && !(q > 0); }, red = 'color:#d32f2f', iord = hp ? [...items].sort((a, b) => (hand[b]?.[0] ?? 0) - (hand[a]?.[0] ?? 0) || (hand[b]?.[1] ?? 0) - (hand[a]?.[1] ?? 0) || a.localeCompare(b)) : items;   // patch508: most kg first; nothing on hand in red
+  const opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`, none = (id) => `<select id="${id}" disabled><option value="">None yet</option></select>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw">${opt('', 'Choose item', !u)}${items.map((it) => opt(it, hp ? `${it} · ${dlvHandTxt(...(hand[it] ?? [0, 0]), it)}` : it, it === l.item)).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw" ${u && hp && hz(l.item) ? `style="${red};font-weight:700"` : ''}>${opt('', 'Choose item', !u).replace('<option ', '<option style="color:var(--ink,#0b0b0b)" ')}${iord.map((it) => { const o = opt(it, hp ? `${it} · ${dlvHandTxt(...(hand[it] ?? [0, 0]), it)}` : it, it === l.item); return hp && hz(it) ? o.replace('<option ', `<option style="${red}" `) : hp ? o.replace('<option ', '<option style="color:var(--ink,#0b0b0b)" ') : o; }).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${u && hp ? `<div class="tiny" style="flex:1 1 100%">${kind === 'SUP2CS' ? 'Now at' : 'On hand at'} ${esc(hpName)}: <b>${esc(dlvHandTxt(g, q, l.item))}</b> <span data-dvwarn style="color:var(--warn);font-weight:700">${esc(chk ? dlvWarn(g, q, l, inPc) : '')}</span></div>` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${u && hp ? `<div class="tiny" style="flex:1 1 100%">${kind === 'SUP2CS' ? 'Now at' : 'On hand at'} ${esc(hpName)}: <b ${hz(l.item) ? `style="${red}"` : ''}>${esc(dlvHandTxt(g, q, l.item))}</b> <span data-dvwarn style="color:var(--warn);font-weight:700">${esc(chk ? dlvWarn(g, q, l, inPc) : '')}</span></div>` : ''}</div>`;
+@@TRP-END@@
