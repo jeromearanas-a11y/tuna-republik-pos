@@ -477,3 +477,4 @@ patch487 (2026-12-18): New branch order: Actual Commissary Productions View deta
 patch488 (2026-12-18): New branch order: Kinilaw, Tinola, Kebab and Sashimi boxes removed; Tuna Portion takes one Qty (pax). Editing an older order keeps its breakdown while the Qty is unchanged.
 patch489 (2026-12-18): Branch order/Stock out: Kinilaw, Tinola, Kebab and Sashimi columns removed from the Summary, the Orders list and Print/PDF.
 patch490 (2026-12-18): New branch order: View details is open by default; New Order column (this line Qty) after Balance; Actual tuna used has a light gray header.
+patch491 (2026-12-18): New branch order: View details New Order column has a box per item (Kinilaw, Tinola, Kebab pax; Sashimi kg); the order saves the breakdown and the Qty is the total pax (only when there is production to show; per kilo and no-production lines keep one Qty).
