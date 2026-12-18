@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty); }   // patch497: deliveries
+@@TRP-REPLACE@@
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty); } else if (e.kind === 'SUP2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes);   // patch497: deliveries; patch503: from a supplier = stock in
+@@TRP-END@@
+@@TRP-FIND@@
+const DLV_KINDS = [['CS2CS', 'Cold Storage → Cold Storage'], ['CS2COM', 'Cold Storage → Commissary'], ['COM2BR', 'Commissary → Branch']];
+@@TRP-REPLACE@@
+const DLV_KINDS = [['SUP2CS', 'Supplier → Cold Storage'], ['CS2CS', 'Cold Storage → Cold Storage'], ['CS2COM', 'Cold Storage → Commissary'], ['COM2BR', 'Commissary → Branch']];
+@@TRP-END@@
+@@TRP-FIND@@
+const dlvPlace = (kind, side, v) => (side === 'to' && kind === 'COM2BR' ? branchName(v) : (side === 'from' && kind === 'COM2BR') || (side === 'to' && kind === 'CS2COM') ? v : csLabel(v));
+@@TRP-REPLACE@@
+const dlvPlace = (kind, side, v) => (side === 'to' && kind === 'COM2BR' ? branchName(v) : (side === 'from' && (kind === 'COM2BR' || kind === 'SUP2CS')) || (side === 'to' && kind === 'CS2COM') ? v : csLabel(v));   // patch503: SUP2CS from = supplier name
+@@TRP-END@@
+@@TRP-FIND@@
+  const froms = kind === 'COM2BR' ? stkComs() : csMine(), f = froms.includes(from) ? from : kind === 'COM2BR' ? myCom(froms) : froms[0] ?? '';
+  const tos = kind === 'CS2CS' ? coldStoreList().filter((s) => s !== f) : kind === 'CS2COM' ? commissaryList() : dlvBrs(f);
+@@TRP-REPLACE@@
+  const froms = kind === 'SUP2CS' ? supplierList(stkNT() ? 'NONTUNA' : 'TUNA').map((s) => s.name) : kind === 'COM2BR' ? stkComs() : csMine(), f = froms.includes(from) ? from : kind === 'COM2BR' ? myCom(froms) : froms[0] ?? '';
+  const tos = kind === 'SUP2CS' ? csMine() : kind === 'CS2CS' ? coldStoreList().filter((s) => s !== f) : kind === 'CS2COM' ? commissaryList() : dlvBrs(f);
+@@TRP-END@@
+@@TRP-FIND@@
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && f ? dlvOnHand(kind, f, l.item) : [0, 0], bxOn = kind === 'CS2CS' && u === 'kg' && !inPc, sym = (t) => `<div style="padding-bottom:10px;font-weight:700">${t}</div>`;
+@@TRP-REPLACE@@
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && f && kind !== 'SUP2CS' ? dlvOnHand(kind, f, l.item) : [0, 0], bxOn = (kind === 'CS2CS' || kind === 'SUP2CS') && u === 'kg' && !inPc, sym = (t) => `<div style="padding-bottom:10px;font-weight:700">${t}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${u && f ? `<div class="tiny" style="flex:1 1 100%">On hand at ${esc(f)}: ${esc(dlvHandTxt(g, q, l.item))}</div>` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${u && f && kind !== 'SUP2CS' ? `<div class="tiny" style="flex:1 1 100%">On hand at ${esc(f)}: ${esc(dlvHandTxt(g, q, l.item))}</div>` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">The stock goes out of From and into To: a cold storage's Stock out and Stock in, or the commissary's stock. A delivery to a branch takes it out of the commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">The stock goes out of From and into To: a cold storage's Stock out and Stock in, or the commissary's stock. A delivery to a branch takes it out of the commissary. A delivery from a supplier goes into the cold storage's Stock in.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="dv-from">From ${kind === 'COM2BR' ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}</div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="dv-from">From ${kind === 'SUP2CS' ? 'supplier' : kind === 'COM2BR' ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}${kind === 'SUP2CS' && !froms.length ? `<div class="tiny">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Commissary Stock-in › Suppliers.</div>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!froms.includes(d.from)) return toast('Choose where the delivery comes from.', true);
+@@TRP-REPLACE@@
+  if (!froms.includes(d.from)) return toast(kind === 'SUP2CS' ? 'Choose the supplier.' : 'Choose where the delivery comes from.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    const bxOn = kind === 'CS2CS' && inKg, bs = bxOn ? String(r.bx ?? '').trim() : '', nb = bs ? Number(bs) : 0;
+@@TRP-REPLACE@@
+    const bxOn = (kind === 'CS2CS' || kind === 'SUP2CS') && inKg, bs = bxOn ? String(r.bx ?? '').trim() : '', nb = bs ? Number(bs) : 0;
+@@TRP-END@@
+@@TRP-FIND@@
+  const short = Object.values(need).filter((x) => { const [g, q] = dlvOnHand(kind, d.from, x.it); return x.g > g || x.q > q + 1e-9; }).map((x) => x.it);
+@@TRP-REPLACE@@
+  const short = kind === 'SUP2CS' ? [] : Object.values(need).filter((x) => { const [g, q] = dlvOnHand(kind, d.from, x.it); return x.g > g || x.q > q + 1e-9; }).map((x) => x.it);
+@@TRP-END@@
