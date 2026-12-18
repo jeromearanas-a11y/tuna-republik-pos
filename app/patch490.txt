@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+const boPrHint = (com, date, item, i, inCol) => { const s = boPrSum(com, date, item), op = !!U.boPrOpen?.[i]; return `<div class="tiny" style="${inCol ? 'min-width:0' : 'flex:1 1 100%;padding-left:22px'}">${s.n ? `Actual Commissary Productions at ${esc(com)} on ${esc(date)}: <b>${cnum(s.pax)} pax</b> · ${esc(kg(s.used))} tuna used · ${s.n} production${s.n === 1 ? '' : 's'}<div style="margin-top:4px"><button class="btn sm" data-act="boPrTog" data-v="${i}" aria-expanded="${op}" aria-label="${op ? 'Hide' : 'View'} details of ${esc(item)} production at ${esc(com)}, ${esc(date)}">${op ? 'Hide details ▴' : 'View details ▾'}</button></div>${op ? `<div style="margin-top:6px;font-size:14px;border:1px solid var(--grid);border-radius:8px;padding:8px;min-width:0">${boPrDetBody({ com, date, item })}</div>` : ''}` : `No ${esc(item)} production at ${esc(com)} on ${esc(date)} yet (Commissary Productions).`}</div>`; };
+@@TRP-REPLACE@@
+const boNqText = (q, u) => { const t = String(q ?? '').trim(), n = Number(t); return t !== '' && Number.isFinite(n) && n > 0 ? (u === 'kg' ? cnum(n, 3) + ' kg' : cnum(n) + ' pax') : '–'; };   // patch490: New Order = the Qty on this line
+const boPrHint = (com, date, item, i, inCol, ln) => { const s = boPrSum(com, date, item), op = U.boPrOpen?.[i] ?? true, nu = ln ? (boKgOk(item) && (boKgOnly(item) || ln.unit === 'kg') ? 'kg' : 'pax') : null; return `<div class="tiny" style="${inCol ? 'min-width:0' : 'flex:1 1 100%;padding-left:22px'}">${s.n ? `Actual Commissary Productions at ${esc(com)} on ${esc(date)}: <b>${cnum(s.pax)} pax</b> · ${esc(kg(s.used))} tuna used · ${s.n} production${s.n === 1 ? '' : 's'}<div style="margin-top:4px"><button class="btn sm" data-act="boPrTog" data-v="${i}" aria-expanded="${op}" aria-label="${op ? 'Hide' : 'View'} details of ${esc(item)} production at ${esc(com)}, ${esc(date)}">${op ? 'Hide details ▴' : 'View details ▾'}</button></div>${op ? `<div style="margin-top:6px;font-size:14px;border:1px solid var(--grid);border-radius:8px;padding:8px;min-width:0">${boPrDetBody(ln ? { com, date, item, i, nq: ln.qty ?? '', nu } : { com, date, item })}</div>` : ''}` : `No ${esc(item)} production at ${esc(com)} on ${esc(date)} yet (Commissary Productions).`}</div>`; };
+@@TRP-END@@
+@@TRP-FIND@@
+  const s = boPrSum(m.com, m.date, m.item), kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash, oG = s.o.sashimiG + s.o.dynG;   // patch481: no Dynamite row
+  const row = (l, a, b, c) => `<tr><td>${l}</td><td class="r">${a}</td><td class="r">${b}</td><td class="r">${c}</td></tr>`, pk = (n, g) => `${cnum(n)} pax${g != null ? `<div class="tiny">${esc(kg(g))}</div>` : ''}`, kq = (g) => esc(cnum(g / 1000, 3)) + ' kg';
+@@TRP-REPLACE@@
+  const s = boPrSum(m.com, m.date, m.item), nc = m.nq !== undefined, kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash, oG = s.o.sashimiG + s.o.dynG;   // patch481: no Dynamite row
+  const row = (l, a, b, c) => `<tr><td>${l}</td><td class="r">${a}</td><td class="r">${b}</td><td class="r">${c}</td>${nc ? '<td class="r">–</td>' : ''}</tr>`, pk = (n, g) => `${cnum(n)} pax${g != null ? `<div class="tiny">${esc(kg(g))}</div>` : ''}`, kq = (g) => esc(cnum(g / 1000, 3)) + ' kg';
+@@TRP-END@@
+@@TRP-FIND@@
+    <div style="margin-bottom:8px">Actual tuna used: <b>${kg(s.used)}</b> (${s.n} production${s.n === 1 ? '' : 's'})</div>
+    <div class="scroll"><table class="stk" aria-label="Made into, ordered by branches and balance per item"><thead><tr><th>Made into</th><th class="r">Made</th><th class="r">Ordered</th><th class="r">Balance</th></tr></thead>
+@@TRP-REPLACE@@
+    <div style="margin-bottom:8px;background:#ececec;color:#0b0b0b;padding:6px 8px;border-radius:6px">Actual tuna used: <b>${kg(s.used)}</b> (${s.n} production${s.n === 1 ? '' : 's'})</div>
+    <div class="scroll"><table class="stk" aria-label="Made into, ordered by branches and balance per item"><thead><tr><th>Made into</th><th class="r">Made</th><th class="r">Ordered</th><th class="r">Balance</th>${nc ? '<th class="r">New Order</th>' : ''}</tr></thead>
+@@TRP-END@@
+@@TRP-FIND@@
+      <tfoot><tr><th style="text-align:left">Total</th><th class="r">${cnum(s.pax)} pax<div class="tiny">${esc(kg(tg))}</div></th><th class="r">${cnum(s.ordPax)} pax${s.ordG + oG ? `<div class="tiny">+ ${kq(s.ordG + oG)}</div>` : ''}</th><th class="r"><b style="color:${s.left < 0 ? 'var(--alert)' : 'var(--good)'}">${s.left < 0 ? `over-ordered by ${cnum(Math.ceil(-s.left))} pax` : `${cnum(Math.floor(s.left))} pax left`}</b></th></tr></tfoot></table></div>
+    <div class="tiny" style="margin-top:6px">Made: Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg. Ordered: branch orders for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}. Balance = made − ordered. Total pax left = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}.</div>`;
+@@TRP-REPLACE@@
+      <tfoot><tr><th style="text-align:left">Total</th><th class="r">${cnum(s.pax)} pax<div class="tiny">${esc(kg(tg))}</div></th><th class="r">${cnum(s.ordPax)} pax${s.ordG + oG ? `<div class="tiny">+ ${kq(s.ordG + oG)}</div>` : ''}</th><th class="r"><b style="color:${s.left < 0 ? 'var(--alert)' : 'var(--good)'}">${s.left < 0 ? `over-ordered by ${cnum(Math.ceil(-s.left))} pax` : `${cnum(Math.floor(s.left))} pax left`}</b></th>${nc ? `<th class="r"><span data-bonq="${m.i}">${esc(boNqText(m.nq, m.nu))}</span></th>` : ''}</tr></tfoot></table></div>
+    <div class="tiny" style="margin-top:6px">Made: Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg. Ordered: branch orders for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}. Balance = made − ordered. Total pax left = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}.${nc ? ' New Order = the Qty on this line, not yet counted in Ordered.' : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      ${prKind(ln.item) === 'pax' && com && !boDetOn(ln) ? boPrHint(com, bDate, ln.item, i) : ''}
+@@TRP-REPLACE@@
+      ${prKind(ln.item) === 'pax' && com && !boDetOn(ln) ? boPrHint(com, bDate, ln.item, i, false, ln) : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boPrTog': { boKeep(); const k = String(v ?? ''); U.boPrOpen = { ...(U.boPrOpen ?? {}), [k]: !U.boPrOpen?.[k] }; break; }   // patch487: View details drop-down under the product
+@@TRP-REPLACE@@
+    case 'boPrTog': { boKeep(); const k = String(v ?? ''); U.boPrOpen = { ...(U.boPrOpen ?? {}), [k]: !(U.boPrOpen?.[k] ?? true) }; break; }   // patch487; patch490: open by default: View details drop-down under the product
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('change', (e) => loanDraftKeep(e.target), true);
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('input', (e) => { const t = e.target; if (!t?.classList?.contains('bo-lq')) return; const r = t.closest('[data-boline]'), o = r && document.querySelector(`[data-bonq="${r.dataset.boline}"]`); if (o) o.textContent = boNqText(t.value, r.querySelector('.bo-lu')?.value === 'kg' || boKgOnly(r.querySelector('.bo-li')?.value ?? '') ? 'kg' : 'pax'); });   // patch490: New Order follows the Qty as it is typed
+  document.addEventListener('change', (e) => loanDraftKeep(e.target), true);
+@@TRP-END@@

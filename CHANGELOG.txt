@@ -476,3 +476,4 @@ patch486 (2026-12-18): New branch order: Kinilaw, Tinola, Kebab and Sashimi boxe
 patch487 (2026-12-18): New branch order: Actual Commissary Productions View details is now a drop-down right under the chosen product (no pop-up).
 patch488 (2026-12-18): New branch order: Kinilaw, Tinola, Kebab and Sashimi boxes removed; Tuna Portion takes one Qty (pax). Editing an older order keeps its breakdown while the Qty is unchanged.
 patch489 (2026-12-18): Branch order/Stock out: Kinilaw, Tinola, Kebab and Sashimi columns removed from the Summary, the Orders list and Print/PDF.
+patch490 (2026-12-18): New branch order: View details is open by default; New Order column (this line Qty) after Balance; Actual tuna used has a light gray header.
