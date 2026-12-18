@@ -1,0 +1,181 @@
+@@TRP-FIND@@
+  const ck = tunaCanon(item), s = { n: 0, used: 0, pax: 0, noDet: 0, k: { kinilaw: 0, tinola: 0, kebab: 0 }, sash: 0, dyn: 0, over: 0, ordPax: 0, ordG: 0, nOrd: 0, left: 0 };
+@@TRP-REPLACE@@
+  const ck = tunaCanon(item), s = { n: 0, used: 0, pax: 0, noDet: 0, k: { kinilaw: 0, tinola: 0, kebab: 0 }, sash: 0, dyn: 0, over: 0, ordPax: 0, ordG: 0, nOrd: 0, left: 0, o: { kinilaw: 0, tinola: 0, kebab: 0, sashimiG: 0, dynG: 0 }, ordNoDet: 0, bal: {} };
+@@TRP-END@@
+@@TRP-FIND@@
+    let hit = false; for (const l of o.items ?? []) { if (tunaCanon(l.item) !== ck) continue; hit = true; if (l.unit === 'kg') s.ordG += (+l.qty || 0) * 1000; else s.ordPax += +l.qty || 0; } if (hit) s.nOrd++;
+@@TRP-REPLACE@@
+    let hit = false; for (const l of o.items ?? []) { if (tunaCanon(l.item) !== ck) continue; hit = true; if (l.unit === 'kg') { s.ordG += (+l.qty || 0) * 1000; continue; } s.ordPax += +l.qty || 0; if (l.det) { for (const k of ['kinilaw', 'tinola', 'kebab', 'sashimiG', 'dynG']) s.o[k] += +l.det[k] || 0; } else s.ordNoDet += +l.qty || 0; } if (hit) s.nOrd++;
+@@TRP-END@@
+@@TRP-FIND@@
+  s.left = s.pax - s.ordPax - s.ordG / PR_PAX_G;
+  return s;
+@@TRP-REPLACE@@
+  s.left = s.pax - s.ordPax - s.ordG / PR_PAX_G;
+  s.bal = { kinilaw: s.k.kinilaw - s.o.kinilaw, tinola: s.k.tinola - s.o.tinola, kebab: s.k.kebab - s.o.kebab, sashimiG: s.sash - s.o.sashimiG, dynG: s.dyn - s.o.dynG };   // patch480
+  return s;
+@@TRP-END@@
+@@TRP-FIND@@
+  return s;
+}
+@@TRP-REPLACE@@
+  return s;
+}
+// patch480: New branch order › Tuna Portion per pax is ordered per item: Kinilaw, Tinola, Kebab (pax) and Sashimi, Dynamite (kg).
+// The line keeps det { kinilaw, tinola, kebab, sashimiG, dynG } and qty = Kinilaw + Tinola + Kebab pax. Each box shows the balance
+// (made at the commissary that day − ordered by branches); ordering more than the balance is allowed, with a warning.
+const BO_DK = [['kinilaw', 'Kinilaw'], ['tinola', 'Tinola'], ['kebab', 'Kebab']], BO_DG = [['sashimiG', 'Sashimi', 'sashimi'], ['dynG', 'Dynamite', 'dyn']];
+const boDetOn = (ln) => !!ln?.item && prKind(ln.item) === 'pax' && !(boKgOk(ln.item) && (boKgOnly(ln.item) || ln.unit === 'kg'));
+const boDetPax = (d) => BO_DK.reduce((t, [k]) => t + (+d?.[k] || 0), 0);
+const boDetText = (d) => !d ? '' : [...BO_DK.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k])} pax`), ...BO_DG.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k] / 1000, 3)} kg`)].join(', ');
+const boDetRaw = (d) => Object.fromEntries([...BO_DK.map(([k]) => [k, +d?.[k] ? String(+d[k]) : '']), ...BO_DG.map(([k, , r]) => [r, +d?.[k] ? String(+d[k] / 1000) : ''])]);
+const boDetAdd = (a, b) => Object.fromEntries(['kinilaw', 'tinola', 'kebab', 'sashimiG', 'dynG'].map((k) => [k, (+a?.[k] || 0) + (+b?.[k] || 0)]));
+const boDetRead = (r) => Object.fromEntries([...r.querySelectorAll('[data-bod]')].map((x) => [x.dataset.bod, x.value]));
+function boDetParse(d) {
+  const det = {};
+  for (const [k, l] of BO_DK) { const raw = String(d?.[k] ?? '').trim(), q = raw === '' ? 0 : Number(raw); if (!Number.isInteger(q) || q < 0 || q > 100000) return { err: `${l}: enter a whole number of pax` }; det[k] = q; }
+  for (const [k, l, r] of BO_DG) { const raw = String(d?.[r] ?? '').trim(), q = raw === '' ? 0 : Number(raw); if (q !== 0 && boKgBad(q)) return { err: `${l}: enter the weight in kg (up to 3 decimals)` }; det[k] = Math.round(q * 1000); }
+  if (!boDetPax(det) && !det.sashimiG && !det.dynG) return { err: 'enter the pax of Kinilaw, Tinola or Kebab, or the kg of Sashimi or Dynamite' };
+  return { det };
+}
+const boBalText = (n, kgU) => (n < 0 ? `<span style="color:var(--alert)">over by ${kgU ? esc(cnum(-n / 1000, 3)) + ' kg' : cnum(-n) + ' pax'}</span>` : `<span style="color:var(--good)">${kgU ? esc(cnum(n / 1000, 3)) + ' kg' : cnum(n) + ' pax'} left</span>`);
+function boDetBoxes(ln, i, com, date) {
+  const d = ln.d ?? {}, s = com ? boPrSum(com, date, ln.item) : null, has = !!s?.n;
+  const box = (r, k, l, kgU) => `<div class="field" style="margin:0;flex:1 1 92px;min-width:84px"><label class="tiny" for="bo-d${i}-${r}" style="margin-bottom:2px">${l} (${kgU ? 'kg' : 'pax'})</label><input id="bo-d${i}-${r}" data-bod="${r}" inputmode="${kgU ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="0" value="${esc(d[r] ?? '')}" aria-label="${l} ${kgU ? 'kg' : 'pax'}, line ${i + 1}">${has ? `<div class="tiny">${boBalText(s.bal[k], kgU)}</div>` : ''}</div>`;
+  const legacy = !ln.d && Number(ln.qty) > 0 ? `<div class="tiny" style="flex:1 1 100%;color:var(--warn)">This line was ordered as ${cnum(Number(ln.qty))} pax without items; enter the items.</div>` : '';
+  return `<div class="row" style="flex:1 1 100%;padding-left:22px;gap:6px;flex-wrap:wrap;align-items:flex-start;min-width:0">${legacy}${BO_DK.map(([k, l]) => box(k, k, l, false)).join('')}${BO_DG.map(([k, l, r]) => box(r, k, l, true)).join('')}<div class="tiny" style="flex:1 1 100%">Pax = Kinilaw + Tinola + Kebab${has ? ` · left = made at ${esc(com)} on ${esc(date)} − ordered by branches (before this order)` : ''}.</div></div>`;
+}
+function boDetWarn(com, date, lines) {
+  const out = [];
+  for (const l of lines) {
+    if (!l.det || !com) continue; const s = boPrSum(com, date, l.item);
+    if (!s.n) { out.push(`no ${l.item} production at ${com} on ${date} yet`); continue; }
+    for (const [k, lb] of BO_DK) if (l.det[k] > 0 && l.det[k] > s.bal[k]) out.push(`${lb} by ${cnum(l.det[k] - s.bal[k])} pax`);
+    for (const [k, lb] of BO_DG) if (l.det[k] > 0 && l.det[k] > s.bal[k]) out.push(`${lb} by ${cnum((l.det[k] - s.bal[k]) / 1000, 3)} kg`);
+  }
+  return out.length ? ` Over the balance: ${out.join(', ')}.` : '';
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  const s = boPrSum(m.com, m.date, m.item), row = (l, n, g, x = '') => `<tr><td>${l}</td><td class="r">${n}</td><td class="r">${g}${x}</td></tr>`;
+  const kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash + s.dyn;
+  const body = !s.n ? `<div class="note">No ${esc(m.item)} production recorded at ${esc(m.com)} on ${esc(m.date)} yet.</div>` : `
+@@TRP-REPLACE@@
+  const s = boPrSum(m.com, m.date, m.item), kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash + s.dyn, oG = s.o.sashimiG + s.o.dynG;
+  const row = (l, a, b, c) => `<tr><td>${l}</td><td class="r">${a}</td><td class="r">${b}</td><td class="r">${c}</td></tr>`, pk = (n, g) => `${cnum(n)} pax${g != null ? `<div class="tiny">${esc(kg(g))}</div>` : ''}`, kq = (g) => esc(cnum(g / 1000, 3)) + ' kg';
+  const body = !s.n ? `<div class="note">No ${esc(m.item)} production recorded at ${esc(m.com)} on ${esc(m.date)} yet.</div>${s.nOrd ? `<div class="tiny" style="margin-top:6px">Ordered by branches for ${esc(m.date)}: ${cnum(s.ordPax)} pax${s.ordG + oG ? ' + ' + kq(s.ordG + oG) : ''} (${s.nOrd} order${s.nOrd === 1 ? '' : 's'}).</div>` : ''}` : `
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="scroll"><table class="stk" aria-label="Made into, pax and kg per item"><thead><tr><th>Made into</th><th class="r">Pax</th><th class="r">kg</th></tr></thead>
+      <tbody>${kk.map((k) => row(k[0].toUpperCase() + k.slice(1), cnum(s.k[k]), esc(kgN(s.k[k] * PR_DET_G[k])))).join('')}${s.noDet ? row('<span class="tiny">No breakdown (saved before Details)</span>', cnum(s.noDet), '–') : ''}${row('Sashimi', '–', esc(kgN(s.sash)))}${row('Dynamite (balance)', '–', esc(kgN(s.dyn)), s.over > 0 ? `<div class="tiny" style="color:var(--alert)">over by ${esc(kg(s.over))}</div>` : '')}</tbody>
+      <tfoot><tr><th style="text-align:left">Total</th><th class="r">${cnum(s.pax)}</th><th class="r">${esc(kg(tg))}</th></tr></tfoot></table></div>
+    <div class="scroll" style="margin-top:10px"><table class="stk" aria-label="Pax ordered and still available"><tbody>
+      <tr><td>Ordered by branches for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}</td><td class="r"><b>${cnum(s.ordPax)} pax</b>${s.ordG ? ` + ${esc(kg(s.ordG))}` : ''}</td></tr>
+      <tr><td><b>Still available</b></td><td class="r"><b style="color:${s.left < 0 ? 'var(--alert)' : 'var(--good)'}">${s.left < 0 ? `over-ordered by ${cnum(Math.ceil(-s.left))} pax` : `${cnum(Math.floor(s.left))} pax`}</b></td></tr></tbody></table></div>
+    <div class="tiny" style="margin-top:6px">Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg; Dynamite = tuna used − the rest (0 when below zero). Still available = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}.</div>`;
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="stk" aria-label="Made into, ordered by branches and balance per item"><thead><tr><th>Made into</th><th class="r">Made</th><th class="r">Ordered</th><th class="r">Balance</th></tr></thead>
+      <tbody>${kk.map((k) => row(k[0].toUpperCase() + k.slice(1), pk(s.k[k], s.k[k] * PR_DET_G[k]), pk(s.o[k], s.o[k] * PR_DET_G[k]), `<b>${boBalText(s.bal[k], false)}</b>`)).join('')}${s.noDet ? row('<span class="tiny">No breakdown (saved before Details)</span>', pk(s.noDet), '–', '–') : ''}${row('Sashimi', kq(s.sash), kq(s.o.sashimiG), `<b>${boBalText(s.bal.sashimiG, true)}</b>`)}${row('Dynamite (balance)', kq(s.dyn) + (s.over > 0 ? `<div class="tiny" style="color:var(--alert)">over by ${esc(kg(s.over))}</div>` : ''), kq(s.o.dynG), `<b>${boBalText(s.bal.dynG, true)}</b>`)}${s.ordNoDet || s.ordG ? row('<span class="tiny">Ordered without items (before items, or per kilo)</span>', '–', `${s.ordNoDet ? cnum(s.ordNoDet) + ' pax' : ''}${s.ordNoDet && s.ordG ? ' + ' : ''}${s.ordG ? kq(s.ordG) : ''}`, '–') : ''}</tbody>
+      <tfoot><tr><th style="text-align:left">Total</th><th class="r">${cnum(s.pax)} pax<div class="tiny">${esc(kg(tg))}</div></th><th class="r">${cnum(s.ordPax)} pax${s.ordG + oG ? `<div class="tiny">+ ${kq(s.ordG + oG)}</div>` : ''}</th><th class="r"><b style="color:${s.left < 0 ? 'var(--alert)' : 'var(--good)'}">${s.left < 0 ? `over-ordered by ${cnum(Math.ceil(-s.left))} pax` : `${cnum(Math.floor(s.left))} pax left`}</b></th></tr></tfoot></table></div>
+    <div class="tiny" style="margin-top:6px">Made: Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg; Dynamite = tuna used − the rest (0 when below zero). Ordered: branch orders for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}. Balance = made − ordered. Total pax left = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}.</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (a === 0) { r.querySelector(`.${p}-li`)?.focus(); toast(`${at}: not available at ${com} (none on hand). Choose another product.`, true); return false; }
+    if (boKgOk(item) && (boKgOnly(item) || r.querySelector(`.${p}-lu`)?.value === 'kg')) {   // per kilo (patch259)
+@@TRP-REPLACE@@
+    if (a === 0) { r.querySelector(`.${p}-li`)?.focus(); toast(`${at}: not available at ${com} (none on hand). Choose another product.`, true); return false; }
+    if (p === 'bo' && r.querySelector('[data-bod]')) {   // patch480: Tuna Portion per item
+      const pr = boDetParse(boDetRead(r)); if (pr.err) { r.querySelector('[data-bod]')?.focus(); toast(`${at}: ${pr.err}.`, true); return false; }
+      const pq = boDetPax(pr.det); if (a != null && pq > a) { r.querySelector('[data-bod]')?.focus(); toast(`${at}: only ${boQtyText(a, item)} available at ${com}.`, true); return false; }
+      continue;
+    }
+    if (boKgOk(item) && (boKgOnly(item) || r.querySelector(`.${p}-lu`)?.value === 'kg')) {   // per kilo (patch259)
+@@TRP-END@@
+@@TRP-FIND@@
+const boSumText = (o) => `${branchName(o.branch)} · ${o.date} · ${(o.items ?? []).map((l) => boQtyText(l.qty, l.item, boLnUnit(l)) + ' ' + l.item).join(', ')}`;
+@@TRP-REPLACE@@
+const boSumText = (o) => `${branchName(o.branch)} · ${o.date} · ${(o.items ?? []).map((l) => (l.det && !l.qty ? '' : boQtyText(l.qty, l.item, boLnUnit(l)) + ' ') + l.item + (l.det ? ' (' + boDetText(l.det) + ')' : '')).join(', ')}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '', price: r.querySelector('.bo-lp')?.value ?? '', unit: r.querySelector('.bo-lu')?.value === 'kg' || boKgOnly(r.querySelector('.bo-li')?.value ?? '') ? 'kg' : '' }));
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-boline]')) U.boLines = [...document.querySelectorAll('[data-boline]')].map((r) => ({ item: r.querySelector('.bo-li')?.value ?? '', qty: r.querySelector('.bo-lq')?.value ?? '', price: r.querySelector('.bo-lp')?.value ?? '', unit: r.querySelector('.bo-lu')?.value === 'kg' || boKgOnly(r.querySelector('.bo-li')?.value ?? '') ? 'kg' : '', ...(r.querySelector('[data-bod]') ? { d: boDetRead(r) } : {}) }));
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;flex:1;min-width:64px"><input class="bo-lq" inputmode="${kgU ? 'decimal' : 'numeric'}" placeholder="${ln.item ? 'Qty (' + esc(kgU ? 'kg' : boUnitText(ln.item)) + ')' : 'Qty'}" aria-label="Quantity, line ${i + 1}${ln.item ? '' : ' (choose the product first)'}" title="${ln.item ? '' : 'Choose the product first'}" value="${esc(ln.item ? ln.qty ?? '' : '')}" ${ln.item ? '' : 'disabled'}></div>
+@@TRP-REPLACE@@
+      ${boDetOn(ln) ? '<div class="tiny" style="flex:1;min-width:64px;padding:0 4px">Per item below</div>' : `<div class="field" style="margin:0;flex:1;min-width:64px"><input class="bo-lq" inputmode="${kgU ? 'decimal' : 'numeric'}" placeholder="${ln.item ? 'Qty (' + esc(kgU ? 'kg' : boUnitText(ln.item)) + ')' : 'Qty'}" aria-label="Quantity, line ${i + 1}${ln.item ? '' : ' (choose the product first)'}" title="${ln.item ? '' : 'Choose the product first'}" value="${esc(ln.item ? ln.qty ?? '' : '')}" ${ln.item ? '' : 'disabled'}></div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${prKind(ln.item) === 'pax' && com ? boPrHint(com, bDate, ln.item) : ''}
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="bo-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Commissary Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', com ? `No ${ln.item} price yet from Commissary Productions at ${com} · price to follow` : 'Price to follow', true)}</select></div>` : ''}</div>`; }).join('')}
+@@TRP-REPLACE@@
+      ${prKind(ln.item) === 'pax' && com ? boPrHint(com, bDate, ln.item) : ''}
+      ${boDetOn(ln) ? boDetBoxes(ln, i, com, bDate) : ''}
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="bo-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Commissary Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', com ? `No ${ln.item} price yet from Commissary Productions at ${com} · price to follow` : 'Price to follow', true)}</select></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+const boLineText = (l) => `${boQtyText(l.qty, l.item, boLnUnit(l))}${l.priceCents != null ? ` × ${peso(l.priceCents)} = ${peso(l.qty * l.priceCents)}` : prKind(l.item) === 'pcs' && l.unit !== 'kg' ? ' (price to follow)' : ''}`;
+@@TRP-REPLACE@@
+const boLineText = (l) => `${l.det && !l.qty ? boDetText(l.det) : boQtyText(l.qty, l.item, boLnUnit(l)) + (l.det ? ' (' + boDetText(l.det) + ')' : '')}${l.priceCents != null ? ` × ${peso(l.priceCents)} = ${peso(l.qty * l.priceCents)}` : prKind(l.item) === 'pcs' && l.unit !== 'kg' ? ' (price to follow)' : ''}`;
+@@TRP-END@@
+@@TRP-FIND@@
+function boSlipRows(o) { return (o.items ?? []).map((l) => [l.item, String(l.qty), l.unit === 'kg' ? 'kg' : boUnitText(l.item), l.priceCents != null ? peso(l.priceCents) : prKind(l.item) === 'pcs' && l.unit !== 'kg' ? 'to follow' : '', l.priceCents != null ? peso(l.qty * l.priceCents) : '']); }
+@@TRP-REPLACE@@
+function boSlipRows(o) { return (o.items ?? []).map((l) => [l.det ? l.item + ' (' + boDetText(l.det) + ')' : l.item, String(l.qty), l.unit === 'kg' ? 'kg' : boUnitText(l.item), l.priceCents != null ? peso(l.priceCents) : prKind(l.item) === 'pcs' && l.unit !== 'kg' ? 'to follow' : '', l.priceCents != null ? peso(l.qty * l.priceCents) : '']); }
+@@TRP-END@@
+@@TRP-FIND@@
+    const q = Number(raw), kgU = boKgOk(l.item) && (boKgOnly(l.item) || l.unit === 'kg');   // per kilo (patch259; patch473: kilo-only items)
+    if (kgU ? !raw || boKgBad(q) : !raw || !Number.isInteger(q) || q < 1 || q > 1000000) return toast(`Line ${i + 1} (${l.item}): ${kgU ? 'enter the weight in kg (up to 3 decimals)' : `enter the quantity (a whole number of ${boUnitText(l.item)})`}.`, true);
+@@TRP-REPLACE@@
+    let det = null; if (boDetOn(l)) { const pr = boDetParse(l.d); if (pr.err) return toast(`Line ${i + 1} (${l.item}): ${pr.err}.`, true); det = pr.det; }   // patch480: Tuna Portion per item
+    const q = det ? boDetPax(det) : Number(raw), kgU = boKgOk(l.item) && (boKgOnly(l.item) || l.unit === 'kg');   // per kilo (patch259; patch473: kilo-only items)
+    if (!det && (kgU ? !raw || boKgBad(q) : !raw || !Number.isInteger(q) || q < 1 || q > 1000000)) return toast(`Line ${i + 1} (${l.item}): ${kgU ? 'enter the weight in kg (up to 3 decimals)' : `enter the quantity (a whole number of ${boUnitText(l.item)})`}.`, true);
+@@TRP-END@@
+@@TRP-FIND@@
+    }
+    const same = lines.find((x) => x.item === l.item && (x.priceCents ?? null) === pc && boLnUnit(x) === (kgU ? 'kg' : '')); if (same) same.qty = kgU ? Math.round((same.qty + q) * 1000) / 1000 : same.qty + q; else lines.push({ item: l.item, qty: kgU ? Math.round(q * 1000) / 1000 : q, ...(kgU ? { unit: 'kg' } : {}), ...(pc != null ? { priceCents: pc } : {}) });
+  }
+@@TRP-REPLACE@@
+    }
+    const same = lines.find((x) => x.item === l.item && (x.priceCents ?? null) === pc && boLnUnit(x) === (kgU ? 'kg' : '')); if (same) { same.qty = kgU ? Math.round((same.qty + q) * 1000) / 1000 : same.qty + q; if (det) same.det = boDetAdd(same.det, det); } else lines.push({ item: l.item, qty: kgU ? Math.round(q * 1000) / 1000 : q, ...(kgU ? { unit: 'kg' } : {}), ...(pc != null ? { priceCents: pc } : {}), ...(det ? { det } : {}) });
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+      { const kgT = {}; for (const l of lines) if (l.unit === 'kg') kgT[l.item] = (kgT[l.item] ?? 0) + l.qty;   // per kilo: kg (and Tuna Portion pax) against kg on hand (patch259)
+@@TRP-REPLACE@@
+      { const kgT = {}; for (const l of lines) if (l.unit === 'kg') kgT[l.item] = (kgT[l.item] ?? 0) + l.qty; for (const l of lines) if (l.det && (l.det.sashimiG || l.det.dynG)) kgT[l.item] = (kgT[l.item] ?? 0) + (l.det.sashimiG + l.det.dynG) / 1000;   // per kilo: kg (and Tuna Portion pax) against kg on hand (patch259)
+@@TRP-END@@
+@@TRP-FIND@@
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+  if (U.boEditId) {   // patch396: Save changes on an order opened with Edit (Branch orders › Orders)
+@@TRP-REPLACE@@
+  { const com = branchInfo(branch).cluster ?? ''; for (const l of lines) if (l.priceCents != null) { const p = boPriceOpts(com, l.item).find((x) => x.c === l.priceCents); if (p && l.qty > p.left) return toast(`${l.item}: only ${p.left} pcs are available at ${peso(l.priceCents)} per pc.`, true); } }
+  const warn = boDetWarn(branchInfo(branch).cluster ?? '', date, lines);   // patch480
+  if (U.boEditId) {   // patch396: Save changes on an order opened with Edit (Branch orders › Orders)
+@@TRP-END@@
+@@TRP-FIND@@
+    return toast(`Branch order updated: ${boSumText(o)}.`);
+@@TRP-REPLACE@@
+    return toast(`Branch order updated: ${boSumText(o)}.${warn}`);
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`Branch order placed for ${branchName(branch)} (${date}): ${lines.map((l) => boQtyText(l.qty, l.item, boLnUnit(l)) + ' ' + l.item).join(', ')}.`);
+@@TRP-REPLACE@@
+  toast(`Branch order placed for ${branchName(branch)} (${date}): ${lines.map((l) => (l.det && !l.qty ? '' : boQtyText(l.qty, l.item, boLnUnit(l)) + ' ') + l.item + (l.det ? ' (' + boDetText(l.det) + ')' : '')).join(', ')}.${warn}`);
+@@TRP-END@@
+@@TRP-FIND@@
+    const x = (edits[o.id] ??= { o, items: clone(o.items), ch: [] }); x.items[i] = { ...x.items[i], qty: nq }; x.ch.push({ item: l.item, from: l.qty, to: nq, unit: kgU ? 'kg' : '' });
+  }
+  for (const x of Object.values(edits)) { x.items = x.items.filter((l) => l.qty > 0); if (!x.items.length) return toast(`${branchName(x.o.branch)}: that would leave the order empty. Cancel the order in Branch Order/Stock out instead.`, true); }
+@@TRP-REPLACE@@
+    const x = (edits[o.id] ??= { o, items: clone(o.items), ch: [] }); { const { det: _d, ...rest } = x.items[i]; x.items[i] = { ...rest, qty: nq }; } x.ch.push({ item: l.item, from: l.qty, to: nq, unit: kgU ? 'kg' : '' });
+  }
+  for (const x of Object.values(edits)) { x.items = x.items.filter((l) => l.qty > 0 || l.det); if (!x.items.length) return toast(`${branchName(x.o.branch)}: that would leave the order empty. Cancel the order in Branch Order/Stock out instead.`, true); }
+@@TRP-END@@
+@@TRP-FIND@@
+      U.boLines = (o.items ?? []).map((l) => ({ item: l.item, qty: String(l.qty ?? ''), price: l.priceCents != null ? String(l.priceCents) : '', unit: l.unit === 'kg' ? 'kg' : '' }));
+@@TRP-REPLACE@@
+      U.boLines = (o.items ?? []).map((l) => ({ item: l.item, qty: String(l.qty ?? ''), price: l.priceCents != null ? String(l.priceCents) : '', unit: l.unit === 'kg' ? 'kg' : '', ...(l.det ? { d: boDetRaw(l.det) } : {}) }));
+@@TRP-END@@
