@@ -1,0 +1,98 @@
+@@TRP-FIND@@
+}
+function coldStoreCard() {
+@@TRP-REPLACE@@
+}
+// patch497: Cold Storage › Deliveries. Collection 'delivery', one record per item (like a cold storage stock in): kind CS2CS (cold storage
+// to cold storage), CS2COM (cold storage to commissary) or COM2BR (commissary to branch); from, to, item, grams or qty, line, date, ref, group.
+// Stock moves: out of From (a cold storage's Stock out, or the commissary's stock) and into To (a cold storage's Stock in, or the commissary's stock).
+const DLV_KINDS = [['CS2CS', 'Cold Storage → Cold Storage'], ['CS2COM', 'Cold Storage → Commissary'], ['COM2BR', 'Commissary → Branch']];
+const dlvKindOf = (k) => (DLV_KINDS.some(([x]) => x === k) ? k : 'CS2CS');
+const dlvList = () => Object.values(S.delivery ?? {}).filter((e) => e && !e.voided && !e.cleared && lineOf(e) === stkLine());
+const dlvCan = () => isHQ() || (!!ctx.user?.stkInTuna && allowedTabs().includes('commissary') && !stkNT());
+const dlvBrs = (com) => { const l = boBranches().filter((b) => !brIsHO(b) && brKind(branchInfo(b).own) !== 'COMMISSARY'), u = l.filter((b) => branchInfo(b).cluster === com); return (u.length ? u : l).sort((a, b) => branchName(a).localeCompare(branchName(b))); };
+const dlvPlace = (kind, side, v) => (side === 'to' && kind === 'COM2BR' ? branchName(v) : (side === 'from' && kind === 'COM2BR') || (side === 'to' && kind === 'CS2COM') ? v : csLabel(v));
+function dlvOpts(kind, from) {
+  const froms = kind === 'COM2BR' ? stkComs() : csMine(), f = froms.includes(from) ? from : kind === 'COM2BR' ? myCom(froms) : froms[0] ?? '';
+  const tos = kind === 'CS2CS' ? coldStoreList().filter((s) => s !== f) : kind === 'CS2COM' ? commissaryList() : dlvBrs(f);
+  return { froms, f, tos };
+}
+function dlvOnHand(kind, from, it) {   // [grams, qty] on hand at From
+  if (kind === 'COM2BR') { const r = tunaStockLv()[from]?.[tunaCanon(it)]; return [r?.g || 0, r?.q || 0]; }
+  const r = csStockLv()[from]?.[tunaCanon(it)]; return [(r?.ig || 0) - (r?.og || 0), (r?.iq || 0) - (r?.oq || 0)];
+}
+const dlvHandTxt = (g, q, it) => (tunaUnitOf(it) === 'kg' ? [kgN(g) + ' kg', q ? cnum(q) + ' ' + pcWord(it) : ''].filter(Boolean).join(' + ') : tnQtyItem(q, it) || '0');
+const dlvAmt = (e) => (e.grams ? kgN(e.grams) + ' kg' : tunaUnitOf(e.item) === 'kg' ? cnum(e.qty) + ' ' + pcWord(e.item) : tnQtyItem(e.qty, e.item));
+function dlvKeep() {
+  if (!$('dv-kind')) return; const d = (U.dlv ??= {});
+  Object.assign(d, { kind: $('dv-kind').value, from: $('dv-from')?.value ?? d.from, to: $('dv-to')?.value ?? d.to, date: $('dv-date')?.value ?? d.date, ref: $('dv-ref')?.value ?? d.ref,
+    lines: [...document.querySelectorAll('[data-dvline]')].map((r) => ({ item: r.querySelector('.dv-li')?.value ?? '', amt: r.querySelector('.dv-la')?.value ?? '', u: r.querySelector('.dv-lu')?.value ?? '' })) });
+}
+function dlvFormCard() {
+  const head = `<h2 style="font-size:16px">New delivery · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>`;
+  if (!dlvCan()) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note">Only Head Office, or a person allowed to record Commissary Stock-in, records deliveries.</div></div>`;
+  const d = U.dlv ?? {}, kind = dlvKindOf(d.kind), { froms, f, tos } = dlvOpts(kind, d.from), to = tos.includes(d.to) ? d.to : tos[0] ?? '', items = tunaItems(), lines = d.lines?.length ? d.lines : [{}];
+  const opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`, none = (id) => `<select id="${id}" disabled><option value="">None yet</option></select>`;
+  const row = (l, i) => {
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && f ? dlvOnHand(kind, f, l.item) : [0, 0];
+    return `<div class="row" data-dvline style="gap:8px;align-items:flex-end;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--grid)">
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw">${opt('', 'Choose item', !u)}${items.map((it) => opt(it, it, it === l.item)).join('')}</select></div>
+      <div class="field" style="margin:0;width:110px"><label for="dv-la-${i}">${!u ? 'Amount' : u === 'kg' ? (inPc ? 'No. of pcs' : 'Kilos (kg)') : 'No. of ' + esc(tunaIsPcs(l.item) ? 'pax' : tunaUnitPl(u))}</label><input id="dv-la-${i}" class="dv-la" inputmode="decimal" autocomplete="off" value="${esc(l.amt ?? '')}"></div>
+      ${u === 'kg' ? `<div class="field" style="margin:0;width:84px"><label for="dv-lu-${i}">In</label><select id="dv-lu-${i}" class="dv-lu" data-chg="dvRedraw">${opt('kg', 'kg', !inPc)}${opt('pc', 'pcs', inPc)}</select></div>` : ''}
+      <button class="btn sm" data-act="dvDel" data-v="${i}" aria-label="Remove item ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+      ${u && f ? `<div class="tiny" style="flex:1 1 100%">On hand at ${esc(f)}: ${esc(dlvHandTxt(g, q, l.item))}</div>` : ''}</div>`;
+  };
+  return `<div class="card list" style="margin-bottom:14px">${head}
+    <p class="muted" style="margin:0">The stock goes out of From and into To: a cold storage's Stock out and Stock in, or the commissary's stock. A delivery to a branch takes it out of the commissary.</p>
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="dv-kind">Delivery</label><select id="dv-kind" data-chg="dvRedraw">${DLV_KINDS.map(([k, l]) => opt(k, l, k === kind)).join('')}</select></div>
+      <div class="field"><label for="dv-date">Date delivered</label><input type="date" id="dv-date" value="${esc(d.date || dayKey(Date.now()))}"></div>
+      <div class="field"><label for="dv-from">From ${kind === 'COM2BR' ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}</div>
+      <div class="field"><label for="dv-to">To ${kind === 'COM2BR' ? 'branch' : kind === 'CS2COM' ? 'commissary' : 'cold storage'}</label>${tos.length ? `<select id="dv-to">${tos.map((x) => opt(x, dlvPlace(kind, 'to', x), x === to)).join('')}</select>` : none('dv-to')}</div>
+    </div>
+    <div class="field"><label for="dv-ref">DR / ref. / note</label><input id="dv-ref" maxlength="80" autocomplete="off" placeholder="Optional, e.g. DR 1234" value="${esc(d.ref ?? '')}"></div>
+    ${items.length ? `${lines.map(row).join('')}<div class="row" style="margin:8px 0"><button class="btn sm" data-act="dvLine">+ Add item</button></div><div class="row"><button class="btn primary grow" data-act="dvSave">Save delivery</button></div>` : '<div class="note">No products yet.</div>'}</div>`;
+}
+function dlvSave() {
+  if (!dlvCan()) return toast('Only Head Office or a person allowed to record stock in can do this.', true);
+  dlvKeep(); const d = U.dlv ?? {}, kind = dlvKindOf(d.kind), { froms, tos } = dlvOpts(kind, d.from);
+  if (!froms.includes(d.from)) return toast('Choose where the delivery comes from.', true);
+  if (!tos.includes(d.to)) return toast('Choose where the delivery goes.', true);
+  const date = String(d.date ?? ''); if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) return toast('Enter the date delivered.', true);
+  if (date > dayKey(Date.now())) return toast('The date delivered cannot be after today.', true);
+  const rows = (d.lines ?? []).map((l, i) => ({ ...l, n: i + 1, a: String(l.amt ?? '').trim() })).filter((l) => l.item || l.a);
+  if (!rows.length) return toast('Choose an item and enter how much is delivered.', true);
+  const items = tunaItems(), out = [], need = {};
+  for (const r of rows) {
+    if (!items.includes(r.item)) return toast(`Item ${r.n}: choose the item.`, true);
+    const u = tunaUnitOf(r.item), inKg = u === 'kg' && r.u !== 'pc', pcs = u === 'pc' || (u === 'kg' && r.u === 'pc'), n = Number(r.a);
+    if (!r.a || !Number.isFinite(n) || n <= 0 || n > 1000000) return toast(`Item ${r.n}: enter ${inKg ? 'the kilos' : 'the quantity'} (more than zero).`, true);
+    if (pcs && !Number.isInteger(n)) return toast(`Item ${r.n}: pcs must be a whole number.`, true);
+    const l = inKg ? { item: r.item, grams: gramsFromKg(r.a), qty: null } : { item: r.item, grams: 0, qty: n }; out.push(l);
+    const x = (need[tunaCanon(r.item)] ??= { it: r.item, g: 0, q: 0 }); x.g += l.grams || 0; x.q += l.qty || 0;
+  }
+  const short = Object.values(need).filter((x) => { const [g, q] = dlvOnHand(kind, d.from, x.it); return x.g > g || x.q > q + 1e-9; }).map((x) => x.it);
+  if (short.length && !askOk(`${d.from} has less on hand than this delivery of ${short.join(', ')}, so its stock goes below zero. Save the delivery anyway?`)) return;
+  const st = meStamp(), group = 'dvg' + uid(), ref = cleanText(d.ref, 80);
+  for (const l of out) { const id = 'dv' + uid(); save('delivery', id, { id, kind, from: d.from, to: d.to, ...l, ...stkTag(), ref: ref || null, date, group, createdAt: st.at, by: st.by, byName: st.name, byRole: ctx.role, voided: false }); }
+  U.dlv = { kind, from: d.from, to: d.to, date }; render(true);
+  toast(`Delivery saved: ${out.length} item${out.length === 1 ? '' : 's'}, ${dlvPlace(kind, 'from', d.from)} → ${dlvPlace(kind, 'to', d.to)}.`);
+}
+function dlvVoid(g) {
+  if (!needHQ()) return;
+  const es = Object.values(S.delivery ?? {}).filter((e) => e && e.group === g && !e.voided); if (!es.length) return;
+  if (!askOk(`Void this delivery (${es[0].from} → ${es[0].to}, ${es[0].date}, ${es.length} item${es.length === 1 ? '' : 's'})? The stock goes back. It is kept on record.`)) return;
+  const st = meStamp(); for (const e of es) save('delivery', e.id, { ...clone(e), voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name });
+  render(true); toast('Delivery voided.');
+}
+function dlvListCard() {
+  const hq = isHQ(), mine = new Set([...csMine(), ...stkComs()]), gs = new Map(), kl = Object.fromEntries(DLV_KINDS);
+  for (const e of dlvList()) { if (!hq && !mine.has(e.from) && !mine.has(e.to)) continue; if (!gs.has(e.group)) gs.set(e.group, []); gs.get(e.group).push(e); }
+  const list = [...gs.values()].sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[0].createdAt - a[0].createdAt), show = list.slice(0, 60);
+  const rows = show.map((es) => { const e = es[0];
+    return `<tr><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(kl[e.kind] ?? e.kind)}</td><td>${esc(dlvPlace(e.kind, 'from', e.from))}</td><td>${esc(dlvPlace(e.kind, 'to', e.to))}</td><td>${es.map((x) => esc(x.item + ' · ' + dlvAmt(x))).join('<br>')}</td><td class="tiny">${esc([e.ref, e.byName].filter(Boolean).join(' · '))}</td>${hq ? `<td><button class="btn sm" data-act="dvVoid" data-v="${esc(e.group)}">Void</button></td>` : ''}</tr>`; }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${list.length ? `<div class="scroll"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>${list.length > show.length ? `<div class="tiny">The latest ${show.length} of ${list.length} deliveries.</div>` : ''}` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+}
+function viewDeliveries() { return `<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Tuna and Non-Tuna">${stkBoxes()}</div>${dlvFormCard()}${dlvListCard()}</div>`; }
+function coldStoreCard() {
+@@TRP-END@@

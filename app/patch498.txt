@@ -1,0 +1,107 @@
+@@TRP-FIND@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, c2corder: {}, tunapics: {}, zreads: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'c2corder', 'payqr', 'tunapics', 'zreads'];   // zreads: closed days (patch467). c2corder: Commissary Orders › commissary to commissary (patch399)
+@@TRP-REPLACE@@
+const S = { orders: {}, shifts: {}, batches: {}, transfers: {}, menu: {}, expenses: {}, ingredients: {}, recipes: {}, purchases: {}, counts: {}, users: {}, skuprod: {}, skuxfer: {}, skuadj: {}, imports: {}, online: {}, loans: {}, olmenu: {}, payqr: {}, staffpics: {}, clients: {}, tunain: {}, brorder: {}, c2corder: {}, delivery: {}, tunapics: {}, zreads: {}, config: clone(DEFAULT_CFG) };
+const COLLECTIONS = ['orders', 'shifts', 'batches', 'transfers', 'menu', 'expenses', 'ingredients', 'recipes', 'purchases', 'counts', 'users', 'skuprod', 'skuxfer', 'skuadj', 'imports', 'online', 'loans', 'olmenu', 'staffpics', 'clients', 'tunain', 'brorder', 'c2corder', 'delivery', 'payqr', 'tunapics', 'zreads'];   // zreads: closed days (patch467). c2corder: Commissary Orders › commissary to commissary (patch399)
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of list) { add(e.commissary, e.item, e.grams, e.qty); if (e.source === 'COMMISSARY' && e.from) add(e.from, e.item, -(e.grams || 0), -(e.qty || 0)); }
+  return out;
+@@TRP-REPLACE@@
+  for (const e of list) { add(e.commissary, e.item, e.grams, e.qty); if (e.source === 'COMMISSARY' && e.from) add(e.from, e.item, -(e.grams || 0), -(e.qty || 0)); }
+  for (const e of dlvList()) { if (e.kind === 'CS2COM') add(e.to, e.item, e.grams, e.qty); if (e.kind === 'COM2BR') add(e.from, e.item, -(e.grams || 0), -(e.qty || 0)); }   // patch497: deliveries into / out of a commissary
+  return out;
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Cold Storage › List of Commissary & Cold Storage › Commissaries).</div>' : `
+@@TRP-REPLACE@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Cold Storage › List of Commissary).</div>' : `
+@@TRP-END@@
+@@TRP-FIND@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Cold Storage › List of Commissary & Cold Storage › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-REPLACE@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Cold Storage › List of Commissary.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !prCanRec() ? '<div class="note">Only Head Office records production, or someone given "Can record production" in Settings › Users.</div>' : !coms.length ? '<div class="note">Add a commissary first (Cold Storage › List of Commissary & Cold Storage › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Cold Storage › List of Commissary & Cold Storage'} › + Add product).</div>` : `
+@@TRP-REPLACE@@
+  const form = !prCanRec() ? '<div class="note">Only Head Office records production, or someone given "Can record production" in Settings › Users.</div>' : !coms.length ? '<div class="note">Add a commissary first (Cold Storage › List of Commissary).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Cold Storage › List of Commissary'} › + Add product).</div>` : `
+@@TRP-END@@
+@@TRP-FIND@@
+  if (P.coms.length < 2) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note" style="margin-top:8px">Add at least two commissaries first (Cold Storage › List of Commissary &amp; Cold Storage).</div></div>`;
+@@TRP-REPLACE@@
+  if (P.coms.length < 2) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note" style="margin-top:8px">Add at least two commissaries first (Cold Storage › List of Commissary).</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e, 'i', e.grams, e.qty, e.boxes);   // patch382: stock in, not taken out; patch383: with its No. of box
+  return out;
+@@TRP-REPLACE@@
+  for (const e of tunaEntries()) if (e.source === 'STORAGE' && e.storage) add(e.storage, e, 'i', e.grams, e.qty, e.boxes);   // patch382: stock in, not taken out; patch383: with its No. of box
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty); }   // patch497: deliveries
+  return out;
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of tunaEntries()) { if (!(noSt && e.source === 'STORAGE' && e.storage)) put(e.commissary, e, 1); if (e.source === 'COMMISSARY' && e.from) put(e.from, e, -1); }
+  return out;
+@@TRP-REPLACE@@
+  for (const e of tunaEntries()) { if (!(noSt && e.source === 'STORAGE' && e.storage)) put(e.commissary, e, 1); if (e.source === 'COMMISSARY' && e.from) put(e.from, e, -1); }
+  for (const e of dlvList()) { if (e.kind === 'CS2COM') put(e.to, e, 1); if (e.kind === 'COM2BR') put(e.from, e, -1); }   // patch497: deliveries
+  return out;
+@@TRP-END@@
+@@TRP-FIND@@
+  const none = cur && !csOfCom(cur).length ? `<div class="tiny" style="margin:2px 0 8px">No cold storage under ${esc(cur)} yet. Put one under it in Cold Storage › List of Commissary &amp; Cold Storage.</div>` : '';
+  const body = !groups.length ? (!all.length ? '<div class="note">No cold storage yet. Add one in Cold Storage › List of Commissary &amp; Cold Storage.</div>' : `<div class="note">No stock under ${esc(cur)} yet.${csOfCom(cur).length ? '' : ' No cold storage under it either: put one under it in Cold Storage › List of Commissary &amp; Cold Storage.'}</div>`)
+@@TRP-REPLACE@@
+  const none = cur && !csOfCom(cur).length ? `<div class="tiny" style="margin:2px 0 8px">No cold storage under ${esc(cur)} yet. Put one under it in Cold Storage › List of Cold Storage.</div>` : '';
+  const body = !groups.length ? (!all.length ? '<div class="note">No cold storage yet. Add one in Cold Storage › List of Cold Storage.</div>' : `<div class="note">No stock under ${esc(cur)} yet.${csOfCom(cur).length ? '' : ' No cold storage under it either: put one under it in Cold Storage › List of Cold Storage.'}</div>`)
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">The stock of each cold storage. A Commissary Stock-in with From › Cold Storage also adds to that cold storage's Stock in. Count corrections can add or take out. Most kg on hand first. On hand = stock in − stock out.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">The stock of each cold storage. A Commissary Stock-in with From › Cold Storage also adds to that cold storage's Stock in. Count corrections can add or take out. Deliveries (Cold Storage › Deliveries) take stock out, and into the cold storage they go to. Most kg on hand first. On hand = stock in − stock out.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_RESET = [['tunain', 'stock in / out, productions and stock counts'], ['brorder', 'branch orders'], ['c2corder', 'commissary orders'], ['batches', 'production batches'], ['transfers', 'branch transfers']];
+@@TRP-REPLACE@@
+const COM_RESET = [['tunain', 'stock in / out, productions and stock counts'], ['brorder', 'branch orders'], ['c2corder', 'commissary orders'], ['delivery', 'deliveries'], ['batches', 'production batches'], ['transfers', 'branch transfers']];
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ss.length) return `<div class="tiny">No cold storage under ${esc(com)}. Add one in Cold Storage › List of Commissary &amp; Cold Storage.</div>`;
+@@TRP-REPLACE@@
+  if (!ss.length) return `<div class="tiny">No cold storage under ${esc(com)}. Add one in Cold Storage › List of Cold Storage.</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Cold Storage › List of Commissary & Cold Storage › Commissaries.</div></div></div>`;
+@@TRP-REPLACE@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Cold Storage › List of Commissary.</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const DV_NAMES = { zreads: 'Closed days (Z-readings)', orders: 'Orders', online: 'Online orders', menu: 'Menu items', olmenu: 'Online menu', shifts: 'Cash drawer shifts', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', batches: 'Production batches', transfers: 'Branch transfers', skuprod: 'Unit production', skuxfer: 'Unit transfers', skuadj: 'Unit adjustments', tunain: 'Commissary stock in / out', brorder: 'Branch orders', c2corder: 'Commissary orders', tunapics: 'Product photos', loans: 'FB loans', clients: 'Loan clients', staffpics: 'Staff photos', payqr: 'Payment QR codes', imports: 'Imports log', users: 'Users' };
+@@TRP-REPLACE@@
+const DV_NAMES = { zreads: 'Closed days (Z-readings)', orders: 'Orders', online: 'Online orders', menu: 'Menu items', olmenu: 'Online menu', shifts: 'Cash drawer shifts', expenses: 'Expenses', ingredients: 'Ingredients', recipes: 'Recipes', purchases: 'Purchases', counts: 'Stock counts', batches: 'Production batches', transfers: 'Branch transfers', skuprod: 'Unit production', skuxfer: 'Unit transfers', skuadj: 'Unit adjustments', tunain: 'Commissary stock in / out', brorder: 'Branch orders', c2corder: 'Commissary orders', delivery: 'Deliveries (Cold Storage)', tunapics: 'Product photos', loans: 'FB loans', clients: 'Loan clients', staffpics: 'Staff photos', payqr: 'Payment QR codes', imports: 'Imports log', users: 'Users' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, coldstk: viewColdStock, tunarep: viewTunaRepublik, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, coldstk: viewColdStock, tunarep: viewTunaRepublik, csdlv: viewDeliveries, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csInSave': return withLine(U.modal?.line, csInSave);
+    case 'csVoid': return csVoid(v);
+@@TRP-REPLACE@@
+    case 'csInSave': return withLine(U.modal?.line, csInSave);
+    case 'dvLine': dlvKeep(); (U.dlv ??= {}).lines = [...(U.dlv.lines?.length ? U.dlv.lines : [{}]), {}]; break;
+    case 'dvDel': { dlvKeep(); const l = U.dlv?.lines ?? []; if (l.length > 1) l.splice(Number(v), 1); break; }
+    case 'dvSave': return dlvSave();
+    case 'dvVoid': return dlvVoid(v);
+    case 'csVoid': return csVoid(v);
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'csItem') { csKeep(); renderModal(true); return; }   // patch371: cold storage stock in, item / unit changed
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'dvRedraw') { dlvKeep(); render(true); return; }   // patch497: Deliveries: kind, From, item or unit changed
+    if (t.dataset?.chg === 'csItem') { csKeep(); renderModal(true); return; }   // patch371: cold storage stock in, item / unit changed
+@@TRP-END@@
