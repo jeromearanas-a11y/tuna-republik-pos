@@ -1,0 +1,57 @@
+@@TRP-FIND@@
+.tnrec{overflow-y:auto}.tnrec thead th{position:sticky;top:0;z-index:1;background:var(--surface)}   /* patch384: Recent stock in shows 10 rows, scroll for the rest */
+.tnrow{cursor:pointer}.tnrow:hover td{background:rgba(127,127,127,.07)}   /* patch425: Recent stock in: click a row to view the item details */
+@@TRP-REPLACE@@
+.tnrec{overflow-y:auto}.tnrec thead th{position:sticky;top:0;z-index:1;background:var(--surface)}   /* patch384: Recent stock in shows 10 rows, scroll for the rest */
+.dvbox{overflow-y:auto;overscroll-behavior:contain}.dvbox thead{position:sticky;top:0;z-index:2;background:var(--surface)}.dvbox thead th{background:var(--surface)}   /* patch511: Deliveries list shows 5 deliveries, scroll for the rest */
+.tnrow{cursor:pointer}.tnrow:hover td{background:rgba(127,127,127,.07)}   /* patch425: Recent stock in: click a row to view the item details */
+@@TRP-END@@
+@@TRP-FIND@@
+  .tnrec{max-height:none!important}
+  main table{font-size:11px;width:100%}
+@@TRP-REPLACE@@
+  .tnrec{max-height:none!important}
+  .dvbox{max-height:none!important}
+  main table{font-size:11px;width:100%}
+@@TRP-END@@
+@@TRP-FIND@@
+  const c = $('dv-fclr'); if (c) c.disabled = !dlvFOn();
+}
+@@TRP-REPLACE@@
+  const c = $('dv-fclr'); if (c) c.disabled = !dlvFOn();
+  dlvBoxTop = 0; fitDlv5();   // patch511
+}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${all.length ? '<div class="row noprint" style="gap:6px"><button class="btn sm" data-act="dvExpOpen">Export</button></div>' : ''}</div>${all.length ? `<div class="scroll"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th><th></th></tr>${dlvFiltRow(all)}</thead><tbody id="dv-tb">${dlvRowsHtml(list)}</tbody></table></div><div class="tiny" id="dv-note">${esc(note)}</div>` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${all.length ? '<div class="row noprint" style="gap:6px"><button class="btn sm" data-act="dvExpOpen">Export</button></div>' : ''}</div>${all.length ? `<div class="scroll dvbox" id="dv-box" tabindex="0" aria-label="Deliveries list, scroll up and down"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th><th></th></tr>${dlvFiltRow(all)}</thead><tbody id="dv-tb">${dlvRowsHtml(list)}</tbody></table></div><div class="tiny" id="dv-note">${esc(note)}</div>` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  fitRecent10();
+  loanDraftApply();
+@@TRP-REPLACE@@
+  fitRecent10();
+  fitDlv5();
+  loanDraftApply();
+@@TRP-END@@
+@@TRP-FIND@@
+    if (rows.length > 10) box.style.maxHeight = Math.ceil(rows[10].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) + 'px';
+  }
+}
+// FB Loan Dashboard and Commissary screens: the panel under the boxes is part of the page, so nothing is frozen
+@@TRP-REPLACE@@
+    if (rows.length > 10) box.style.maxHeight = Math.ceil(rows[10].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) + 'px';
+  }
+}
+// patch511: Cold Storage › Deliveries list: the box is as tall as the headings, the filters and the first 5 deliveries; scroll up and down for the rest
+let dlvBoxTop = 0;
+globalThis.document?.addEventListener?.('scroll', (ev) => { if (ev.target?.id === 'dv-box') dlvBoxTop = ev.target.scrollTop; }, true);
+function fitDlv5() {
+  const box = globalThis.document?.getElementById?.('dv-box'); if (!box) return;
+  const rows = box.querySelectorAll('tbody tr'); box.style.maxHeight = '';
+  if (rows.length > 5) box.style.maxHeight = Math.ceil(rows[5].getBoundingClientRect().top - box.getBoundingClientRect().top) + 'px';
+  box.scrollTop = dlvBoxTop;
+}
+// FB Loan Dashboard and Commissary screens: the panel under the boxes is part of the page, so nothing is frozen
+@@TRP-END@@
