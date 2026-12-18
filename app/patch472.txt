@@ -1,0 +1,26 @@
+@@TRP-FIND@@
+  { key: 'dashboard', label: 'Management Dashboard', icon: 'dashboard', tabs: ['dashboard', 'reports'] },
+@@TRP-REPLACE@@
+  { key: 'dashboard', label: 'Management Dashboard', icon: 'dashboard', tabs: ['dashboard'] },   // patch472: Reports has its own box below FB Loan
+@@TRP-END@@
+@@TRP-FIND@@
+  // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+  // Settings: the full module for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+@@TRP-REPLACE@@
+  // FB Loan: no sub-tab row, the Dashboard / Apply / Review / Approval boxes move between these   // FB Loan's own users are managed in Settings › Users
+  { key: 'reports', label: 'Reports', icon: 'reports', tabs: ['reports'] },   // patch472: moved out of Management Dashboard to its own sidebar box below FB Loan
+  // Settings: the full module for managers; everyone else (cashier, cook, accounting) sees the same box as Settings (Menu, Layout, Branch; cashiers also Users).
+@@TRP-END@@
+@@TRP-FIND@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', loans: 'FB Loan', admin: 'Settings' };
+@@TRP-REPLACE@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', loans: 'FB Loan', reports: 'Reports', admin: 'Settings' };
+@@TRP-END@@
+@@TRP-FIND@@
+const MOD_IMG = { dashboard: [MASCOT_IMG, 'Tuna Republik mascot'], order: [ORDER_IMG, 'Tuna Republik order taker'], online: [ONLINE_IMG, 'Tuna Republik online orders'], kitchen: [KITCHEN_IMG, 'Tuna Republik chef'], cashier: [CASHIER_IMG, 'Tuna Republik cashier'], commissary: [COMMISSARY_IMG, 'Tuna Republik commissary'], finance: [FINANCE_IMG, 'Tuna Republik finance adviser'], loans: [LOAN_IMG, 'Tuna Republik loan manager'], admin: [SETTINGS_IMG, 'Tuna Republik settings'] };
+const SKY_TABS = ['common', 'commissary', 'tunaprod'];   // Commissary › Monitoring, Stock-in, Productions: light blue boxes
+@@TRP-REPLACE@@
+const MOD_IMG = { dashboard: [MASCOT_IMG, 'Tuna Republik mascot'], order: [ORDER_IMG, 'Tuna Republik order taker'], online: [ONLINE_IMG, 'Tuna Republik online orders'], kitchen: [KITCHEN_IMG, 'Tuna Republik chef'], cashier: [CASHIER_IMG, 'Tuna Republik cashier'], commissary: [COMMISSARY_IMG, 'Tuna Republik commissary'], finance: [FINANCE_IMG, 'Tuna Republik finance adviser'], loans: [LOAN_IMG, 'Tuna Republik loan manager'], admin: [SETTINGS_IMG, 'Tuna Republik settings'] };
+MOD_IMG.reports = MOD_IMG.dashboard;   // patch472: Reports keeps the mascot it had inside Management Dashboard
+const SKY_TABS = ['common', 'commissary', 'tunaprod'];   // Commissary › Monitoring, Stock-in, Productions: light blue boxes
+@@TRP-END@@
