@@ -1,0 +1,28 @@
+@@TRP-FIND@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csStockCard() + '</div>'; } finally { COM_FORCE = keep; } }   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-REPLACE@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csStockCard(); } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['coldstk', 'csdlv', 'tunarep', 'commissary', 'tunaprod', 'brorder', 'comorder', 'comlist'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['csdlv', 'coldstk', 'commissary', 'tunaprod', 'brorder', 'comorder', 'comlist'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const SKY_TABS = ['coldstk', 'csdlv', 'tunarep', 'commissary', 'tunaprod'];   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-REPLACE@@
+const SKY_TABS = ['csdlv', 'coldstk', 'commissary', 'tunaprod'];   // patch501: Deliveries first; List of Cold Storage is inside Cold Storage   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-END@@
+@@TRP-FIND@@
+  const tabs = allowedTabs();
+  if (!tabs.includes(U.tab)) U.tab = tabs.includes('dashboard') ? 'dashboard' : tabs[0];   // patch286: open on the Dashboard when this sign-in has it
+@@TRP-REPLACE@@
+  const tabs = allowedTabs();
+  if (U.tab === 'tunarep' && tabs.includes('coldstk')) U.tab = 'coldstk';   // patch501: List of Cold Storage now lives on Cold Storage
+  if (!tabs.includes(U.tab)) U.tab = tabs.includes('dashboard') ? 'dashboard' : tabs[0];   // patch286: open on the Dashboard when this sign-in has it
+@@TRP-END@@
+@@TRP-FIND@@
+      U.tab = m.mine.includes(U.modTab[v]) ? U.modTab[v] : m.mine[0]; U.cartOpen = false; U.ol.cartOpen = false; break;
+@@TRP-REPLACE@@
+      U.tab = m.mine.includes(U.modTab[v]) ? U.modTab[v] : v === 'commissary' && m.mine.includes('coldstk') ? 'coldstk' : m.mine[0]; U.cartOpen = false; U.ol.cartOpen = false; break;   // patch501: Cold Storage still opens on Cold Storage (Deliveries is listed first)
+@@TRP-END@@
