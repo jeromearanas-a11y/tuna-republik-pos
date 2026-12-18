@@ -1,0 +1,66 @@
+@@TRP-FIND@@
+const REPORTS = [['SALES', 'Sales summary'], ['ZREAD', 'Z-reading'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-REPLACE@@
+const REPORTS = [['SALES', 'Sales summary'], ['XREAD', 'X-reading'], ['ZREAD', 'Z-reading'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-END@@
+@@TRP-FIND@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'ZREAD' ? zreadTables() : kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-REPLACE@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'XREAD' ? xreadTables() : kind === 'ZREAD' ? zreadTables() : kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'ZREAD') return zreadTables()[0];
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(chOrders(allOrders(), repCh()), Object.values(S.shifts), from, to, br), a = r.sales;
+@@TRP-REPLACE@@
+  if (kind === 'ZREAD') return zreadTables()[0];
+  if (kind === 'XREAD') return xreadTables()[0];   // patch471
+  const { from, to } = reportRange(), br = reportBranch(), r = reportData(chOrders(allOrders(), repCh()), Object.values(S.shifts), from, to, br), a = r.sales;
+@@TRP-END@@
+@@TRP-FIND@@
+  toast(`Day closed: ${branchName(b)}, Z-reading no. ${zNo}.`);
+}
+@@TRP-REPLACE@@
+  toast(`Day closed: ${branchName(b)}, Z-reading no. ${zNo}.`);
+}
+// patch471: X-reading: the reading of one cash drawer shift, from when it was opened to when it was closed (or to now while it is
+// still open): the same lines as the Z-reading, without accumulated sales. Nothing is saved and the day is not closed. Sales of a
+// day paid outside every shift of the branch (no drawer open) get their own reading. One table per shift; at most 31.
+function xreadBuild(orders, b, from, to, win, sh) {
+  const pick = orders.filter((o) => o.branch === b && ((o.status === 'PAID' && win(o.paidAt)) || (o.status === 'VOIDED' && win(o.voidedAt)) || (o.status === 'REFUNDED' && win(o.refundedAt))));
+  const a = aggregatePeriod(pick, from, to, b), paid = pick.filter((o) => o.status === 'PAID'), sum = (k) => paid.reduce((s, o) => s + (o.pricing[k] ?? 0), 0);
+  const nums = paid.map((o) => String(o.receiptNo ?? '')).filter((x) => /^\d+$/.test(x)).sort(), ol = paid.map((o) => String(o.receiptNo ?? '')).filter((x) => x.startsWith('OL-')).sort();
+  const by = {}; paid.forEach((o) => (o.payments ?? []).forEach((p) => { by[p.method] = (by[p.method] ?? 0) + p.amountCents; }));
+  const got = Object.values(by).reduce((s, c) => s + c, 0), d = sh ? { ...sh, ...cashSummary(sh, orders) } : null;
+  const rows = [['Beginning receipt no.', nums[0] ?? '–'], ['Ending receipt no.', nums.at(-1) ?? '–'], ...(ol.length ? [['Online receipts', ol[0] + (ol.length > 1 ? ' to ' + ol.at(-1) : '')]] : []),
+    ['Transactions', a.transactions], ['Customers', a.customers], ['', ''],
+    ['Gross sales (VAT included)', money(a.grossCents)], ['Less: discounts', money(-a.discountCents)],
+    ...Object.entries(a.byDiscount).sort((x, y) => y[1] - x[1]).map(([n, c]) => ['    ' + n, money(-c)]),
+    ['Service charge', money(a.serviceChargeCents)], ['Total sales', money(a.totalCents)], ['', ''],
+    ['VATable sales', money(sum('vatableSalesCents'))], ['VAT', money(a.vatCents)], ['VAT-exempt sales', money(sum('vatExemptSalesCents'))], ['', ''],
+    ['Voided orders', `${a.voids} (${peso(a.voidCents)})`], ['Refunded orders', `${a.refunds} (${peso(a.refundCents)})`], ['', ''],
+    ['Payments', ''], ...Object.entries(by).sort((x, y) => y[1] - x[1]).map(([m, c]) => ['    ' + (METHOD_LABEL[m] ?? m), money(c)]), ['    Total received', money(got)],
+    ...(d ? [['', ''], ['Cash drawer', d.closedAt ? 'Closed' : 'Still open'], ['    Opening cash', money(d.openingCents ?? 0)], ['    Cash sales', money(d.cashSales ?? 0)], ['    Cash in', money(d.cashIn ?? 0)], ['    Cash out', money(-(d.cashOut ?? 0))], ['    Expected cash', money(d.expectedCents ?? 0)],
+      ...(d.actualCents != null ? [['    Counted cash', money(d.actualCents)], ['    Variance', money(d.varianceCents ?? 0)]] : [])] : [])];
+  return { rows, foot: [sh ? 'Sales this shift' : 'Sales outside shifts', money(a.totalCents)], tx: a.transactions + a.voids + a.refunds };
+}
+function xreadTables() {
+  const { from, to } = reportRange(), br = reportBranch(), orders = chOrders(allOrders(), repCh()), ch = repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()], MAX = 31, out = [], now = Date.now();
+  const note = 'Reading of one cash drawer shift, from when it was opened to when it was closed, or to now while it is still open. Taking an X-reading saves nothing and does not close the day; print it as often as needed. Paid orders count in the shift they were paid in. Senior Citizen and PWD discounts include the VAT taken off. Expected cash = opening + cash sales + cash in − cash out. To close the day, use Z-reading.';
+  const who = (role) => (role ? ' by ' + (ROLES[role]?.label ?? role) : '');
+  let cut = false;
+  const add = (t) => { if (out.length >= MAX) cut = true; else out.push(t); };
+  for (const { from: day } of periodBuckets(from, to, 'DAILY')) for (const b of branchesIn(br)) {
+    const all = Object.values(S.shifts ?? {}).filter((s) => s?.branch === b && s.openedAt), list = all.filter((s) => dayKey(s.openedAt) === day).sort((x, y) => x.openedAt - y.openedAt);
+    list.forEach((s, i) => {
+      const end = s.closedAt ?? now, x = xreadBuild(orders, b, day, dayKey(end), (ts) => !!ts && ts >= s.openedAt && ts <= end, s);
+      add({ title: `X-reading · ${branchName(b)} · ${monthDayName(day)} · Shift ${i + 1}`, scope: `${monthDayName(day)} · ${branchName(b)}${ch}`, head: ['Line', 'Amount'], num: [1],
+        rows: [['Shift', `${i + 1} of ${list.length}`], ['Opened', dayStamp(s.openedAt) + who(s.openedByRole)], ['Closed', s.closedAt ? dayStamp(s.closedAt) + who(s.closedByRole) : 'Still open · reading as of ' + dayStamp(now)], ['', ''], ...x.rows], foot: x.foot, note });
+    });
+    const inShift = (ts) => all.some((s) => ts >= s.openedAt && ts <= (s.closedAt ?? now)), y = xreadBuild(orders, b, day, day, (ts) => !!ts && dayKey(ts) === day && !inShift(ts), null);
+    if (y.tx) add({ title: `X-reading · ${branchName(b)} · ${monthDayName(day)} · Outside cash drawer shifts`, scope: `${monthDayName(day)} · ${branchName(b)}${ch}`, head: ['Line', 'Amount'], num: [1],
+      rows: y.rows, foot: y.foot, note: 'Sales, voids and refunds of this day made while no cash drawer was open for the branch (for example digital payments or online orders). ' + note });
+  }
+  if (cut) out.forEach((t) => { t.note += ` Only the first ${MAX} readings are shown; choose a shorter range or one branch.`; });
+  return out.length ? out : [{ title: 'X-reading', scope: `${daySpan(from, to)} · ${br ? branchName(br) : 'All branches'}${ch}`, head: ['Line', 'Amount'], num: [1], rows: [], note: 'No cash drawer shift and no sales in these dates. ' + note }];
+}
+@@TRP-END@@
