@@ -1,0 +1,25 @@
+@@TRP-FIND@@
+const ROLE_SUBS = { commissary: ['common', 'tunaprod', 'brorder', 'comorder', 'tunarep'], finance: ['cogs'], loans: ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'], users: ['settings', 'branch'] };
+@@TRP-REPLACE@@
+const ROLE_SUBS = { commissary: ['tunaprod', 'brorder', 'comorder', 'tunarep'], finance: ['cogs'], loans: ['loandash', 'loans', 'loanpend', 'loanrepay', 'loanrep'], users: ['settings', 'branch'] };
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['common', 'coldstk', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['coldstk', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const SKY_TABS = ['common', 'coldstk', 'commissary', 'tunaprod'];   // Cold Storage › Dashboard, Cold Storage (patch493), Stock-in, Productions: light blue boxes
+@@TRP-REPLACE@@
+const SKY_TABS = ['coldstk', 'commissary', 'tunaprod'];   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed)
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_SUBTABS = ['common', 'tunaprod', 'brorder', 'comorder', 'tunarep'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-REPLACE@@
+const COM_SUBTABS = ['tunaprod', 'brorder', 'comorder', 'tunarep'];   // Commissary screens that can be hidden per user (Stock-in stays)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('commissary') && !t.includes('common')) t.splice(t.indexOf('commissary') + 1, 0, 'common');   // Monitoring follows Stock-in
+@@TRP-REPLACE@@
+  if (t.includes('common')) t.splice(t.indexOf('common'), 1);   // patch496: Cold Storage › Dashboard removed (its three sections too)
+@@TRP-END@@
