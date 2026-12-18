@@ -1,0 +1,115 @@
+@@TRP-FIND@@
+// Tuna used extras: Tuna Portion takes the actual no. of pax made (patch475: typed in, no longer kg ÷ 120 g); Tuna Panga and
+@@TRP-REPLACE@@
+// Tuna used extras: Tuna Portion takes Details (patch476: Kinilaw, Tinola and Kebab pax + Sashimi kg; pax = the three added up); Tuna Panga and
+@@TRP-END@@
+@@TRP-FIND@@
+const prPax = (g) => (g > 0 ? Math.floor(g / PR_PAX_G) : 0);
+// Tuna Panga / Tuna Belly prices are itemized: one or more rows of No. of pcs × price per pc (pieces at different prices)
+@@TRP-REPLACE@@
+const prPax = (g) => (g > 0 ? Math.floor(g / PR_PAX_G) : 0);
+// patch476: Tuna Portion › Details: what the portions were made into: Kinilaw, Tinola and Kebab (pax each) and Sashimi (kg).
+// All four are required (0 if none); total pax = Kinilaw + Tinola + Kebab; Sashimi kg is part of the kilos used.
+const PR_DET = [['kinilaw', 'Kinilaw', 'pax'], ['tinola', 'Tinola', 'pax'], ['kebab', 'Kebab', 'pax'], ['sashimi', 'Sashimi', 'kg']];
+const prDetChk = (d, kgRaw) => {
+  const out = { pax: 0, sashimiG: 0 };
+  for (const [k, l, u] of PR_DET) {
+    const raw = String(d?.[k] ?? '').trim();
+    if (!raw) return { msg: `enter ${l} (${u === 'kg' ? 'kilos' : 'no. of pax'}; 0 if none)`, field: k };
+    if (u === 'pax') { const n = Number(raw); if (!Number.isInteger(n) || n < 0 || n > 1000000) return { msg: `${l}: enter a whole number of pax`, field: k }; out.pax += n; out[k] = n; }
+    else { const g = gramsFromKg(raw); if (!Number.isFinite(g) || g < 0 || g > 100000000) return { msg: `${l}: enter the kilos`, field: k }; out.sashimiG = g; }
+  }
+  if (!out.pax && !out.sashimiG) return { msg: 'enter what the Tuna Portion was made into (Kinilaw, Tinola, Kebab or Sashimi)', field: 'kinilaw' };
+  const lg = gramsFromKg(String(kgRaw ?? '').trim());
+  if (lg > 0 && out.sashimiG > lg) return { msg: `Sashimi (${kg(out.sashimiG)}) cannot be more than the ${kg(lg)} used`, field: 'sashimi' };
+  return { ok: true, ...out };
+};
+const prDetText = (d) => `Kinilaw ${d.kinilaw} · Tinola ${d.tinola} · Kebab ${d.kebab} pax · Sashimi ${kg(d.sashimiG)}`;
+function prDetModal() {   // patch476: Productions › Tuna used › Tuna Portion › Details window
+  const m = U.modal, ln = U.prIn?.[m.i]; if (!ln || prKind(ln.item) !== 'pax') return '';
+  const d = ln.det ?? {}, g = gramsFromKg(String(ln.kg ?? '').trim());
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Tuna Portion details"><h2 style="font-size:18px">Details · ${esc(ln.item)}</h2>
+    <div class="tiny">Tuna used, line ${m.i + 1}${g > 0 ? ' · ' + kg(g) + ' used' : ''}. Fill in all four (0 if none). Total pax = Kinilaw + Tinola + Kebab. Sashimi is per kilo and part of the kilos used.</div>
+    ${PR_DET.map(([k, l, u]) => `<div class="field"><label for="pd-${k}">${l} (${u === 'kg' ? 'per kilo' : 'per pax'})</label><input id="pd-${k}" inputmode="${u === 'kg' ? 'decimal' : 'numeric'}" placeholder="${u === 'kg' ? 'kg' : 'No. of pax'}" value="${esc(d[k] ?? '')}"></div>`).join('')}
+    <div class="row"><button class="btn grow" data-act="closeModal">Cancel</button><button class="btn primary grow" data-act="prDetSave">Save details</button></div></div></div>`;
+}
+// Tuna Panga / Tuna Belly prices are itemized: one or more rows of No. of pcs × price per pc (pieces at different prices)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (k === 'pax') return '';   // patch475: Tuna Portion pax is typed in (No. of pax), not worked out from the kilos
+@@TRP-REPLACE@@
+  if (k === 'pax') { const c = prDetChk(l?.det, l?.kg); return c.ok ? `= ${c.pax} pax (Kinilaw ${c.kinilaw}, Tinola ${c.tinola}, Kebab ${c.kebab}) · Sashimi ${kg(c.sashimiG)}` : `Details: ${c.msg}`; }   // patch476
+@@TRP-END@@
+@@TRP-FIND@@
+    if (prKind(item) === 'pax') { const n = Number(num(r, '.pr-ix')); if (!num(r, '.pr-ix') || !Number.isInteger(n) || n < 1) return bad(r, '.pr-ix', `${at}: enter the actual no. of pax made first.`); }   // patch475
+@@TRP-REPLACE@@
+    if (prKind(item) === 'pax') { const c = prDetChk(U.prIn?.[i]?.det, num(r, '.pr-ik')); if (!c.ok) return bad(r, '[data-act="prDet"]', `${at}: Details: ${c.msg} first.`); }   // patch476
+@@TRP-END@@
+@@TRP-FIND@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r) => { const rows = [...r.querySelectorAll('[data-prrow]')].map((x) => ({ pcs: x.querySelector('.pr-ip')?.value ?? '', price: x.querySelector('.pr-iv')?.value ?? '' })); return { item: r.querySelector('.pr-ii')?.value ?? '', boxes: r.querySelector('.pr-ib')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', ...(rows.length ? { rows } : {}), ...(r.querySelector('.pr-ix') ? { pax: r.querySelector('.pr-ix').value } : {}) }; });
+@@TRP-REPLACE@@
+  if (document.querySelector('[data-prin]')) U.prIn = rd('[data-prin]', (r, i) => { const rows = [...r.querySelectorAll('[data-prrow]')].map((x) => ({ pcs: x.querySelector('.pr-ip')?.value ?? '', price: x.querySelector('.pr-iv')?.value ?? '' })); return { item: r.querySelector('.pr-ii')?.value ?? '', boxes: r.querySelector('.pr-ib')?.value ?? '', kg: r.querySelector('.pr-ik')?.value ?? '', ...(rows.length ? { rows } : {}), ...(U.prIn?.[i]?.det ? { det: U.prIn[i].det } : {}) }; });
+@@TRP-END@@
+@@TRP-FIND@@
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">No. of boxes is optional. Tuna Portion: enter the actual no. of pax made. Tuna Panga, Tuna Belly and Pompano: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-REPLACE@@
+    ${stkNT() ? '' : `<div class="tiny" style="margin:-2px 0 6px">No. of boxes is optional. Tuna Portion: fill in Details (Kinilaw, Tinola and Kebab per pax, Sashimi per kilo); total pax = Kinilaw + Tinola + Kebab. Tuna Panga, Tuna Belly and Pompano: enter the actual no. of pcs and the price per pc; use + Add price for pieces at different prices.</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+        : k === 'pax' ? `<div style="flex:1 1 100%;padding-left:22px;min-width:0;display:flex;gap:6px;align-items:center"><div class="field" style="margin:0;flex:0 1 200px;min-width:0"><input class="pr-ix" inputmode="numeric" placeholder="No. of pax" data-in="prKg" aria-label="No. of pax made, line ${i + 1}" value="${esc(ln.pax ?? '')}"></div><span class="tiny" aria-hidden="true">pax made</span></div>` : ''}</div>`; }).join('')}
+@@TRP-REPLACE@@
+        : k === 'pax' ? `<div style="flex:1 1 100%;padding-left:22px;min-width:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="prDet" data-v="${i}" aria-label="Tuna Portion details, line ${i + 1}">Details…</button><span class="pr-x" style="font-weight:600">${esc(prExtraText(ln))}</span></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${[...a.filter((e) => e.pax != null || e.pcs).map((e) => `${esc(e.item)} <b>${e.pax != null ? e.pax + ' pax' : e.pcs + ' pcs'}</b>${e.pcs && prPriceText(e) ? `<div class="tiny" style="white-space:normal;min-width:150px">${prPriceText(e).replace(/^ · \d+ pcs: /, '')}</div>` : ''}`), ...b.map((e) => `${esc(e.item)} <b>${esc(e.qty ? tnQtyItem(e.qty, e.item) : kg(e.grams))}</b>`)].map((h) => `<div style="white-space:nowrap">${h}</div>`).join('') || '–'}</td>
+@@TRP-REPLACE@@
+      <td>${[...a.filter((e) => e.pax != null || e.pcs).map((e) => `${esc(e.item)} <b>${e.pax != null ? e.pax + ' pax' : e.pcs + ' pcs'}</b>${e.det ? `<div class="tiny" style="white-space:normal;min-width:150px">${esc(prDetText(e.det))}</div>` : ''}${e.pcs && prPriceText(e) ? `<div class="tiny" style="white-space:normal;min-width:150px">${prPriceText(e).replace(/^ · \d+ pcs: /, '')}</div>` : ''}`), ...b.map((e) => `${esc(e.item)} <b>${esc(e.qty ? tnQtyItem(e.qty, e.item) : kg(e.grams))}</b>`)].map((h) => `<div style="white-space:nowrap">${h}</div>`).join('') || '–'}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+    if (k === 'pax') {   // patch475: the actual no. of pax made, typed in (was kg ÷ 120 g)
+      const pr = String(l.pax ?? '').trim(), n = Number(pr);
+      if (!pr || !Number.isInteger(n) || n < 1 || n > 1000000) return toast(`Tuna used, line ${i + 1} (${l.item}): enter the actual no. of pax made (a whole number).`, true);
+      extra.pax = n;
+@@TRP-REPLACE@@
+    if (k === 'pax') {   // patch476: total pax = Kinilaw + Tinola + Kebab from the Details window; Sashimi kg is part of the kilos used
+      const c = prDetChk(l.det, raw);
+      if (!c.ok) return toast(`Tuna used, line ${i + 1} (${l.item}): Details: ${c.msg}.`, true);
+      extra.pax = c.pax; extra.det = { kinilaw: c.kinilaw, tinola: c.tinola, kebab: c.kebab, sashimiG: c.sashimiG };
+@@TRP-END@@
+@@TRP-FIND@@
+  const recs = [...ins.map((l) => ({ id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.boxes ? { boxes: l.boxes } : {}), ...(l.pax != null ? { pax: l.pax } : {}), ...(l.pcs ? { pcs: l.pcs, prices: l.prices, totalCents: l.totalCents, ...(l.priceCents != null ? { priceCents: l.priceCents } : {}) } : {}) })),
+@@TRP-REPLACE@@
+  const recs = [...ins.map((l) => ({ id: 'tn' + uid(), item: l.item, ...base, grams: -l.g, qty: null, ...(l.boxes ? { boxes: l.boxes } : {}), ...(l.pax != null ? { pax: l.pax } : {}), ...(l.det ? { det: l.det } : {}), ...(l.pcs ? { pcs: l.pcs, prices: l.prices, totalCents: l.totalCents, ...(l.priceCents != null ? { priceCents: l.priceCents } : {}) } : {}) })),
+@@TRP-END@@
+@@TRP-FIND@@
+  U.prIn = ins.map((e) => ({ item: e.item, boxes: e.boxes != null ? String(e.boxes) : '', kg: String(+(-e.grams / 1000).toFixed(3)), ...(prKind(e.item) === 'pax' ? { pax: e.pax != null ? String(e.pax) : '' } : {}), ...(prKind(e.item) === 'pcs' ? { rows: (Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [{}]).map((p) => ({ pcs: p.pcs != null ? String(p.pcs) : '', price: p.priceCents != null ? (p.priceCents / 100).toFixed(2) : '' })) } : {}) }));
+@@TRP-REPLACE@@
+  U.prIn = ins.map((e) => ({ item: e.item, boxes: e.boxes != null ? String(e.boxes) : '', kg: String(+(-e.grams / 1000).toFixed(3)), ...(prKind(e.item) === 'pax' && e.det ? { det: { kinilaw: String(e.det.kinilaw), tinola: String(e.det.tinola), kebab: String(e.det.kebab), sashimi: String(+(e.det.sashimiG / 1000).toFixed(3)) } } : {}), ...(prKind(e.item) === 'pcs' ? { rows: (Array.isArray(e.prices) && e.prices.length ? e.prices : e.priceCents != null ? [{ pcs: e.pcs, priceCents: e.priceCents }] : [{}]).map((p) => ({ pcs: p.pcs != null ? String(p.pcs) : '', price: p.priceCents != null ? (p.priceCents / 100).toFixed(2) : '' })) } : {}) }));
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+@@TRP-REPLACE@@
+    else if (m.kind === 'tunaProd') html = tunaProdModal();
+    else if (m.kind === 'prDet') html = prDetModal();   // patch476
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+    case 'prDel': { prKeep(); const [sd, n] = String(v).split(':'), k = sd === 'out' ? 'prOut' : 'prIn', ls = U[k] ?? []; U[k] = ls.length > 1 ? ls.filter((_, j) => j !== Number(n)) : [{}]; break; }
+@@TRP-REPLACE@@
+    case 'prAdd': { if (!prLinesReady(v === 'out' ? 'out' : 'in')) return; prKeep(); const k = v === 'out' ? 'prOut' : 'prIn', ls = U[k]?.length ? U[k] : [{}]; if (ls.length >= 20) return toast('Up to 20 lines.', true); U[k] = [...ls, {}]; break; }
+    case 'prDet': { prKeep(); const i = Number(v); if (!U.prIn?.[i] || prKind(U.prIn[i].item) !== 'pax') break; openModal({ kind: 'prDet', i }); return; }   // patch476
+    case 'prDetSave': {   // patch476: Details window › Save details (all four filled; Sashimi no more than the kilos used)
+      const m = U.modal, ln = U.prIn?.[m?.i]; if (!ln) { U.modal = null; renderModal(true); break; }
+      const d = Object.fromEntries(PR_DET.map(([k]) => [k, String($('pd-' + k)?.value ?? '').trim()])), c = prDetChk(d, ln.kg);
+      if (!c.ok) { $('pd-' + c.field)?.focus(); return toast(`Details: ${c.msg}.`, true); }
+      ln.det = d; U.modal = null; renderModal(true); break;
+    }
+    case 'prDel': { prKeep(); const [sd, n] = String(v).split(':'), k = sd === 'out' ? 'prOut' : 'prIn', ls = U[k] ?? []; U[k] = ls.length > 1 ? ls.filter((_, j) => j !== Number(n)) : [{}]; break; }
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { prKeep(); render(true); return; }   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'prCom' || t.dataset?.chg === 'prItem') { const pi = t.dataset.chg === 'prItem' ? Number(t.closest?.('[data-prin]')?.dataset?.prin ?? -1) : -1; prKeep(); render(true); if (pi >= 0 && prKind(U.prIn?.[pi]?.item) === 'pax' && !U.prIn[pi].det) openModal({ kind: 'prDet', i: pi }); return; }   // patch476: picking Tuna Portion opens its Details window   // Productions: commissary changed (on-hand amounts follow)
+@@TRP-END@@
