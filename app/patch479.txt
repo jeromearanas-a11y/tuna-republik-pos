@@ -1,0 +1,67 @@
+@@TRP-FIND@@
+const prDynCell = (es) => { let d = 0, o = 0, n = 0; for (const e of es) { const b = prDynG(e); if (b == null) continue; n++; if (b >= 0) d += b; else o -= b; } return n ? `<b style="white-space:nowrap">${kg(d)}</b>${o > 0 ? `<div class="tiny" style="color:var(--alert);white-space:nowrap">over by ${kg(o)}</div>` : ''}` : '–'; };
+function prRunDetModal() {
+@@TRP-REPLACE@@
+const prDynCell = (es) => { let d = 0, o = 0, n = 0; for (const e of es) { const b = prDynG(e); if (b == null) continue; n++; if (b >= 0) d += b; else o -= b; } return n ? `<b style="white-space:nowrap">${kg(d)}</b>${o > 0 ? `<div class="tiny" style="color:var(--alert);white-space:nowrap">over by ${kg(o)}</div>` : ''}` : '–'; };
+// patch479: New branch order › Tuna Portion: under the line, the commissary's Tuna Portion production on the Date needed, with
+// View details (boPrDet): Made into per item (pax and kg; Dynamite = the balance), then pax already ordered by branches for that
+// date and pax still available. boPrSum adds up every Tuna used entry of that day; the order being edited is not counted.
+function boPrSum(com, date, item) {
+  const ck = tunaCanon(item), s = { n: 0, used: 0, pax: 0, noDet: 0, k: { kinilaw: 0, tinola: 0, kebab: 0 }, sash: 0, dyn: 0, over: 0, ordPax: 0, ordG: 0, nOrd: 0, left: 0 };
+  for (const e of withLine('TUNA', () => tunaEntries())) {
+    if (e.source !== 'PRODUCTION' || e.commissary !== com || e.date !== date || !(e.grams < 0) || tunaCanon(e.item) !== ck) continue;
+    s.n++; s.used += -e.grams;
+    if (e.det) { for (const k of ['kinilaw', 'tinola', 'kebab']) s.k[k] += +e.det[k] || 0; s.sash += +e.det.sashimiG || 0; const b = prDynG(e); if (b >= 0) s.dyn += b; else s.over -= b; } else s.noDet += +e.pax || 0;
+  }
+  s.pax = s.k.kinilaw + s.k.tinola + s.k.kebab + s.noDet;
+  for (const o of Object.values(S.brorder ?? {})) {
+    if (!boLive(o) || o.cleared || o.commissary !== com || o.date !== date || (U.boEditId && o.id === U.boEditId)) continue;
+    let hit = false; for (const l of o.items ?? []) { if (tunaCanon(l.item) !== ck) continue; hit = true; if (l.unit === 'kg') s.ordG += (+l.qty || 0) * 1000; else s.ordPax += +l.qty || 0; } if (hit) s.nOrd++;
+  }
+  s.left = s.pax - s.ordPax - s.ordG / PR_PAX_G;
+  return s;
+}
+const boPrHint = (com, date, item) => { const s = boPrSum(com, date, item); return `<div class="tiny" style="flex:1 1 100%;padding-left:22px">${s.n ? `Actual Commissary Productions at ${esc(com)} on ${esc(date)}: <b>${cnum(s.pax)} pax</b> · ${esc(kg(s.used))} tuna used · ${s.n} production${s.n === 1 ? '' : 's'} <button class="btn sm" data-act="boPrDet" data-v="${esc(com)}" data-d="${esc(date)}" aria-label="View details of ${esc(item)} production at ${esc(com)}, ${esc(date)}">View details</button>` : `No ${esc(item)} production at ${esc(com)} on ${esc(date)} yet (Commissary Productions).`}</div>`; };
+function boPrDetModal() {
+  const m = U.modal; if (!m?.com || !m?.date) return '';
+  const s = boPrSum(m.com, m.date, m.item), row = (l, n, g, x = '') => `<tr><td>${l}</td><td class="r">${n}</td><td class="r">${g}${x}</td></tr>`;
+  const kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash + s.dyn;
+  const body = !s.n ? `<div class="note">No ${esc(m.item)} production recorded at ${esc(m.com)} on ${esc(m.date)} yet.</div>` : `
+    <div style="margin-bottom:8px">Actual tuna used: <b>${kg(s.used)}</b> (${s.n} production${s.n === 1 ? '' : 's'})</div>
+    <div class="scroll"><table class="stk" aria-label="Made into, pax and kg per item"><thead><tr><th>Made into</th><th class="r">Pax</th><th class="r">kg</th></tr></thead>
+      <tbody>${kk.map((k) => row(k[0].toUpperCase() + k.slice(1), cnum(s.k[k]), esc(kgN(s.k[k] * PR_DET_G[k])))).join('')}${s.noDet ? row('<span class="tiny">No breakdown (saved before Details)</span>', cnum(s.noDet), '–') : ''}${row('Sashimi', '–', esc(kgN(s.sash)))}${row('Dynamite (balance)', '–', esc(kgN(s.dyn)), s.over > 0 ? `<div class="tiny" style="color:var(--alert)">over by ${esc(kg(s.over))}</div>` : '')}</tbody>
+      <tfoot><tr><th style="text-align:left">Total</th><th class="r">${cnum(s.pax)}</th><th class="r">${esc(kg(tg))}</th></tr></tfoot></table></div>
+    <div class="scroll" style="margin-top:10px"><table class="stk" aria-label="Pax ordered and still available"><tbody>
+      <tr><td>Ordered by branches for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}</td><td class="r"><b>${cnum(s.ordPax)} pax</b>${s.ordG ? ` + ${esc(kg(s.ordG))}` : ''}</td></tr>
+      <tr><td><b>Still available</b></td><td class="r"><b style="color:${s.left < 0 ? 'var(--alert)' : 'var(--good)'}">${s.left < 0 ? `over-ordered by ${cnum(Math.ceil(-s.left))} pax` : `${cnum(Math.floor(s.left))} pax`}</b></td></tr></tbody></table></div>
+    <div class="tiny" style="margin-top:6px">Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg; Dynamite = tuna used − the rest (0 when below zero). Still available = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}.</div>`;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Actual Commissary Productions" style="width:min(100%,520px)"><h2 style="font-size:18px">Actual Commissary Productions · ${esc(m.item)}</h2>
+    <div class="tiny" style="margin-bottom:6px">${esc(m.com)} · ${esc(m.date)}</div>${body}
+    <div class="row" style="margin-top:10px"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+function prRunDetModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <button class="btn sm" data-act="boDel" data-v="${i}" aria-label="Remove line ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="bo-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Commissary Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', com ? `No ${ln.item} price yet from Commissary Productions at ${com} · price to follow` : 'Price to follow', true)}</select></div>` : ''}</div>`; }).join('')}
+@@TRP-REPLACE@@
+      <button class="btn sm" data-act="boDel" data-v="${i}" aria-label="Remove line ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+      ${prKind(ln.item) === 'pax' && com ? boPrHint(com, bDate, ln.item) : ''}
+      ${pk ? `<div class="field" style="margin:0;flex:1 1 100%;padding-left:22px;min-width:0"><select class="bo-lp" aria-label="Price per pc, line ${i + 1}">${opts.length ? opt('', 'Choose actual price per pc (from Commissary Productions)…', !ln.price) + opts.map((p) => opt(String(p.c), `${peso(p.c)} / pc · ${p.left} pcs available`, String(p.c) === String(ln.price ?? ''))).join('') : opt('', com ? `No ${ln.item} price yet from Commissary Productions at ${com} · price to follow` : 'Price to follow', true)}</select></div>` : ''}</div>`; }).join('')}
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'prRunDet') html = prRunDetModal();   // patch477
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+@@TRP-REPLACE@@
+    else if (m.kind === 'prRunDet') html = prRunDetModal();   // patch477
+    else if (m.kind === 'boPrDet') html = boPrDetModal();   // patch479
+    else if (m.kind === 'csIn') html = withLine(m.line, csInModal);   // patch371
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'prRunDet': { if (!S.tunain?.[v]?.det) break; openModal({ kind: 'prRunDet', id: String(v) }); return; }   // patch477
+    case 'prDetSave': {   // patch476: Details window › Save details (all four filled; Sashimi no more than the kilos used)
+@@TRP-REPLACE@@
+    case 'prRunDet': { if (!S.tunain?.[v]?.det) break; openModal({ kind: 'prRunDet', id: String(v) }); return; }   // patch477
+    case 'boPrDet': { if (!v || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d ?? '')) break; boKeep(); openModal({ kind: 'boPrDet', com: String(v), date: d, item: (U.boLines ?? []).find((l) => prKind(l?.item) === 'pax')?.item ?? 'Tuna Portion' }); return; }   // patch479
+    case 'prDetSave': {   // patch476: Details window › Save details (all four filled; Sashimi no more than the kilos used)
+@@TRP-END@@
