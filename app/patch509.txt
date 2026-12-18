@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw" ${u && hp && hz(l.item) ? `style="${red};font-weight:700"` : ''}>${opt('', 'Choose item', !u).replace('<option ', '<option style="color:var(--ink,#0b0b0b)" ')}${iord.map((it) => { const o = opt(it, hp ? `${it} · ${dlvHandTxt(...(hand[it] ?? [0, 0]), it)}` : it, it === l.item); return hp && hz(it) ? o.replace('<option ', `<option style="${red}" `) : hp ? o.replace('<option ', '<option style="color:var(--ink,#0b0b0b)" ') : o; }).join('')}</select></div>
+@@TRP-REPLACE@@
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw" ${u && hp && hz(l.item) ? `style="${red};font-weight:700"` : ''}>${opt('', 'Choose item', !u).replace('<option ', '<option style="color:var(--ink,#0b0b0b)" ')}${iord.map((it) => { const o = opt(it, hp ? `${it} · ${dlvHandTxt(...(hand[it] ?? [0, 0]), it)}` : it, it === l.item); return hp && hz(it) ? o.replace('<option ', `<option style="${red}" ${kind !== 'SUP2CS' && it !== l.item ? 'disabled' : ''} `) : hp ? o.replace('<option ', '<option style="color:var(--ink,#0b0b0b)" ') : o; }).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+    const u = tunaUnitOf(r.item), inKg = u === 'kg' && r.u !== 'pc', pcs = u === 'pc' || (u === 'kg' && r.u === 'pc'), n = Number(r.a);
+    const bxOn = (kind === 'CS2CS' || kind === 'SUP2CS') && inKg, bs = bxOn ? String(r.bx ?? '').trim() : '', nb = bs ? Number(bs) : 0;
+@@TRP-REPLACE@@
+    const u = tunaUnitOf(r.item), inKg = u === 'kg' && r.u !== 'pc', pcs = u === 'pc' || (u === 'kg' && r.u === 'pc'), n = Number(r.a);
+    if (kind !== 'SUP2CS') { const [hg, hq] = dlvOnHand(kind, d.from, r.item); if (!(hg > 0) && !(hq > 0)) return toast(`Item ${r.n}: ${r.item} has nothing on hand at ${dlvPlace(kind, 'from', d.from)} (0), so it is locked. Choose another item.`, true); }   // patch509: 0 kg / 0 pcs items are locked
+    const bxOn = (kind === 'CS2CS' || kind === 'SUP2CS') && inKg, bs = bxOn ? String(r.bx ?? '').trim() : '', nb = bs ? Number(bs) : 0;
+@@TRP-END@@
