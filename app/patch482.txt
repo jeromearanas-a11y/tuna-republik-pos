@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+const boDetText = (d) => !d ? '' : [...BO_DK.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k])} pax`), ...BO_DGT.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k] / 1000, 3)} kg`)].join(', ');
+const boDetRaw = (d) => Object.fromEntries([...BO_DK.map(([k]) => [k, +d?.[k] ? String(+d[k]) : '']), ...BO_DG.map(([k, , r]) => [r, +d?.[k] ? String(+d[k] / 1000) : ''])]);
+@@TRP-REPLACE@@
+const boDetText = (d) => !d ? '' : [...BO_DK.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k])} pax`), ...BO_DGT.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k] / 1000, 3)} kg`)].join(', ');
+const BO_DCOL = [['kinilaw', 'Kinilaw', 'pax'], ['tinola', 'Tinola', 'pax'], ['kebab', 'Kebab', 'pax'], ['sashimiG', 'Sashimi', 'kg']];   // patch482: item columns in Branch order/Stock out
+const boDetSum = (os) => { const t = { kinilaw: 0, tinola: 0, kebab: 0, sashimiG: 0 }; for (const o of os) for (const l of o.items ?? []) if (l.det) for (const [k] of BO_DCOL) t[k] += +l.det[k] || 0; return t; };
+const boDetThs = () => BO_DCOL.map(([, l, u]) => `<th class="r">${l}<div class="tiny">${u}</div></th>`).join('');
+const boDetTds = (t, b) => BO_DCOL.map(([k, , u]) => `<td class="r">${+t[k] ? (b ? '<b>' : '') + esc(u === 'kg' ? cnum(t[k] / 1000, 3) : cnum(t[k])) + (b ? '</b>' : '') : '–'}</td>`).join('');
+const boDetRaw = (d) => Object.fromEntries([...BO_DK.map(([k]) => [k, +d?.[k] ? String(+d[k]) : '']), ...BO_DG.map(([k, , r]) => [r, +d?.[k] ? String(+d[k] / 1000) : ''])]);
+@@TRP-END@@
+@@TRP-FIND@@
+  const live = shown.filter(boLive), sumOf = (os) => { const s = { n: os.length, total: 0, items: {} }; for (const o of os) { s.total += boTotal(o); for (const l of o.items ?? []) { const k = tunaCanon(l.item) + (l.unit === 'kg' ? '|kg' : ''); (s.items[k] ??= { item: l.item, unit: boLnUnit(l), qty: 0 }).qty += l.qty || 0; } } return s; };
+@@TRP-REPLACE@@
+  const live = shown.filter(boLive), sumOf = (os) => { const s = { n: os.length, total: 0, items: {}, d: boDetSum(os) }; for (const o of os) { s.total += boTotal(o); for (const l of o.items ?? []) { const k = tunaCanon(l.item) + (l.unit === 'kg' ? '|kg' : ''); (s.items[k] ??= { item: l.item, unit: boLnUnit(l), qty: 0 }).qty += l.qty || 0; } } return s; };
+@@TRP-END@@
+@@TRP-FIND@@
+    ${live.length ? `<div class="scroll" style="margin-bottom:14px"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Orders</th><th>Products ordered</th><th class="r">Total</th></tr></thead><tbody>${sumBr.map(({ b, com, s }) => `<tr><td><b>${esc(branchName(b))}</b></td><td>${esc(com || '–')}</td><td class="r">${s.n}</td><td>${itemsCell(s)}</td><td class="r">${s.total ? `<b>${peso(s.total)}</b>` : '–'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2"><b>Total · ${sumBr.length} branch${sumBr.length === 1 ? '' : 'es'}</b></td><td class="r"><b>${grand.n}</b></td><td>${itemsCell(grand)}</td><td class="r"><b>${grand.total ? peso(grand.total) : '–'}</b></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly / Pompano ordered at their price per pc; other products carry no price in a branch order.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+@@TRP-REPLACE@@
+    ${live.length ? `<div class="scroll" style="margin-bottom:14px"><table><thead><tr><th>Branch</th><th>Commissary</th><th class="r">Orders</th><th>Products ordered</th>${boDetThs()}<th class="r">Total</th></tr></thead><tbody>${sumBr.map(({ b, com, s }) => `<tr><td><b>${esc(branchName(b))}</b></td><td>${esc(com || '–')}</td><td class="r">${s.n}</td><td>${itemsCell(s)}</td>${boDetTds(s.d)}<td class="r">${s.total ? `<b>${peso(s.total)}</b>` : '–'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2"><b>Total · ${sumBr.length} branch${sumBr.length === 1 ? '' : 'es'}</b></td><td class="r"><b>${grand.n}</b></td><td>${itemsCell(grand)}</td>${boDetTds(grand.d, true)}<td class="r"><b>${grand.total ? peso(grand.total) : '–'}</b></td></tr></tfoot></table></div>
+      <div class="tiny" style="margin:-8px 0 14px">Total (₱) = Tuna Panga / Tuna Belly / Pompano ordered at their price per pc; other products carry no price in a branch order. Kinilaw, Tinola, Kebab (pax) and Sashimi (kg) = Tuna Portion ordered per item; orders placed before items show –.</div>` : `<div class="tiny" style="margin-bottom:14px">${pool.length ? 'No branch orders match these filters.' : 'No branch orders yet.'}</div>`}
+@@TRP-END@@
+@@TRP-FIND@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.boEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && boCanVoid(o) ? `<button class="btn sm primary" data-act="boEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+@@TRP-REPLACE@@
+  const table = list.length ? `<div class="scroll"><table><thead><tr><th></th><th>Date needed</th><th>Branch</th><th>Commissary</th><th>Products</th>${boDetThs()}<th>Status</th><th>Notes / by</th><th></th></tr></thead><tbody>${list.map((o) => `<tr style="${o.voided ? 'text-decoration:line-through;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.boEditId === o.id && !o.voided ? ';outline:2px solid var(--accent, #2a6fdb)' : ''}"><td>${!o.voided && boCanVoid(o) ? `<button class="btn sm primary" data-act="boEdit" data-v="${esc(o.id)}" aria-label="Edit the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Edit</button>` : ''}</td><td style="white-space:nowrap">${esc(o.date)}</td><td>${esc(branchName(o.branch))}</td><td>${esc(o.commissary || '–')}</td>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      <td style="white-space:nowrap"><b style="color:${o.voided ? 'var(--muted)' : o.appr === 'OK' ? 'var(--good)' : o.appr === 'NO' ? 'var(--alert)' : 'var(--warn)'}">${o.appr === 'OK' && !o.voided ? '✓ ' : o.appr === 'NO' && !o.voided ? '✕ ' : ''}${esc(boStat(o))}</b>${!o.voided && o.apprByName ? `<div class="tiny">by ${esc(o.apprByName)}${o.apprAt ? ' · ' + esc(stampText(o.apprAt)) : ''}</div>` : ''}</td>
+@@TRP-REPLACE@@
+      <td>${(o.items ?? []).map((l) => `<div style="white-space:nowrap">${esc(l.item)} <b>${esc(boLineText(l))}</b></div>`).join('')}${boTotal(o) ? `<div class="tiny">Total ${peso(boTotal(o))}</div>` : ''}</td>
+      ${boDetTds(boDetSum([o]))}
+      <td style="white-space:nowrap"><b style="color:${o.voided ? 'var(--muted)' : o.appr === 'OK' ? 'var(--good)' : o.appr === 'NO' ? 'var(--alert)' : 'var(--warn)'}">${o.appr === 'OK' && !o.voided ? '✓ ' : o.appr === 'NO' && !o.voided ? '✕ ' : ''}${esc(boStat(o))}</b>${!o.voided && o.apprByName ? `<div class="tiny">by ${esc(o.apprByName)}${o.apprAt ? ' · ' + esc(stampText(o.apprAt)) : ''}</div>` : ''}</td>
+@@TRP-END@@
