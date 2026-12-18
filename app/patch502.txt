@@ -1,0 +1,60 @@
+@@TRP-FIND@@
+const dlvAmt = (e) => (e.grams ? kgN(e.grams) + ' kg' : tunaUnitOf(e.item) === 'kg' ? cnum(e.qty) + ' ' + pcWord(e.item) : tnQtyItem(e.qty, e.item));
+@@TRP-REPLACE@@
+const dlvTotTxt = (bx, kg) => { const b = String(bx ?? '').trim(), s = String(kg ?? '').trim(), k = Number(s), n = b === '' ? 1 : Number(b); return s && Number.isFinite(k) && k > 0 && Number.isInteger(n) && n > 0 ? kgN(gramsFromKg(k) * n) + ' kg' : '– kg'; };   // patch502: boxes x kg per box
+const dlvAmt = (e) => (e.boxes && e.kgBox ? `${cnum(e.boxes)} box${e.boxes === 1 ? '' : 'es'} × ${kgN(e.kgBox)} kg = ${kgN(e.grams)} kg` : e.grams ? kgN(e.grams) + ' kg' : tunaUnitOf(e.item) === 'kg' ? cnum(e.qty) + ' ' + pcWord(e.item) : tnQtyItem(e.qty, e.item));
+@@TRP-END@@
+@@TRP-FIND@@
+    lines: [...document.querySelectorAll('[data-dvline]')].map((r) => ({ item: r.querySelector('.dv-li')?.value ?? '', amt: r.querySelector('.dv-la')?.value ?? '', u: r.querySelector('.dv-lu')?.value ?? '' })) });
+@@TRP-REPLACE@@
+    lines: [...document.querySelectorAll('[data-dvline]')].map((r) => ({ item: r.querySelector('.dv-li')?.value ?? '', amt: r.querySelector('.dv-la')?.value ?? '', u: r.querySelector('.dv-lu')?.value ?? '', bx: r.querySelector('.dv-lb')?.value ?? '' })) });
+@@TRP-END@@
+@@TRP-FIND@@
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && f ? dlvOnHand(kind, f, l.item) : [0, 0];
+@@TRP-REPLACE@@
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && f ? dlvOnHand(kind, f, l.item) : [0, 0], bxOn = kind === 'CS2CS' && u === 'kg' && !inPc, sym = (t) => `<div style="padding-bottom:10px;font-weight:700">${t}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field" style="margin:0;width:110px"><label for="dv-la-${i}">${!u ? 'Amount' : u === 'kg' ? (inPc ? 'No. of pcs' : 'Kilos (kg)') : 'No. of ' + esc(tunaIsPcs(l.item) ? 'pax' : tunaUnitPl(u))}</label><input id="dv-la-${i}" class="dv-la" inputmode="decimal" autocomplete="off" value="${esc(l.amt ?? '')}"></div>
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+      ${u === 'kg' ? `<div class="field" style="margin:0;width:84px"><label for="dv-lu-${i}">In</label><select id="dv-lu-${i}" class="dv-lu" data-chg="dvRedraw">${opt('kg', 'kg', !inPc)}${opt('pc', 'pcs', inPc)}</select></div>` : ''}
+      <button class="btn sm" data-act="dvDel" data-v="${i}" aria-label="Remove item ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+@@TRP-REPLACE@@
+      ${u === 'kg' ? `<div class="field" style="margin:0;width:84px"><label for="dv-lu-${i}">In</label><select id="dv-lu-${i}" class="dv-lu" data-chg="dvRedraw">${opt('kg', 'kg', !inPc)}${opt('pc', 'pcs', inPc)}</select></div>` : ''}
+      ${bxOn ? `<div class="field" style="margin:0;width:96px"><label for="dv-lb-${i}">No. of boxes</label><input id="dv-lb-${i}" class="dv-lb" inputmode="numeric" autocomplete="off" value="${esc(l.bx ?? '')}"></div>${sym('×')}` : ''}
+      <div class="field" style="margin:0;width:110px"><label for="dv-la-${i}">${!u ? 'Amount' : bxOn ? 'Kg per box' : u === 'kg' ? (inPc ? 'No. of pcs' : 'Kilos (kg)') : 'No. of ' + esc(tunaIsPcs(l.item) ? 'pax' : tunaUnitPl(u))}</label><input id="dv-la-${i}" class="dv-la" inputmode="decimal" autocomplete="off" value="${esc(l.amt ?? '')}"></div>
+      ${bxOn ? `${sym('=')}<div style="padding-bottom:10px;min-width:90px" aria-live="polite">Total <b data-dvtot>${esc(dlvTotTxt(l.bx, l.amt))}</b></div>` : ''}
+      <button class="btn sm" data-act="dvDel" data-v="${i}" aria-label="Remove item ${i + 1}" ${lines.length === 1 ? 'disabled' : ''}>✕</button>
+@@TRP-END@@
+@@TRP-FIND@@
+  const items = tunaItems(), out = [], need = {};
+  for (const r of rows) {
+    if (!items.includes(r.item)) return toast(`Item ${r.n}: choose the item.`, true);
+    const u = tunaUnitOf(r.item), inKg = u === 'kg' && r.u !== 'pc', pcs = u === 'pc' || (u === 'kg' && r.u === 'pc'), n = Number(r.a);
+    if (!r.a || !Number.isFinite(n) || n <= 0 || n > 1000000) return toast(`Item ${r.n}: enter ${inKg ? 'the kilos' : 'the quantity'} (more than zero).`, true);
+    if (pcs && !Number.isInteger(n)) return toast(`Item ${r.n}: pcs must be a whole number.`, true);
+@@TRP-REPLACE@@
+  const items = tunaItems(), out = [], need = {};
+  for (const r of rows) {
+    if (!items.includes(r.item)) return toast(`Item ${r.n}: choose the item.`, true);
+    const u = tunaUnitOf(r.item), inKg = u === 'kg' && r.u !== 'pc', pcs = u === 'pc' || (u === 'kg' && r.u === 'pc'), n = Number(r.a);
+    const bxOn = kind === 'CS2CS' && inKg, bs = bxOn ? String(r.bx ?? '').trim() : '', nb = bs ? Number(bs) : 0;
+    if (bs && (!Number.isInteger(nb) || nb <= 0 || nb > 100000)) return toast(`Item ${r.n}: No. of boxes must be a whole number (more than zero).`, true);
+    if (!r.a || !Number.isFinite(n) || n <= 0 || n > 1000000) return toast(`Item ${r.n}: enter ${bxOn ? 'the kg per box' : inKg ? 'the kilos' : 'the quantity'} (more than zero).`, true);
+    if (pcs && !Number.isInteger(n)) return toast(`Item ${r.n}: pcs must be a whole number.`, true);
+@@TRP-END@@
+@@TRP-FIND@@
+    const l = inKg ? { item: r.item, grams: gramsFromKg(r.a), qty: null } : { item: r.item, grams: 0, qty: n }; out.push(l);
+@@TRP-REPLACE@@
+    const l = inKg ? { item: r.item, grams: gramsFromKg(r.a) * (nb || 1), qty: null, ...(nb ? { boxes: nb, kgBox: gramsFromKg(r.a) } : {}) } : { item: r.item, grams: 0, qty: n }; out.push(l);
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('input', (e) => { const t = e.target, r = t?.closest?.('[data-boline]'); if (!r) return; const o = document.querySelector(`[data-bonq="${r.dataset.boline}"]`); if (t.dataset?.bod) { const d = boDetRead(r), q = r.querySelector('.bo-lq'); if (q) q.value = String(boDetPax(d)); if (o) o.textContent = boNqDet(d); return; } if (!t.classList?.contains('bo-lq')) return; if (o) o.textContent = boNqText(t.value, r.querySelector('.bo-lu')?.value === 'kg' || boKgOnly(r.querySelector('.bo-li')?.value ?? '') ? 'kg' : 'pax'); });   // patch490: New Order follows the Qty as it is typed
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+  document.addEventListener('input', (e) => { const t = e.target, r = t?.closest?.('[data-dvline]'); if (!r || !(t.classList?.contains('dv-lb') || t.classList?.contains('dv-la'))) return; const o = r.querySelector('[data-dvtot]'); if (o) o.textContent = dlvTotTxt(r.querySelector('.dv-lb')?.value, r.querySelector('.dv-la')?.value); });   // patch502: Deliveries boxes x kg = total, live
+  document.addEventListener('input', (e) => { const t = e.target, r = t?.closest?.('[data-boline]'); if (!r) return; const o = document.querySelector(`[data-bonq="${r.dataset.boline}"]`); if (t.dataset?.bod) { const d = boDetRead(r), q = r.querySelector('.bo-lq'); if (q) q.value = String(boDetPax(d)); if (o) o.textContent = boNqDet(d); return; } if (!t.classList?.contains('bo-lq')) return; if (o) o.textContent = boNqText(t.value, r.querySelector('.bo-lu')?.value === 'kg' || boKgOnly(r.querySelector('.bo-li')?.value ?? '') ? 'kg' : 'pax'); });   // patch490: New Order follows the Qty as it is typed
+@@TRP-END@@
