@@ -1,0 +1,43 @@
+@@TRP-FIND@@
+  const { cur, all, lv, clv, groups, shown } = csGroups(), hq = isHQ();
+@@TRP-REPLACE@@
+  const { cur, all, lv, groups: g0, shown } = csGroups(), groups = g0.filter(([, l]) => l.length), hq = isHQ();   // patch494: cold storages only, no Commissary stock
+@@TRP-END@@
+@@TRP-FIND@@
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some(csNeg)) || groups.some(([t]) => Object.values(clv[t] ?? {}).some(csNeg));
+  const comTbl = (t) => (Object.keys(clv[t] ?? {}).length ? `<div style="font-weight:600;margin:6px 0 4px">${esc(t)} · Commissary stock</div>${tbl(t + ' commissary stock', clv[t])}` : '');   // patch411
+@@TRP-REPLACE@@
+  const anyNeg = shown.some((s) => Object.values(lv[s] ?? {}).some(csNeg));
+@@TRP-END@@
+@@TRP-FIND@@
+    : groups.map(([t, l]) => `${cur ? '' : `<h3 style="font-size:14px;margin:10px 0 4px">${esc(t)}</h3>`}${comTbl(t)}${l.map((s) => `<div style="font-weight:600;margin:6px 0 4px">${esc(s)}</div>${tbl(s)}`).join('')}`).join('') + none;
+@@TRP-REPLACE@@
+    : groups.map(([t, l]) => `${cur ? '' : `<h3 style="font-size:14px;margin:10px 0 4px">${esc(t)}</h3>`}${l.map((s) => `<div style="font-weight:600;margin:6px 0 4px">${esc(s)}</div>${tbl(s)}`).join('')}`).join('') + none;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin:4px 0 6px">Commissary stock = the commissary's own stock: every Commissary Stock-in to it (from Supplier, Commissary, Cold Storage or Direct), less what was used or sent out. Stock-in with From › Cold Storage also adds to that cold storage's Stock in. Count corrections can add or take out. Most kg on hand first. On hand = stock in − stock out.</div>
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin:4px 0 6px">The stock of each cold storage. A Commissary Stock-in with From › Cold Storage also adds to that cold storage's Stock in. Count corrections can add or take out. Most kg on hand first. On hand = stock in − stock out.</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const { groups, lv, clv } = csExpGroups(), out = [];
+  for (const [t, l] of groups) { const m = clv[t] ?? {}; for (const it of csByKg(m)) out.push({ grp: t, s: 'Commissary stock', it, r: m[it] }); for (const s of l) for (const it of csByKg(lv[s] ?? {})) out.push({ grp: t, s, it, r: lv[s][it] }); }   // patch389: most kg on hand first; patch411: the commissary's own stock first
+@@TRP-REPLACE@@
+  const { groups, lv } = csExpGroups(), out = [];
+  for (const [t, l] of groups) for (const s of l) for (const it of csByKg(lv[s] ?? {})) out.push({ grp: t, s, it, r: lv[s][it] });   // patch494: Commissary stock left out   // patch389: most kg on hand first; patch411: the commissary's own stock first
+@@TRP-END@@
+@@TRP-FIND@@
+  const list = csExportRows(); if (!list.length || (g && csgNone())) return toast('No cold storage stock to save.', true);
+@@TRP-REPLACE@@
+  const list = csExportRows(); if (g ? csgNone() : !list.length) return toast('No cold storage stock to save.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const { groups, lv, clv, cur } = csExpGroups(); if (!csExportRows().length || (g && csgNone())) return toast('No cold storage stock to save.', true);
+@@TRP-REPLACE@@
+  const { groups, lv, clv, cur } = csExpGroups(); if (g ? csgNone() : !csExportRows().length) return toast('No cold storage stock to save.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!g) for (const [t, l] of groups) { put(`${t}  ·  Commissary stock`, clv[t] ?? {}); for (const s of l) put(`${s}  ·  ${t}`, lv[s] ?? {}); }   // patch411
+@@TRP-REPLACE@@
+  if (!g) for (const [t, l] of groups) for (const s of l) put(`${s}  ·  ${t}`, lv[s] ?? {});   // patch494: Commissary stock left out
+@@TRP-END@@
