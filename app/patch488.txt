@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+const boDetOn = (ln) => !!ln?.item && prKind(ln.item) === 'pax' && !(boKgOk(ln.item) && (boKgOnly(ln.item) || ln.unit === 'kg'));
+@@TRP-REPLACE@@
+const boDetOn = (ln) => false;   // patch488: New branch order has no Kinilaw, Tinola, Kebab and Sashimi boxes (one Qty in pax); older orders keep their breakdown
+@@TRP-END@@
+@@TRP-FIND@@
+    let det = null; if (boDetOn(l)) { const pr = boDetParse(l.d); if (pr.err) return toast(`Line ${i + 1} (${l.item}): ${pr.err}.`, true); det = pr.det; }   // patch480: Tuna Portion per item
+@@TRP-REPLACE@@
+    let det = null; if (boDetOn(l)) { const pr = boDetParse(l.d); if (pr.err) return toast(`Line ${i + 1} (${l.item}): ${pr.err}.`, true); det = pr.det; } else { const ol = U.boEditId ? S.brorder?.[U.boEditId]?.items?.[i] : null; if (ol?.det && ol.item === l.item && ol.unit !== 'kg' && l.unit !== 'kg' && String(ol.qty ?? '') === raw) det = ol.det; }   // patch488: editing an older order keeps its breakdown while the Qty is unchanged   // patch480: Tuna Portion per item
+@@TRP-END@@
