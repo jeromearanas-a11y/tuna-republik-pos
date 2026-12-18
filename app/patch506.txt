@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+const inComMod = () => ['common', 'coldstk', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep', 'comlist'].includes(U.tab);   // patch381: a screen of the Commissary module
+@@TRP-REPLACE@@
+const inComMod = () => ['common', 'coldstk', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'tunarep', 'comlist'].includes(U.tab);   // patch506: + suppliers   // patch381: a screen of the Commissary module
+@@TRP-END@@
+@@TRP-FIND@@
+  const froms = kind === 'SUP2CS' ? supplierList(stkNT() ? 'NONTUNA' : 'TUNA').map((s) => s.name) : kind === 'COM2BR' ? stkComs() : csMine(), f = froms.includes(from) ? from : kind === 'COM2BR' ? myCom(froms) : froms[0] ?? '';
+@@TRP-REPLACE@@
+  const sup = kind === 'SUP2CS' ? supplierList(stkNT() ? 'NONTUNA' : 'TUNA').map((s) => s.name) : null; if (sup && from && dlvEditing() && !sup.includes(from)) sup.push(from);   // patch506: an edited delivery keeps its supplier
+  const froms = sup ?? (kind === 'COM2BR' ? stkComs() : csMine()), f = froms.includes(from) ? from : sup ? '' : kind === 'COM2BR' ? myCom(froms) : froms[0] ?? '';   // patch506: Supplier → Cold Storage asks which supplier
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="dv-from">From ${kind === 'SUP2CS' ? 'supplier' : kind === 'COM2BR' ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}${kind === 'SUP2CS' && !froms.length ? `<div class="tiny">No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Commissary Stock-in › Suppliers.</div>` : ''}</div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="dv-from">From ${kind === 'SUP2CS' ? 'supplier' : kind === 'COM2BR' ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${kind === 'SUP2CS' ? opt('', 'Choose supplier…', !f) : ''}${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}${kind === 'SUP2CS' ? `<div class="tiny">${froms.length ? 'Which supplier delivered? The list comes from Cold Storage › Suppliers.' : `No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Cold Storage › Suppliers.`}${allowedTabs().includes('suppliers') ? ' <button class="btn sm" data-act="tab" data-v="suppliers">Open Suppliers</button>' : ''}</div>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  }
+  if (line === 'TUNA' && !comAllowed()) for (const b of Object.values(S.batches ?? {})) {   // raw tuna batches (no commissary on them)
+@@TRP-REPLACE@@
+  }
+  for (const e of Object.values(S.delivery ?? {})) {   // patch506: Cold Storage › Deliveries › Supplier → Cold Storage
+    if (!e || e.voided || e.cleared || e.kind !== 'SUP2CS' || lineOf(e) !== line || !e.date || e.date < from || e.date > to) continue; const c = csComOf(e.to); if (c ? !comOK(c) : comAllowed()) continue;
+    out.push({ key: e.group ?? e.id, date: e.date, at: e.createdAt || 0, sup: (e.from || '').trim() || 'Supplier not recorded', item: e.item, g: e.grams > 0 ? e.grams : 0, q: +e.qty || 0, unit: sdUnit(line, e.item), com: e.to || '', ref: e.ref || '', kpb: +e.boxes > 0 && e.grams > 0 ? +(e.grams / e.boxes / 1000).toFixed(2) : null, boxes: +e.boxes > 0 ? +e.boxes : 0, id: e.id });
+  }
+  if (line === 'TUNA' && !comAllowed()) for (const b of Object.values(S.batches ?? {})) {   // raw tuna batches (no commissary on them)
+@@TRP-END@@
+@@TRP-FIND@@
+function viewSuppliers() { return allBranches() ? supplierDelivery() + supplierDash() + supplierCard() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-REPLACE@@
+function viewSuppliers() { return allBranches() ? supplierCard() + supplierDash() : '<div class="card"><div class="tiny">Suppliers are managed for all branches. Switch to all branches to see them.</div></div>'; }
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['csdlv', 'coldstk', 'commissary', 'tunaprod', 'brorder', 'comorder', 'comlist'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['csdlv', 'coldstk', 'commissary', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'comlist'] },   // patch506: Suppliers after Branch Order/Stock out   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (Array.isArray(ctx.user?.comHide)) for (const x of ctx.user.comHide) if (COM_SUBTABS.includes(x) && t.includes(x)) t.splice(t.indexOf(x), 1);   // Settings › Users › Hide in Commissary
+  if (!noSettings() && !t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone (unless taken away above)
+@@TRP-REPLACE@@
+  if (Array.isArray(ctx.user?.comHide)) for (const x of ctx.user.comHide) if (COM_SUBTABS.includes(x) && t.includes(x)) t.splice(t.indexOf(x), 1);   // Settings › Users › Hide in Commissary
+  if (t.includes('commissary') && !t.includes('suppliers')) t.splice(t.includes('brorder') ? t.indexOf('brorder') + 1 : t.indexOf('commissary') + 1, 0, 'suppliers');   // patch506: Cold Storage › Suppliers, next to Branch Order/Stock out
+  if (!noSettings() && !t.includes('settings')) t.push('settings');   // Settings (this device's layout) is for everyone (unless taken away above)
+@@TRP-END@@
