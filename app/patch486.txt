@@ -1,0 +1,5 @@
+@@TRP-FIND@@
+  return `<div style="flex:1 1 300px;max-width:460px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start;min-width:0">${legacy}${BO_DK.map(([k, l]) => box(k, k, l, false)).join('')}${BO_DG.map(([k, l, r]) => box(r, k, l, true)).join('')}<div class="tiny" style="grid-column:1/-1">Pax = Kinilaw + Tinola + Kebab${has ? ` · left = made at ${esc(com)} on ${esc(date)} − ordered by branches (before this order)` : ''}.</div></div>`;
+@@TRP-REPLACE@@
+  return `<div style="flex:1 1 200px;max-width:240px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:start;min-width:0">${legacy}${BO_DK.map(([k, l]) => box(k, k, l, false)).join('')}${BO_DG.map(([k, l, r]) => box(r, k, l, true)).join('')}<div class="tiny" style="grid-column:1/-1">Pax = Kinilaw + Tinola + Kebab${has ? ` · left = made at ${esc(com)} on ${esc(date)} − ordered by branches (before this order)` : ''}.</div></div>`;
+@@TRP-END@@
