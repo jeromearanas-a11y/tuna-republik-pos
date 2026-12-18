@@ -1,0 +1,29 @@
+@@TRP-FIND@@
+const PR_DET_G = { kinilaw: 120, tinola: 120, kebab: 120 };
+function prRunDetModal() {
+@@TRP-REPLACE@@
+const PR_DET_G = { kinilaw: 120, tinola: 120, kebab: 120 };
+// patch478: Dynamite kg = that Balance (grams; null when the line has no Details). The list shows it in a Dynamite (kg) column next
+// to Tuna used: below zero shows 0 kg with a red "over by" note.
+const prDynG = (e) => (e && e.det && e.grams < 0 ? -e.grams - ['kinilaw', 'tinola', 'kebab'].reduce((t, k) => t + (+e.det[k] || 0) * PR_DET_G[k], 0) - (+e.det.sashimiG || 0) : null);
+const prDynCell = (es) => { let d = 0, o = 0, n = 0; for (const e of es) { const b = prDynG(e); if (b == null) continue; n++; if (b >= 0) d += b; else o -= b; } return n ? `<b style="white-space:nowrap">${kg(d)}</b>${o > 0 ? `<div class="tiny" style="color:var(--alert);white-space:nowrap">over by ${kg(o)}</div>` : ''}` : '–'; };
+function prRunDetModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <tr><th colspan="3" style="text-align:left">Balance (${esc(kgN(used))} − ${esc(kgN(run))})</th><th></th><th class="r" style="color:${bal < -0.5 ? 'var(--alert)' : 'inherit'}">${esc(kg(bal))}</th></tr></tfoot></table></div>
+    <div class="tiny" style="margin-top:6px">Balance = actual tuna used kg − running kg total. ${bal < -0.5 ? 'Below zero: the pax and Sashimi recorded come to more than the tuna used.' : bal > 0.5 ? 'Above zero: kilos used that are not in Kinilaw, Tinola, Kebab or Sashimi.' : 'Zero: every kilo is accounted for.'}</div>
+@@TRP-REPLACE@@
+      <tr><th colspan="3" style="text-align:left">Balance (${esc(kgN(used))} − ${esc(kgN(run))})</th><th></th><th class="r" style="color:${bal < -0.5 ? 'var(--alert)' : 'inherit'}">${esc(kg(bal))}</th></tr>
+      <tr><th colspan="3" style="text-align:left">Dynamite (balance)</th><th></th><th class="r">${esc(kg(Math.max(0, bal)))}${bal < 0 ? `<div class="tiny" style="color:var(--alert)">over by ${esc(kg(-bal))}</div>` : ''}</th></tr></tfoot></table></div>
+    <div class="tiny" style="margin-top:6px">Balance = actual tuna used kg − running kg total; it is the kg for Dynamite (0 when below zero). ${bal < -0.5 ? 'Below zero: the pax and Sashimi recorded come to more than the tuna used.' : bal > 0.5 ? 'Above zero: kilos used that are not in Kinilaw, Tinola, Kebab or Sashimi.' : 'Zero: every kilo is accounted for.'}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b>${e.boxes ? ` · ${e.boxes} box${e.boxes === 1 ? '' : 'es'} (${kg(-e.grams / e.boxes)} per box)` : ''}${e.det ? ` <button class="btn sm" data-act="prRunDet" data-v="${esc(e.id)}" aria-label="View details of ${esc(e.item)} used, ${esc(r.date)}">View details</button>` : ''}</div>`).join('') || '–'}</td>
+@@TRP-REPLACE@@
+      <td>${a.map((e) => `<div style="white-space:nowrap">${esc(e.item)} <b>${kg(-e.grams)}</b>${e.boxes ? ` · ${e.boxes} box${e.boxes === 1 ? '' : 'es'} (${kg(-e.grams / e.boxes)} per box)` : ''}${e.det ? ` <button class="btn sm" data-act="prRunDet" data-v="${esc(e.id)}" aria-label="View details of ${esc(e.item)} used, ${esc(r.date)}">View details</button>` : ''}</div>`).join('') || '–'}</td>${stkNT() ? '' : `<td>${prDynCell(a)}</td>`}
+@@TRP-END@@
+@@TRP-FIND@@
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th><th>Actual production</th><th>Batch no. / ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+@@TRP-REPLACE@@
+      ${live.length ? `<div class="scroll"><table><thead><tr>${hq ? '<th></th>' : ''}<th>Date</th><th>${stkNT() ? 'Items used' : 'Tuna used'}</th>${stkNT() ? '' : '<th>Dynamite (kg)</th>'}<th>Actual production</th><th>Batch no. / ref. / by</th></tr></thead><tbody>${live.slice(0, 30).map(runRow).join('')}</tbody></table></div>` : '<div class="tiny">No production recorded yet.</div>'}
+@@TRP-END@@
