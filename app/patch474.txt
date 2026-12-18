@@ -1,0 +1,30 @@
+@@TRP-FIND@@
+      .map(([k, l, c]) => ({ act: 'loanBox', v: k, label: l + (c ? ' (' + c + ')' : ''), cur: on(k) }));
+  }
+@@TRP-REPLACE@@
+      .map(([k, l, c]) => ({ act: 'loanBox', v: k, label: l + (c ? ' (' + c + ')' : ''), cur: on(k) }));
+  }
+  if (m.key === 'reports') {   // patch474: Reports lists its reports (Sales summary, X-reading, Z-reading … Data review for managers)
+    if (!m.mine.includes('reports')) return [];
+    const k0 = (U.repKind === 'IMPORTS' && !isMgr()) || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES');
+    return reportList().map(([k, l]) => ({ act: 'navRep', v: k, label: l, cur: here && U.tab === 'reports' && k0 === k }));
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+      U.navMod = 'online'; U.tab = 'online'; U.modTab.online = 'online'; U.ol.view = v; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+@@TRP-REPLACE@@
+      U.navMod = 'online'; U.tab = 'online'; U.modTab.online = 'online'; U.ol.view = v; U.cartOpen = false; U.ol.cartOpen = false; break;
+    }
+    case 'navRep': {   // patch474: a report picked in the Reports sub-menu box
+      if (!allowedTabs().includes('reports') || !reportList().some(([k]) => k === v)) break;
+      U.navMod = 'reports'; U.tab = 'reports'; U.modTab.reports = 'reports'; U.cartOpen = false; U.ol.cartOpen = false; U.repKind = v;
+      if (v === 'PERIOD' && U.repFrom == null && U.repTo == null) { const t = dayKey(Date.now()); U.repTo = t; U.repFrom = dayKey(Date.parse(t + 'T00:00:00Z') - 29 * 86400000); }   // same start as picking Sales by period on the Reports screen
+      break;
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('focusin', (e) => navTip(e.target?.matches?.(':focus-visible') ? e : null));
+@@TRP-REPLACE@@
+  document.addEventListener('focusin', (e) => { if (e.target?.closest?.('#navfly')) return; navTip(e.target?.matches?.(':focus-visible') ? e : null); });   // patch474: a mouse press on a sub-menu item focuses it: keep the box open so the click reaches it
+@@TRP-END@@
