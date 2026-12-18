@@ -473,3 +473,4 @@ patch483 (2026-12-18): Branch Order/Stock out Print and PDF order lists: Kinilaw
 patch484 (2026-12-18): New branch order: Tuna Portion item boxes in 2 columns (Kinilaw | Tinola, then Kebab | Sashimi below).
 patch485 (2026-12-18): New branch order: Kinilaw, Tinola, Kebab and Sashimi boxes now sit right beside the product on the same line (they drop below on narrow screens).
 patch486 (2026-12-18): New branch order: Kinilaw, Tinola, Kebab and Sashimi boxes in one column (Tinola, Kebab and Sashimi below Kinilaw), still beside the product.
+patch487 (2026-12-18): New branch order: Actual Commissary Productions View details is now a drop-down right under the chosen product (no pop-up).
