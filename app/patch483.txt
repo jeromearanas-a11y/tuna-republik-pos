@@ -1,0 +1,32 @@
+@@TRP-FIND@@
+const BO_HEAD = ['Date needed', 'Branch', 'Commissary', 'Products', 'Status', 'Total', 'Notes / by'];
+const boORow = (o) => [o.date || '', branchName(o.branch), o.commissary || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+@@TRP-REPLACE@@
+const boDetVals = (t) => BO_DCOL.map(([k, , u]) => +t[k] ? (u === 'kg' ? cnum(t[k] / 1000, 3) : cnum(t[k])) : '-');   // patch483: item columns in Print/PDF
+const BO_HEAD = ['Date needed', 'Branch', 'Commissary', 'Products', 'Kinilaw (pax)', 'Tinola (pax)', 'Kebab (pax)', 'Sashimi (kg)', 'Status', 'Total', 'Notes / by'];
+const boORow = (o) => [o.date || '', branchName(o.branch), o.commissary || '-', (o.items ?? []).map((l) => `${l.item} ${boLineText(l)}`), ...boDetVals(boDetSum([o])), boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : ''), boTotal(o) ? peso(boTotal(o)) : '-', [o.note, o.byName].filter(Boolean).join(' · ')];
+@@TRP-END@@
+@@TRP-FIND@@
+  const T = boOTotals(D.list), H = D.head ?? BO_HEAD, ti = H.indexOf('Total');   // patch405: columns follow D.head (commissary orders have no Status)
+@@TRP-REPLACE@@
+  const T = boOTotals(D.list), H = D.head ?? BO_HEAD, ti = H.indexOf('Total'), dc = !D.head, dv = dc ? boDetVals(boDetSum(D.list.filter(boLive))) : [];   // patch405: columns follow D.head (commissary orders have no Status); patch483: dc = branch orders with item columns
+@@TRP-END@@
+@@TRP-FIND@@
+    <table><thead><tr>${H.map((h) => `<th${h === 'Total' ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = (D.row ?? boORow)(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}>${r.map((v, i) => `<td${i === ti ? ' class="r"' : ''}>${i === 1 ? '<b>' + esc(v) + '</b>' : Array.isArray(v) ? v.map(esc).join('<br>') : esc(v)}</td>`).join('')}</tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="${ti - 1}"><b>Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}</b></td><td></td><td class="r"><b>${T.total ? peso(T.total) : '-'}</b></td>${'<td></td>'.repeat(H.length - ti - 1)}</tr></tfoot></table>`;
+@@TRP-REPLACE@@
+    <table><thead><tr>${H.map((h, i) => `<th${h === 'Total' || (dc && i >= 4 && i <= 7) ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${D.list.map((o) => { const r = (D.row ?? boORow)(o); return `<tr${!boLive(o) ? ' style="color:#888"' : ''}>${r.map((v, i) => `<td${i === ti || (dc && i >= 4 && i <= 7) ? ' class="r"' : ''}>${i === 1 ? '<b>' + esc(v) + '</b>' : Array.isArray(v) ? v.map(esc).join('<br>') : esc(v)}</td>`).join('')}</tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="${dc ? 4 : ti - 1}"><b>Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}</b></td>${dc ? dv.map((v) => `<td class="r"><b>${esc(v)}</b></td>`).join('') + '<td></td>'.repeat(ti - 8) : '<td></td>'}<td class="r"><b>${T.total ? peso(T.total) : '-'}</b></td>${'<td></td>'.repeat(H.length - ti - 1)}</tr></tfoot></table>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const H = D.head ?? BO_HEAD, ti = H.indexOf('Total');   // patch405: columns follow D.head
+@@TRP-REPLACE@@
+  const H = D.head ?? BO_HEAD, ti = H.indexOf('Total'), dc = !D.head, dv = dc ? boDetVals(boDetSum(D.list.filter(boLive))) : [];   // patch405: columns follow D.head
+@@TRP-END@@
+@@TRP-FIND@@
+    foot: [[clean(`Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}`), ...Array(ti - 1).fill(''), clean(T.total ? peso(T.total) : '-'), ...Array(H.length - ti - 1).fill('')]], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, [ti]: { halign: 'right' } }, showFoot: 'lastPage',
+@@TRP-REPLACE@@
+    foot: [[clean(`Total · ${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? ` (${T.cancelled} cancelled or disapproved not counted)` : ''}`), ...(dc ? ['', '', '', ...dv.map(clean), ...Array(ti - 8).fill('')] : Array(ti - 1).fill('')), clean(T.total ? peso(T.total) : '-'), ...Array(H.length - ti - 1).fill('')]], startY: 70, theme: 'grid', margin: { left: M, right: M },
+    styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, footStyles: { fillColor: [238, 238, 238], textColor: 20, fontStyle: 'bold' }, columnStyles: { 1: { fontStyle: 'bold' }, [ti]: { halign: 'right' }, ...(dc ? { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' } } : {}) }, showFoot: 'lastPage',
+@@TRP-END@@

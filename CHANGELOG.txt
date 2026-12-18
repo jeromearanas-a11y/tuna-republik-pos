@@ -469,3 +469,4 @@ patch479 (2026-12-18): New branch order: a Tuna Portion line shows Actual Commis
 patch480 (2026-12-18): New branch order: Tuna Portion per pax is ordered per item (Kinilaw, Tinola, Kebab pax; Sashimi, Dynamite kg) with what is left of each under the box; View details shows Made, Ordered and Balance per item. Over the balance is allowed with a warning.
 patch481 (2026-12-18): New branch order: the Tuna Portion item boxes sit in 4 columns (Kinilaw, Tinola, Kebab, Sashimi); the Dynamite box and the Dynamite row in View details are removed.
 patch482 (2026-12-18): Branch Order/Stock out: Kinilaw, Tinola, Kebab (pax) and Sashimi (kg) columns in Summary of orders per branch (with totals) and in Orders.
+patch483 (2026-12-18): Branch Order/Stock out Print and PDF order lists: Kinilaw, Tinola, Kebab (pax) and Sashimi (kg) columns with totals.
