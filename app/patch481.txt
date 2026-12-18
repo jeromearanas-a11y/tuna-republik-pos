@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+const BO_DK = [['kinilaw', 'Kinilaw'], ['tinola', 'Tinola'], ['kebab', 'Kebab']], BO_DG = [['sashimiG', 'Sashimi', 'sashimi'], ['dynG', 'Dynamite', 'dyn']];
+@@TRP-REPLACE@@
+const BO_DK = [['kinilaw', 'Kinilaw'], ['tinola', 'Tinola'], ['kebab', 'Kebab']], BO_DG = [['sashimiG', 'Sashimi', 'sashimi']], BO_DGT = [...BO_DG, ['dynG', 'Dynamite', 'dyn']];   // patch481: no Dynamite box (BO_DGT still shows Dynamite on older lines)
+@@TRP-END@@
+@@TRP-FIND@@
+const boDetText = (d) => !d ? '' : [...BO_DK.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k])} pax`), ...BO_DG.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k] / 1000, 3)} kg`)].join(', ');
+@@TRP-REPLACE@@
+const boDetText = (d) => !d ? '' : [...BO_DK.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k])} pax`), ...BO_DGT.filter(([k]) => +d[k] > 0).map(([k, l]) => `${l} ${cnum(+d[k] / 1000, 3)} kg`)].join(', ');
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!boDetPax(det) && !det.sashimiG && !det.dynG) return { err: 'enter the pax of Kinilaw, Tinola or Kebab, or the kg of Sashimi or Dynamite' };
+@@TRP-REPLACE@@
+  det.dynG = 0;
+  if (!boDetPax(det) && !det.sashimiG) return { err: 'enter the pax of Kinilaw, Tinola or Kebab, or the kg of Sashimi' };
+@@TRP-END@@
+@@TRP-FIND@@
+  const box = (r, k, l, kgU) => `<div class="field" style="margin:0;flex:1 1 92px;min-width:84px"><label class="tiny" for="bo-d${i}-${r}" style="margin-bottom:2px">${l} (${kgU ? 'kg' : 'pax'})</label><input id="bo-d${i}-${r}" data-bod="${r}" inputmode="${kgU ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="0" value="${esc(d[r] ?? '')}" aria-label="${l} ${kgU ? 'kg' : 'pax'}, line ${i + 1}">${has ? `<div class="tiny">${boBalText(s.bal[k], kgU)}</div>` : ''}</div>`;
+  const legacy = !ln.d && Number(ln.qty) > 0 ? `<div class="tiny" style="flex:1 1 100%;color:var(--warn)">This line was ordered as ${cnum(Number(ln.qty))} pax without items; enter the items.</div>` : '';
+  return `<div class="row" style="flex:1 1 100%;padding-left:22px;gap:6px;flex-wrap:wrap;align-items:flex-start;min-width:0">${legacy}${BO_DK.map(([k, l]) => box(k, k, l, false)).join('')}${BO_DG.map(([k, l, r]) => box(r, k, l, true)).join('')}<div class="tiny" style="flex:1 1 100%">Pax = Kinilaw + Tinola + Kebab${has ? ` · left = made at ${esc(com)} on ${esc(date)} − ordered by branches (before this order)` : ''}.</div></div>`;
+@@TRP-REPLACE@@
+  const box = (r, k, l, kgU) => `<div class="field" style="margin:0;min-width:0"><label class="tiny" for="bo-d${i}-${r}" style="margin-bottom:2px">${l} (${kgU ? 'kg' : 'pax'})</label><input id="bo-d${i}-${r}" data-bod="${r}" inputmode="${kgU ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="0" value="${esc(d[r] ?? '')}" aria-label="${l} ${kgU ? 'kg' : 'pax'}, line ${i + 1}">${has ? `<div class="tiny">${boBalText(s.bal[k], kgU)}</div>` : ''}</div>`;
+  const legacy = !ln.d && Number(ln.qty) > 0 ? `<div class="tiny" style="grid-column:1/-1;color:var(--warn)">This line was ordered as ${cnum(Number(ln.qty))} pax without items; enter the items.</div>` : '';
+  return `<div style="flex:1 1 100%;padding-left:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:start;min-width:0">${legacy}${BO_DK.map(([k, l]) => box(k, k, l, false)).join('')}${BO_DG.map(([k, l, r]) => box(r, k, l, true)).join('')}<div class="tiny" style="grid-column:1/-1">Pax = Kinilaw + Tinola + Kebab${has ? ` · left = made at ${esc(com)} on ${esc(date)} − ordered by branches (before this order)` : ''}.</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const s = boPrSum(m.com, m.date, m.item), kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash + s.dyn, oG = s.o.sashimiG + s.o.dynG;
+@@TRP-REPLACE@@
+  const s = boPrSum(m.com, m.date, m.item), kk = ['kinilaw', 'tinola', 'kebab'], tg = kk.reduce((t, k) => t + s.k[k] * PR_DET_G[k], 0) + s.sash, oG = s.o.sashimiG + s.o.dynG;   // patch481: no Dynamite row
+@@TRP-END@@
+@@TRP-FIND@@
+      <tbody>${kk.map((k) => row(k[0].toUpperCase() + k.slice(1), pk(s.k[k], s.k[k] * PR_DET_G[k]), pk(s.o[k], s.o[k] * PR_DET_G[k]), `<b>${boBalText(s.bal[k], false)}</b>`)).join('')}${s.noDet ? row('<span class="tiny">No breakdown (saved before Details)</span>', pk(s.noDet), '–', '–') : ''}${row('Sashimi', kq(s.sash), kq(s.o.sashimiG), `<b>${boBalText(s.bal.sashimiG, true)}</b>`)}${row('Dynamite (balance)', kq(s.dyn) + (s.over > 0 ? `<div class="tiny" style="color:var(--alert)">over by ${esc(kg(s.over))}</div>` : ''), kq(s.o.dynG), `<b>${boBalText(s.bal.dynG, true)}</b>`)}${s.ordNoDet || s.ordG ? row('<span class="tiny">Ordered without items (before items, or per kilo)</span>', '–', `${s.ordNoDet ? cnum(s.ordNoDet) + ' pax' : ''}${s.ordNoDet && s.ordG ? ' + ' : ''}${s.ordG ? kq(s.ordG) : ''}`, '–') : ''}</tbody>
+@@TRP-REPLACE@@
+      <tbody>${kk.map((k) => row(k[0].toUpperCase() + k.slice(1), pk(s.k[k], s.k[k] * PR_DET_G[k]), pk(s.o[k], s.o[k] * PR_DET_G[k]), `<b>${boBalText(s.bal[k], false)}</b>`)).join('')}${s.noDet ? row('<span class="tiny">No breakdown (saved before Details)</span>', pk(s.noDet), '–', '–') : ''}${row('Sashimi', kq(s.sash), kq(s.o.sashimiG), `<b>${boBalText(s.bal.sashimiG, true)}</b>`)}${s.o.dynG ? row('<span class="tiny">Dynamite (ordered before it was removed)</span>', '–', kq(s.o.dynG), '–') : ''}${s.ordNoDet || s.ordG ? row('<span class="tiny">Ordered without items (before items, or per kilo)</span>', '–', `${s.ordNoDet ? cnum(s.ordNoDet) + ' pax' : ''}${s.ordNoDet && s.ordG ? ' + ' : ''}${s.ordG ? kq(s.ordG) : ''}`, '–') : ''}</tbody>
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">Made: Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg; Dynamite = tuna used − the rest (0 when below zero). Ordered: branch orders for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}. Balance = made − ordered. Total pax left = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}.</div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">Made: Kinilaw, Tinola and Kebab at 120 g per pax; Sashimi at its actual kg. Ordered: branch orders for ${esc(m.date)}${s.nOrd ? ` (${s.nOrd} order${s.nOrd === 1 ? '' : 's'})` : ''}; cancelled and disapproved orders not counted${U.boEditId ? ', nor the order you are editing' : ''}. Balance = made − ordered. Total pax left = pax made − pax ordered${s.ordG ? ' (orders per kilo at 120 g per pax)' : ''}.</div>`;
+@@TRP-END@@
