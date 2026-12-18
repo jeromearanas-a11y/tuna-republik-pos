@@ -1,0 +1,109 @@
+@@TRP-FIND@@
+const dlvBy = (e) => [e.ref, e.byName, e.editedByName ? 'edited by ' + e.editedByName : ''].filter(Boolean).join(' · ');
+function dlvListCard() {
+@@TRP-REPLACE@@
+const dlvBy = (e) => [e.ref, e.byName, e.editedByName ? 'edited by ' + e.editedByName : ''].filter(Boolean).join(' · ');
+// patch510: Deliveries list filters (Date from/to, Delivery, From, To, Items, Ref. · by); Export follows them
+const dlvFOn = () => Object.values(U.dvF ?? {}).some((v) => String(v ?? '').trim());
+const dlvLow = (s) => String(s ?? '').toLowerCase();
+function dlvShown() {
+  const f = U.dvF ?? {}, qi = dlvLow(f.i).trim(), qr = dlvLow(f.r).trim();
+  return dlvGroups().filter((es) => { const e = es[0];
+    if (f.d1 && String(e.date) < f.d1) return false;
+    if (f.d2 && String(e.date) > f.d2) return false;
+    if (f.k && e.kind !== f.k) return false;
+    if (f.f && dlvPlace(e.kind, 'from', e.from) !== f.f) return false;
+    if (f.t && dlvPlace(e.kind, 'to', e.to) !== f.t) return false;
+    if (qi && !es.some((x) => dlvLow(x.item + ' · ' + dlvAmt(x)).includes(qi))) return false;
+    if (qr && !dlvLow(dlvBy(e)).includes(qr)) return false;
+    return true; });
+}
+function dlvFTxt() {
+  const f = U.dvF ?? {}, kl = Object.fromEntries(DLV_KINDS), p = [];
+  if (f.d1 || f.d2) p.push('date ' + (f.d1 || '…') + ' to ' + (f.d2 || '…'));
+  if (f.k) p.push(kl[f.k] ?? f.k);
+  if (f.f) p.push('from ' + f.f);
+  if (f.t) p.push('to ' + f.t);
+  if (String(f.i ?? '').trim()) p.push('items "' + String(f.i).trim() + '"');
+  if (String(f.r ?? '').trim()) p.push('ref. / by "' + String(f.r).trim() + '"');
+  return p.join(', ');
+}
+function dlvRowsHtml(list) {
+  const hq = isHQ(), kl = Object.fromEntries(DLV_KINDS), show = list.slice(0, 60), edg = dlvEditing() ? U.dlvEdit : null;
+  if (!list.length) return `<tr><td colspan="7" class="tiny">No deliveries match the filters.</td></tr>`;
+  return show.map((es) => { const e = es[0];
+    return `<tr${e.group === edg ? ' style="outline:2px solid var(--accent, #2a6fdb)"' : ''}><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(kl[e.kind] ?? e.kind)}</td><td>${esc(dlvPlace(e.kind, 'from', e.from))}</td><td>${esc(dlvPlace(e.kind, 'to', e.to))}</td><td>${es.map((x) => esc(x.item + ' · ' + dlvAmt(x))).join('<br>')}</td><td class="tiny">${esc(dlvBy(e))}</td>${hq ? `<td style="white-space:nowrap"><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="dvVoid" data-v="${esc(e.group)}">Void</button><button class="btn sm primary" data-act="dvEdit" data-v="${esc(e.group)}" aria-label="Edit the delivery of ${esc(e.date)}">Edit</button></div></td>` : ''}</tr>`; }).join('');
+}
+function dlvNoteHtml(list, all) {
+  const n = Math.min(list.length, 60), on = dlvFOn();
+  if (on) return `Showing ${n === list.length ? list.length : 'the latest ' + n + ' of ' + list.length} of ${all} deliveries (filtered).${list.length > n ? ' Export lists all of them.' : ''}`;
+  return list.length > n ? `The latest ${n} of ${list.length} deliveries. Export lists all.` : '';
+}
+function dlvFiltRefresh() {
+  const b = $('dv-tb'), o = $('dv-note'); if (!b) return render(true);
+  const all = dlvGroups().length, list = dlvShown(); b.innerHTML = dlvRowsHtml(list); if (o) o.textContent = dlvNoteHtml(list, all);
+  const c = $('dv-fclr'); if (c) c.disabled = !dlvFOn();
+}
+function dlvFiltRow(all) {
+  const hq = isHQ(), f = U.dvF ?? {}, kl = Object.fromEntries(DLV_KINDS), ins = 'style="width:100%;min-width:90px;padding:4px 6px;font-size:13px"';
+  const uniq = (side) => [...new Set(all.map((es) => dlvPlace(es[0].kind, side, es[0][side])))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const sel = (k, lab, opts) => `<select data-chg="dvFilt" data-v="${k}" aria-label="Filter by ${lab}" ${ins}><option value="">All</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${f[k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}${f[k] && !opts.some(([v]) => v === f[k]) ? `<option value="${esc(f[k])}" selected>${esc(f[k])}</option>` : ''}</select>`;
+  const txt = (k, lab) => `<input data-in="dvF_${k}" type="search" placeholder="Search" aria-label="Filter by ${lab}" value="${esc(f[k] ?? '')}" maxlength="60" autocomplete="off" ${ins}>`;
+  const dt = (k, lab) => `<input data-in="dvF_${k}" type="date" aria-label="${lab}" title="${lab}" value="${esc(f[k] ?? '')}" ${ins}>`;
+  return `<tr class="noprint" aria-label="Filters"><th style="font-weight:400"><div style="display:grid;gap:4px">${dt('d1', 'Date from')}${dt('d2', 'Date to')}</div></th><th style="font-weight:400">${sel('k', 'delivery', DLV_KINDS.map(([k, l]) => [k, l]))}</th><th style="font-weight:400">${sel('f', 'from', uniq('from').map((v) => [v, v]))}</th><th style="font-weight:400">${sel('t', 'to', uniq('to').map((v) => [v, v]))}</th><th style="font-weight:400">${txt('i', 'items')}</th><th style="font-weight:400">${txt('r', 'ref. or by')}</th><th style="font-weight:400"><button class="btn sm" id="dv-fclr" data-act="dvFClear" ${dlvFOn() ? '' : 'disabled'}>Clear</button></th></tr>`;
+}
+function dlvListCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const hq = isHQ(), kl = Object.fromEntries(DLV_KINDS), list = dlvGroups(), show = list.slice(0, 60), edg = dlvEditing() ? U.dlvEdit : null;
+  const rows = show.map((es) => { const e = es[0];
+    return `<tr${e.group === edg ? ' style="outline:2px solid var(--accent, #2a6fdb)"' : ''}><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(kl[e.kind] ?? e.kind)}</td><td>${esc(dlvPlace(e.kind, 'from', e.from))}</td><td>${esc(dlvPlace(e.kind, 'to', e.to))}</td><td>${es.map((x) => esc(x.item + ' · ' + dlvAmt(x))).join('<br>')}</td><td class="tiny">${esc(dlvBy(e))}</td>${hq ? `<td style="white-space:nowrap"><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="dvVoid" data-v="${esc(e.group)}">Void</button><button class="btn sm primary" data-act="dvEdit" data-v="${esc(e.group)}" aria-label="Edit the delivery of ${esc(e.date)}">Edit</button></div></td>` : ''}</tr>`; }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${list.length ? '<div class="row noprint" style="gap:6px"><button class="btn sm" data-act="dvExpOpen">Export</button></div>' : ''}</div>${list.length ? `<div class="scroll"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>${list.length > show.length ? `<div class="tiny">The latest ${show.length} of ${list.length} deliveries. Export lists all.</div>` : ''}` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+@@TRP-REPLACE@@
+  const hq = isHQ(), all = dlvGroups(), list = dlvShown(), note = dlvNoteHtml(list, all.length);
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${all.length ? '<div class="row noprint" style="gap:6px"><button class="btn sm" data-act="dvExpOpen">Export</button></div>' : ''}</div>${all.length ? `<div class="scroll"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th><th></th></tr>${dlvFiltRow(all)}</thead><tbody id="dv-tb">${dlvRowsHtml(list)}</tbody></table></div><div class="tiny" id="dv-note">${esc(note)}</div>` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const dlvExpLabel = (now) => `${stkNT() ? 'Non-Tuna' : 'Tuna'} · ${isHQ() ? 'all deliveries' : 'deliveries of your cold storages and commissaries'} · as of ${stampText(now)}`;
+@@TRP-REPLACE@@
+const dlvExpLabel = (now) => `${stkNT() ? 'Non-Tuna' : 'Tuna'} · ${isHQ() ? 'all deliveries' : 'deliveries of your cold storages and commissaries'}${dlvFOn() ? ' · filtered: ' + dlvFTxt() : ''} · as of ${stampText(now)}`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const n = dlvGroups().length, off = DOWNLOADS ? '' : ' disabled';
+@@TRP-REPLACE@@
+  const n = dlvShown().length, off = DOWNLOADS ? '' : ' disabled';
+@@TRP-END@@
+@@TRP-FIND@@
+  const gs = dlvGroups(); if (!gs.length) return toast('No deliveries to export.', true);
+@@TRP-REPLACE@@
+  const gs = dlvShown(); if (!gs.length) return toast('No deliveries to export.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+  const gs = dlvGroups(); if (!gs.length) return toast('No deliveries to view.', true);
+@@TRP-REPLACE@@
+  const gs = dlvShown(); if (!gs.length) return toast('No deliveries to view.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dvExpOpen': return openModal({ kind: 'dvExp' });
+    case 'dvXlsx': if (U.modal?.kind === 'dvExp') { U.modal = null; renderModal(true); } return dlvXlsx();
+@@TRP-REPLACE@@
+    case 'dvExpOpen': return openModal({ kind: 'dvExp' });
+    case 'dvFClear': U.dvF = {}; return render(true);
+    case 'dvXlsx': if (U.modal?.kind === 'dvExp') { U.modal = null; renderModal(true); } return dlvXlsx();
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'cmQcost' || key === 'cmQcogs') { U[key] = val; cmFilterRows(key.slice(3)); return; }   // patch288: Finance › COGS search, rows only
+  if (key === 'menuQ') { U.menuQ = val; menuFilterRows(); return; }   // Settings › Menu search: rows only
+@@TRP-REPLACE@@
+  if (key === 'cmQcost' || key === 'cmQcogs') { U[key] = val; cmFilterRows(key.slice(3)); return; }   // patch288: Finance › COGS search, rows only
+  if (key.startsWith('dvF_')) { (U.dvF ??= {})[key.slice(4)] = val; dlvFiltRefresh(); return; }   // patch510
+  if (key === 'menuQ') { U.menuQ = val; menuFilterRows(); return; }   // Settings › Menu search: rows only
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'dvRedraw') { dlvKeep(); render(true); return; }   // patch497: Deliveries: kind, From, item or unit changed
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'tnLineItem') { tunaKeep(); render(true); return; }   // Tuna stock in: item changed (quantity box follows its unit type)
+    if (t.dataset?.chg === 'dvFilt') { (U.dvF ??= {})[t.dataset.v] = t.value; dlvFiltRefresh(); return; }   // patch510
+    if (t.dataset?.chg === 'dvRedraw') { dlvKeep(); render(true); return; }   // patch497: Deliveries: kind, From, item or unit changed
+@@TRP-END@@
