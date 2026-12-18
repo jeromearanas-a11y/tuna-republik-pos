@@ -1,0 +1,138 @@
+@@TRP-FIND@@
+  if (kind === 'COM2BR') { const r = tunaStockLv()[from]?.[tunaCanon(it)]; return [r?.g || 0, r?.q || 0]; }
+  const r = csStockLv()[from]?.[tunaCanon(it)]; return [(r?.ig || 0) - (r?.og || 0), (r?.iq || 0) - (r?.oq || 0)];
+}
+@@TRP-REPLACE@@
+  const [bg, bq] = dlvBack(kind, from, it);   // patch504: while editing, the delivery being edited counts as back at From
+  if (kind === 'COM2BR') { const r = tunaStockLv()[from]?.[tunaCanon(it)]; return [(r?.g || 0) + bg, (r?.q || 0) + bq]; }
+  const r = csStockLv()[from]?.[tunaCanon(it)]; return [(r?.ig || 0) - (r?.og || 0) + bg, (r?.iq || 0) - (r?.oq || 0) + bq];
+}
+// patch504: Deliveries › Edit (Head Office, like Void): the delivery's items are changed in place; items taken out are voided
+const dlvGrp = (g) => Object.values(S.delivery ?? {}).filter((e) => e && e.group === g && !e.voided && !e.cleared && lineOf(e) === stkLine());
+const dlvEditing = () => { const es = U.dlvEdit && isHQ() ? dlvGrp(U.dlvEdit) : []; return es.length ? es : null; };
+function dlvBack(kind, from, it) {
+  const es = dlvEditing(); let g = 0, q = 0; if (!es || kind === 'SUP2CS') return [0, 0];
+  for (const e of es) if (e.kind !== 'SUP2CS' && e.from === from && (e.kind === 'COM2BR') === (kind === 'COM2BR') && tunaCanon(e.item) === tunaCanon(it)) { g += e.grams || 0; q += e.qty || 0; }
+  return [g, q];
+}
+function dlvEdit(g) {
+  if (!needHQ()) return;
+  const es = dlvGrp(g); if (!es.length) return toast('This delivery is no longer on the list.', true);
+  dlvKeep(); if (!U.dlvEdit) U.dlvPrev = U.dlv ?? {};
+  const e = es[0], ln = (x) => (tunaUnitOf(x.item) !== 'kg' ? { item: x.item, amt: String(x.qty ?? '') } : !x.grams ? { item: x.item, u: 'pc', amt: String(x.qty ?? '') } : x.boxes && x.kgBox ? { item: x.item, u: 'kg', bx: String(x.boxes), amt: String(x.kgBox / 1000) } : { item: x.item, u: 'kg', amt: String(x.grams / 1000) });
+  U.dlvEdit = g; U.dlv = { kind: e.kind, from: e.from, to: e.to, date: e.date, ref: e.ref ?? '', lines: es.map(ln) };
+  render(true); const sc = $('loanscroll'); if (sc) sc.scrollTop = 0;
+  toast(`Editing the delivery of ${e.date}, ${dlvPlace(e.kind, 'from', e.from)} → ${dlvPlace(e.kind, 'to', e.to)}. Change it above, then Save changes.`);
+}
+function dlvEditDone() { U.dlvEdit = null; U.dlv = U.dlvPrev ?? {}; U.dlvPrev = null; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const head = `<h2 style="font-size:16px">New delivery · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>`;
+@@TRP-REPLACE@@
+  const ed = dlvEditing(), head = `<h2 style="font-size:16px">${ed ? 'Edit delivery' : 'New delivery'} · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${ed ? `<div class="note">Editing the delivery of ${esc(ed[0].date)} (${esc(dlvPlace(ed[0].kind, 'from', ed[0].from))} → ${esc(dlvPlace(ed[0].kind, 'to', ed[0].to))}, ${ed.length} item${ed.length === 1 ? '' : 's'}). Change it, then Save changes. The stock moves to match.</div>` : ''}`;   // patch504
+@@TRP-END@@
+@@TRP-FIND@@
+    ${items.length ? `${lines.map(row).join('')}<div class="row" style="margin:8px 0"><button class="btn sm" data-act="dvLine">+ Add item</button></div><div class="row"><button class="btn primary grow" data-act="dvSave">Save delivery</button></div>` : '<div class="note">No products yet.</div>'}</div>`;
+@@TRP-REPLACE@@
+    ${items.length ? `${lines.map(row).join('')}<div class="row" style="margin:8px 0"><button class="btn sm" data-act="dvLine">+ Add item</button></div><div class="row">${ed ? '<button class="btn" data-act="dvEditCancel">Cancel</button>' : ''}<button class="btn primary grow" data-act="dvSave">${ed ? 'Save changes' : 'Save delivery'}</button></div>` : '<div class="note">No products yet.</div>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp(), group = 'dvg' + uid(), ref = cleanText(d.ref, 80);
+@@TRP-REPLACE@@
+  const st = meStamp(), group = 'dvg' + uid(), ref = cleanText(d.ref, 80), ed = dlvEditing();
+  if (ed) {   // patch504: same delivery (group, first saved by) with the new details; items taken out are voided
+    const o0 = ed[0], keep = { group: o0.group, createdAt: o0.createdAt, by: o0.by, byName: o0.byName, byRole: o0.byRole };
+    out.forEach((l, i) => { const id = ed[i]?.id ?? 'dv' + uid(); save('delivery', id, { id, kind, from: d.from, to: d.to, ...l, ...stkTag(), ref: ref || null, date, ...keep, voided: false, editedAt: st.at, editedBy: st.by, editedByName: st.name }); });
+    for (const o of ed.slice(out.length)) save('delivery', o.id, { ...clone(o), voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name, editRemoved: true });
+    dlvEditDone(); render(true);
+    return toast(`Delivery updated: ${out.length} item${out.length === 1 ? '' : 's'}, ${dlvPlace(kind, 'from', d.from)} → ${dlvPlace(kind, 'to', d.to)}.`);
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = meStamp(); for (const e of es) save('delivery', e.id, { ...clone(e), voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name });
+  render(true); toast('Delivery voided.');
+@@TRP-REPLACE@@
+  const st = meStamp(); for (const e of es) save('delivery', e.id, { ...clone(e), voided: true, voidedAt: st.at, voidedBy: st.by, voidedByName: st.name });
+  if (U.dlvEdit === g) dlvEditDone();   // patch504
+  render(true); toast('Delivery voided.');
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function dlvListCard() {
+@@TRP-REPLACE@@
+}
+function dlvGroups() {   // patch504: the deliveries this person sees, newest first, one entry per delivery (its items)
+  const hq = isHQ(), mine = new Set([...csMine(), ...stkComs()]), gs = new Map();
+  for (const e of dlvList()) { if (!hq && !mine.has(e.from) && !mine.has(e.to)) continue; if (!gs.has(e.group)) gs.set(e.group, []); gs.get(e.group).push(e); }
+  return [...gs.values()].sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[0].createdAt - a[0].createdAt);
+}
+const dlvBy = (e) => [e.ref, e.byName, e.editedByName ? 'edited by ' + e.editedByName : ''].filter(Boolean).join(' · ');
+function dlvListCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const hq = isHQ(), mine = new Set([...csMine(), ...stkComs()]), gs = new Map(), kl = Object.fromEntries(DLV_KINDS);
+  for (const e of dlvList()) { if (!hq && !mine.has(e.from) && !mine.has(e.to)) continue; if (!gs.has(e.group)) gs.set(e.group, []); gs.get(e.group).push(e); }
+  const list = [...gs.values()].sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[0].createdAt - a[0].createdAt), show = list.slice(0, 60);
+@@TRP-REPLACE@@
+  const hq = isHQ(), kl = Object.fromEntries(DLV_KINDS), list = dlvGroups(), show = list.slice(0, 60), edg = dlvEditing() ? U.dlvEdit : null;
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<tr><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(kl[e.kind] ?? e.kind)}</td><td>${esc(dlvPlace(e.kind, 'from', e.from))}</td><td>${esc(dlvPlace(e.kind, 'to', e.to))}</td><td>${es.map((x) => esc(x.item + ' · ' + dlvAmt(x))).join('<br>')}</td><td class="tiny">${esc([e.ref, e.byName].filter(Boolean).join(' · '))}</td>${hq ? `<td><button class="btn sm" data-act="dvVoid" data-v="${esc(e.group)}">Void</button></td>` : ''}</tr>`; }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${list.length ? `<div class="scroll"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>${list.length > show.length ? `<div class="tiny">The latest ${show.length} of ${list.length} deliveries.</div>` : ''}` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+@@TRP-REPLACE@@
+    return `<tr${e.group === edg ? ' style="outline:2px solid var(--accent, #2a6fdb)"' : ''}><td style="white-space:nowrap">${esc(e.date)}</td><td>${esc(kl[e.kind] ?? e.kind)}</td><td>${esc(dlvPlace(e.kind, 'from', e.from))}</td><td>${esc(dlvPlace(e.kind, 'to', e.to))}</td><td>${es.map((x) => esc(x.item + ' · ' + dlvAmt(x))).join('<br>')}</td><td class="tiny">${esc(dlvBy(e))}</td>${hq ? `<td style="white-space:nowrap"><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="dvVoid" data-v="${esc(e.group)}">Void</button><button class="btn sm primary" data-act="dvEdit" data-v="${esc(e.group)}" aria-label="Edit the delivery of ${esc(e.date)}">Edit</button></div></td>` : ''}</tr>`; }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Deliveries · ${stkNT() ? 'Non-Tuna' : 'Tuna'}</h2>${list.length ? '<div class="row noprint" style="gap:6px"><button class="btn sm" data-act="dvExpOpen">Export</button></div>' : ''}</div>${list.length ? `<div class="scroll"><table class="stk" aria-label="Deliveries"><thead><tr><th>Date</th><th>Delivery</th><th>From</th><th>To</th><th>Items</th><th>Ref. · by</th>${hq ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>${list.length > show.length ? `<div class="tiny">The latest ${show.length} of ${list.length} deliveries. Export lists all.</div>` : ''}` : '<div class="tiny">No deliveries yet.</div>'}</div>`;
+}
+// patch504: Deliveries › Export: Excel workbook or View PDF of every delivery on the list (not only the latest 60)
+const dlvExpLabel = (now) => `${stkNT() ? 'Non-Tuna' : 'Tuna'} · ${isHQ() ? 'all deliveries' : 'deliveries of your cold storages and commissaries'} · as of ${stampText(now)}`;
+function dvExpModal() {
+  const n = dlvGroups().length, off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export deliveries"><h2 style="font-size:18px">Export deliveries</h2><div class="tiny">${esc(dlvExpLabel(Date.now()))} · ${n} deliver${n === 1 ? 'y' : 'ies'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="dvXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per item: Date, Delivery, From, To, Item, No. of boxes, Kg per box, Kg, Pcs / qty, Ref. and by.</span></span></button>
+    <button class="expopt" data-act="dvPdfView">${exportTile('pdf')}<span><b>View PDF</b><span class="tiny">The deliveries list as a PDF, shown here first. Save it or open it in a new tab from there.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving Excel files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+function dlvXlsx() {
+  const gs = dlvGroups(); if (!gs.length) return toast('No deliveries to export.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const now = Date.now(), kl = Object.fromEntries(DLV_KINDS), name = `deliveries-${stkNT() ? 'non-tuna' : 'tuna'}-${dayKey(now)}.xlsx`;
+  const head = ['Date', 'Delivery', 'From', 'To', 'Item', 'No. of boxes', 'Kg per box', 'Kg', 'Pcs / qty', 'Amount', 'Ref.', 'By', 'Edited by'].map((h) => ({ b: h }));
+  const rows = gs.flatMap((es) => es.map((e) => [e.date, kl[e.kind] ?? e.kind, dlvPlace(e.kind, 'from', e.from), dlvPlace(e.kind, 'to', e.to), e.item, e.boxes || '', e.kgBox ? { n: e.kgBox / 1000 } : '', e.grams ? { n: e.grams / 1000 } : '', e.qty || '', dlvAmt(e), e.ref || '', e.byName || '', e.editedByName || '']));
+  const sheet = { name: 'Deliveries', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Deliveries · ' + (stkNT() ? 'Non-Tuna' : 'Tuna') }], [dlvExpLabel(now)], [`${gs.length} deliveries, one row per item. Voided deliveries are left out.`], [], head, ...rows] };
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+async function dlvPdf() {
+  const gs = dlvGroups(); if (!gs.length) return toast('No deliveries to view.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const now = Date.now(), kl = Object.fromEntries(DLV_KINDS), ln = stkNT() ? 'Non-Tuna' : 'Tuna', NL = String.fromCharCode(10), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36;
+  const clean = (v) => [...String(v ?? '').replace(/→/g, '->').replace(/₱/g, 'PHP ')].filter((c) => c.charCodeAt(0) < 256 || '·×–…›'.includes(c)).join('');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(clean('Tuna Republik · Deliveries · ' + ln), M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(dlvExpLabel(now) + ` · ${gs.length} deliveries`), M, 60);
+  doc.autoTable({ head: [['Date', 'Delivery', 'From', 'To', 'Items', 'Ref. · by']], body: gs.map((es) => { const e = es[0]; return [e.date, kl[e.kind] ?? e.kind, dlvPlace(e.kind, 'from', e.from), dlvPlace(e.kind, 'to', e.to), es.map((x) => x.item + ' · ' + dlvAmt(x)).join(NL), dlvBy(e)].map(clean); }),
+    startY: 72, theme: 'grid', margin: { left: M, right: M }, styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' }, columnStyles: { 0: { cellWidth: 64 }, 4: { cellWidth: 230 } } });
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, doc.internal.pageSize.getHeight() - 16); doc.setTextColor(0);
+  const name = `deliveries-${stkNT() ? 'non-tuna' : 'tuna'}-${dayKey(now)}.pdf`;
+  pdfViewer('Deliveries · ' + ln, doc.output('arraybuffer'), name);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch406
+    else if (m.kind === 'scReset') html = scResetModal();   // patch409
+@@TRP-REPLACE@@
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch406
+    else if (m.kind === 'dvExp') html = dvExpModal();   // patch504
+    else if (m.kind === 'scReset') html = scResetModal();   // patch409
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dvVoid': return dlvVoid(v);
+    case 'csVoid': return csVoid(v);
+@@TRP-REPLACE@@
+    case 'dvVoid': return dlvVoid(v);
+    case 'dvEdit': return dlvEdit(v);   // patch504
+    case 'dvEditCancel': dlvEditDone(); break;
+    case 'dvExpOpen': return openModal({ kind: 'dvExp' });
+    case 'dvXlsx': if (U.modal?.kind === 'dvExp') { U.modal = null; renderModal(true); } return dlvXlsx();
+    case 'dvPdfView': if (U.modal?.kind === 'dvExp') { U.modal = null; renderModal(true); } return dlvPdf();
+    case 'csVoid': return csVoid(v);
+@@TRP-END@@
