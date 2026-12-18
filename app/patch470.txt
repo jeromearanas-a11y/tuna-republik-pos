@@ -1,0 +1,69 @@
+@@TRP-FIND@@
+.msday tfoot td{bottom:0;border-top:1px solid var(--ring)}
+@media (max-width:480px){.msales{padding:14px}.msales table{font-size:13px}.msales th,.msales td{padding-left:4px;padding-right:4px}.msales th{font-size:10.5px;letter-spacing:0}}
+@@TRP-REPLACE@@
+.msday tfoot td{bottom:0;border-top:1px solid var(--ring)}
+.msales tr.msopen>td{border-bottom:0}.msales tr.msdet>td{padding:0 0 12px 12px}   /* patch470: a branch's sales per day, right below the branch */
+.msdetin{border-left:3px solid var(--brand);border-radius:0 8px 8px 0;background:var(--brand-soft);padding:6px 10px 8px;display:grid;gap:6px}
+.msdetin table{background:transparent}.msdetin td:first-child{white-space:nowrap}.msdetin tfoot td{border-top:1px solid var(--ring)}
+@media (max-width:480px){.msales{padding:14px}.msales table{font-size:13px}.msales th,.msales td{padding-left:4px;padding-right:4px}.msales th{font-size:10.5px;letter-spacing:0}}
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = Object.keys(a.byBranch).map((b) => [b, aggregatePeriod(m.orders, m.from, m.to, b).grossCents]).sort((x, y) => y[1] - x[1]), none = branchesIn(m.br).filter((b) => !(b in a.byBranch));
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div class="mshd"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${monthSpan(m)} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>${rows.length ? monthExpBtn() : ''}</div>
+@@TRP-REPLACE@@
+  const rows = Object.keys(a.byBranch).map((b) => [b, aggregatePeriod(m.orders, m.from, m.to, b).grossCents]).sort((x, y) => y[1] - x[1]), none = branchesIn(m.br).filter((b) => !(b in a.byBranch));
+  const open = U.modal?.b && rows.some(([b]) => b === U.modal.b) ? U.modal.b : null;   // patch470: the branch whose days show below it
+  return `<div class="scrim"><div class="modal msales" role="dialog" aria-label="Monthly Sales details"><div class="mshd"><div><h2 style="font-size:18px">${m.title}</h2><div class="tiny">${monthSpan(m)} · ${m.br ? esc(branchName(m.br)) : 'All branches'}</div></div>${rows.length ? monthExpBtn() : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Gross Sales</th><th class="r">Average Sales/day</th></tr></thead><tbody>${rows.map(([b, c]) => `<tr><td style="padding-top:0;padding-bottom:0"><button type="button" data-act="monthDays" data-v="${esc(b)}" aria-label="${esc(branchName(b))}, sales per day" style="background:none;border:0;padding:10px 0;min-height:44px;width:100%;font:inherit;font-weight:600;text-align:left;color:var(--brand-text);text-decoration:underline;cursor:pointer">${esc(branchName(b))} ›</button></td><td class="r">${peso(c)}</td><td class="r">${avg(c)}</td></tr>`).join('')}</tbody>${rows.length > 1 ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(a.grossCents)}</b></td><td class="r"><b>${avg(a.grossCents)}</b></td></tr></tfoot>` : ''}</table></div>` : '<div class="empty">No sales yet this month.</div>'}
+@@TRP-REPLACE@@
+    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Branch</th><th class="r">Gross Sales</th><th class="r">Average Sales/day</th></tr></thead><tbody>${rows.map(([b, c]) => `<tr${open === b ? ' class="msopen"' : ''}><td style="padding-top:0;padding-bottom:0"><button type="button" data-act="monthDays" data-v="${esc(b)}" aria-expanded="${open === b}" aria-label="${esc(branchName(b))}, sales per day" style="background:none;border:0;padding:10px 0;min-height:44px;width:100%;font:inherit;font-weight:600;text-align:left;color:var(--brand-text);text-decoration:underline;cursor:pointer">${esc(branchName(b))} ${open === b ? '▾' : '›'}</button></td><td class="r">${peso(c)}</td><td class="r">${avg(c)}</td></tr>${open === b ? `<tr class="msdet"><td colspan="3">${monthDaysBlock(b)}</td></tr>` : ''}`).join('')}</tbody>${rows.length > 1 ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(a.grossCents)}</b></td><td class="r"><b>${avg(a.grossCents)}</b></td></tr></tfoot>` : ''}</table></div>` : '<div class="empty">No sales yet this month.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows.length ? `<div class="tiny">Click a branch to see its sales per day.</div><div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+    ${slipHiddenBtn()}<button class="btn" data-act="closeModal">Close</button></div></div>`;
+@@TRP-REPLACE@@
+    ${rows.length ? `<div class="tiny">Click a branch to see its sales per day below it; click it again to close.</div><div class="tiny">Average = gross sales ÷ ${m.days} day${m.days === 1 ? '' : 's'}. Gross sales ${peso(a.grossCents)}${a.discountCents ? ` − discounts ${peso(a.discountCents)}` : ''}${a.serviceChargeCents ? ` + service charge ${peso(a.serviceChargeCents)}` : ''} = Monthly Sales ${peso(a.totalCents)}.</div>` : ''}
+    ${slipHiddenBtn(open ?? undefined)}<button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+// patch470: one branch's sales per day, shown right below the branch in the Monthly Sales pop-up (Date, Sales per day, No. of Order Slip)
+function monthDaysBlock(b) {
+  const m = monthSales(), by = {}; let cents = 0, slips = 0;
+  for (const o of monthPaid(m, b)) { const d = dayKey(o.paidAt); by[d] = by[d] ?? { c: 0, n: 0 }; by[d].c += o.pricing.grossCents; by[d].n++; cents += o.pricing.grossCents; slips++; }
+  const rows = Object.keys(by).sort().map((d) => `<tr><td>${monthDayName(d)}</td><td class="r">${peso(by[d].c)}</td><td class="r" style="padding-top:0;padding-bottom:0"><button type="button" data-act="monthSlips" data-v="${d}" aria-haspopup="dialog" aria-label="${by[d].n} order slip${by[d].n === 1 ? '' : 's'} on ${monthDayName(d)}, view" style="background:none;border:0;padding:10px 0 10px 16px;min-width:56px;min-height:44px;font:inherit;font-weight:600;text-align:right;color:var(--brand-text);text-decoration:underline;cursor:pointer">${by[d].n} ›</button></td></tr>`).join('');
+  return `<div class="msdetin" role="region" aria-label="${esc(branchName(b))}, sales per day">${rows ? `<table><thead><tr><th>Date</th><th class="r">Sales per day</th><th class="r">No. of Order Slip</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="r"><b>${peso(cents)}</b></td><td class="r"><b>${slips}</b></td></tr></tfoot></table>
+    <div class="tiny">Click the number of order slips to see them. Only dates with sales are listed. Gross sales, before discounts; each paid order counts as one order slip, on the day it was paid.</div>` : '<div class="tiny">No sales yet this month.</div>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+function monthExpTable() {   // the table on screen as a report table ({ title, scope, head, rows, foot, num, note }) and its file name
+  const { b, d } = U.modal ?? {}, m = monthSales(), slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), ch = m.ch === 'ONLINE' ? 'Online' : m.ch === 'LOCAL' ? 'Walk-in' : '';
+@@TRP-REPLACE@@
+// patch470: with a branch open below its row, Export saves the branch list and that branch's days together
+const monthExpTs = (o = U.modal ?? {}) => (o.b && !o.d ? [monthExpTable({}), monthExpTable(o)] : [monthExpTable(o)]);
+function monthExpTable(o = U.modal ?? {}) {   // the table on screen as a report table ({ title, scope, head, rows, foot, num, note }) and its file name
+  const { b, d } = o, m = monthSales(), slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), ch = m.ch === 'ONLINE' ? 'Online' : m.ch === 'LOCAL' ? 'Walk-in' : '';
+@@TRP-END@@
+@@TRP-FIND@@
+  const t = monthExpTable(), off = DOWNLOADS ? '' : ' disabled';
+@@TRP-REPLACE@@
+  const ts = monthExpTs(), t = { ...ts[ts.length - 1], title: ts.map((x) => x.title).join(' + ') }, off = DOWNLOADS ? '' : ' disabled';
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b ? (m.d ? `<div inert>${monthDaysModal(m.b)}</div>${monthSlipsModal(m.b, m.d)}` : monthDaysModal(m.b)) : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); if (m.x) html = `<div inert>${html}</div>${monthExpModal()}`; else if (m.r) html = `<div inert>${html}</div>${dash0(() => slipHiddenModal(m.b, m.d))}`; }   // patch443, patch444, patch445
+@@TRP-REPLACE@@
+    else if (m.kind === 'monthSales') { const f = () => (m.b && m.d ? `<div inert>${monthSalesModal()}</div>${monthSlipsModal(m.b, m.d)}` : monthSalesModal()); html = U.tab === 'dashboard' ? dash0(f) : f(); if (m.x) html = `<div inert>${html}</div>${monthExpModal()}`; else if (m.r) html = `<div inert>${html}</div>${dash0(() => slipHiddenModal(m.b, m.d))}`; }   // patch443, patch444, patch445
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'monthDays': return openModal({ kind: 'monthSales', b: v });
+@@TRP-REPLACE@@
+    case 'monthDays': return openModal(U.modal?.kind === 'monthSales' && U.modal.b === v && !U.modal.d ? { kind: 'monthSales' } : { kind: 'monthSales', b: v });   // patch470: click the open branch again to close it
+@@TRP-END@@
+@@TRP-FIND@@
+      const t = name === 'monthExpBack' ? null : monthExpTable(), { x, ...back } = U.modal; openModal(back);
+      return !t ? undefined : name === 'monthPdf' ? tablesPdf([t], t.title, t.file + '.pdf') : tablesXlsx([t], t.file + '.xlsx');
+@@TRP-REPLACE@@
+      const ts = name === 'monthExpBack' ? null : monthExpTs(), t = ts?.[ts.length - 1], { x, ...back } = U.modal; openModal(back);
+      return !t ? undefined : name === 'monthPdf' ? tablesPdf(ts, ts.map((y) => y.title).join(' + '), t.file + '.pdf') : tablesXlsx(ts, t.file + '.xlsx');
+@@TRP-END@@
