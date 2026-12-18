@@ -1,0 +1,24 @@
+@@TRP-FIND@@
+}
+function csStockCard() {
+@@TRP-REPLACE@@
+}
+const CS_CARD_HIDE = ['San Francisco Storage'];   // patch495: cold storages left out of Cold Storage › Cold Storage › Cold storage stock (and its Excel / PDF); still in the List, the Grand Total and Stock-in
+const csCardShow = (s) => !CS_CARD_HIDE.includes(s);
+function csStockCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const { cur, all, lv, groups: g0, shown } = csGroups(), groups = g0.filter(([, l]) => l.length), hq = isHQ();   // patch494: cold storages only, no Commissary stock
+@@TRP-REPLACE@@
+  const { cur, all, lv, groups: g0, shown: s0 } = csGroups(), groups = g0.map(([t, l]) => [t, l.filter(csCardShow)]).filter(([, l]) => l.length), shown = s0.filter(csCardShow), hq = isHQ();   // patch494: cold storages only, no Commissary stock; patch495: CS_CARD_HIDE left out
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const [t, l] of groups) for (const s of l) for (const it of csByKg(lv[s] ?? {})) out.push({ grp: t, s, it, r: lv[s][it] });   // patch494: Commissary stock left out   // patch389: most kg on hand first; patch411: the commissary's own stock first
+@@TRP-REPLACE@@
+  for (const [t, l] of groups) for (const s of l.filter(csCardShow)) for (const it of csByKg(lv[s] ?? {})) out.push({ grp: t, s, it, r: lv[s][it] });   // patch494: Commissary stock left out; patch495: CS_CARD_HIDE too   // patch389: most kg on hand first; patch411: the commissary's own stock first
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!g) for (const [t, l] of groups) for (const s of l) put(`${s}  ·  ${t}`, lv[s] ?? {});   // patch494: Commissary stock left out
+@@TRP-REPLACE@@
+  if (!g) for (const [t, l] of groups) for (const s of l.filter(csCardShow)) put(`${s}  ·  ${t}`, lv[s] ?? {});   // patch494: Commissary stock left out
+@@TRP-END@@
