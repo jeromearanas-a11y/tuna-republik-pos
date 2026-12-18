@@ -1,0 +1,47 @@
+@@TRP-FIND@@
+function dlvEditDone() { U.dlvEdit = null; U.dlv = U.dlvPrev ?? {}; U.dlvPrev = null; }
+const dlvHandTxt = (g, q, it) => (tunaUnitOf(it) === 'kg' ? [kgN(g) + ' kg', q ? cnum(q) + ' ' + pcWord(it) : ''].filter(Boolean).join(' + ') : tnQtyItem(q, it) || '0');
+@@TRP-REPLACE@@
+function dlvEditDone() { U.dlvEdit = null; U.dlv = U.dlvPrev ?? {}; U.dlvPrev = null; }
+function dlvHandAll(kind, place, items) {   // patch507: [grams, qty] of every item at one place (From; for a supplier delivery, the To cold storage), worked out once
+  const st = kind === 'COM2BR' ? tunaStockLv() : csStockLv(), m = {};
+  for (const it of items) { const r = st[place]?.[tunaCanon(it)], [bg, bq] = dlvBack(kind, place, it); m[it] = kind === 'COM2BR' ? [(r?.g || 0) + bg, (r?.q || 0) + bq] : [(r?.ig || 0) - (r?.og || 0) + bg, (r?.iq || 0) - (r?.oq || 0) + bq]; }
+  return m;
+}
+const dlvHandTxt = (g, q, it) => (tunaUnitOf(it) === 'kg' ? [kgN(g) + ' kg', q ? cnum(q) + ' ' + pcWord(it) : ''].filter(Boolean).join(' + ') : tnQtyItem(q, it) || '0');
+@@TRP-END@@
+@@TRP-FIND@@
+const dlvHandTxt = (g, q, it) => (tunaUnitOf(it) === 'kg' ? [kgN(g) + ' kg', q ? cnum(q) + ' ' + pcWord(it) : ''].filter(Boolean).join(' + ') : tnQtyItem(q, it) || '0');
+const dlvTotTxt = (bx, kg) => { const b = String(bx ?? '').trim(), s = String(kg ?? '').trim(), k = Number(s), n = b === '' ? 1 : Number(b); return s && Number.isFinite(k) && k > 0 && Number.isInteger(n) && n > 0 ? kgN(gramsFromKg(k) * n) + ' kg' : '– kg'; };   // patch502: boxes x kg per box
+@@TRP-REPLACE@@
+const dlvHandTxt = (g, q, it) => (tunaUnitOf(it) === 'kg' ? [kgN(g) + ' kg', q ? cnum(q) + ' ' + pcWord(it) : ''].filter(Boolean).join(' + ') : tnQtyItem(q, it) || '0');
+const dlvWarn = (g, q, l, inPc) => { const it = l.item, u = tunaUnitOf(it), a = Number(String(l.amt ?? '').trim()), bs = String(l.bx ?? '').trim(), nb = bs === '' ? 1 : Number(bs); if (!(a > 0) || !(nb > 0)) return ''; const kg = u === 'kg' && !inPc; if (kg ? gramsFromKg(a) * nb > g : a > q + 1e-9) return 'More than on hand.'; return ''; };   // patch507: live stock check
+const dlvTotTxt = (bx, kg) => { const b = String(bx ?? '').trim(), s = String(kg ?? '').trim(), k = Number(s), n = b === '' ? 1 : Number(b); return s && Number.isFinite(k) && k > 0 && Number.isInteger(n) && n > 0 ? kgN(gramsFromKg(k) * n) + ' kg' : '– kg'; };   // patch502: boxes x kg per box
+@@TRP-END@@
+@@TRP-FIND@@
+  const d = U.dlv ?? {}, kind = dlvKindOf(d.kind), { froms, f, tos } = dlvOpts(kind, d.from), to = tos.includes(d.to) ? d.to : tos[0] ?? '', items = tunaItems(), lines = d.lines?.length ? d.lines : [{}];
+  const opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`, none = (id) => `<select id="${id}" disabled><option value="">None yet</option></select>`;
+@@TRP-REPLACE@@
+  const d = U.dlv ?? {}, kind = dlvKindOf(d.kind), { froms, f, tos } = dlvOpts(kind, d.from), to = tos.includes(d.to) ? d.to : tos[0] ?? '', items = tunaItems(), lines = d.lines?.length ? d.lines : [{}];
+  const hp = kind === 'SUP2CS' ? to : f, hand = hp ? dlvHandAll(kind, hp, items) : {}, hpName = hp ? dlvPlace(kind, kind === 'SUP2CS' ? 'to' : 'from', hp) : '';   // patch507: stock per item
+  const opt = (val, label, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`, none = (id) => `<select id="${id}" disabled><option value="">None yet</option></select>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && f && kind !== 'SUP2CS' ? dlvOnHand(kind, f, l.item) : [0, 0], bxOn = (kind === 'CS2CS' || kind === 'SUP2CS') && u === 'kg' && !inPc, sym = (t) => `<div style="padding-bottom:10px;font-weight:700">${t}</div>`;
+    return `<div class="row" data-dvline style="gap:8px;align-items:flex-end;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--grid)">
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw">${opt('', 'Choose item', !u)}${items.map((it) => opt(it, it, it === l.item)).join('')}</select></div>
+@@TRP-REPLACE@@
+    const u = items.includes(l.item) ? tunaUnitOf(l.item) : '', inPc = u === 'kg' && l.u === 'pc', [g, q] = u && hp ? hand[l.item] ?? [0, 0] : [0, 0], chk = u && hp && kind !== 'SUP2CS', bxOn = (kind === 'CS2CS' || kind === 'SUP2CS') && u === 'kg' && !inPc, sym = (t) => `<div style="padding-bottom:10px;font-weight:700">${t}</div>`;
+    return `<div class="row" data-dvline ${chk ? `data-hand="${g}|${q}"` : ''} style="gap:8px;align-items:flex-end;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--grid)">
+      <div class="field grow" style="margin:0;min-width:150px"><label for="dv-li-${i}">Item ${i + 1}</label><select id="dv-li-${i}" class="dv-li" data-chg="dvRedraw">${opt('', 'Choose item', !u)}${items.map((it) => opt(it, hp ? `${it} · ${dlvHandTxt(...(hand[it] ?? [0, 0]), it)}` : it, it === l.item)).join('')}</select></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      ${u && f && kind !== 'SUP2CS' ? `<div class="tiny" style="flex:1 1 100%">On hand at ${esc(f)}: ${esc(dlvHandTxt(g, q, l.item))}</div>` : ''}</div>`;
+@@TRP-REPLACE@@
+      ${u && hp ? `<div class="tiny" style="flex:1 1 100%">${kind === 'SUP2CS' ? 'Now at' : 'On hand at'} ${esc(hpName)}: <b>${esc(dlvHandTxt(g, q, l.item))}</b> <span data-dvwarn style="color:var(--warn);font-weight:700">${esc(chk ? dlvWarn(g, q, l, inPc) : '')}</span></div>` : ''}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('input', (e) => { const t = e.target, r = t?.closest?.('[data-dvline]'); if (!r || !(t.classList?.contains('dv-lb') || t.classList?.contains('dv-la'))) return; const o = r.querySelector('[data-dvtot]'); if (o) o.textContent = dlvTotTxt(r.querySelector('.dv-lb')?.value, r.querySelector('.dv-la')?.value); });   // patch502: Deliveries boxes x kg = total, live
+@@TRP-REPLACE@@
+  document.addEventListener('input', (e) => { const t = e.target, r = t?.closest?.('[data-dvline]'); if (!r || !(t.classList?.contains('dv-lb') || t.classList?.contains('dv-la'))) return; const o = r.querySelector('[data-dvtot]'); if (o) o.textContent = dlvTotTxt(r.querySelector('.dv-lb')?.value, r.querySelector('.dv-la')?.value); const w = r.querySelector('[data-dvwarn]'), h = r.dataset.hand; if (w && h) { const [g, q] = h.split('|').map(Number); w.textContent = dlvWarn(g, q, { item: r.querySelector('.dv-li')?.value ?? '', amt: r.querySelector('.dv-la')?.value, bx: r.querySelector('.dv-lb')?.value ?? '' }, r.querySelector('.dv-lu')?.value === 'pc'); } });   // patch502: Deliveries boxes x kg = total, live; patch507: + stock check
+@@TRP-END@@
