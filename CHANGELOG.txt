@@ -478,3 +478,4 @@ patch488 (2026-12-18): New branch order: Kinilaw, Tinola, Kebab and Sashimi boxe
 patch489 (2026-12-18): Branch order/Stock out: Kinilaw, Tinola, Kebab and Sashimi columns removed from the Summary, the Orders list and Print/PDF.
 patch490 (2026-12-18): New branch order: View details is open by default; New Order column (this line Qty) after Balance; Actual tuna used has a light gray header.
 patch491 (2026-12-18): New branch order: View details New Order column has a box per item (Kinilaw, Tinola, Kebab pax; Sashimi kg); the order saves the breakdown and the Qty is the total pax (only when there is production to show; per kilo and no-production lines keep one Qty).
+patch492 (2026-12-18): The Commissary menu button and screen heading are now named Cold Storage; help notes that give the path now say Cold Storage › ... Screen names inside (Commissary Stock-in, etc.), commissaries and the existing cold storages keep their names.

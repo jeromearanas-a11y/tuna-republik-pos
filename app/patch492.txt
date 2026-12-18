@@ -1,0 +1,177 @@
+@@TRP-FIND@@
+// ===== Commissary › Tuna stock: products (unit type, low-stock level), stock in from a supplier or another commissary, stock counts =====
+// Records (collection 'tunain'): item (product name as saved), commissary, source SUPPLIER | COMMISSARY | ADJUST (stock count) | PRODUCTION (Commissary › Productions),
+@@TRP-REPLACE@@
+// ===== Cold Storage › Tuna stock: products (unit type, low-stock level), stock in from a supplier or another commissary, stock counts =====
+// Records (collection 'tunain'): item (product name as saved), commissary, source SUPPLIER | COMMISSARY | ADJUST (stock count) | PRODUCTION (Cold Storage › Productions),
+@@TRP-END@@
+@@TRP-FIND@@
+// Unit types (Commissary › Stock-in › Edit unit types): config.units [{key, name, pl}] once edited; kg and pc are fixed (weight / whole pieces)
+@@TRP-REPLACE@@
+// Unit types (Cold Storage › Stock-in › Edit unit types): config.units [{key, name, pl}] once edited; kg and pc are fixed (weight / whole pieces)
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary & Cold Storage › Commissaries).</div>' : `
+@@TRP-REPLACE@@
+  const form = !canIn ? '<div class="note">Only Head Office records stock in.</div>' : !coms.length ? '<div class="note">Add a commissary first (Cold Storage › List of Commissary & Cold Storage › Commissaries).</div>' : `
+@@TRP-END@@
+@@TRP-FIND@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary & Cold Storage › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-REPLACE@@
+    ${!show.length ? '<div class="card"><div class="tiny">No commissaries yet. Add one in Cold Storage › List of Commissary & Cold Storage › Commissaries.</div></div>' : stkNT() ? ntCatTables(show, hq) : tunaComTables(show, hq)}
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top, or under Stock in to when All Commissary is chosen (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. The supplier list is further down this page. Stock per commissary and the summary of all commissaries are in Commissary › List of Commissary.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record tuna received by the commissary chosen at the top, or under Stock in to when All Commissary is chosen (dated today). Choose From: a supplier, or another commissary (its stock goes down by the same amount), and enter the DR / invoice / reference no. The supplier list is further down this page. Stock per commissary and the summary of all commissaries are in Cold Storage › List of Commissary.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › List of Commissary: summary of all commissaries, a stock table per commissary (Add / Edit products, stock counts) and the recent stock in (Edit / Void)
+// List of Commissary › Summary of all commissaries: totals per commissary, then each product across every commissary
+@@TRP-REPLACE@@
+// Cold Storage › List of Commissary: summary of all commissaries, a stock table per commissary (Add / Edit products, stock counts) and the recent stock in (Edit / Void)
+// List of Cold Storage › Summary of all commissaries: totals per commissary, then each product across every commissary
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Stock-in › Edit unit types: rename, word for more than one, add, remove (only when no product uses it); kg and pc are fixed
+@@TRP-REPLACE@@
+// Cold Storage › Stock-in › Edit unit types: rename, word for more than one, add, remove (only when no product uses it); kg and pc are fixed
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Commissary › Productions: a production run at a commissary uses tuna (kg) and makes products counted in pcs (Sisig, Nuggets…).
+@@TRP-REPLACE@@
+// ===== Cold Storage › Productions: a production run at a commissary uses tuna (kg) and makes products counted in pcs (Sisig, Nuggets…).
+@@TRP-END@@
+@@TRP-FIND@@
+  const form = !prCanRec() ? '<div class="note">Only Head Office records production, or someone given "Can record production" in Settings › Users.</div>' : !coms.length ? '<div class="note">Add a commissary first (Commissary › List of Commissary & Cold Storage › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Commissary › List of Commissary & Cold Storage'} › + Add product).</div>` : `
+@@TRP-REPLACE@@
+  const form = !prCanRec() ? '<div class="note">Only Head Office records production, or someone given "Can record production" in Settings › Users.</div>' : !coms.length ? '<div class="note">Add a commissary first (Cold Storage › List of Commissary & Cold Storage › Commissaries).</div>' : !made.length ? `<div class="note">Add a product counted in pcs first (${stkNT() ? 'Non-Tuna › Commissary Stock-in' : 'Cold Storage › List of Commissary & Cold Storage'} › + Add product).</div>` : `
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Commissary › Branch order: branches order what the commissary produces (Tuna Portion in pax; Tuna Panga, Tuna Belly,
+@@TRP-REPLACE@@
+// ===== Cold Storage › Branch order: branches order what the commissary produces (Tuna Portion in pax; Tuna Panga, Tuna Belly,
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny">Branch order = what the branches of ${esc(com)} ordered for ${esc(date)}. Actual production = what Commissary › Commissary Productions recorded at ${esc(com)} on that date. Difference = actual − ordered.</div>`
+@@TRP-REPLACE@@
+      <div class="tiny">Branch order = what the branches of ${esc(com)} ordered for ${esc(date)}. Actual production = what Cold Storage › Commissary Productions recorded at ${esc(com)} on that date. Difference = actual − ordered.</div>`
+@@TRP-END@@
+@@TRP-FIND@@
+// patch397: Commissary › Commissary Orders. Open branch orders (not cancelled or disapproved) grouped by the commissary that sends
+@@TRP-REPLACE@@
+// patch397: Cold Storage › Commissary Orders. Open branch orders (not cancelled or disapproved) grouped by the commissary that sends
+@@TRP-END@@
+@@TRP-FIND@@
+// patch399: Commissary › Commissary Orders › New commissary order: one commissary orders products from another (From = the commissary
+@@TRP-REPLACE@@
+// patch399: Cold Storage › Commissary Orders › New commissary order: one commissary orders products from another (From = the commissary
+@@TRP-END@@
+@@TRP-FIND@@
+  if (P.coms.length < 2) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note" style="margin-top:8px">Add at least two commissaries first (Commissary › List of Commissary &amp; Cold Storage).</div></div>`;
+@@TRP-REPLACE@@
+  if (P.coms.length < 2) return `<div class="card list" style="margin-bottom:14px">${head}<div class="note" style="margin-top:8px">Add at least two commissaries first (Cold Storage › List of Commissary &amp; Cold Storage).</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Stock-in works on one commissary at a time (U.inCom; else the commissary chosen elsewhere, the Stock in to one, or the first): only its branches show
+@@TRP-REPLACE@@
+// Cold Storage › Stock-in works on one commissary at a time (U.inCom; else the commissary chosen elsewhere, the Stock in to one, or the first): only its branches show
+@@TRP-END@@
+@@TRP-FIND@@
+// patch365: Commissary › List of Commissary & Cold Storage › List of Cold Storage. These are the Stock-in › From choices
+@@TRP-REPLACE@@
+// patch365: Cold Storage › List of Commissary & Cold Storage › List of Cold Storage. These are the Stock-in › From choices
+@@TRP-END@@
+@@TRP-FIND@@
+// patch417: Settings › Users › Module access › Commissary › "Can record production" (user.prodRec), for people outside Head Office:
+@@TRP-REPLACE@@
+// patch417: Settings › Users › Module access › Cold Storage › "Can record production" (user.prodRec), for people outside Head Office:
+@@TRP-END@@
+@@TRP-FIND@@
+  const none = cur && !csOfCom(cur).length ? `<div class="tiny" style="margin:2px 0 8px">No cold storage under ${esc(cur)} yet. Put one under it in Commissary › List of Commissary &amp; Cold Storage.</div>` : '';
+  const body = !groups.length ? (!all.length ? '<div class="note">No cold storage yet. Add one in Commissary › List of Commissary &amp; Cold Storage.</div>' : `<div class="note">No stock under ${esc(cur)} yet.${csOfCom(cur).length ? '' : ' No cold storage under it either: put one under it in Commissary › List of Commissary &amp; Cold Storage.'}</div>`)
+@@TRP-REPLACE@@
+  const none = cur && !csOfCom(cur).length ? `<div class="tiny" style="margin:2px 0 8px">No cold storage under ${esc(cur)} yet. Put one under it in Cold Storage › List of Commissary &amp; Cold Storage.</div>` : '';
+  const body = !groups.length ? (!all.length ? '<div class="note">No cold storage yet. Add one in Cold Storage › List of Commissary &amp; Cold Storage.</div>' : `<div class="note">No stock under ${esc(cur)} yet.${csOfCom(cur).length ? '' : ' No cold storage under it either: put one under it in Cold Storage › List of Commissary &amp; Cold Storage.'}</div>`)
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Commissary › Suppliers: Tuna suppliers and Non-tuna suppliers (kept in config.suppliers; removed ones stay on record) =====
+@@TRP-REPLACE@@
+// ===== Cold Storage › Suppliers: Tuna suppliers and Non-tuna suppliers (kept in config.suppliers; removed ones stay on record) =====
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Commissaries and Commissary › Suppliers: their own screens
+@@TRP-REPLACE@@
+// Cold Storage › Commissaries and Cold Storage › Suppliers: their own screens
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Commissary › Commissaries › Clear / reset Commissary data (Administrator + Administrator password) =====
+@@TRP-REPLACE@@
+// ===== Cold Storage › Commissaries › Clear / reset Commissary data (Administrator + Administrator password) =====
+@@TRP-END@@
+@@TRP-FIND@@
+// ===== Commissary › Suppliers › Supplier deliveries: per day / week / month / year, Tuna and Non-Tuna apart =====
+@@TRP-REPLACE@@
+// ===== Cold Storage › Suppliers › Supplier deliveries: per day / week / month / year, Tuna and Non-Tuna apart =====
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny">From Commissary › Commissary Stock-in (From: Supplier)${line === 'TUNA' && !comAllowed() ? ' and raw tuna batches' : ''}. Voided entries are left out.</div></div>`;
+}
+// ===== Commissary › Monitoring: Tuna inventory, Non-Tuna inventory, and the branches under the selected commissary =====
+@@TRP-REPLACE@@
+    <div class="tiny">From Cold Storage › Commissary Stock-in (From: Supplier)${line === 'TUNA' && !comAllowed() ? ' and raw tuna batches' : ''}. Voided entries are left out.</div></div>`;
+}
+// ===== Cold Storage › Monitoring: Tuna inventory, Non-Tuna inventory, and the branches under the selected commissary =====
+@@TRP-END@@
+@@TRP-FIND@@
+// Commissary › Monitoring › Stock Inventory – Production – Branch order (patch238): per product a commissary makes (Tuna Portion
+@@TRP-REPLACE@@
+// Cold Storage › Monitoring › Stock Inventory – Production – Branch order (patch238): per product a commissary makes (Tuna Portion
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!ss.length) return `<div class="tiny">No cold storage under ${esc(com)}. Add one in Commissary › List of Commissary &amp; Cold Storage.</div>`;
+@@TRP-REPLACE@@
+  if (!ss.length) return `<div class="tiny">No cold storage under ${esc(com)}. Add one in Cold Storage › List of Commissary &amp; Cold Storage.</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Commissary › List of Commissary & Cold Storage › Commissaries.</div></div></div>`;
+@@TRP-REPLACE@@
+  if (!coms.length) return `<div class="loanscroll" id="loanscroll">${clusterPicker()}<div class="card"><div class="tiny">No commissaries yet. Add one in Cold Storage › List of Commissary & Cold Storage › Commissaries.</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">Record ${line === 'NT' ? 'non-tuna items' : 'tuna'} delivered to a commissary by a supplier, or moved from another commissary (that commissary's stock goes down by the same amount). It shows in Commissary › Commissary Stock-in › Recent stock in.</p>
+    ${withLine(line, () => (tunaProducts().length ? tunaStockSection('delivery') : '<div class="note">Add products first in Commissary › Commissary Stock-in.</div>'))}</div>`;
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">Record ${line === 'NT' ? 'non-tuna items' : 'tuna'} delivered to a commissary by a supplier, or moved from another commissary (that commissary's stock goes down by the same amount). It shows in Cold Storage › Commissary Stock-in › Recent stock in.</p>
+    ${withLine(line, () => (tunaProducts().length ? tunaStockSection('delivery') : '<div class="note">Add products first in Cold Storage › Commissary Stock-in.</div>'))}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="field"><label for="u-comhome">Commissary</label><select id="u-comhome"><option value="">Not set</option>${[...commissaryList(), ...(u.comHome && !commissaryList().includes(u.comHome) ? [u.comHome] : [])].map((c) => `<option value="${esc(c)}" ${u.comHome === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><div class="tiny">From Commissary › List of Commissary. Their Commissary screens open on it first.</div></div>
+@@TRP-REPLACE@@
+    <div class="field"><label for="u-comhome">Commissary</label><select id="u-comhome"><option value="">Not set</option>${[...commissaryList(), ...(u.comHome && !commissaryList().includes(u.comHome) ? [u.comHome] : [])].map((c) => `<option value="${esc(c)}" ${u.comHome === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><div class="tiny">From Cold Storage › List of Commissary. Their Commissary screens open on it first.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Commissary', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['common', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep'] },   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Commissary', finance: 'Finance', loans: 'FB Loan', reports: 'Reports', admin: 'Settings' };
+@@TRP-REPLACE@@
+const MODULE_SHORT = { dashboard: 'Dashboard', order: 'Local Order', online: 'Online Order', kitchen: 'Kitchen', cashier: 'Cashier', commissary: 'Cold Storage', finance: 'Finance', loans: 'FB Loan', reports: 'Reports', admin: 'Settings' };
+@@TRP-END@@
+@@TRP-FIND@@
+const MOD_IMG = { dashboard: [MASCOT_IMG, 'Tuna Republik mascot'], order: [ORDER_IMG, 'Tuna Republik order taker'], online: [ONLINE_IMG, 'Tuna Republik online orders'], kitchen: [KITCHEN_IMG, 'Tuna Republik chef'], cashier: [CASHIER_IMG, 'Tuna Republik cashier'], commissary: [COMMISSARY_IMG, 'Tuna Republik commissary'], finance: [FINANCE_IMG, 'Tuna Republik finance adviser'], loans: [LOAN_IMG, 'Tuna Republik loan manager'], admin: [SETTINGS_IMG, 'Tuna Republik settings'] };
+@@TRP-REPLACE@@
+const MOD_IMG = { dashboard: [MASCOT_IMG, 'Tuna Republik mascot'], order: [ORDER_IMG, 'Tuna Republik order taker'], online: [ONLINE_IMG, 'Tuna Republik online orders'], kitchen: [KITCHEN_IMG, 'Tuna Republik chef'], cashier: [CASHIER_IMG, 'Tuna Republik cashier'], commissary: [COMMISSARY_IMG, 'Tuna Republik cold storage'], finance: [FINANCE_IMG, 'Tuna Republik finance adviser'], loans: [LOAN_IMG, 'Tuna Republik loan manager'], admin: [SETTINGS_IMG, 'Tuna Republik settings'] };
+@@TRP-END@@
+@@TRP-FIND@@
+const SKY_TABS = ['common', 'commissary', 'tunaprod'];   // Commissary › Monitoring, Stock-in, Productions: light blue boxes
+@@TRP-REPLACE@@
+const SKY_TABS = ['common', 'commissary', 'tunaprod'];   // Cold Storage › Monitoring, Stock-in, Productions: light blue boxes
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'stkGo': {   // Commissary › Tuna / Non-Tuna boxes
+@@TRP-REPLACE@@
+    case 'stkGo': {   // Cold Storage › Tuna / Non-Tuna boxes
+@@TRP-END@@
