@@ -1,0 +1,39 @@
+@@TRP-FIND@@
+.subtabs .chip.sky[aria-pressed="true"]{background:var(--sky-on);border-color:var(--sky-on);color:#fff}
+.lvl{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:flex-start;margin-top:auto;white-space:nowrap;background:var(--alert-soft);color:var(--alert)}
+@@TRP-REPLACE@@
+.subtabs .chip.sky[aria-pressed="true"]{background:var(--sky-on);border-color:var(--sky-on);color:#fff}
+.subtabs .chip.small{min-height:30px;padding:0 10px;font-size:12px;align-self:center}   /* patch515: Cold Storage: smaller boxes for Branch Order/Stock out, Suppliers, Commissary Orders, List of Commissary */
+.lvl{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:flex-start;margin-top:auto;white-space:nowrap;background:var(--alert-soft);color:var(--alert)}
+@@TRP-END@@
+@@TRP-FIND@@
+th{color:var(--ink2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.mfhead th{background:rgba(127,127,127,.08)}   /* patch373: Commissary Dashboard › Stock Inventory – Production – Branch order: very light gray header row */
+@@TRP-REPLACE@@
+th{color:var(--ink2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.cssumv thead th{background:rgba(127,127,127,.13)}   /* patch515: Cold Storage › Summary: light gray table headers */
+.mfhead th{background:rgba(127,127,127,.08)}   /* patch373: Commissary Dashboard › Stock Inventory – Production – Branch order: very light gray header row */
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csGrandTop() + (csConsCard('cs') + csConsCard('com') || '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+@@TRP-REPLACE@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + cs + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+@@TRP-END@@
+@@TRP-FIND@@
+const csgPick = (parts) => parts.find(([t]) => t === U.csgPick) ?? parts[0];   // patch430: the commissary chosen on the Grand Total card
+@@TRP-REPLACE@@
+const csgPick = (parts) => parts.find(([t]) => t === U.csgPick) ?? (U.tab === 'cssum' ? parts.find(([t]) => t === 'All Commissary') : null) ?? parts[0];   /* patch515: Summary shows All Commissary by default */   // patch430: the commissary chosen on the Grand Total card
+@@TRP-END@@
+@@TRP-FIND@@
+MOD_IMG.reports = MOD_IMG.dashboard;   // patch472: Reports keeps the mascot it had inside Management Dashboard
+const SKY_TABS = ['cssum', 'csdlv', 'coldstk', 'commissary', 'tunaprod'];   // patch501: Deliveries first; List of Cold Storage is inside Cold Storage   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-REPLACE@@
+MOD_IMG.reports = MOD_IMG.dashboard;   // patch472: Reports keeps the mascot it had inside Management Dashboard
+const SMALL_TABS = ['brorder', 'suppliers', 'comorder', 'comlist'];   /* patch515: small boxes in the Cold Storage tab row */
+const SKY_TABS = ['cssum', 'csdlv', 'coldstk', 'commissary', 'tunaprod'];   // patch501: Deliveries first; List of Cold Storage is inside Cold Storage   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-END@@
+@@TRP-FIND@@
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip${SKY_TABS.includes(t) ? ' sky' : ''}" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-REPLACE@@
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip${SKY_TABS.includes(t) ? ' sky' : ''}${m.key === 'commissary' && SMALL_TABS.includes(t) ? ' small' : ''}" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-END@@
