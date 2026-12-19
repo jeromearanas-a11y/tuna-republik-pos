@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary and cold storage">' + clusterPicker(true) + csPicker() + '</div>' + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-REPLACE@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = ''; let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Cold storage">' + csPicker() + '</div>'   /* patch519: no Commissary box; all commissaries (a one-commissary login still sees only its own) */ + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+  const keep = COM_FORCE; COM_FORCE = U.tab === 'cssum' ? '' : inCom();   /* patch517: Summary = all commissaries */
+@@TRP-REPLACE@@
+  const keep = COM_FORCE; COM_FORCE = U.tab === 'cssum' || U.tab === 'coldstk' ? '' : inCom();   /* patch519: + Cold Storage */   /* patch517: Summary = all commissaries */
+@@TRP-END@@
+@@TRP-FIND@@
+const csScope = () => (U.tab === 'dashboard' || U.tab === 'csdlv' || U.tab === 'cssum' ? '' : inCom());   /* patch517: + Summary (no Commissary picker there) */   // patch512: + Deliveries   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+@@TRP-REPLACE@@
+const csScope = () => (U.tab === 'dashboard' || U.tab === 'csdlv' || U.tab === 'cssum' || U.tab === 'coldstk' ? '' : inCom());   /* patch519: + Cold Storage (no Commissary picker there) */   /* patch517: + Summary (no Commissary picker there) */   // patch512: + Deliveries   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+@@TRP-END@@
