@@ -1,0 +1,73 @@
+@@TRP-FIND@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', coldstk: 'commissary', csdlv: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comorder: 'commissary', comlist: 'commissary', suppliers: 'commissary', common: 'commissary' };   // FB Loan follows Finance
+@@TRP-REPLACE@@
+const TAB_PARENT = { online: 'order', loans: 'finance', cogs: 'finance', tunarep: 'commissary', coldstk: 'commissary', cssum: 'commissary', csdlv: 'commissary', tunaprod: 'commissary', brorder: 'commissary', comorder: 'commissary', comlist: 'commissary', suppliers: 'commissary', common: 'commissary' };   // FB Loan follows Finance
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', coldstk: '#8a5a2b', csdlv: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-REPLACE@@
+const TAB_COLOR = { dashboard: '#2a6fdb', order: '#d9611a', kitchen: '#c0282d', cashier: '#0a7a3a', reports: '#0e7c86', commissary: '#8a5a2b', coldstk: '#8a5a2b', cssum: '#8a5a2b', csdlv: '#8a5a2b', tunarep: '#8a5a2b', tunaprod: '#8a5a2b', brorder: '#8a5a2b', comorder: '#8a5a2b', comlist: '#8a5a2b', common: '#8a5a2b', suppliers: '#8a5a2b', finance: '#6d3fc0', loans: '#4f5bd5', costing: '#b4326e', menu: '#9a6700', users: '#3a4a5e', online: '#1d6fe0', admin: '#3a4a5e', system: '#52514e' };
+@@TRP-END@@
+@@TRP-FIND@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Order', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', coldstk: 'Cold Storage', csdlv: 'Deliveries', tunarep: 'List of Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', comlist: 'List of Commissary', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const TAB_LABEL = { order: 'Local Ordering', online: 'Online Order', kitchen: 'Kitchen Display', cashier: 'Cashier', commissary: 'Commissary Stock-in', coldstk: 'Cold Storage', cssum: 'Summary', csdlv: 'Deliveries', tunarep: 'List of Cold Storage', common: 'Commissary dashboard', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', comlist: 'List of Commissary', suppliers: 'Suppliers', reports: 'Reports', dashboard: 'Management Dashboard', finance: 'Finance', costing: 'Costing', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', loans: 'FB Loan', loandash: 'FB Loan dashboard', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'FB Loan reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'FB Loan users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const COM_TABS = ['common', 'coldstk', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep', 'comlist'];
+@@TRP-REPLACE@@
+const COM_TABS = ['common', 'coldstk', 'cssum', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'comorder', 'tunarep', 'comlist'];
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCommissary() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn().replace(/<\/div>\s*$/, scopeResetCard('stockin') + '</div>'); } finally { COM_FORCE = keep; } }
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-REPLACE@@
+function viewCommissary() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn().replace(/<\/div>\s*$/, scopeResetCard('stockin') + '</div>'); } finally { COM_FORCE = keep; } }
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csGrandTop() + (csConsCard('cs') + csConsCard('com') || '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+const DASH_SHUT = ['gcash'];   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+@@TRP-REPLACE@@
+const DASH_SHUT = ['gcash', 'csstock'];   // patch513: + Cold storage stock card   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+@@TRP-END@@
+@@TRP-FIND@@
+const inComMod = () => ['common', 'coldstk', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'tunarep', 'comlist'].includes(U.tab);   // patch506: + suppliers   // patch381: a screen of the Commissary module
+@@TRP-REPLACE@@
+const inComMod = () => ['common', 'coldstk', 'cssum', 'csdlv', 'commissary', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'tunarep', 'comlist'].includes(U.tab);   // patch506: + suppliers   // patch381: a screen of the Commissary module
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center">${csExportRows().length ? `<button class="btn sm" data-act="csExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>` : ''}</div></div>
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center">${csExportRows().length ? `<button class="btn sm" data-act="csExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>` : ''}${minBtn('csstock')}</div></div>${dOpen('csstock')}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;   // patch415: Grand Total moved to the top of the page (csGrandTop)
+@@TRP-REPLACE@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div></div>`;   /* patch513: starts minimized (dOpen csstock) */   // patch415: Grand Total moved to the top of the page (csGrandTop)
+@@TRP-END@@
+@@TRP-FIND@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['csdlv', 'coldstk', 'commissary', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'comlist'] },   // patch506: Suppliers after Branch Order/Stock out   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-REPLACE@@
+  { key: 'commissary', label: 'Cold Storage', icon: 'commissary', primary: 'commissary', tabs: ['cssum', 'csdlv', 'coldstk', 'commissary', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'comlist'] },   // patch513: Summary left of Deliveries   // patch506: Suppliers after Branch Order/Stock out   // Commissaries is inside List of Commissary (patch272)   // Suppliers is inside Commissary Stock-in (patch270)   // Monitoring, Stock-in (patch264: right after Monitoring), Productions first (light blue)
+@@TRP-END@@
+@@TRP-FIND@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online Order', commissary: 'Commissary Stock-in', common: 'Dashboard', coldstk: 'Cold Storage', csdlv: 'Deliveries', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', tunarep: 'List of Cold Storage', costing: 'Ingredients & costing', comlist: 'List of Commissary', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-REPLACE@@
+const SUBTAB_LABEL = { dashboard: 'Overview', reports: 'Reports', cashier: 'Bills & payments', online: 'Online Order', commissary: 'Commissary Stock-in', common: 'Dashboard', coldstk: 'Cold Storage', cssum: 'Summary', csdlv: 'Deliveries', tunaprod: 'Commissary Productions', brorder: 'Branch Order/Stock out', comorder: 'Commissary Orders', tunarep: 'List of Cold Storage', costing: 'Ingredients & costing', comlist: 'List of Commissary', suppliers: 'Suppliers', menu: 'Menu', users: 'Users', system: 'System', settings: 'Layout', branch: 'Branch/Commissary', finance: 'Income & expenses', loandash: 'Dashboard', loans: 'New Loan', loanout: 'Outstanding Portfolio', loanpend: 'Pending for Approval', loanrepay: 'Loan repayment', loanrep: 'Reports', staffpics: 'Staff Masterlist', loansum: 'Loan Listing Summary', loanusers: 'Users', cogs: 'COGS' };
+@@TRP-END@@
+@@TRP-FIND@@
+const SKY_TABS = ['csdlv', 'coldstk', 'commissary', 'tunaprod'];   // patch501: Deliveries first; List of Cold Storage is inside Cold Storage   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-REPLACE@@
+const SKY_TABS = ['cssum', 'csdlv', 'coldstk', 'commissary', 'tunaprod'];   // patch501: Deliveries first; List of Cold Storage is inside Cold Storage   // Cold Storage › Cold Storage (patch493), Stock-in, Productions: light blue boxes (patch496: Dashboard removed; patch500: List of Cold Storage too)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (t.includes('csdlv')) t.splice(t.indexOf('csdlv'), 1); if (t.includes('coldstk')) t.splice(t.indexOf('coldstk') + 1, 0, 'csdlv');   // patch497: Deliveries follows Cold Storage
+@@TRP-REPLACE@@
+  if (t.includes('csdlv')) t.splice(t.indexOf('csdlv'), 1); if (t.includes('coldstk')) t.splice(t.indexOf('coldstk') + 1, 0, 'cssum', 'csdlv');   // patch513: Summary (same people), then Deliveries   // patch497: Deliveries follows Cold Storage
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, coldstk: viewColdStock, tunarep: viewTunaRepublik, csdlv: viewDeliveries, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, coldstk: viewColdStock, cssum: viewCsSummary, tunarep: viewTunaRepublik, csdlv: viewDeliveries, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+@@TRP-END@@
