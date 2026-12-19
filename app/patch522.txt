@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+  if (U.csPick && !pl.includes(U.csPick)) U.csPick = null;
+  const opt = (s) => `<option value="${esc(s)}" ${U.csPick === s ? 'selected' : ''}>${esc(s)}</option>`;
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cspick">Cold storage</label><select id="c-cspick" data-in="csPick"><option value="">All cold storage</option>${pg.length > 1 ? pg.map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(opt).join('')}</optgroup>`).join('') : pl.map(opt).join('')}</select></div>${pl.length ? '' : '<span class="tiny" style="padding-bottom:10px">No cold storage here yet.</span>'}</div>`;
+@@TRP-REPLACE@@
+  const sel = (U.csPick ?? []).filter((s) => pl.includes(s)); U.csPick = sel.length ? sel : null;   /* patch522: tick one or more cold storages (none ticked = All cold storage) */
+  const lab = !sel.length ? 'All cold storage' : sel.length === 1 ? sel[0] : sel.length + ' cold storages';
+  const ck = (s) => `<label style="display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--brand)" data-chg="csPick" data-v="${esc(s)}" ${sel.includes(s) ? 'checked' : ''}><span>${esc(s)}</span></label>`;
+  const list = !U.csPickOpen ? '' : `<div role="group" aria-label="Choose cold storage" style="margin-top:6px;min-width:240px;max-height:320px;overflow:auto;padding:8px 12px;border:1px solid var(--ring);border-radius:8px;background:var(--page)"><label style="display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer;font-weight:600;border-bottom:1px solid var(--grid);margin-bottom:4px"><input type="checkbox" style="width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--brand)" data-chg="csPickAll" ${sel.length ? '' : 'checked'}><span>All cold storage</span></label>${pg.length > 1 ? pg.map(([t, l]) => `<div class="tiny" style="margin:6px 0 2px;font-weight:700">${esc(t)}</div>${l.map(ck).join('')}`).join('') : pl.map(ck).join('')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" data-act="csPickTog">Done</button></div></div>`;
+  return `<div class="row" style="align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:220px;margin:0"><label for="c-cspick">Cold storage</label><button type="button" id="c-cspick" data-act="csPickTog" aria-expanded="${U.csPickOpen ? 'true' : 'false'}" style="width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;color:inherit;font:inherit;cursor:pointer"><span>${esc(lab)}</span><span aria-hidden="true">${U.csPickOpen ? '▴' : '▾'}</span></button>${list}</div>${sel.length > 1 ? `<span class="tiny" style="padding-top:30px">${sel.map(esc).join(', ')}</span>` : ''}${pl.length ? '' : '<span class="tiny" style="padding-top:30px">No cold storage here yet.</span>'}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+const csCardShow = (s) => !CS_CARD_HIDE.includes(s) && (U.tab !== 'coldstk' || !U.csPick || s === U.csPick);   /* patch518: Cold Storage > Cold Storage: the Cold storage box shows one cold storage (its stock, Consolidated, Recent stock in, Excel / PDF) */
+@@TRP-REPLACE@@
+const csCardShow = (s) => !CS_CARD_HIDE.includes(s) && (U.tab !== 'coldstk' || !U.csPick?.length || U.csPick.includes(s));   /* patch522: one or more */   /* patch518: Cold Storage > Cold Storage: the Cold storage box shows one cold storage (its stock, Consolidated, Recent stock in, Excel / PDF) */
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csVoid': return csVoid(v);
+    case 'csExpOpen': return openModal({ kind: 'csExp' });
+@@TRP-REPLACE@@
+    case 'csVoid': return csVoid(v);
+    case 'csPickTog': U.csPickOpen = !U.csPickOpen; return render(true);   /* patch522: open / close the Cold storage list */
+    case 'csExpOpen': return openModal({ kind: 'csExp' });
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'csPick') { U.csPick = val || null; render(true); return; }   /* patch518: Cold Storage > Cold Storage: Cold storage box */
+@@TRP-REPLACE@@
+  if (key === 'csPick') { U.csPick = val ? [val] : null; render(true); return; }   /* patch518: Cold Storage > Cold Storage: Cold storage box */
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'uTab') { const sb = $('u-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch360: a user's module screens
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'csPickAll') { U.csPick = null; render(true); return; }   /* patch522: Cold Storage > Cold Storage: All cold storage */
+    if (t.dataset?.chg === 'csPick') { const v = t.dataset.v, s = new Set(U.csPick ?? []); if (t.checked) s.add(v); else s.delete(v); U.csPick = s.size ? [...s] : null; render(true); return; }   /* patch522: tick or untick one cold storage */
+    if (t.dataset?.chg === 'uTab') { const sb = $('u-sub-' + t.dataset.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch360: a user's module screens
+@@TRP-END@@
