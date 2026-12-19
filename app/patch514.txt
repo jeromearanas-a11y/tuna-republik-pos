@@ -1,0 +1,29 @@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${csConsCard('com')}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${csConsCard('com')}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-REPLACE@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${csConsCard('com')}${csGrandTop('csgrand')}${tunaStockSection()}${sup}</div>`;   /* patch514: Consolidated Commissary stock on top; Grand Total starts minimized */   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${csConsCard('com')}${csGrandTop('csgrand')}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;   /* patch514: Consolidated Commissary stock on top; Grand Total starts minimized */
+@@TRP-END@@
+@@TRP-FIND@@
+const DASH_SHUT = ['gcash', 'csstock'];   // patch513: + Cold storage stock card   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+@@TRP-REPLACE@@
+const DASH_SHUT = ['gcash', 'csstock', 'csgrand'];   // patch514: + Grand Total on Commissary Stock-in   // patch513: + Cold storage stock card   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+@@TRP-END@@
+@@TRP-FIND@@
+function csGrandTop() { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable); }   // patch415: Commissary Stock-in › Grand Total at the top
+@@TRP-REPLACE@@
+function csGrandTop(mid) { const { lv, groups, cur } = csGroups(); return csGrandCard(lv, groups, cur, csTable, mid); }   /* patch514: mid = minimize id (Commissary Stock-in only) */   // patch415: Commissary Stock-in › Grand Total at the top
+@@TRP-END@@
+@@TRP-FIND@@
+function csGrandCard(lv, groups, cur, tbl) {
+@@TRP-REPLACE@@
+function csGrandCard(lv, groups, cur, tbl, mid) {
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Commissary &amp; Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+    ${pick}<div class="tiny" style="margin:4px 0 6px">${note}</div>${top || '<div class="tiny" style="margin:2px 0 8px">No stock recorded yet.</div>'}${sub}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">Grand Total · Commissary &amp; Cold storage stock${cur ? ' · ' + esc(cur) : ''}</h2><div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:center"><button class="btn sm" data-act="csgExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button>${mid ? minBtn(mid) : ''}</div></div>${mid ? dOpen(mid) : ''}
+    ${pick}<div class="tiny" style="margin:4px 0 6px">${note}</div>${top || '<div class="tiny" style="margin:2px 0 8px">No stock recorded yet.</div>'}${sub}${mid ? '</div>' : ''}</div>`;
+@@TRP-END@@
