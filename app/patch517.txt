@@ -1,0 +1,30 @@
+@@TRP-FIND@@
+.subtabs .chip.sky[aria-pressed="true"]{background:var(--sky-on);border-color:var(--sky-on);color:#fff}
+.subtabs .chip.small{min-height:30px;padding:0 10px;font-size:12px;align-self:center}   /* patch515: Cold Storage: smaller boxes for Branch Order/Stock out, Suppliers, Commissary Orders, List of Commissary */
+@@TRP-REPLACE@@
+.subtabs .chip.sky[aria-pressed="true"]{background:var(--sky-on);border-color:var(--sky-on);color:#fff}
+.subtabs2{margin-top:6px}   /* patch517: second row of Cold Storage screens */
+.subtabs .chip.small{min-height:30px;padding:0 10px;font-size:12px;align-self:center}   /* patch515: Cold Storage: smaller boxes for Branch Order/Stock out, Suppliers, Commissary Orders, List of Commissary */
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + cs + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+@@TRP-REPLACE@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = ''; let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll">' + cs + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch517: no Commissary picker; always all commissaries (a one-commissary login still sees only its own) */   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+@@TRP-END@@
+@@TRP-FIND@@
+  const keep = COM_FORCE; COM_FORCE = inCom();
+@@TRP-REPLACE@@
+  const keep = COM_FORCE; COM_FORCE = U.tab === 'cssum' ? '' : inCom();   /* patch517: Summary = all commissaries */
+@@TRP-END@@
+@@TRP-FIND@@
+const csScope = () => (U.tab === 'dashboard' || U.tab === 'csdlv' ? '' : inCom());   // patch512: + Deliveries   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+@@TRP-REPLACE@@
+const csScope = () => (U.tab === 'dashboard' || U.tab === 'csdlv' || U.tab === 'cssum' ? '' : inCom());   /* patch517: + Summary (no Commissary picker there) */   // patch512: + Deliveries   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+@@TRP-END@@
+@@TRP-FIND@@
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${m.mine.map((t) => `<button class="chip${SKY_TABS.includes(t) ? ' sky' : ''}${m.key === 'commissary' && SMALL_TABS.includes(t) ? ' small' : ''}" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`).join('')}</div>` : '';
+@@TRP-REPLACE@@
+  const chipB = (t) => `<button class="chip${SKY_TABS.includes(t) ? ' sky' : ''}${m.key === 'commissary' && SMALL_TABS.includes(t) ? ' small' : ''}" data-act="tab" data-v="${t}" aria-pressed="${U.tab === t}">${esc(SUBTAB_LABEL[t] ?? TAB_LABEL[t])}${t === 'online' && olPending().length ? ' (' + olPending().length + ')' : ''}</button>`;   /* patch517: Cold Storage: Branch Order/Stock out, Suppliers, Commissary Orders, List of Commissary on a second row below Summary */
+  let row1 = m.key === 'commissary' ? m.mine.filter((t) => !SMALL_TABS.includes(t)) : m.mine, row2 = m.key === 'commissary' ? m.mine.filter((t) => SMALL_TABS.includes(t)) : []; if (!row1.length) { row1 = row2; row2 = []; }
+  const sub = m.mine.length > 1 && m.key !== 'loans' ? `<div class="subtabs" aria-label="${esc(m.label)} screens">${row1.map(chipB).join('')}</div>${row2.length ? `<div class="subtabs subtabs2" aria-label="${esc(m.label)} more screens">${row2.map(chipB).join('')}</div>` : ''}` : '';
+@@TRP-END@@
