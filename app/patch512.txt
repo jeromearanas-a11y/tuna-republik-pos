@@ -1,0 +1,172 @@
+@@TRP-FIND@@
+  for (const e of dlvList()) { if (e.kind === 'CS2COM') add(e.to, e.item, e.grams, e.qty); if (e.kind === 'COM2BR') add(e.from, e.item, -(e.grams || 0), -(e.qty || 0)); }   // patch497: deliveries into / out of a commissary
+@@TRP-REPLACE@@
+  for (const e of dlvList()) { if (e.kind === 'CS2COM') add(e.to, e.item, e.grams, e.qty); if (e.kind === 'COM2BR' || e.kind === 'COM2CS') add(e.from, e.item, -(e.grams || 0), -(e.qty || 0)); }   // patch497: deliveries into / out of a commissary
+@@TRP-END@@
+@@TRP-FIND@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csStockCard(); } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-REPLACE@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-REPLACE@@
+  if (stkNT()) return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${csConsCard('com')}${tunaStockSection()}${sup}</div>`;   // Non-Tuna: its own stock in and stock
+  return `<div class="loanscroll" id="loanscroll">${grp}${csGrandTop()}${csConsCard('com')}${tunaStockSection()}${skuPendingSection(isHQ())}${sup}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty, e.boxes); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes); } else if (e.kind === 'SUP2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes);   // patch497: deliveries; patch503: from a supplier = stock in; patch505: CS2CS boxes move too
+@@TRP-REPLACE@@
+  for (const e of dlvList()) if (e.kind === 'CS2CS' || e.kind === 'CS2COM') { add(e.from, e, 'o', e.grams, e.qty, e.boxes); if (e.kind === 'CS2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes); } else if (e.kind === 'SUP2CS' || e.kind === 'COM2CS') add(e.to, e, 'i', e.grams, e.qty, e.boxes);   // patch512: from a commissary = stock in too   // patch497: deliveries; patch503: from a supplier = stock in; patch505: CS2CS boxes move too
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of dlvList()) { if (e.kind === 'CS2COM') put(e.to, e, 1); if (e.kind === 'COM2BR') put(e.from, e, -1); }   // patch497: deliveries
+@@TRP-REPLACE@@
+  for (const e of dlvList()) { if (e.kind === 'CS2COM') put(e.to, e, 1); if (e.kind === 'COM2BR' || e.kind === 'COM2CS') put(e.from, e, -1); }   // patch512: COM2CS out of the commissary   // patch497: deliveries
+@@TRP-END@@
+@@TRP-FIND@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;   // patch415: Grand Total moved to the top of the page (csGrandTop)
+}
+@@TRP-REPLACE@@
+    ${anyNeg ? '<div class="tiny" style="color:var(--alert);margin-bottom:6px">Red = less than zero: more stock out than was recorded coming in. Record the stock that came in (or its opening stock).</div>' : ''}${body}${recHtml}</div>`;   // patch415: Grand Total moved to the top of the page (csGrandTop)
+}
+// patch512: Consolidated stock: one row per item, one On hand column per place, then Total (all of them added together); Per kg items first, then per box
+function csConsData(w) {   // w: 'cs' = Cold Storage › Cold Storage (each cold storage), 'com' = Commissary Stock-in (each commissary's own stock)
+  const keep = COM_FORCE; COM_FORCE = inCom();
+  try {
+    const { cur, lv, clv, groups } = csGroups();
+    const cols = w === 'cs' ? groups.flatMap(([, l]) => l).filter(csCardShow).map((s) => [s, lv[s] ?? {}]) : (cur ? [cur] : commissaryList().filter(comOK)).map((c) => [c, clv[c] ?? {}]);
+    const nz = (r) => !!r && (Math.abs(r.ig - r.og) > 0 || Math.abs(r.iq - r.oq) > 1e-9);
+    const live = cols.filter(([, m]) => Object.values(m).some(nz)), tot = live.reduce((g, [, m]) => csGrandAdd(g, m), {}), all = live.length ? [...live, ['Total', tot]] : [];
+    const its = csByKg(tot).filter((it) => all.some(([, m]) => nz(m[it])));
+    return { w, cur, all, nz, kI: its.filter((it) => csIsKgIt(it, tot)), bI: its.filter((it) => !csIsKgIt(it, tot)), title: (w === 'cs' ? 'Consolidated Cold Storage stock · per cold storage' : 'Consolidated Commissary stock · per commissary') + (cur ? ' · ' + cur : '') };
+  } finally { COM_FORCE = keep; }
+}
+const csConsTxt = (r, it) => { const g = r.ig - r.og, q = r.iq - r.oq, kgI = tunaUnitOf(it) === 'kg', a = []; if (g || (kgI && !q)) a.push(kg(g)); if (Math.abs(q) > 1e-9 || (!kgI && !g)) a.push(csBoxTxt(q, it)); return a.join(' + '); };   // pax / pcs / boxes as in the Grand Total tables
+const csConsTot = (l, m, kgT) => { const T = csGTot(l, m, kgT); return kgT ? { txt: kg(T.gh), neg: T.gh < 0 } : { txt: T.cells[4], neg: T.neg[0] }; };
+const ccExpLabel = (d, now) => `${stkNT() ? 'Non-Tuna' : 'Tuna'} · ${d.cur || 'All Commissary'} · as of ${stampText(now)}`;
+function csConsCard(w) {
+  const d = csConsData(w); if (!d.all.length) return '';
+  const n = d.all.length, last = n - 1, place = w === 'cs' ? 'cold storage' : 'commissary';
+  const cell = (m, it, i) => { const v = d.nz(m[it]) ? csOhVal(m[it], it) : null; return `<td class="r" style="${i === last ? 'font-weight:700' : ''}${v?.neg ? ';color:var(--alert)' : ''}">${v ? esc(csConsTxt(m[it], it)) : '–'}</td>`; };
+  const sec = (lab, l, kgT) => (!l.length ? '' : `<tr><td colspan="${n + 1}" style="font-weight:700;background:rgba(127,127,127,.08)">${lab}</td></tr>${l.map((it) => `<tr><td>${esc(it)}</td>${d.all.map(([, m], i) => cell(m, it, i)).join('')}</tr>`).join('')}<tr><td><b>${kgT ? 'Total kg' : 'Total'}</b></td>${d.all.map(([, m]) => { const t = csConsTot(l, m, kgT); return `<td class="r" style="font-weight:700${t.neg ? ';color:var(--alert)' : ''}">${esc(t.txt)}</td>`; }).join('')}</tr>`);
+  const note = w === 'cs' ? 'On hand of every item in each cold storage (the same as Cold storage stock below), side by side, then the Total of them all. Most kg on hand first. Red = less than zero.' : `On hand of every item in each commissary's own stock (not its cold storages; the same as List of Commissary), side by side, then the Total of them all. Most kg on hand first. Red = less than zero.`;
+  return `<div class="card list" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:16px;margin:0">${esc(d.title)}</h2><div class="row noprint" style="gap:6px"><button class="btn sm" data-act="ccExpOpen" data-v="${w}" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+    <div class="tiny" style="margin:4px 0 6px">${esc(note)}</div><div class="scroll"><table class="stk" aria-label="${esc(d.title)}"><thead><tr><th>Item</th>${d.all.map(([t], i) => `<th class="r"${i === last ? ' style="font-weight:800"' : ''} title="On hand${i === last ? ', all added together' : ' at this ' + place}">${esc(t)}</th>`).join('')}</tr></thead><tbody>${sec('Per kg', d.kI, true)}${sec('Per box', d.bI, false)}</tbody></table></div></div>`;
+}
+function ccExpModal() {
+  const w = U.modal?.v === 'com' ? 'com' : 'cs', d = csConsData(w), off = DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export consolidated stock"><h2 style="font-size:18px">Export · ${esc(d.title)}</h2><div class="tiny">${esc(ccExpLabel(d, Date.now()))}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="ccXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per item, one On hand column per ${w === 'cs' ? 'cold storage' : 'commissary'}, then Total. Per kg items, then per box.</span></span></button>
+    <button class="expopt" data-act="ccPdfView">${exportTile('pdf')}<span><b>View PDF</b><span class="tiny">The same table as a PDF, shown here first. Save it or open it in a new tab from there.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving Excel files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+const ccName = (d, ext) => `consolidated-${d.w === 'cs' ? 'cold-storage' : 'commissary'}-stock-${stkNT() ? 'non-tuna' : 'tuna'}-${String(d.cur || 'all').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${dayKey(Date.now())}.${ext}`;
+function ccXlsx(w) {
+  const d = csConsData(w === 'com' ? 'com' : 'cs'); if (!d.all.length) return toast('No stock to export.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const now = Date.now(), name = ccName(d, 'xlsx'), head = [{ b: 'Item' }, ...d.all.map(([t]) => ({ b: t }))];
+  const kv = (m, it) => { const r = m[it]; if (!d.nz(r)) return ''; const v = csOhVal(r, it); return v.isKg && !(Math.abs(r.iq - r.oq) > 1e-9) ? { n: v.g / 1000 } : csConsTxt(r, it); };
+  const bv = (m, it) => (d.nz(m[it]) ? csConsTxt(m[it], it) : '');
+  const rows = [...(d.kI.length ? [[{ b: 'Per kg (kg on hand)' }], head, ...d.kI.map((it) => [it, ...d.all.map(([, m]) => kv(m, it))]), [{ b: 'Total kg' }, ...d.all.map(([, m]) => ({ n: csGTot(d.kI, m, true).gh / 1000 }))], []] : []),
+    ...(d.bI.length ? [[{ b: 'Per box (count on hand)' }], head, ...d.bI.map((it) => [it, ...d.all.map(([, m]) => bv(m, it))]), [{ b: 'Total' }, ...d.all.map(([, m]) => csGTot(d.bI, m, false).cells[4])]] : [])];
+  const sheet = { name: 'Consolidated', rows: [[{ b: 'Tuna Republik' }], [{ b: d.title }], [ccExpLabel(d, now)], ['On hand = stock in − stock out. Total = all the columns added together.'], [], ...rows] };
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+async function ccPdf(w) {
+  const d = csConsData(w === 'com' ? 'com' : 'cs'); if (!d.all.length) return toast('No stock to view.', true);
+  toast('Making the PDF…');
+  let JsPDF; try { JsPDF = await loadJsPdf(); } catch { return toast('Could not load the PDF maker. Check the connection and try again.', true); }
+  const now = Date.now(), doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }), M = 36;
+  const clean = (v) => [...String(v ?? '').replace(/→/g, '->').replace(/−/g, '-')].filter((c) => c.charCodeAt(0) < 256 || '·×–…›'.includes(c)).join('');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(clean('Tuna Republik · ' + d.title), M, 44);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(clean(ccExpLabel(d, now) + ' · On hand per item; Total = all the columns added together'), M, 60);
+  const sec = (lab) => [{ content: lab, colSpan: d.all.length + 1, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }], txt = (m, it) => (d.nz(m[it]) ? csConsTxt(m[it], it) : '-');
+  const body = [...(d.kI.length ? [sec('Per kg'), ...d.kI.map((it) => [it, ...d.all.map(([, m]) => txt(m, it))].map(clean)), ['Total kg', ...d.all.map(([, m]) => kg(csGTot(d.kI, m, true).gh))].map(clean)] : []),
+    ...(d.bI.length ? [sec('Per box'), ...d.bI.map((it) => [it, ...d.all.map(([, m]) => txt(m, it))].map(clean)), ['Total', ...d.all.map(([, m]) => csGTot(d.bI, m, false).cells[4])].map(clean)] : [])];
+  doc.autoTable({ head: [['Item', ...d.all.map(([t]) => t)].map(clean)], body, startY: 72, theme: 'grid', margin: { left: M, right: M }, styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' } });
+  doc.setFontSize(7.5); doc.setTextColor(120); doc.text('Printed ' + clean(stampText(now)), M, doc.internal.pageSize.getHeight() - 16); doc.setTextColor(0);
+  pdfViewer(d.title, doc.output('arraybuffer'), ccName(d, 'pdf'));
+}
+@@TRP-END@@
+@@TRP-FIND@@
+function csItemScope(fn) { const dash = U.tab === 'dashboard', keep = COM_FORCE; if (dash) { COM_FORCE = ''; COM_WHOLE++; } try { return fn(); } finally { if (dash) { COM_FORCE = keep; COM_WHOLE--; } } }
+@@TRP-REPLACE@@
+function csItemScope(fn) { const dash = U.tab === 'dashboard', dv = U.tab === 'csdlv', keep = COM_FORCE; if (dash || dv) COM_FORCE = ''; if (dash) COM_WHOLE++; try { return fn(); } finally { if (dash || dv) COM_FORCE = keep; if (dash) COM_WHOLE--; } }   // patch512: Deliveries = every commissary too
+@@TRP-END@@
+@@TRP-FIND@@
+const csScope = () => (U.tab === 'dashboard' ? '' : inCom());   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+@@TRP-REPLACE@@
+const csScope = () => (U.tab === 'dashboard' || U.tab === 'csdlv' ? '' : inCom());   // patch512: + Deliveries   // patch389: the Dashboard's Grand Total covers every commissary this person may see
+@@TRP-END@@
+@@TRP-FIND@@
+const DLV_KINDS = [['SUP2CS', 'Supplier → Cold Storage'], ['CS2CS', 'Cold Storage → Cold Storage'], ['CS2COM', 'Cold Storage → Commissary'], ['COM2BR', 'Commissary → Branch']];
+@@TRP-REPLACE@@
+const DLV_KINDS = [['SUP2CS', 'Supplier → Cold Storage'], ['CS2CS', 'Cold Storage → Cold Storage'], ['CS2COM', 'Cold Storage → Commissary'], ['COM2CS', 'Commissary → Cold Storage'], ['COM2BR', 'Commissary → Branch']];   // patch512: + Commissary → Cold Storage
+const dlvFromCom = (k) => k === 'COM2BR' || k === 'COM2CS';   // patch512: From is a commissary (its stock goes down)
+@@TRP-END@@
+@@TRP-FIND@@
+const dlvPlace = (kind, side, v) => (side === 'to' && kind === 'COM2BR' ? branchName(v) : (side === 'from' && (kind === 'COM2BR' || kind === 'SUP2CS')) || (side === 'to' && kind === 'CS2COM') ? v : csLabel(v));   // patch503: SUP2CS from = supplier name
+@@TRP-REPLACE@@
+const dlvPlace = (kind, side, v) => (side === 'to' && kind === 'COM2BR' ? branchName(v) : (side === 'from' && (dlvFromCom(kind) || kind === 'SUP2CS')) || (side === 'to' && kind === 'CS2COM') ? v : csLabel(v));   // patch503: SUP2CS from = supplier name
+@@TRP-END@@
+@@TRP-FIND@@
+  const froms = sup ?? (kind === 'COM2BR' ? stkComs() : csMine()), f = froms.includes(from) ? from : sup ? '' : kind === 'COM2BR' ? myCom(froms) : froms[0] ?? '';   // patch506: Supplier → Cold Storage asks which supplier
+  const tos = kind === 'SUP2CS' ? csMine() : kind === 'CS2CS' ? coldStoreList().filter((s) => s !== f) : kind === 'CS2COM' ? commissaryList() : dlvBrs(f);
+@@TRP-REPLACE@@
+  const froms = sup ?? (dlvFromCom(kind) ? stkComs() : csMine()), f = froms.includes(from) ? from : sup ? '' : dlvFromCom(kind) ? myCom(froms) : froms[0] ?? '';   // patch506: Supplier → Cold Storage asks which supplier
+  const tos = kind === 'SUP2CS' ? csMine() : kind === 'CS2CS' ? coldStoreList().filter((s) => s !== f) : kind === 'CS2COM' ? commissaryList() : kind === 'COM2CS' ? coldStoreList() : dlvBrs(f);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'COM2BR') { const r = tunaStockLv()[from]?.[tunaCanon(it)]; return [(r?.g || 0) + bg, (r?.q || 0) + bq]; }
+@@TRP-REPLACE@@
+  if (dlvFromCom(kind)) { const r = tunaStockLv()[from]?.[tunaCanon(it)]; return [(r?.g || 0) + bg, (r?.q || 0) + bq]; }
+@@TRP-END@@
+@@TRP-FIND@@
+  for (const e of es) if (e.kind !== 'SUP2CS' && e.from === from && (e.kind === 'COM2BR') === (kind === 'COM2BR') && tunaCanon(e.item) === tunaCanon(it)) { g += e.grams || 0; q += e.qty || 0; }
+@@TRP-REPLACE@@
+  for (const e of es) if (e.kind !== 'SUP2CS' && e.from === from && dlvFromCom(e.kind) === dlvFromCom(kind) && tunaCanon(e.item) === tunaCanon(it)) { g += e.grams || 0; q += e.qty || 0; }
+@@TRP-END@@
+@@TRP-FIND@@
+  const st = kind === 'COM2BR' ? tunaStockLv() : csStockLv(), m = {};
+  for (const it of items) { const r = st[place]?.[tunaCanon(it)], [bg, bq] = dlvBack(kind, place, it); m[it] = kind === 'COM2BR' ? [(r?.g || 0) + bg, (r?.q || 0) + bq] : [(r?.ig || 0) - (r?.og || 0) + bg, (r?.iq || 0) - (r?.oq || 0) + bq]; }
+@@TRP-REPLACE@@
+  const st = dlvFromCom(kind) ? tunaStockLv() : csStockLv(), m = {};
+  for (const it of items) { const r = st[place]?.[tunaCanon(it)], [bg, bq] = dlvBack(kind, place, it); m[it] = dlvFromCom(kind) ? [(r?.g || 0) + bg, (r?.q || 0) + bq] : [(r?.ig || 0) - (r?.og || 0) + bg, (r?.iq || 0) - (r?.oq || 0) + bq]; }
+@@TRP-END@@
+@@TRP-FIND@@
+    <p class="muted" style="margin:0">The stock goes out of From and into To: a cold storage's Stock out and Stock in, or the commissary's stock. A delivery to a branch takes it out of the commissary. A delivery from a supplier goes into the cold storage's Stock in.</p>
+@@TRP-REPLACE@@
+    <p class="muted" style="margin:0">The stock goes out of From and into To: a cold storage's Stock out and Stock in, or the commissary's stock. A delivery from a commissary (to a branch or a cold storage) takes it out of the commissary. A delivery from a supplier goes into the cold storage's Stock in.</p>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label for="dv-from">From ${kind === 'SUP2CS' ? 'supplier' : kind === 'COM2BR' ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${kind === 'SUP2CS' ? opt('', 'Choose supplier…', !f) : ''}${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}${kind === 'SUP2CS' ? `<div class="tiny">${froms.length ? 'Which supplier delivered? The list comes from Cold Storage › Suppliers.' : `No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Cold Storage › Suppliers.`}${allowedTabs().includes('suppliers') ? ' <button class="btn sm" data-act="tab" data-v="suppliers">Open Suppliers</button>' : ''}</div>` : ''}</div>
+@@TRP-REPLACE@@
+      <div class="field"><label for="dv-from">From ${kind === 'SUP2CS' ? 'supplier' : dlvFromCom(kind) ? 'commissary' : 'cold storage'}</label>${froms.length ? `<select id="dv-from" data-chg="dvRedraw">${kind === 'SUP2CS' ? opt('', 'Choose supplier…', !f) : ''}${froms.map((x) => opt(x, dlvPlace(kind, 'from', x), x === f)).join('')}</select>` : none('dv-from')}${kind === 'SUP2CS' ? `<div class="tiny">${froms.length ? 'Which supplier delivered? The list comes from Cold Storage › Suppliers.' : `No ${stkNT() ? 'non-tuna' : 'tuna'} suppliers yet. Add them in Cold Storage › Suppliers.`}${allowedTabs().includes('suppliers') ? ' <button class="btn sm" data-act="tab" data-v="suppliers">Open Suppliers</button>' : ''}</div>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+function viewDeliveries() { return `<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Tuna and Non-Tuna">${stkBoxes()}</div>${dlvFormCard()}${dlvListCard()}</div>`; }
+@@TRP-REPLACE@@
+function viewDeliveries() { return `<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Tuna and Non-Tuna">${stkBoxes()}</div>${dlvFormCard()}${dlvListCard()}${dlvGrandCard()}</div>`; }
+const dlvGrandCard = () => { const keep = COM_FORCE; COM_FORCE = ''; try { return csGrandTop(); } finally { COM_FORCE = keep; } };   // patch512: Grand Total · Commissary & Cold storage stock (all commissaries; choose one on the card)
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'dvExp') html = dvExpModal();   // patch504
+    else if (m.kind === 'scReset') html = scResetModal();   // patch409
+@@TRP-REPLACE@@
+    else if (m.kind === 'dvExp') html = dvExpModal();   // patch504
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch512
+    else if (m.kind === 'scReset') html = scResetModal();   // patch409
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dvPdfView': if (U.modal?.kind === 'dvExp') { U.modal = null; renderModal(true); } return dlvPdf();
+    case 'csVoid': return csVoid(v);
+@@TRP-REPLACE@@
+    case 'dvPdfView': if (U.modal?.kind === 'dvExp') { U.modal = null; renderModal(true); } return dlvPdf();
+    case 'ccExpOpen': return openModal({ kind: 'ccExp', v });   // patch512: Consolidated stock › Export
+    case 'ccXlsx': { const w = U.modal?.v; if (U.modal?.kind === 'ccExp') { U.modal = null; renderModal(true); } return ccXlsx(w); }
+    case 'ccPdfView': { const w = U.modal?.v; if (U.modal?.kind === 'ccExp') { U.modal = null; renderModal(true); } return ccPdf(w); }
+    case 'csVoid': return csVoid(v);
+@@TRP-END@@
