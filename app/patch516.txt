@@ -1,0 +1,53 @@
+@@TRP-FIND@@
+}
+// patch397: Cold Storage › Commissary Orders. Open branch orders (not cancelled or disapproved) grouped by the commissary that sends
+@@TRP-REPLACE@@
+}
+// patch516: Branch Order/Stock out › Orders › Export: Excel (one row per product) and View PDF of the orders the Orders filters show
+function boExpModal() {
+  const D = boOrdersData(), n = D.list.length, off = DOWNLOADS && n ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-label="Export branch orders"><h2 style="font-size:18px">Export branch orders</h2><div class="tiny">${esc(D.label)} · ${n} order${n === 1 ? '' : 's'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="boXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per product: Date needed, Branch, Commissary, Product, Qty, Unit, Price per pc, Amount, Status, Notes and by.</span></span></button>
+    <button class="expopt" data-act="boPdfView"${n ? '' : ' disabled'}>${exportTile('pdf')}<span><b>View PDF</b><span class="tiny">The orders list as a PDF, shown here first. Save it or open it in a new tab from there.</span></span></button>
+    ${n ? '' : '<div class="tiny">No branch orders match the Orders filters.</div>'}${DOWNLOADS ? '' : '<div class="tiny">Saving Excel files is not available in this view.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+function boXlsx() {
+  const D = boOrdersData(); if (!D.list.length) return toast('No branch orders match these filters to export.', true);
+  if (!DOWNLOADS) return toast('Saving files is not available in this view.', true);
+  const now = Date.now(), T = boOTotals(D.list), name = `branch-orders-${D.fDate || 'all-dates'}${D.fBr ? '-' + String(branchName(D.fBr)).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() : ''}.xlsx`;
+  const head = ['Date needed', 'Branch', 'Commissary', 'Product', 'Qty', 'Unit', 'Price per pc', 'Amount', 'Status', 'Notes', 'By'].map((h) => ({ b: h }));
+  const rows = D.list.flatMap((o) => { const st = boStat(o) + (!o.voided && o.apprByName ? ' by ' + o.apprByName : '') + (o.voided && o.voidedByName ? ' by ' + o.voidedByName : ''); const ls = o.items ?? []; return (ls.length ? ls : [null]).map((l) => l ? [o.date || '', branchName(o.branch), o.commissary || '', l.det ? l.item + ' (' + boDetText(l.det) + ')' : l.item, { n: +l.qty || 0 }, l.unit === 'kg' ? 'kg' : boUnitText(l.item), l.priceCents != null ? { n: l.priceCents / 100 } : prKind(l.item) === 'pcs' && l.unit !== 'kg' ? 'to follow' : '', l.priceCents != null ? { n: (l.qty * l.priceCents) / 100 } : '', st, o.note || '', o.byName || ''] : [o.date || '', branchName(o.branch), o.commissary || '', '', '', '', '', '', st, o.note || '', o.byName || '']); });
+  const sheet = { name: 'Branch orders', rows: [[{ b: 'Tuna Republik' }], [{ b: 'Branch orders' }], [D.label + ' · as of ' + stampText(now)], [`${T.n} order${T.n === 1 ? '' : 's'} placed${T.cancelled ? `, ${T.cancelled} cancelled or disapproved (listed, not counted)` : ''} · total ${T.total ? peso(T.total) : '-'}. One row per product.`], [], head, ...rows] };
+  Promise.resolve(saveFile(name, xlsxBuild([sheet]))).then((ok) => { if (ok) toast('Excel saved: ' + name); });
+}
+// patch397: Cold Storage › Commissary Orders. Open branch orders (not cancelled or disapproved) grouped by the commissary that sends
+@@TRP-END@@
+@@TRP-FIND@@
+    ${OD.pool.length ? `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 6px;flex-wrap:wrap"><h3 style="font-size:15px">Orders${list.length < OD.list.length ? ` <span class="tiny">(latest ${list.length} of ${OD.list.length}; Print and PDF list all)</span>` : ''}</h3><div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="boOPrint">Print</button><button class="btn sm" data-act="boOPdf" data-v="view">View PDF</button><button class="btn sm" data-act="boOPdf">Save PDF</button></div></div>
+@@TRP-REPLACE@@
+    ${OD.pool.length ? `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:4px 0 6px;flex-wrap:wrap"><h3 style="font-size:15px">Orders${list.length < OD.list.length ? ` <span class="tiny">(latest ${list.length} of ${OD.list.length}; Export lists all)</span>` : ''}</h3><div class="row noprint" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="boExpOpen" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <td class="right" style="white-space:nowrap"><button class="btn sm" data-act="boPrint" data-v="${esc(o.id)}">Print</button> <button class="btn sm" data-act="boPdf" data-v="${esc(o.id)}">PDF</button>${!o.voided && boCanAppr() && o.appr !== 'OK' ? ` <button class="btn sm" data-act="boAppr" data-v="${esc(o.id)}" aria-label="Approve the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Approve</button>` : ''}${!o.voided && boCanAppr() && o.appr !== 'NO' ? ` <button class="btn sm" data-act="boDisappr" data-v="${esc(o.id)}" aria-label="Disapprove the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Disapprove</button>` : ''}${!o.voided && boCanVoid(o) ? ` <button class="btn sm" data-act="boVoid" data-v="${esc(o.id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '';   // nothing to list: the summary above already says so
+@@TRP-REPLACE@@
+      <td class="right" style="white-space:nowrap">${!o.voided && boCanAppr() && o.appr !== 'OK' ? ` <button class="btn sm" data-act="boAppr" data-v="${esc(o.id)}" aria-label="Approve the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Approve</button>` : ''}${!o.voided && boCanAppr() && o.appr !== 'NO' ? ` <button class="btn sm" data-act="boDisappr" data-v="${esc(o.id)}" aria-label="Disapprove the order of ${esc(branchName(o.branch))} for ${esc(o.date)}">Disapprove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '';   /* patch516: Orders rows: no Print, PDF or Cancel */   // nothing to list: the summary above already says so
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'dvExp') html = dvExpModal();   // patch504
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch512
+@@TRP-REPLACE@@
+    else if (m.kind === 'dvExp') html = dvExpModal();   // patch504
+    else if (m.kind === 'boExp') html = boExpModal();   /* patch516 */
+    else if (m.kind === 'ccExp') html = ccExpModal();   // patch512
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boOPdf': return boOPdf(v === 'view');
+    case 'boFClear': U.boFDate = ''; U.boFBranch = ''; U.boFCom = ''; break;   // Branch orders: show all again
+@@TRP-REPLACE@@
+    case 'boOPdf': return boOPdf(v === 'view');
+    case 'boExpOpen': return openModal({ kind: 'boExp' });   /* patch516: Branch orders › Orders › Export */
+    case 'boXlsx': if (U.modal?.kind === 'boExp') { U.modal = null; renderModal(true); } return boXlsx();
+    case 'boPdfView': if (U.modal?.kind === 'boExp') { U.modal = null; renderModal(true); } return boOPdf(true);
+    case 'boFClear': U.boFDate = ''; U.boFBranch = ''; U.boFCom = ''; break;   // Branch orders: show all again
+@@TRP-END@@
