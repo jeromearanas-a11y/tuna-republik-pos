@@ -1,0 +1,24 @@
+@@TRP-FIND@@
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary">' + clusterPicker(true) + '</div>' + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-REPLACE@@
+function csPicker() {   /* patch518: Cold storage box (All cold storage, or one), next to the Commissary box; only the cold storages of the commissary picked */
+  const pg = csGroups().groups.map(([t, l]) => [t, l.filter((s) => !CS_CARD_HIDE.includes(s))]).filter(([, l]) => l.length), pl = pg.flatMap(([, l]) => l);
+  if (U.csPick && !pl.includes(U.csPick)) U.csPick = null;
+  const opt = (s) => `<option value="${esc(s)}" ${U.csPick === s ? 'selected' : ''}>${esc(s)}</option>`;
+  return `<div class="row" style="align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:200px;margin:0"><label for="c-cspick">Cold storage</label><select id="c-cspick" data-in="csPick"><option value="">All cold storage</option>${pg.length > 1 ? pg.map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(opt).join('')}</optgroup>`).join('') : pl.map(opt).join('')}</select></div>${pl.length ? '' : '<span class="tiny" style="padding-bottom:10px">No cold storage here yet.</span>'}</div>`;
+}
+function viewColdStock() { const keep = COM_FORCE; COM_FORCE = inCom(); let h = ''; try { h = '<div class="loanscroll" id="loanscroll"><div class="card stkgroup" aria-label="Commissary and cold storage">' + clusterPicker(true) + csPicker() + '</div>' + csConsCard('cs') + csStockCard();   /* patch512: Consolidated Cold Storage stock */ } finally { COM_FORCE = keep; } return h + (allowedTabs().includes('tunarep') ? coldStoreCard() : '') + '</div>'; }   /* patch501: List of Cold Storage card is on this screen (same people as its old tab) */   // patch493: Cold Storage box = the Cold storage stock card, moved out of Commissary Stock-in
+@@TRP-END@@
+@@TRP-FIND@@
+const csCardShow = (s) => !CS_CARD_HIDE.includes(s);
+@@TRP-REPLACE@@
+const csCardShow = (s) => !CS_CARD_HIDE.includes(s) && (U.tab !== 'coldstk' || !U.csPick || s === U.csPick);   /* patch518: Cold Storage > Cold Storage: the Cold storage box shows one cold storage (its stock, Consolidated, Recent stock in, Excel / PDF) */
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'inCom') { tunaKeep(); U.inCom = val || null; render(true); return; }   // Stock-in commissary
+  if (key === 'comNew') { U.comNew = val; return; }
+@@TRP-REPLACE@@
+  if (key === 'inCom') { tunaKeep(); U.inCom = val || null; render(true); return; }   // Stock-in commissary
+  if (key === 'csPick') { U.csPick = val || null; render(true); return; }   /* patch518: Cold Storage > Cold Storage: Cold storage box */
+  if (key === 'comNew') { U.comNew = val; return; }
+@@TRP-END@@
