@@ -1,0 +1,85 @@
+@@TRP-FIND@@
+function viewCommissary() { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn().replace(/<\/div>\s*$/, scopeResetCard('stockin') + '</div>'); } finally { COM_FORCE = keep; } }
+@@TRP-REPLACE@@
+function viewCommissary() { return comView(() => { const keep = COM_FORCE; COM_FORCE = inCom(); try { return viewStockIn().replace(/<\/div>\s*$/, scopeResetCard('stockin') + '</div>'); } finally { COM_FORCE = keep; } }); }   /* patch523: comView = only the ticked commissaries */
+@@TRP-END@@
+@@TRP-FIND@@
+let comMemo = null;
+const comAllowed = () => {   // null = every commissary; [] = the ticked ones no longer exist (sees none rather than all)
+@@TRP-REPLACE@@
+let comMemo = null;
+let COM_VIEW = null;   /* patch523: Commissary Stock-in with 2+ commissaries ticked: while its page (or its Excel / PDF) is built, only those count as allowed */
+const comAllowed = () => {   // null = every commissary; [] = the ticked ones no longer exist (sees none rather than all)
+@@TRP-END@@
+@@TRP-FIND@@
+const comAllowed = () => {   // null = every commissary; [] = the ticked ones no longer exist (sees none rather than all)
+  const u = ctx.user; if (comMemo && comMemo.u === u && comMemo.l === u?.comLocks && comMemo.s === u?.comLock && comMemo.c === S.config && comMemo.n === BRANCHES.length) return comMemo.v;
+@@TRP-REPLACE@@
+const comAllowed = () => {   // null = every commissary; [] = the ticked ones no longer exist (sees none rather than all)
+  if (COM_VIEW) return COM_VIEW;   /* patch523 */
+  const u = ctx.user; if (comMemo && comMemo.u === u && comMemo.l === u?.comLocks && comMemo.s === u?.comLock && comMemo.c === S.config && comMemo.n === BRANCHES.length) return comMemo.v;
+@@TRP-END@@
+@@TRP-FIND@@
+const inCom = () => { if (!allBranches() || comLock()) return null; return stkComs().includes(U.inCom) ? U.inCom : ''; };   // patch387: '' = All Commissary (the default)
+function commissaryCard() {
+@@TRP-REPLACE@@
+const inCom = () => { if (!allBranches() || comLock()) return null; return stkComs().includes(U.inCom) ? U.inCom : ''; };   // patch387: '' = All Commissary (the default)
+const comViewList = () => { if (U.tab !== 'commissary' || !allBranches() || !Array.isArray(U.inComs) || U.inComs.length < 2) return null; const a = comAllowed(); if (a && a.length === 1) return null; const l = U.inComs.filter((c) => commissaryList().includes(c) && (!a || a.includes(c))); return l.length > 1 ? l : null; };   /* patch523: the commissaries ticked on Stock-in (2 or more) */
+const comView = (fn) => { if (COM_VIEW) return fn(); const l = comViewList(); if (!l) return fn(); COM_VIEW = l; try { return fn(); } finally { COM_VIEW = null; } };   /* patch523 */
+function commissaryCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+function csConsData(w) {   // w: 'cs' = Cold Storage › Cold Storage (each cold storage), 'com' = Commissary Stock-in (each commissary's own stock)
+  const keep = COM_FORCE; COM_FORCE = U.tab === 'cssum' || U.tab === 'coldstk' ? '' : inCom();   /* patch519: + Cold Storage */   /* patch517: Summary = all commissaries */
+@@TRP-REPLACE@@
+function csConsData(w) {   // w: 'cs' = Cold Storage › Cold Storage (each cold storage), 'com' = Commissary Stock-in (each commissary's own stock)
+  if (w === 'com' && !COM_VIEW && comViewList()) return comView(() => csConsData(w));   /* patch523: Excel / PDF of the ticked commissaries */
+  const keep = COM_FORCE; COM_FORCE = U.tab === 'cssum' || U.tab === 'coldstk' ? '' : inCom();   /* patch519: + Cold Storage */   /* patch517: Summary = all commissaries */
+@@TRP-END@@
+@@TRP-FIND@@
+const csExpGroups = () => { const keep = COM_FORCE; COM_FORCE = csScope(); try { return csGroups(); } finally { COM_FORCE = keep; } };   // as the Stock-in page shows it
+@@TRP-REPLACE@@
+const csExpGroups = () => comView(() => { const keep = COM_FORCE; COM_FORCE = csScope(); try { return csGroups(); } finally { COM_FORCE = keep; } });   /* patch523: comView */   // as the Stock-in page shows it
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function clusterPicker(one) {   // one = Stock-in (patch387: with 'All Commissary', its default)
+@@TRP-REPLACE@@
+}
+function inComPicker() {   /* patch523: Commissary Stock-in: tick one or more commissaries (none ticked = All Commissary) */
+  const cur = comCluster(), inc = comBranches(), shown = inc.length ? 'Showing ' + inc.map(branchName).join(', ') : '', keepV = COM_VIEW; let cl = [], lim = null;
+  COM_VIEW = null; try { cl = stkComs(); lim = comAllowed(); } finally { COM_VIEW = keepV; }
+  const sel = (U.inComs ?? (U.inCom ? [U.inCom] : [])).filter((c) => cl.includes(c));
+  const note = keepV ? (shown || 'No branches under these commissaries yet.') : cur ? (shown || 'No branches under ' + cur + ' yet. Put branches under it in Settings › Branch/Commissary › Edit.') : !cl.length ? 'No commissaries yet.' : lim ? (shown || 'No branches under your commissaries yet.') : 'Showing all branches';
+  const allLab = lim ? 'All my Commissary' : 'All Commissary', lab = !sel.length ? allLab : sel.length === 1 ? sel[0] : sel.length + ' commissaries';
+  const ck = (c) => `<label style="display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--brand)" data-chg="inComPick" data-v="${esc(c)}" ${sel.includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`;
+  const list = !U.comPickOpen ? '' : `<div role="group" aria-label="Choose commissary" style="margin-top:6px;min-width:240px;max-height:320px;overflow:auto;padding:8px 12px;border:1px solid var(--ring);border-radius:8px;background:var(--page)"><label style="display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer;font-weight:600;border-bottom:1px solid var(--grid);margin-bottom:4px"><input type="checkbox" style="width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--brand)" data-chg="inComAll" ${sel.length ? '' : 'checked'}><span>${esc(allLab)}</span></label>${cl.map(ck).join('')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" data-act="comPickTog">Done</button></div></div>`;
+  return `<div class="row" style="align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:220px;margin:0"><label for="c-cluster">Commissary</label><button type="button" id="c-cluster" data-act="comPickTog" aria-expanded="${U.comPickOpen ? 'true' : 'false'}" style="width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;color:inherit;font:inherit;cursor:pointer"><span>${esc(lab)}</span><span aria-hidden="true">${U.comPickOpen ? '▴' : '▾'}</span></button>${list}</div><span class="tiny" style="padding-top:30px;flex:1;min-width:160px">${esc(note)}</span></div>`;
+}
+function clusterPicker(one) {   // one = Stock-in (patch387: with 'All Commissary', its default)
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!allBranches()) return '';
+  if (comLock()) { const inc = comBranches(); return `<div class="tiny" style="margin-bottom:12px">Commissary: <b>${esc(comLock())}</b> · ${inc.length ? 'showing ' + esc(inc.map(branchName).join(', ')) : 'no branches under it yet'}</div>`; }   // limited to one commissary
+@@TRP-REPLACE@@
+  if (!allBranches()) return '';
+  if (one && !comLock()) return inComPicker();   /* patch523 */
+  if (comLock()) { const inc = comBranches(); return `<div class="tiny" style="margin-bottom:12px">Commissary: <b>${esc(comLock())}</b> · ${inc.length ? 'showing ' + esc(inc.map(branchName).join(', ')) : 'no branches under it yet'}</div>`; }   // limited to one commissary
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'csVoid': return csVoid(v);
+    case 'csPickTog': U.csPickOpen = !U.csPickOpen; return render(true);   /* patch522: open / close the Cold storage list */
+@@TRP-REPLACE@@
+    case 'csVoid': return csVoid(v);
+    case 'comPickTog': tunaKeep(); U.comPickOpen = !U.comPickOpen; return render(true);   /* patch523: open / close the Stock-in Commissary list */
+    case 'csPickTog': U.csPickOpen = !U.csPickOpen; return render(true);   /* patch522: open / close the Cold storage list */
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'csPickAll') { U.csPick = null; render(true); return; }   /* patch522: Cold Storage > Cold Storage: All cold storage */
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'inComAll') { tunaKeep(); U.inCom = null; U.inComs = null; render(true); return; }   /* patch523: Stock-in: All Commissary */
+    if (t.dataset?.chg === 'inComPick') { tunaKeep(); const v = t.dataset.v, s = new Set(U.inComs ?? (U.inCom ? [U.inCom] : [])); if (t.checked) s.add(v); else s.delete(v); const l = [...s]; U.inCom = l.length === 1 ? l[0] : null; U.inComs = l.length > 1 ? l : null; render(true); return; }   /* patch523: tick or untick one commissary */
+    if (t.dataset?.chg === 'csPickAll') { U.csPick = null; render(true); return; }   /* patch522: Cold Storage > Cold Storage: All cold storage */
+@@TRP-END@@
