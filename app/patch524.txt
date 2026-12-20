@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+function viewTunaProd() {
+@@TRP-REPLACE@@
+function viewTunaProd() { return comView(prViewBody); }   /* patch524: Commissary Productions with 2+ commissaries ticked shows only those (not while editing a run) */
+function prViewBody() {
+@@TRP-END@@
+@@TRP-FIND@@
+const comViewList = () => { if (U.tab !== 'commissary' || !allBranches() || !Array.isArray(U.inComs) || U.inComs.length < 2) return null; const a = comAllowed(); if (a && a.length === 1) return null; const l = U.inComs.filter((c) => commissaryList().includes(c) && (!a || a.includes(c))); return l.length > 1 ? l : null; };   /* patch523: the commissaries ticked on Stock-in (2 or more) */
+@@TRP-REPLACE@@
+const comViewList = () => { const pr = U.tab === 'tunaprod', w = pr ? U.prComs : U.inComs; if (!(pr || U.tab === 'commissary') || (pr && U.prEdit) || !allBranches() || !Array.isArray(w) || w.length < 2) return null; const a = comAllowed(); if (a && a.length === 1) return null; const l = w.filter((c) => commissaryList().includes(c) && (!a || a.includes(c))); return l.length > 1 ? l : null; };   /* patch523: the commissaries ticked on Stock-in (2 or more) */
+@@TRP-END@@
+@@TRP-FIND@@
+  const sel = (U.inComs ?? (U.inCom ? [U.inCom] : [])).filter((c) => cl.includes(c));
+@@TRP-REPLACE@@
+  const pr = U.tab === 'tunaprod', one1 = pr ? U.cCluster : U.inCom, sel = ((pr ? U.prComs : U.inComs) ?? (one1 ? [one1] : [])).filter((c) => cl.includes(c));   /* patch524: Productions = U.cCluster (one) / U.prComs (2+) */
+@@TRP-END@@
+@@TRP-FIND@@
+  const allLab = lim ? 'All my Commissary' : 'All Commissary', lab = !sel.length ? allLab : sel.length === 1 ? sel[0] : sel.length + ' commissaries';
+@@TRP-REPLACE@@
+  const allLab = pr ? (lim ? 'All my commissaries' : 'All commissaries') : lim ? 'All my Commissary' : 'All Commissary', lab = !sel.length ? allLab : sel.length === 1 ? sel[0] : sel.length + ' commissaries';
+@@TRP-END@@
+@@TRP-FIND@@
+  if (one && !comLock()) return inComPicker();   /* patch523 */
+@@TRP-REPLACE@@
+  if ((one || U.tab === 'tunaprod') && !comLock()) return inComPicker();   /* patch523; patch524: + Commissary Productions */
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'comPickTog': tunaKeep(); U.comPickOpen = !U.comPickOpen; return render(true);   /* patch523: open / close the Stock-in Commissary list */
+@@TRP-REPLACE@@
+    case 'comPickTog': (U.tab === 'tunaprod' ? prKeep : tunaKeep)(); U.comPickOpen = !U.comPickOpen; return render(true);   /* patch523: open / close the Stock-in Commissary list */
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'inComAll') { tunaKeep(); U.inCom = null; U.inComs = null; render(true); return; }   /* patch523: Stock-in: All Commissary */
+@@TRP-REPLACE@@
+    if (t.dataset?.chg === 'slipPick') { slipPicked(); return; }
+    if (t.dataset?.chg === 'inComAll' && U.tab === 'tunaprod') { prKeep(); U.cCluster = null; U.prComs = null; render(true); return; }   /* patch524: Productions: All commissaries */
+    if (t.dataset?.chg === 'inComPick' && U.tab === 'tunaprod') { prKeep(); const v = t.dataset.v, ok = stkComs(), s = new Set((U.prComs ?? (U.cCluster ? [U.cCluster] : [])).filter((c) => ok.includes(c))); if (t.checked) s.add(v); else s.delete(v); const l = [...s]; U.cCluster = l.length === 1 ? l[0] : null; U.prComs = l.length > 1 ? l : null; render(true); return; }   /* patch524: Productions: tick or untick one commissary */
+    if (t.dataset?.chg === 'inComAll') { tunaKeep(); U.inCom = null; U.inComs = null; render(true); return; }   /* patch523: Stock-in: All Commissary */
+@@TRP-END@@
