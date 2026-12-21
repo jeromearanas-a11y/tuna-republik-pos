@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+  const lv = branchLevels();
+@@TRP-REPLACE@@
+  const lv = branchLevels(), olv = osLv();   /* patch530: commissary stock for Tuna Panga, Belly, Buntot, Head */
+@@TRP-END@@
+@@TRP-FIND@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : peso(x.priceCents)}</span>${levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+@@TRP-REPLACE@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : peso(x.priceCents)}</span>${osBadge(x, olv) ?? levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+
+function productModal(prod) {
+@@TRP-REPLACE@@
+
+// patch530: Local Order shows the stock on hand at the branch's commissary for Tuna Panga, Tuna Belly, Tuna Buntot and Tuna Head
+// (menu items named "Tuna Panga…", "Tuna Belly…", "Tuna Buntot…", "Tuna Head…"): on the menu tile and in the item popup.
+const OS_PARTS = [['panga', ['Tuna Panga']], ['belly', ['Tuna Belly']], ['buntot', ['Buntot', 'Tuna Buntot']], ['head', ['Head', 'Tuna Head']]];
+function osPart(prod) {   // the Commissary product behind the menu item, or null
+  const nm = String(prod?.name ?? '').trim().toLowerCase(), hit = OS_PARTS.find(([k]) => nm === 'tuna ' + k || nm.startsWith('tuna ' + k + ' '));
+  if (!hit) return null;
+  return withLine('TUNA', () => { for (const n of hit[1]) { const p = tunaProd(n); if (p) return p.name; } return hit[1][0]; });
+}
+const osCom = () => branchInfo(ctx.branch).cluster ?? '';
+const osLv = () => (osCom() ? boLv(osCom()) : null);
+const osAmt = (lv, item) => withLine(boLn(item), () => { const r = lv?.[tunaCanon(item)] ?? { g: 0, q: 0 }; return tunaUnitOf(item) === 'kg' ? r.g || 0 : r.q || 0; });
+function osBadge(prod, lv) {   // menu tile: null = not one of the four parts
+  const item = osPart(prod); if (!item) return null;
+  if (!osCom()) return '<em class="lvl NONE" title="This branch has no commissary set">Commissary not set</em>';
+  const n = osAmt(lv, item);
+  return `<em class="lvl ${n > 0 ? 'OK' : 'OUT'}" title="${esc(item)} on hand at ${esc(osCom())}">${n > 0 ? 'Available ' + esc(boOnHand(lv, item)) : 'Out of stock'}</em>`;
+}
+function osNote(prod) {   // item popup
+  const item = osPart(prod); if (!item) return '';
+  const com = osCom();
+  if (!com) return '<div class="note">Available stock: this branch has no commissary set, so there is no stock to show.</div>';
+  const lv = osLv(), n = osAmt(lv, item);
+  return `<div class="note" style="background:${n > 0 ? 'var(--brand-soft)' : 'var(--warn-soft)'}">Available stock of <b>${esc(item)}</b> at ${esc(com)}: <b>${n > 0 ? esc(boOnHand(lv, item)) : 'none (out of stock)'}</b></div>`;
+}
+function productModal(prod) {
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : `<b>${peso(prod.priceCents)}</b>`}</div>
+    ${prod.askPrice ? `<div class="field"><label for="m-price">Actual price (₱) for this order</label><input id="m-price" inputmode="decimal" autocomplete="off" value="${esc(m.priceStr ?? pesoNum(m.price ?? prod.priceCents))}" onfocus="this.select()"><div class="tiny">Price for one piece, e.g. by weight. It is used for this order only.</div></div>` : ''}
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : `<b>${peso(prod.priceCents)}</b>`}</div>
+    ${osNote(prod)}
+    ${prod.askPrice ? `<div class="field"><label for="m-price">Actual price (₱) for this order</label><input id="m-price" inputmode="decimal" autocomplete="off" value="${esc(m.priceStr ?? pesoNum(m.price ?? prod.priceCents))}" onfocus="this.select()"><div class="tiny">Price for one piece, e.g. by weight. It is used for this order only.</div></div>` : ''}
+@@TRP-END@@
