@@ -1,0 +1,30 @@
+@@TRP-FIND@@
+    const k0 = U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES');
+@@TRP-REPLACE@@
+    const k0 = U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' ? 'SALES' : (U.repKind ?? 'SALES');
+@@TRP-END@@
+@@TRP-FIND@@
+const REPORTS = [['SALES', 'Sales summary'], ['XREAD', 'X-reading'], ['ZREAD', 'Z-reading'], ['PERIOD', 'Sales by period'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-REPLACE@@
+const REPORTS = [['SALES', 'Sales summary'], ['XREAD', 'X-reading'], ['ZREAD', 'Z-reading'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-END@@
+@@TRP-FIND@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'XREAD' ? xreadTables() : kind === 'ZREAD' ? zreadTables() : kind === 'PERIOD' ? periodGrans().map((g) => reportTable('PERIOD', g)) : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-REPLACE@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'XREAD' ? xreadTables() : kind === 'ZREAD' ? zreadTables() : kind === 'SALES' || kind === 'PERIOD' ? [reportTable('SALES'), ...periodGrans().map((g) => reportTable('PERIOD', g))] : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'IMPORTS') kind = 'SALES';   // patch527: Data review is gone from Reports; a stale selection falls back
+@@TRP-REPLACE@@
+  if (kind === 'IMPORTS' || (kind === 'PERIOD' && !granArg)) kind = 'SALES';   // patch527: Data review is gone from Reports; patch528: Sales by period is inside Sales summary; a stale selection falls back
+@@TRP-END@@
+@@TRP-FIND@@
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+@@TRP-REPLACE@@
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+@@TRP-END@@
+@@TRP-FIND@@
+    ${kind === 'PERIOD' ? periodBoxes() : ''}`;
+@@TRP-REPLACE@@
+    ${kind === 'SALES' ? periodBoxes() : ''}`;   /* patch528: Sales by period tables + Show periods boxes are part of Sales summary */
+@@TRP-END@@

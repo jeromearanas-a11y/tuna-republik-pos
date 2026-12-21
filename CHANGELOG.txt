@@ -514,3 +514,4 @@ patch524 (2026-12-20): Cold Storage > Commissary Productions: the Commissary box
 patch525 (2026-12-21): FB Loan: the Dashboard box in the top row of FB Loan screen boxes has a light orange fill.
 patch526 (2026-12-21): FB Loan: all six boxes in the top row (Dashboard, Application, For Review, For Approval, Repayment, Reports) have a light orange fill.
 patch527 (2026-12-21): Reports: Data review is no longer listed in Reports (for any role). Imports are still logged.
+patch528 (2026-12-21): Reports: Sales by period moved into Sales summary. Sales summary now shows its table, then the Daily / Weekly / Monthly / Yearly tables and the Show periods tick-boxes. Sales by period is no longer a separate report.
