@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+.loanbox.lb-dash{background:var(--peach);border-color:var(--peach-line)}   /* patch525: FB Loan Dashboard box: light orange fill */
+@@TRP-REPLACE@@
+.loanbox.lb-dash{background:var(--peach);border-color:var(--peach-line)}   /* patch525: FB Loan Dashboard box: light orange fill; patch526: all six top-row boxes (Dashboard, Application, For Review, For Approval, Repayment, Reports) */
+@@TRP-END@@
+@@TRP-FIND@@
+  const box = (k, label, line, cnt = 0) => !loanModOk(k) || !allowedTabs().includes(LOAN_MOD_TAB[k]) ? '' : `<button class="card tile loanbox${k === 'DASH' ? ' lb-dash' : ''}" data-act="loanBox" data-v="${k}" aria-pressed="${on(k)}"${cnt ? ` aria-label="${label}: ${cnt} pending"` : ''}><span class="lb-t">${label}</span><span class="tiny">${line}</span>${cnt ? `<span class="badge lb-n">${cnt}</span>` : ''}</button>`;   // red badge, upper right: loans pending at this step
+@@TRP-REPLACE@@
+  const box = (k, label, line, cnt = 0) => !loanModOk(k) || !allowedTabs().includes(LOAN_MOD_TAB[k]) ? '' : `<button class="card tile loanbox lb-dash" data-act="loanBox" data-v="${k}" aria-pressed="${on(k)}"${cnt ? ` aria-label="${label}: ${cnt} pending"` : ''}><span class="lb-t">${label}</span><span class="tiny">${line}</span>${cnt ? `<span class="badge lb-n">${cnt}</span>` : ''}</button>`;   // red badge, upper right: loans pending at this step
+@@TRP-END@@
