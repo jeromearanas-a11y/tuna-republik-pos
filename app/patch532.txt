@@ -1,0 +1,101 @@
+@@TRP-FIND@@
+const styRange = (prod) => { const v = COOK_STYLES.map(([k]) => styCents(prod, k)), a = Math.min(...v), b = Math.max(...v); return a === b ? peso(a) : peso(a) + ' – ' + peso(b); };
+const modsFor = (prod) => (isStyled(prod) ? styMods(prod) : MODS[MOD_GROUP[prod.category]] ?? []);
+@@TRP-REPLACE@@
+const styRange = (prod) => { const v = COOK_STYLES.map(([k]) => styCents(prod, k)), a = Math.min(...v), b = Math.max(...v); return a === b ? peso(a) : peso(a) + ' – ' + peso(b); };
+/* patch532: the price of each style can be typed in the popup, for this order only. A typed price keeps the menu price in .usual */
+const styPrice = (m, x) => (m.sty?.[x.id] === undefined ? x.priceCents : toCents(m.sty[x.id]));
+const styTotal = (prod, m) => styMods(prod).filter((x) => m.mods.includes(x.id)).reduce((s, x) => { const c = styPrice(m, x); return s + (Number.isFinite(c) && c > 0 ? c : 0); }, 0);
+const modKey = (mods) => mods.map((m) => m.id + (m.usual != null ? '=' + m.priceCents : '')).sort().join(',');
+function styInput(t) {   /* typing a price ticks that style and updates the total without redrawing the popup */
+  const m = U.modal, id = t.dataset.sty, prod = m?.kind === 'product' && MENU.find((x) => x.id === m.prodId); if (!prod || !isStyled(prod)) return;
+  m.sty = { ...(m.sty ?? {}), [id]: t.value };
+  if (!m.mods.includes(id)) { m.mods = [...m.mods, id]; const b = document.querySelector('#modal input[data-act="modToggle"][data-v="' + id + '"]'); if (b) b.checked = true; }
+  const o = $('m-total'); if (o) o.textContent = peso(styTotal(prod, m) * m.qty);
+  lastTyped = Date.now(); lastModalKey = JSON.stringify(m);
+}
+const modsFor = (prod) => (isStyled(prod) ? styMods(prod) : MODS[MOD_GROUP[prod.category]] ?? []);
+@@TRP-END@@
+@@TRP-FIND@@
+function addToCart(prod, qty, modIds, note, askedCents) {
+  const mods = modsFor(prod).filter((m) => modIds.includes(m.id));
+@@TRP-REPLACE@@
+function addToCart(prod, qty, modIds, note, askedCents, styP) {
+  const mods = modsFor(prod).filter((m) => modIds.includes(m.id)).map((m) => (isStyled(prod) && styP?.[m.id] != null && styP[m.id] !== m.priceCents ? { ...m, priceCents: styP[m.id], usual: m.priceCents } : m));
+@@TRP-END@@
+@@TRP-FIND@@
+  const key = prod.id + (asked != null ? '@' + asked : '') + '|' + mods.map((m) => m.id).sort().join(',') + '|' + note;
+@@TRP-REPLACE@@
+  const key = prod.id + (asked != null ? '@' + asked : '') + '|' + modKey(mods) + '|' + note;
+@@TRP-END@@
+@@TRP-FIND@@
+  const base = unitPrice + mods.filter((x) => m.mods.includes(x.id)).reduce((s, x) => s + x.priceCents, 0);
+@@TRP-REPLACE@@
+  const base = sty ? styTotal(prod, m) : unitPrice + mods.filter((x) => m.mods.includes(x.id)).reduce((s, x) => s + x.priceCents, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : `<b>${sty ? styRange(prod) : peso(prod.priceCents)}</b>`}</div>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : (sty ? `<span class="muted">Usual ${styRange(prod)}</span>` : `<b>${peso(prod.priceCents)}</b>`)}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${mods.length ? `${sty ? '<div class="tiny">Tick how to cook it. You can tick more than one; the prices add up.</div>' : ''}<div class="opts">${mods.map((x) => `<label class="opt"><input type="checkbox" data-act="modToggle" data-v="${x.id}" ${m.mods.includes(x.id) ? 'checked' : ''}><span class="grow">${esc(x.name)}</span>${sty ? `<b class="num">${peso(x.priceCents)}</b>` : `<span class="muted">${x.priceCents ? '+' + peso(x.priceCents) : 'free'}</span>`}</label>`).join('')}</div>` : ''}
+@@TRP-REPLACE@@
+    ${mods.length ? `${sty ? '<div class="tiny">Tick how to cook it. You can tick more than one; the prices add up. You can change a price here, for this order only.</div>' : ''}<div class="opts">${mods.map((x) => sty ? `<div class="opt" style="cursor:default"><label class="grow" style="display:flex;gap:10px;align-items:center;min-height:38px;cursor:pointer"><input type="checkbox" data-act="modToggle" data-v="${x.id}" ${m.mods.includes(x.id) ? 'checked' : ''}><span>${esc(x.name)}</span></label><span class="muted">₱</span><input data-sty="${x.id}" inputmode="decimal" autocomplete="off" aria-label="Price of ${esc(x.name)}" value="${esc(m.sty?.[x.id] ?? pesoNum(x.priceCents))}" onfocus="this.select()" class="num" style="width:104px;height:40px;text-align:right;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:6px 10px"></div>` : `<label class="opt"><input type="checkbox" data-act="modToggle" data-v="${x.id}" ${m.mods.includes(x.id) ? 'checked' : ''}><span class="grow">${esc(x.name)}</span><span class="muted">${x.priceCents ? '+' + peso(x.priceCents) : 'free'}</span></label>`).join('')}</div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+      <b class="num">${peso(base * m.qty)}</b></div>
+@@TRP-REPLACE@@
+      <b class="num" id="m-total">${peso(base * m.qty)}</b></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      if (now.reduce((s, m) => s + m.priceCents, 0) !== l.unitCents) return `The price of ${l.name} changed. Remove it and add it again.`;
+@@TRP-REPLACE@@
+      if (now.reduce((s, x) => { const lm = l.mods.find((k) => k.id === x.id); return s + (lm.usual != null ? lm.priceCents : x.priceCents); }, 0) !== l.unitCents) return `The price of ${l.name} changed. Remove it and add it again.`;
+@@TRP-END@@
+@@TRP-FIND@@
+    return { lineId: i.lineId, key: i.productId + (ask !== undefined ? '@' + ask : '') + '|' + i.mods.map((m) => m.id).sort().join(',') + '|' + i.note, productId: i.productId, name: i.name, category: i.category,
+@@TRP-REPLACE@@
+    return { lineId: i.lineId, key: i.productId + (ask !== undefined ? '@' + ask : '') + '|' + modKey(i.mods) + '|' + i.note, productId: i.productId, name: i.name, category: i.category,
+@@TRP-END@@
+@@TRP-FIND@@
+  const first = $('modal').querySelector?.('input[type="text"],input:not([type]),input[inputmode]');
+@@TRP-REPLACE@@
+  const first = $('modal').querySelector?.('input[type="text"],input:not([type]):not([data-sty]),input[inputmode]:not([data-sty])');
+@@TRP-END@@
+@@TRP-FIND@@
+      if (isStyled(prod) && !modsFor(prod).some((x) => U.modal.mods.includes(x.id))) return toast('Tick at least one: ' + COOK_STYLES.map((s) => s[1]).join(', ') + '.', true);
+      if (lid) U.cart = U.cart.filter((l) => l.lineId !== lid);      // editing a line: re-add it with the new options (merges with an identical line)
+@@TRP-REPLACE@@
+      if (isStyled(prod) && !modsFor(prod).some((x) => U.modal.mods.includes(x.id))) return toast('Tick at least one: ' + COOK_STYLES.map((s) => s[1]).join(', ') + '.', true);
+      let styP;
+      if (isStyled(prod)) {
+        styP = {};
+        for (const x of modsFor(prod)) {
+          if (!U.modal.mods.includes(x.id)) continue;
+          const c = styPrice(U.modal, x);
+          if (!Number.isFinite(c) || c <= 0) return toast('Enter the price for ' + x.name + '.', true);
+          if (c > 10000000) return toast('The price for ' + x.name + ' looks too high. Check the amount.', true);
+          styP[x.id] = c;
+        }
+      }
+      if (lid) U.cart = U.cart.filter((l) => l.lineId !== lid);      // editing a line: re-add it with the new options (merges with an identical line)
+@@TRP-END@@
+@@TRP-FIND@@
+      addToCart(prod, U.modal.qty, U.modal.mods, ($('m-note')?.value ?? '').trim(), asked); U.modal = null; renderModal(true); if (!lid) addedToast(prod); break;
+@@TRP-REPLACE@@
+      addToCart(prod, U.modal.qty, U.modal.mods, ($('m-note')?.value ?? '').trim(), asked, styP); U.modal = null; renderModal(true); if (!lid) addedToast(prod); break;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'editLine': { const l = U.cart.find((x) => x.lineId === Number(v)); if (!l) break; return openModal({ kind: 'product', prodId: l.productId, qty: l.qty, mods: l.mods.map((m) => m.id), note: l.note, lineId: l.lineId, price: l.askedCents }); }
+@@TRP-REPLACE@@
+    case 'editLine': { const l = U.cart.find((x) => x.lineId === Number(v)); if (!l) break; return openModal({ kind: 'product', prodId: l.productId, qty: l.qty, mods: l.mods.map((m) => m.id), note: l.note, lineId: l.lineId, price: l.askedCents, sty: Object.fromEntries(l.mods.filter((m) => m.usual != null).map((m) => [m.id, pesoNum(m.priceCents)])) }); }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); if (e.target?.id === 'lg-q' && !U.lLgQ && e.target.value) e.target.select(); });
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+@@TRP-REPLACE@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); if (e.target?.id === 'lg-q' && !U.lLgQ && e.target.value) e.target.select(); });
+  document.addEventListener('input', (e) => { if (e.target?.dataset?.sty) styInput(e.target); });   /* patch532 */
+  document.addEventListener('input', (e) => loanDraftKeep(e.target), true);
+@@TRP-END@@
