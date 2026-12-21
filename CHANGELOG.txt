@@ -513,3 +513,4 @@ patch523 (2026-12-20): Cold Storage > Commissary Stock-in: the Commissary box is
 patch524 (2026-12-20): Cold Storage > Commissary Productions: the Commissary box is now a tick-box list: tick one or more commissaries to see their productions together; All commissaries = none ticked.
 patch525 (2026-12-21): FB Loan: the Dashboard box in the top row of FB Loan screen boxes has a light orange fill.
 patch526 (2026-12-21): FB Loan: all six boxes in the top row (Dashboard, Application, For Review, For Approval, Repayment, Reports) have a light orange fill.
+patch527 (2026-12-21): Reports: Data review is no longer listed in Reports (for any role). Imports are still logged.

@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+    const k0 = (U.repKind === 'IMPORTS' && !isMgr()) || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES');
+@@TRP-REPLACE@@
+    const k0 = U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES');
+@@TRP-END@@
+@@TRP-FIND@@
+const reportList = () => (isMgr() ? [...REPORTS, REVIEW] : REPORTS);
+@@TRP-REPLACE@@
+const reportList = () => REPORTS;   /* patch527: Data review is no longer listed in Reports (imports are still logged) */
+@@TRP-END@@
+@@TRP-FIND@@
+  if (kind === 'IMPORTS' && !isMgr()) kind = 'SALES';   // the review is management-level; a stale selection falls back
+@@TRP-REPLACE@@
+  if (kind === 'IMPORTS') kind = 'SALES';   // patch527: Data review is gone from Reports; a stale selection falls back
+@@TRP-END@@
+@@TRP-FIND@@
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : (U.repKind === 'IMPORTS' && !isMgr()) || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+@@TRP-REPLACE@@
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+@@TRP-END@@
