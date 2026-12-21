@@ -1,0 +1,100 @@
+@@TRP-FIND@@
+const modsFor = (prod) => MODS[MOD_GROUP[prod.category]] ?? [];
+@@TRP-REPLACE@@
+/* patch531: Pompano Feast is sold by cooking style. Each style has its own price (Settings › Menu › Edit; empty = the item's selling price);
+   several can be ticked and their prices add up, at least one is required. With Ask price on, the item has no styles. */
+const COOK_STYLES = [['tinola', 'Tinola'], ['prito', 'Prito'], ['sinugba', 'Sinugba'], ['paksiw', 'Paksiw']];
+const styNamed = (prod) => /^pompano feast( |$)/i.test(String(prod?.name ?? '').trim());
+const isStyled = (prod) => styNamed(prod) && !prod.askPrice;
+const styCents = (prod, k) => (Number.isFinite(prod.styles?.[k]) && prod.styles[k] > 0 ? prod.styles[k] : prod.priceCents);
+const styMods = (prod) => COOK_STYLES.map(([k, l]) => ({ id: 'cs-' + k, name: l, priceCents: styCents(prod, k) }));
+const styRange = (prod) => { const v = COOK_STYLES.map(([k]) => styCents(prod, k)), a = Math.min(...v), b = Math.max(...v); return a === b ? peso(a) : peso(a) + ' – ' + peso(b); };
+const modsFor = (prod) => (isStyled(prod) ? styMods(prod) : MODS[MOD_GROUP[prod.category]] ?? []);
+@@TRP-END@@
+@@TRP-FIND@@
+const EDITABLE = ['name', 'category', 'priceCents', 'costCents', 'isVatable', 'soldOut', 'archived', 'sort', 'askPrice'];
+@@TRP-REPLACE@@
+const EDITABLE = ['name', 'category', 'priceCents', 'costCents', 'isVatable', 'soldOut', 'archived', 'sort', 'askPrice', 'styles'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const unit = (asked ?? prod.priceCents) + mods.reduce((s, m) => s + m.priceCents, 0);
+@@TRP-REPLACE@@
+  const unit = (isStyled(prod) ? 0 : asked ?? prod.priceCents) + mods.reduce((s, m) => s + m.priceCents, 0);
+@@TRP-END@@
+@@TRP-FIND@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : peso(x.priceCents)}</span>${osBadge(x, olv) ?? levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+@@TRP-REPLACE@@
+  return prods.map((x) => { const ph = photoUrl(x.id); return `<button class="prod ${ph ? 'hasph' : ''}" data-act="addProd" data-v="${x.id}">${ph ? `<img class="ph" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : ''}<b>${esc(x.name)}</b><span>${x.askPrice ? 'Ask price' : isStyled(x) ? styRange(x) : peso(x.priceCents)}</span>${osBadge(x, olv) ?? levelBadge(lv[x.id], x.id)}</button>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+  const m = U.modal, mods = modsFor(prod);
+  const typed = prod.askPrice ? toCents(m.priceStr ?? '') : NaN, unitPrice = prod.askPrice && Number.isFinite(typed) && typed > 0 ? typed : (m.price ?? prod.priceCents);
+@@TRP-REPLACE@@
+  const m = U.modal, mods = modsFor(prod), sty = isStyled(prod);
+  const typed = prod.askPrice ? toCents(m.priceStr ?? '') : NaN, unitPrice = prod.askPrice && Number.isFinite(typed) && typed > 0 ? typed : sty ? 0 : (m.price ?? prod.priceCents);
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : `<b>${peso(prod.priceCents)}</b>`}</div>
+@@TRP-REPLACE@@
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(prod.name)}</h2>${prod.askPrice ? `<span class="muted">Usual ${peso(prod.priceCents)}</span>` : `<b>${sty ? styRange(prod) : peso(prod.priceCents)}</b>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    ${mods.length ? `<div class="opts">${mods.map((x) => `<label class="opt"><input type="checkbox" data-act="modToggle" data-v="${x.id}" ${m.mods.includes(x.id) ? 'checked' : ''}><span class="grow">${esc(x.name)}</span><span class="muted">${x.priceCents ? '+' + peso(x.priceCents) : 'free'}</span></label>`).join('')}</div>` : ''}
+@@TRP-REPLACE@@
+    ${mods.length ? `${sty ? '<div class="tiny">Tick how to cook it. You can tick more than one; the prices add up.</div>' : ''}<div class="opts">${mods.map((x) => `<label class="opt"><input type="checkbox" data-act="modToggle" data-v="${x.id}" ${m.mods.includes(x.id) ? 'checked' : ''}><span class="grow">${esc(x.name)}</span>${sty ? `<b class="num">${peso(x.priceCents)}</b>` : `<span class="muted">${x.priceCents ? '+' + peso(x.priceCents) : 'free'}</span>`}</label>`).join('')}</div>` : ''}
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!prod || (!l.locked && !sellable(prod))) return `${l.name} is no longer available. Remove it from the order.`;
+    const base = prod.askPrice && l.askedCents != null ? l.askedCents : prod.priceCents;   // Ask price items keep the price typed for this order
+@@TRP-REPLACE@@
+    if (!prod || (!l.locked && !sellable(prod))) return `${l.name} is no longer available. Remove it from the order.`;
+    if (!l.locked && isStyled(prod)) {   /* patch531: the ticked styles at today's prices are the whole price */
+      const now = styMods(prod).filter((s) => l.mods.some((m) => m.id === s.id));
+      if (!now.length) return `Choose how to cook ${l.name}: tap Options on the item.`;
+      if (now.reduce((s, m) => s + m.priceCents, 0) !== l.unitCents) return `The price of ${l.name} changed. Remove it and add it again.`;
+      continue;
+    }
+    const base = prod.askPrice && l.askedCents != null ? l.askedCents : prod.priceCents;   // Ask price items keep the price typed for this order
+@@TRP-END@@
+@@TRP-FIND@@
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.askPrice ? ' <span class="pill">Ask price</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+@@TRP-REPLACE@@
+        <div><b>${esc(x.name)}</b>${x.soldOut ? ' <span class="pill warn">Not available</span>' : ''}${x.askPrice ? ' <span class="pill">Ask price</span>' : ''}${x.isVatable ? '' : ' <span class="pill">VAT-exempt</span>'}<div class="tiny">${isStyled(x) ? styMods(x).map((s) => s.name + ' ' + peso(s.priceCents)).join(' · ') : peso(x.priceCents)}${seeCost ? ` · cost ${peso(costMap()[x.id].costCents)} · margin ${Math.round((x.priceCents - costMap()[x.id].costCents) * 100 / x.priceCents)}%` : ''}</div><div class="tiny">${levelText(x.id)}</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="field"><label>Estimated food cost (₱)</label><input id="mi-cost" inputmode="decimal" value="${x.costCents ? pesoNum(x.costCents) : ''}"></div></div>
+    ${has ? '<div class="tiny">This item has a recipe, so its food cost comes from the recipe. The estimate is only used if the recipe is removed.</div>' : '<div class="tiny">The estimate is used until you build a recipe in Costing.</div>'}
+@@TRP-REPLACE@@
+      <div class="field"><label>Estimated food cost (₱)</label><input id="mi-cost" inputmode="decimal" value="${x.costCents ? pesoNum(x.costCents) : ''}"></div></div>
+    ${m.prodId && styNamed(x) ? `<div class="field"><label>Cooking style prices (₱, VAT included)</label><div class="grid2" style="gap:8px">${COOK_STYLES.map(([k, l]) => `<div class="field"><label for="mi-sty-${k}">${l}</label><input id="mi-sty-${k}" inputmode="decimal" autocomplete="off" value="${x.styles?.[k] ? pesoNum(x.styles[k]) : ''}" placeholder="${pesoNum(x.priceCents)}"></div>`).join('')}</div><div class="tiny">Used in Local Order. Leave a price empty to use the selling price. Online ordering uses its own menu price.</div></div>` : ''}
+    ${has ? '<div class="tiny">This item has a recipe, so its food cost comes from the recipe. The estimate is only used if the recipe is removed.</div>' : '<div class="tiny">The estimate is used until you build a recipe in Costing.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  const fields = { name, category: cat, priceCents: price, costCents: cost, isVatable: !!$('mi-vat')?.checked, soldOut: !$('mi-avail')?.checked, askPrice: !!$('mi-ask')?.checked };
+  const prev = id ? (S.menu[id] ?? {}) : {}, nid = id ?? 'x' + uid();
+@@TRP-REPLACE@@
+  const fields = { name, category: cat, priceCents: price, costCents: cost, isVatable: !!$('mi-vat')?.checked, soldOut: !$('mi-avail')?.checked, askPrice: !!$('mi-ask')?.checked };
+  if ($('mi-sty-tinola')) {   /* patch531: cooking style prices; empty = the selling price */
+    fields.styles = {};
+    for (const [k, l] of COOK_STYLES) {
+      const t = ($('mi-sty-' + k)?.value ?? '').trim(); if (!t) continue;
+      const c = toCents(t);
+      if (!Number.isFinite(c) || c <= 0 || c > 10000000) return toast('Enter a correct price for ' + l + ', or leave it empty.', true);
+      fields.styles[k] = c;
+    }
+  }
+  const prev = id ? (S.menu[id] ?? {}) : {}, nid = id ?? 'x' + uid();
+@@TRP-END@@
+@@TRP-FIND@@
+      if (prod.askPrice) return openModal({ kind: 'product', prodId: prod.id, qty: 1, mods: [], note: '' });   // ask the actual price first
+@@TRP-REPLACE@@
+      if (prod.askPrice || isStyled(prod)) return openModal({ kind: 'product', prodId: prod.id, qty: 1, mods: [], note: '' });   // ask the actual price first
+@@TRP-END@@
+@@TRP-FIND@@
+      }
+      if (lid) U.cart = U.cart.filter((l) => l.lineId !== lid);      // editing a line: re-add it with the new options (merges with an identical line)
+@@TRP-REPLACE@@
+      }
+      if (isStyled(prod) && !modsFor(prod).some((x) => U.modal.mods.includes(x.id))) return toast('Tick at least one: ' + COOK_STYLES.map((s) => s[1]).join(', ') + '.', true);
+      if (lid) U.cart = U.cart.filter((l) => l.lineId !== lid);      // editing a line: re-add it with the new options (merges with an identical line)
+@@TRP-END@@
