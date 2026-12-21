@@ -1,0 +1,51 @@
+@@TRP-FIND@@
+    const k0 = U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' ? 'SALES' : (U.repKind ?? 'SALES');
+@@TRP-REPLACE@@
+    const k0 = U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' || U.repKind === 'ITEMS' ? 'SALES' : (U.repKind ?? 'SALES');
+@@TRP-END@@
+@@TRP-FIND@@
+    return u.branch;   // patch357: header working-branch picker removed, so everyone works in their home branch
+@@TRP-REPLACE@@
+    const w = dev.get('cbr', ''); return w && w !== u.branch && wbrList(u).includes(w) ? w : u.branch;   // patch357: no header picker; patch529: Local Order branch picker, allowed branches only, this device
+@@TRP-END@@
+@@TRP-FIND@@
+  return seg + (U.orderView === 'manage' ? viewOrderMgmt() : viewOrderNew());
+@@TRP-REPLACE@@
+  return orderBranchBar() + seg + (U.orderView === 'manage' ? viewOrderMgmt() : viewOrderNew());   /* patch529: which branch, with a picker */
+@@TRP-END@@
+@@TRP-FIND@@
+function cbList(c) { return [...new Set([...BASE_BRANCHES, ...(S.config?.branchExtra ?? [])])].filter((b) => typeof b === 'string' && (S.config?.branchInfo?.[b]?.cluster ?? '') === c); }
+function cbPick() {
+@@TRP-REPLACE@@
+function cbList(c) { return [...new Set([...BASE_BRANCHES, ...(S.config?.branchExtra ?? [])])].filter((b) => typeof b === 'string' && (S.config?.branchInfo?.[b]?.cluster ?? '') === c); }
+// patch529: Local Order branch picker. A signed-in user may work in their home branch plus: every branch (Head Office, Accounting),
+// their cluster's branches (cluster access) and the branches their franchisee/branch access allows. Everyone else stays in their home branch.
+function wbrList(u) {
+  if (!u) return [];
+  const r = ROLES[u.role] ?? {}, a = brAllowed();
+  const extra = r.hq || r.acct ? BRANCHES.filter((b) => !a || a.has(b)) : [...(hasClusterAcc(u) ? cbList(u.clusterAccess) : []), ...(a ? [...a] : [])];
+  return [...new Set([u.branch, ...extra])];
+}
+function orderBranchBar() {
+  const u = ctx.user, cur = ctx.branch, list = u ? wbrList(u) : BRANCHES;
+  const pick = list.length > 1 ? `<label class="tiny" for="obr-pick" style="margin-left:auto">Change branch</label><select id="obr-pick" data-in="${u ? 'cbr' : 'branch'}" style="min-width:170px">${list.map((b) => `<option value="${esc(b)}" ${cur === b ? 'selected' : ''}>${esc(branchName(b))}${u && b === u.branch ? ' (home)' : ''}</option>`).join('')}</select>` : '';
+  return `<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:10px"><span class="tiny">Branch</span><b style="font-size:17px">${esc(branchName(cur))}</b>${pick}</div>`;
+}
+function cbPick() {
+@@TRP-END@@
+@@TRP-FIND@@
+const REPORTS = [['SALES', 'Sales summary'], ['XREAD', 'X-reading'], ['ZREAD', 'Z-reading'], ['ITEMS', 'Items sold'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-REPLACE@@
+const REPORTS = [['SALES', 'Sales summary'], ['XREAD', 'X-reading'], ['ZREAD', 'Z-reading'], ['PAYMENTS', 'Payments'], ['SHIFTS', 'Cash drawer'], ['EXCEPTIONS', 'Voids and refunds'], ['INCOME', 'Income statement']];   // TR Discount (ID photos) is its own app now: tr-discount.vercel.app
+@@TRP-END@@
+@@TRP-FIND@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'XREAD' ? xreadTables() : kind === 'ZREAD' ? zreadTables() : kind === 'SALES' || kind === 'PERIOD' ? [reportTable('SALES'), ...periodGrans().map((g) => reportTable('PERIOD', g))] : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-REPLACE@@
+const reportTables = (kind = U.repKind ?? 'SALES') => (kind === 'XREAD' ? xreadTables() : kind === 'ZREAD' ? zreadTables() : kind === 'SALES' || kind === 'PERIOD' || kind === 'ITEMS' ? [reportTable('SALES'), reportTable('ITEMS'), ...periodGrans().map((g) => reportTable('PERIOD', g))] : kind === 'IDPHOTO' ? [reportTable('IDPHOTO', 'SUM'), reportTable('IDPHOTO')] : [reportTable(kind)]);
+@@TRP-END@@
+@@TRP-FIND@@
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+@@TRP-REPLACE@@
+  if (['IMPORTS', 'PERIOD', 'ITEMS'].includes(U.repKind)) U.repKind = 'SALES';   // patch529: Items sold (and Sales by period) are inside Sales summary now
+  const only = idpOnly(), kind = only ? 'IDPHOTO' : U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' || U.repKind === 'ITEMS' ? 'SALES' : (U.repKind ?? 'SALES'), ts = reportTables(kind), { from, to } = reportRange(), today = dayKey(Date.now());
+@@TRP-END@@
