@@ -511,3 +511,4 @@ patch521 (2026-12-20): header: new wordmark image (TUNA REPUBLIK only, no taglin
 patch522 (2026-12-20): Cold Storage > Cold Storage: the Cold storage box is now a tick-box list: tick one or more cold storages to see them together (stock, Consolidated, Recent stock in, Excel / PDF); All cold storage = none ticked.
 patch523 (2026-12-20): Cold Storage > Commissary Stock-in: the Commissary box is now a tick-box list: tick one or more commissaries to see them together (page, Consolidated, Grand Total, Excel / PDF); All Commissary = none ticked.
 patch524 (2026-12-20): Cold Storage > Commissary Productions: the Commissary box is now a tick-box list: tick one or more commissaries to see their productions together; All commissaries = none ticked.
+patch525 (2026-12-21): FB Loan: the Dashboard box in the top row of FB Loan screen boxes has a light orange fill.
