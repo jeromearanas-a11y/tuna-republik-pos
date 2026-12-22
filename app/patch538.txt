@@ -1,0 +1,38 @@
+@@TRP-FIND@@
+    sn.n ? T('Snapshot', ['Item', 'Value', 'Details'], [['Most Popular Day', 0], ['Most Popular Discount', 1], ['Most Popular Time', 2], ['Avg. Cost per Transaction', 3], ['Avg. Serving Time', 4]].map(([l, i]) => [l, i === 3 ? money(sn.avgCostCents) : snr[i][1], snr[i][2]]), null, ['Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display.', snapCostNote(sn)].filter(Boolean).join(' '), [], [snapName(), per, chName].filter(Boolean).join(' · ')) : null,
+@@TRP-REPLACE@@
+    sn.n ? T('Snapshot', ['Item', 'Value', 'Details'], [['Most Popular Day', 0], ['Most Popular Discount', 1], ['Most Popular Time', 2], ['Avg. Cost per Transaction', 3], ['Avg. Serving Time', 4]].map(([l, i]) => [l, i === 3 ? money(sn.avgCostCents) : snr[i][1], snr[i][2]]), null, ['Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display; orders that took more than 3 hours are left out.', snapCostNote(sn)].filter(Boolean).join(' '), [], [snapName(), per, chName].filter(Boolean).join(' · ')) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function snapData(orders, rng, k = snapKey()) {
+@@TRP-REPLACE@@
+}
+const SNAP_LATE = 3 * 3600000;   // patch538: an order marked served more than 3 hours after it was placed was most likely closed late, so Avg. Serving Time leaves it out
+function snapData(orders, rng, k = snapKey()) {
+@@TRP-END@@
+@@TRP-FIND@@
+  const days = {}, hours = {}, disc = {}; let cost = 0, units = 0, noCost = 0, serve = 0, served = 0;
+@@TRP-REPLACE@@
+  const days = {}, hours = {}, disc = {}; let cost = 0, units = 0, noCost = 0, serve = 0, served = 0, late = 0;
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t) { served++; serve += Math.max(0, t - (o.kTimes.NEW ?? o.createdAt)); }
+@@TRP-REPLACE@@
+    if (t) { const w = Math.max(0, t - (o.kTimes.NEW ?? o.createdAt)); if (w > SNAP_LATE) late++; else { served++; serve += w; } }
+@@TRP-END@@
+@@TRP-FIND@@
+  return { n: list.length, day: top(days), time: top(hours), disc: top(disc), costCents: cost, avgCostCents: list.length ? divRound(cost, list.length) : 0, units, noCost, served, avgServe: served ? serve / served : null };
+@@TRP-REPLACE@@
+  return { n: list.length, day: top(days), time: top(hours), disc: top(disc), costCents: cost, avgCostCents: list.length ? divRound(cost, list.length) : 0, units, noCost, served, late, avgServe: served ? serve / served : null };
+@@TRP-END@@
+@@TRP-FIND@@
+    ['Avg. Serving Time', d.avgServe == null ? '–' : snapMin(d.avgServe), d.n ? (d.served ? `From ${d.served.toLocaleString('en-PH')} of ${ord(d.n)}` : 'No order was marked served') : 'No paid orders'],
+@@TRP-REPLACE@@
+    ['Avg. Serving Time', d.avgServe == null ? '–' : snapMin(d.avgServe), d.n ? (d.served ? `From ${d.served.toLocaleString('en-PH')} of ${ord(d.n)}` : d.late ? 'No order served within 3 hours' : 'No order was marked served') + (d.late ? ` · ${d.late.toLocaleString('en-PH')} over 3 hours left out` : '') : 'No paid orders'],
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display.${note ? ' ' + note : ''}</div></div></div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display; orders that took more than 3 hours are left out.${note ? ' ' + note : ''}</div></div></div>`;
+@@TRP-END@@
