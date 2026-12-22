@@ -1,0 +1,213 @@
+@@TRP-FIND@@
+.topform .n td{border-bottom:0;padding-bottom:0}.topform .w td{padding-top:1px}
+@media(max-width:640px){.msgrp{flex:1 1 100%}.topform td,.topform th{padding-left:5px;padding-right:5px}}
+@@TRP-REPLACE@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch534: Top sold items: details beside the pointer */
+.topbox [data-ts]{cursor:pointer;transition:opacity .15s}.topbox .tsin svg [data-ts]:not(.tson){opacity:.4}
+.topbox .piel li[data-ts]{border-radius:6px}.topbox .piel li.tson{background:var(--brand-soft);box-shadow:0 0 0 4px var(--brand-soft)}
+#topstip{position:fixed;z-index:47;box-sizing:border-box;width:min(280px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;display:grid;gap:4px;padding:10px 12px;border:1px solid var(--peach-line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);font-size:13px;line-height:1.35;pointer-events:none;box-shadow:0 6px 22px rgba(0,0,0,.18)}
+#topstip[hidden]{display:none}
+#topstip .tt-h{display:flex;gap:8px;align-items:center;font-size:15px}#topstip .sw{flex:none;width:12px;height:12px;border-radius:3px}
+#topstip .tt-r{display:flex;justify-content:space-between;gap:12px}#topstip .tt-r span{color:var(--ink2);min-width:0;overflow-wrap:anywhere}#topstip .tt-r b{white-space:nowrap}#topstip i{font-style:normal;font-weight:400;color:var(--ink2);margin-left:4px}
+#topstip .tt-s{margin-top:4px;padding-top:6px;border-top:1px solid var(--grid);font-weight:600}
+@@TRP-END@@
+@@TRP-FIND@@
+  .top,#toast,#navtip,#navfly,nav.tabs,.cart-fab{display:none!important}
+@@TRP-REPLACE@@
+  .top,#toast,#navtip,#navfly,#topstip,nav.tabs,.cart-fab{display:none!important}
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// Top sold items as a pie: the six best sellers (by units or by sales, as chosen) plus "Other items" for the rest.
+@@TRP-REPLACE@@
+}
+// patch534: the slices of the Top sold items pie (six best sellers + Other items). The box and the details shown on pointing use the same slices and percentages.
+function topSlices(d, sales) {
+  const top = d.rows.slice(0, 6), restCents = d.totalCents - top.reduce((t, x) => t + x.cents, 0), restQty = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  const sl = [...top.map((x, i) => ({ k: 'i' + x.name, name: x.name, cents: x.cents, qty: x.qty, col: multi(i) })), ...(restCents > 0 || restQty > 0 ? [{ k: 'r', name: 'Other items', cents: restCents, qty: restQty, col: 'var(--muted)' }] : [])].map((x) => ({ ...x, v: sales ? x.cents : x.qty })).filter((x) => x.v > 0);
+  const T = DASH0 > 0 ? 100 : 1000, pq = pieShares(sl.map((x) => x.qty), T), pc = pieShares(sl.map((x) => x.cents), T);
+  return sl.map((x, i) => { const q = pq[i] * 100 / T, c = pc[i] * 100 / T; return { ...x, pctQ: q, pctC: c, pct: sales ? c : q }; });
+}
+// Top sold items as a pie: the six best sellers (by units or by sales, as chosen) plus "Other items" for the rest.
+@@TRP-END@@
+@@TRP-FIND@@
+  const val = (x) => (sales ? x.cents : x.qty), total = sales ? d.totalCents : d.totalQty, top = d.rows.slice(0, 6);
+  const restCents = d.totalCents - top.reduce((t, x) => t + x.cents, 0), restQty = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  const sl = [...top.map((x, i) => ({ name: x.name, cents: x.cents, qty: x.qty, v: val(x), col: multi(i) })), ...(restCents > 0 || restQty > 0 ? [{ name: 'Other items', cents: restCents, qty: restQty, v: sales ? restCents : restQty, col: 'var(--muted)' }] : [])].filter((x) => x.v > 0);
+  const sh = pieShares(sl.map((x) => x.v), DASH0 > 0 ? 100 : 1000); sl.forEach((x, i) => { x.pct = DASH0 > 0 ? sh[i] : sh[i] / 10; });
+@@TRP-REPLACE@@
+  const total = sales ? d.totalCents : d.totalQty, sl = topSlices(d, sales);
+@@TRP-END@@
+@@TRP-FIND@@
+  const tip = (x) => `${esc(x.name)} · ${peso(x.cents)} · ${x.qty} sold · ${x.pct}%`;
+  const slices = sl.length === 1 ? `<circle cx="${C}" cy="${C}" r="${R}" fill="${sl[0].col}"><title>${tip(sl[0])}</title></circle>` : sl.map((x) => {
+@@TRP-REPLACE@@
+  const slices = sl.length === 1 ? `<circle data-ts="${esc(sl[0].k)}" cx="${C}" cy="${C}" r="${R}" fill="${sl[0].col}"></circle>` : sl.map((x) => {
+@@TRP-END@@
+@@TRP-FIND@@
+    return `<path d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1} Z" fill="${x.col}" stroke="var(--surface)" stroke-width="2"><title>${tip(x)}</title></path>`; }).join('');
+@@TRP-REPLACE@@
+    return `<path data-ts="${esc(x.k)}" d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1} Z" fill="${x.col}" stroke="var(--surface)" stroke-width="2"></path>`; }).join('');
+@@TRP-END@@
+@@TRP-FIND@@
+    <ul class="legend piel">${sl.map((x) => `<li><span class="sw" style="background:${x.col}"></span><span>${esc(x.name)}</span><b>${peso(x.cents)}</b><span class="pct">${x.pct}%</span><span class="tiny" style="grid-column:2/-1;margin-top:-6px">${x.qty} unit${x.qty === 1 ? '' : 's'} sold</span></li>`).join('')}</ul></div>`;
+}
+// patch533: View formula: how the units, sales and % in the Top sold items box are worked out, with the figures of the choice on screen.
+function topFormModal() {
+  const d = topSoldData(), sales = U.topBy === 'SALES', total = sales ? d.totalCents : d.totalQty, top = d.rows.slice(0, 6), f = (c, q) => (sales ? peso(c) : cnum(q));
+  const sl = top.map((x) => ({ n: x.name, c: x.cents, q: x.qty })), rc = d.totalCents - top.reduce((t, x) => t + x.cents, 0), rq = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  if (rc > 0 || rq > 0) sl.push({ n: 'Other items', c: rc, q: rq });
+  const rows = sl.filter((x) => (sales ? x.c : x.q) > 0), sh = pieShares(rows.map((x) => (sales ? x.c : x.q))), w = sales ? 'sales' : 'units';
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Formula of Top sold items"><h2 style="font-size:18px">Formula: Top sold items</h2>
+    <div class="tiny">${esc(d.label)}${d.br ? ' · ' + esc(branchName(d.br)) : ' · All branches'} · ranked ${sales ? 'by sales' : 'by units'}</div>
+    <div class="note" style="display:grid;gap:6px"><div><b>Units sold</b> = all quantities of the item added up</div><div><b>Sales</b> = price on the order × quantity, added up</div><div><b>%</b> = ${w} of the item ÷ ${w} of all items × 100</div></div>
+    <div class="scroll" style="flex:none"><table class="topform"><thead><tr><th>Item</th><th class="r">Units</th><th class="r">Sales</th><th class="r">%</th></tr></thead>
+      <tbody>${rows.map((x, i) => `<tr class="n"><td>${esc(x.n)}</td><td class="r num">${cnum(x.q)}</td><td class="r num">${peso(x.c)}</td><td class="r num"><b>${(sh[i] / 10).toFixed(1)}%</b></td></tr><tr class="w"><td colspan="4" class="tiny num">${f(x.c, x.q)} ÷ ${f(d.totalCents, d.totalQty)} × 100</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="r num"><b>${cnum(d.totalQty)}</b></td><td class="r num"><b>${peso(d.totalCents)}</b></td><td class="r num"><b>${total ? '100.0' : '0.0'}%</b></td></tr></tbody></table></div>
+    <ul class="tiny" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Counts paid orders only, by the date they were paid. Unpaid, voided and refunded orders are left out.</li>
+      <li>Walk-in and online orders are both counted, whatever is chosen under Sales at the top of the Dashboard.</li>
+      <li>Sales include VAT and paid options, before any discount.</li>
+      <li>The six best sellers are listed; Other items = the total less those six. Equal ${w} are ranked by ${sales ? 'name' : 'higher sales, then name'}.</li>
+      <li>Percentages are rounded so they add up to exactly 100%. The Dashboard shows them as whole numbers.</li></ul>
+@@TRP-REPLACE@@
+    <ul class="legend piel">${sl.map((x) => `<li data-ts="${esc(x.k)}" tabindex="0" aria-describedby="topstip"><span class="sw" style="background:${x.col}"></span><span>${esc(x.name)}</span><b>${peso(x.cents)}</b><span class="pct">${x.pct}%</span><span class="tiny" style="grid-column:2/-1;margin-top:-6px">${x.qty} unit${x.qty === 1 ? '' : 's'} sold</span></li>`).join('')}</ul></div>`;
+}
+// patch534: every item sold in the period and branch on screen, with its orders, walk-in and online units, branches and last sale
+function topSoldAll() {
+  const r = topRange(), br = dashBr(), all = allOrders(), t = topSold(all, r.from, r.to, br, U.topBy, Infinity);
+  const m = new Map(t.rows.map((x) => [x.name, { ...x, n: 0, onQ: 0, last: 0, by: {} }])); let n = 0;
+  for (const o of all) {
+    if (o.status !== 'PAID' || !o.paidAt || !branchMatch(o.branch, br)) continue;
+    const d = dayKey(o.paidAt); if (d < r.from || d > r.to) continue;
+    n++; const on = isOnlineOrder(o), seen = new Set();
+    for (const i of o.items) {
+      const x = m.get(i.name), b = (x.by[o.branch] ??= { qty: 0, cents: 0 }); b.qty += i.qty; b.cents += i.unitCents * i.qty;
+      if (on) x.onQ += i.qty; if (!seen.has(i.name)) { seen.add(i.name); x.n++; } x.last = Math.max(x.last, o.paidAt);
+    }
+  }
+  return { ...r, br, ...t, rows: [...m.values()], n };
+}
+// The details of one slice (k: 'i' + item name, or 'r' = Other items), as shown beside the pointer
+function topTipHtml(k) {
+  const d = topSoldAll(), s = topSlices(d, U.topBy === 'SALES').find((x) => x.k === k); if (!s) return '';
+  const row = (l, v) => `<div class="tt-r"><span>${l}</span><b>${v}</b></div>`, more = (n, w) => (n > 0 ? `<div class="tiny">+ ${n} more ${w}</div>` : '');
+  const top = `<div class="tt-h"><span class="sw" style="background:${s.col}"></span><b>${esc(s.name)}</b></div>`;
+  const sums = row('Units sold', `${cnum(s.qty)} <i>${s.pctQ}%</i>`) + row('Sales', `${peso(s.cents)} <i>${s.pctC}%</i>`);
+  if (k === 'r') {
+    const o = d.rows.slice(6), show = o.slice(0, 8);
+    return `${top}<div class="tiny">${o.length} item${o.length === 1 ? '' : 's'}</div>${sums}<div class="tt-s">Items</div>${show.map((x) => row(esc(x.name), `${cnum(x.qty)} <i>${peso(x.cents)}</i>`)).join('')}${more(o.length - show.length, o.length - show.length === 1 ? 'item' : 'items')}`;
+  }
+  const x = d.rows.find((y) => y.name === s.name), by = Object.entries(x.by).sort((a, b) => b[1].qty - a[1].qty || b[1].cents - a[1].cents), show = by.slice(0, 6);
+  return `${top}<div class="tiny">No. ${x.rank} of ${d.rows.length} item${d.rows.length === 1 ? '' : 's'} by ${U.topBy === 'SALES' ? 'sales' : 'units'}</div>${sums}${row('Average price', x.qty > 0 ? peso(divRound(x.cents, x.qty)) : '–')}${row('Orders', x.n)}${row('Walk-in units', cnum(x.qty - x.onQ))}${row('Online units', cnum(x.onQ))}${row('Last sold', esc(dayStamp(x.last)))}
+    ${by.length > 1 ? `<div class="tt-s">By branch</div>${show.map(([b, v]) => row(esc(branchName(b)), `${cnum(v.qty)} <i>${peso(v.cents)}</i>`)).join('')}${more(by.length - show.length, by.length - show.length === 1 ? 'branch' : 'branches')}` : ''}`;
+}
+let topTipT = 0;
+function topTip(e) {   // shows the details while the mouse pointer (or a tap, or the keyboard) is on a slice or an item; anywhere else hides them
+  const a = e?.target?.closest?.('.topbox [data-ts]'); let t = $('topstip');
+  if (!a && (!t || t.hidden)) return;
+  const k = a?.dataset.ts, w = a?.closest('.piewrap');
+  document.querySelectorAll('.topbox .piewrap').forEach((p) => { p.classList.toggle('tsin', p === w); p.querySelectorAll('[data-ts]').forEach((x) => x.classList.toggle('tson', p === w && x.dataset.ts === k)); });
+  if (!a) { t.hidden = true; clearInterval(topTipT); return; }
+  if (!t) { t = document.createElement('div'); t.id = 'topstip'; t.setAttribute('role', 'tooltip'); t.hidden = true; document.body.appendChild(t); }
+  if (t.hidden || t.dataset.k !== k || t.anchor !== a) {
+    const h = dash0(() => topTipHtml(k)); if (!h) { t.hidden = true; return; }
+    t.innerHTML = h; t.dataset.k = k; t.anchor = a; t.hidden = false;
+    clearInterval(topTipT); topTipT = setInterval(() => { if (!a.isConnected) topTip(); }, 500);   // the box was redrawn or closed
+  }
+  const r = a.getBoundingClientRect(), ptr = Number.isFinite(e.clientX) && e.type !== 'focusin', x = ptr ? e.clientX : r.left + 24, y = ptr ? e.clientY : r.bottom - 8, W = t.offsetWidth, H = t.offsetHeight;
+  t.style.left = Math.max(8, Math.min(x + 16 + W > innerWidth - 8 ? x - W - 16 : x + 16, innerWidth - W - 8)) + 'px';
+  t.style.top = Math.max(8, Math.min(y + 16 + H > innerHeight - 8 ? y - H - 16 : y + 16, innerHeight - H - 8)) + 'px';
+}
+// patch534: Export box: every item sold in the period and branch on screen, as Excel or as a PDF shown first
+function topExpTable() {
+  const d = topSoldAll(), byS = U.topBy === 'SALES', slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), brName = d.br ? branchName(d.br) : 'All branches';
+  const pq = pieShares(d.rows.map((x) => x.qty)), pc = pieShares(d.rows.map((x) => x.cents)), p = (v) => (v / 10).toFixed(1) + '%', on = d.rows.reduce((t, x) => t + x.onQ, 0);
+  return { file: `top-sold-items-${d.from === '2000-01-01' ? 'all-time' : d.from + (d.to === d.from ? '' : '-to-' + d.to)}-${slug(brName)}`, title: 'Top sold items', scope: [brName, d.label, byS ? 'ranked by sales' : 'ranked by units'].join(' · '), num: [0, 2, 3, 4, 5, 6, 7, 8, 9],
+    head: ['No.', 'Item', 'Units sold', '% of units', 'Sales', '% of sales', 'Average price', 'Orders', 'Walk-in units', 'Online units'],
+    rows: d.rows.map((x, i) => [x.rank, x.name, x.qty, p(pq[i]), money(x.cents), p(pc[i]), x.qty > 0 ? money(divRound(x.cents, x.qty)) : '–', x.n, x.qty - x.onQ, x.onQ]),
+    foot: ['', 'Total', d.totalQty, d.totalQty ? '100.0%' : '0.0%', money(d.totalCents), d.totalCents ? '100.0%' : '0.0%', '', d.n, d.totalQty - on, on],
+    note: 'From paid orders, by the date they were paid, walk-in and online. Sales are price × quantity before discounts. One order can have several items, so the Orders column adds up to more than its total.' };
+}
+function topExpModal() {
+  const t = topExpTable(), n = t.rows.length, off = n && DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Export Top sold items"><h2 style="font-size:18px">Export · Top sold items</h2><div class="tiny">${esc(t.scope)} · ${n} item${n === 1 ? '' : 's'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="topXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per item sold: units, sales, %, average price, orders, walk-in and online units.</span></span></button>
+    <button class="expopt" data-act="topPdfView"${n ? '' : ' disabled'}>${exportTile('pdf')}<span><b>View PDF</b><span class="tiny">The same table as a PDF, shown here first. Save it or open it in a new tab from there.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving Excel files is not available in this view.</div>'}
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="${dcls('topsold').replace('card dcard', 'card topbox dcard')}"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h3 style="font-size:15px">Top sold items · ${esc(d.label)}${d.br ? ' · ' + esc(d.br) : ''}</h3>${minBtn('topsold')}</div>
+@@TRP-REPLACE@@
+  return `<div class="${dcls('topsold').replace('card dcard', 'card topbox dcard')}"><div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px"><h3 style="font-size:15px">Top sold items · ${esc(d.label)}${d.br ? ' · ' + esc(branchName(d.br)) : ''}</h3>${minBtn('topsold')}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny" style="margin-top:6px">${d.totalQty} units · ${peso(d.totalCents)} in sales. Top six ${sales ? 'by sales' : 'by units'}, the rest grouped as Other items; % is of all ${sales ? 'sales' : 'units'} in the period. Sales are menu price × quantity before discounts, from paid orders.</div>
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="topForm" aria-haspopup="dialog">View formula</button><button class="btn primary sm" data-act="topSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Save &amp; Print</button></div>` : `<div class="empty">No paid orders in this period.</div>`}</div></div>`;
+@@TRP-REPLACE@@
+      <div class="tiny" style="margin-top:6px">Point at an item, or tap it, to see its details. ${d.totalQty} units · ${peso(d.totalCents)} in sales. Top six ${sales ? 'by sales' : 'by units'}, the rest grouped as Other items; % is of all ${sales ? 'sales' : 'units'} in the period. Sales are menu price × quantity before discounts, from paid orders.</div>
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="topExpOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div>` : `<div class="empty">No paid orders in this period.</div>`}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+}
+
+// Save & Print for the Top sold items box: the pie's figures as a CSV (what the legend shows), then print just this box.
+function topSoldCsv() {
+  const d = topSoldData(), sales = U.topBy === 'SALES', top = d.rows.slice(0, 6), val = (x) => (sales ? x.cents : x.qty), total = sales ? d.totalCents : d.totalQty;
+  const restC = d.totalCents - top.reduce((t, x) => t + x.cents, 0), restQ = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  const sl = [...top.map((x) => ({ n: x.name, c: x.cents, q: x.qty, v: val(x) })), ...(restC > 0 || restQ > 0 ? [{ n: 'Other items', c: restC, q: restQ, v: sales ? restC : restQ }] : [])].filter((x) => x.v > 0);
+  const sh = pieShares(sl.map((x) => x.v)), rows = [['Tuna Republik'], ['Top sold items · ' + d.label + (d.br ? ' · ' + d.br : '')], [], ['Item', 'Units sold', 'Sales (PHP)', 'Share of ' + (sales ? 'sales' : 'units') + ' (%)'],
+    ...sl.map((x, i) => [x.n, x.q, pesoNum(x.c), (sh[i] / 10).toFixed(1)]), ['Total', d.totalQty, pesoNum(d.totalCents), total ? '100.0' : '0.0']];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}
+function topSavePrint() {
+  const card = globalThis.document?.querySelector?.('.topbox'); if (!card) return toast('Printing is not available in this view.', true);
+  const d = topSoldData(), print = () => {
+    const doc = globalThis.document, old = doc.getElementById('printone'); old?.remove();
+    const box = doc.createElement('div'); box.id = 'printone';
+    const clone = card.cloneNode(true); clone.querySelectorAll('.noprint, .seg, button').forEach((n) => n.remove()); clone.style.maxWidth = 'none';
+    box.innerHTML = `<b style="font-size:18px">Tuna Republik</b><div class="tiny" style="margin-bottom:8px">Printed ${esc(dayStamp(Date.now()))}</div>`; box.appendChild(clone); doc.body.appendChild(box);
+    const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+    printNow('one');
+  };
+  if (!DOWNLOADS) return print();
+  Promise.resolve(saveFile(`top-sold-items-${(U.topRange ?? 'DAY').toLowerCase()}-${d.from === '2000-01-01' ? 'all' : d.to}.csv`, topSoldCsv())).then((ok) => { if (!ok) toast('Not saved. Printing anyway.'); print(); });
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+async function tablesPdf(ts, title, name) {   // patch453: also the Monthly Sales pop-ups
+@@TRP-REPLACE@@
+async function tablesPdf(ts, title, name, view) {   // patch453: also the Monthly Sales pop-ups; patch534: view = show it first, do not save
+@@TRP-END@@
+@@TRP-FIND@@
+  const buf = doc.output('arraybuffer'); if (!DOWNLOADS) return pdfViewer(title, buf, name);
+@@TRP-REPLACE@@
+  const buf = doc.output('arraybuffer'); if (view || !DOWNLOADS) return pdfViewer(title, buf, name);
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'topForm') html = topFormModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'topExp') html = topExpModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'topSavePrint': return topSavePrint();
+    case 'topForm': return openModal({ kind: 'topForm' });
+@@TRP-REPLACE@@
+    case 'topExpOpen': return U.tab === 'dashboard' ? openModal({ kind: 'topExp' }) : undefined;   // patch534
+    case 'topXlsx': case 'topPdfView': {
+      if (U.modal?.kind !== 'topExp') return;
+      const t = topExpTable(); U.modal = null; renderModal(true);
+      return name === 'topXlsx' ? tablesXlsx([t], t.file + '.xlsx') : tablesPdf([t], t.title, t.file + '.pdf', true);
+    }
+@@TRP-END@@
+@@TRP-FIND@@
+  document.documentElement.addEventListener('pointerleave', () => navTip());
+  for (const ev of ['click', 'scroll', 'keydown']) document.addEventListener(ev, () => navTip(), { capture: true, passive: true });
+@@TRP-REPLACE@@
+  document.documentElement.addEventListener('pointerleave', () => navTip());
+  for (const ev of ['pointerover', 'pointermove', 'click']) document.addEventListener(ev, topTip, { passive: true });   // patch534: Top sold items details
+  document.addEventListener('focusin', (e) => { if (e.target?.matches?.(':focus-visible')) topTip(e); });
+  document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') topTip(); });
+  document.addEventListener('scroll', () => topTip(), { capture: true, passive: true }); document.addEventListener('keydown', (e) => { if (e.key === 'Escape') topTip(); });
+  for (const ev of ['click', 'scroll', 'keydown']) document.addEventListener(ev, () => navTip(), { capture: true, passive: true });
+@@TRP-END@@
