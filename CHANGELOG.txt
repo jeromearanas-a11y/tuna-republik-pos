@@ -526,3 +526,4 @@ patch536 (2026-12-22): Dashboard: the Sales by hour box is now Sales by hour, da
 patch537 (2026-12-22): Dashboard: in Local delivery monitoring the New, Preparing, Ready, Out for delivery and Delivered counts sit below the group box; new Snapshot box with its own branch search: Most Popular Day, Most Popular Discount, Most Popular Time, Avg. Cost per Transaction (food cost) and Avg. Serving Time. Also in the Dashboard Export.
 patch538 (2026-12-22): Dashboard Snapshot: Avg. Serving Time leaves out orders marked served more than 3 hours after they were placed, and says how many.
 patch539 (2026-12-22): Dashboard: Local delivery statuses directly under the title; GCash payments per branch removed (also from the Export); the Sales box opens on Month.
+patch540 (2026-12-22): Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes.

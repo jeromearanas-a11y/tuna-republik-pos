@@ -1,0 +1,78 @@
+@@TRP-FIND@@
+@media(max-width:640px){.dlvtop .msgrp{max-width:none}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+/* patch534: Top sold items: details beside the pointer */
+@@TRP-REPLACE@@
+@media(max-width:640px){.dlvtop .msgrp{max-width:none}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+.dsmall{margin-block:12px;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.dsmall .card{padding:10px 12px}.dsmall .minbtn{min-height:34px;padding-block:4px}
+.dsmall .dlvtop{gap:8px}.dsmall .dlvtop .msgrp{max-width:none;padding:6px 8px}.dsmall .pill{font-size:11.5px;padding:2px 7px}
+.dsmall .mstiles .tile{padding:4px 8px}.dsmall .mstiles .tile .v{font-size:14px}.dsmall .tile .tiny{font-size:11px}
+.dsmall .dlvbox th:nth-child(3),.dsmall .dlvbox td:nth-child(3),.dsmall .dlvbox th:nth-child(4),.dsmall .dlvbox td:nth-child(4){display:none}
+.dsmall #ldmbox{max-height:176px;overflow:auto}.dsmall #ldmbox th,.dsmall #ldmbox td{padding-block:5px}
+.dsmall .dlvside{display:flex;flex-wrap:wrap;gap:2px 14px}.ldmfoot{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}.ldmfoot .tiny{flex:1 1 220px}
+.dsmall .snaphd{margin-bottom:8px;gap:6px 12px}.dsmall .snaphd .lgpick{flex:0 1 230px}
+.dsmall .snaptiles{grid-template-columns:repeat(6,minmax(0,1fr))}.dsmall .snaptiles .tile{grid-column:span 2}.dsmall .snaptiles .tile:nth-child(n+4){grid-column:span 3}
+.figgrp{margin:0 0 12px}.figtiles{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media(max-width:1200px){.figtiles{grid-template-columns:repeat(4,minmax(0,1fr))}.dsmall .snaptiles .tile,.dsmall .snaptiles .tile:nth-child(n+4){grid-column:span 3}.dsmall .snaptiles .tile:last-child{grid-column:1/-1}}
+@media(max-width:640px){.figtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dsmall .snaphd .lgpick{flex:1 1 100%}}
+@media print{.dsmall #ldmbox{max-height:none!important;overflow:visible!important}}
+/* patch534: Top sold items: details beside the pointer */
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="${dcls('localdel').replace('card dcard', 'card dlvbox dcard')}" style="margin-block:12px">${dTitle('localdel', 'Local delivery monitoring')}${dOpen('localdel')}
+@@TRP-REPLACE@@
+  return `<div class="${dcls('localdel').replace('card dcard', 'card dlvbox dcard')}">${dTitle('localdel', 'Local delivery monitoring')}${dOpen('localdel')}
+@@TRP-END@@
+@@TRP-FIND@@
+    ${rows ? `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Order</th><th>Customer</th><th>Deliver to</th><th>Rider</th><th>Status</th><th class="r">Total</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tiny" style="margin-top:6px">Point at an order, or tap it, to see its details. Orders not yet delivered come first.${m.list.length > show.length ? ` Showing ${show.length} of ${m.list.length}; Export has them all.` : ''} Follows the period and branch above.</div>
+    <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="ldmExpOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div>` : '<div class="tiny" style="margin-top:8px">No local delivery orders in this period.</div>'}</div></div>`;
+@@TRP-REPLACE@@
+    ${rows ? `<div class="scroll" id="ldmbox" style="margin-top:8px"><table><thead><tr><th>Order</th><th>Customer</th><th>Deliver to</th><th>Rider</th><th>Status</th><th class="r">Total</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="ldmfoot"><div class="tiny">Point at an order, or tap it, to see its details. Orders not yet delivered come first.${m.list.length > show.length ? ` Showing ${show.length} of ${m.list.length}; Export has them all.` : ''} Follows the period and branch above.</div>
+    <button class="btn sm noprint" data-act="ldmExpOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center;margin-left:auto">${exportTile('export', 'sm')}Export</button></div>` : '<div class="tiny" style="margin-top:8px">No local delivery orders in this period.</div>'}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div>` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div><div class="grid2 dsmall">` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + '</div>' + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${localDeliveryCard(orders, rng, br)}
+    ${snapCard(orders, rng)}
+    <div class="tiles" style="margin-block:12px">
+@@TRP-REPLACE@@
+    <div class="grid2 dsmall">${localDeliveryCard(orders, rng, br)}
+    ${snapCard(orders, rng)}</div>
+    <div class="msgrp figgrp" role="group" aria-label="Net sales, discounts, customers, voids, refunds, COGS, gross profit and net profit"><div class="tiles mstiles figtiles">
+@@TRP-END@@
+@@TRP-FIND@@
+        ['COGS (food cost)', (DASH0 > 0 ? pctD(a.foodCostPct) : a.foodCostPct) + '%', 'orange'], ['Gross profit', peso(a.grossProfitCents), a.grossProfitCents < 0 ? 'red' : 'green']].map(([l, v, c]) => `<div class="card tile fill fl-${c}"><span class="muted">${l}</span><span class="v">${v}</span></div>`).join('')}
+      <div class="card tile fill fl-green2"><span class="muted">Net profit</span><span class="v">–</span><span class="tiny">Needs a full period. See the Finance tab.</span></div></div>
+@@TRP-REPLACE@@
+        ['COGS (food cost)', (DASH0 > 0 ? pctD(a.foodCostPct) : a.foodCostPct) + '%', 'orange'], ['Gross profit', peso(a.grossProfitCents), a.grossProfitCents < 0 ? 'red' : 'green']].map(([l, v, c]) => `<div class="tile fill fl-${c}"><span class="muted">${l}</span><span class="v">${v}</span></div>`).join('')}
+      <div class="tile fill fl-green2"><span class="muted">Net profit</span><span class="v">–</span></div></div><div class="tiny" style="margin-top:6px">Net profit needs a full period. See the Finance tab.</div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="${dcls('snap').replace('card dcard', 'card snapbox dcard')}" style="margin-block:12px">${dTitle('snap', 'Snapshot')}${dOpen('snap')}
+@@TRP-REPLACE@@
+  return `<div class="${dcls('snap').replace('card dcard', 'card snapbox dcard')}">${dTitle('snap', 'Snapshot')}${dOpen('snap')}
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiny" style="margin-top:6px">Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display; orders that took more than 3 hours are left out.${note ? ' ' + note : ''}</div></div></div>`;
+@@TRP-REPLACE@@
+    <div class="tiny" style="margin-top:6px">Popular: the most paid orders, by the time paid. Serving time: order placed to marked served; over 3 hours left out.${note ? ' ' + note : ''}</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const slBox = globalThis.document?.getElementById?.('salbox'), slTop = slBox?.scrollTop ?? 0, slKey = slBox?.dataset?.k;   // patch536: the Sales by box keeps its place too
+@@TRP-REPLACE@@
+  const slBox = globalThis.document?.getElementById?.('salbox'), slTop = slBox?.scrollTop ?? 0, slKey = slBox?.dataset?.k, ldTop = globalThis.document?.getElementById?.('ldmbox')?.scrollTop ?? 0;   // patch536: the Sales by box keeps its place too
+@@TRP-END@@
+@@TRP-FIND@@
+  fitLoanScroll(lsTop);
+  if (slTop) { const sb = globalThis.document?.getElementById?.('salbox'); if (sb?.dataset?.k === slKey) sb.scrollTop = slTop; }
+@@TRP-REPLACE@@
+  fitLoanScroll(lsTop);
+  if (ldTop) { const lb = globalThis.document?.getElementById?.('ldmbox'); if (lb) lb.scrollTop = ldTop; }   /* patch540: the delivery list keeps its place */
+  if (slTop) { const sb = globalThis.document?.getElementById?.('salbox'); if (sb?.dataset?.k === slKey) sb.scrollTop = slTop; }
+@@TRP-END@@
