@@ -1,0 +1,18 @@
+@@TRP-FIND@@
+  const l = boInStk(nt ? boNTItems() : boTunaItems(), lv), nm = nt ? 'Non-Tuna' : 'Tuna';
+@@TRP-REPLACE@@
+  const l = boInStk(nt ? boNTItems() : boTunaItems(), lv), nm = nt ? 'Non-Tuna' : 'Tuna', k = nt ? 'NT' : 'TUNA', open = !!U.boMore?.[k], show = open ? l : l.slice(0, 10);   /* patch549: 10 lines, the rest with Show all */
+@@TRP-END@@
+@@TRP-FIND@@
+    ${l.length ? `<table class="snaptbl"><thead><tr><th scope="col">Product</th><th scope="col">On hand</th></tr></thead><tbody>${l.map((it) => { const [a, b] = boOnHand(lv, it).split(' ≈ '); return `<tr><th scope="row">${esc(it)}</th><td>${esc(a)}${b ? `<div class="tiny">≈ ${esc(cnum(parseInt(b, 10)))} pax</div>` : ''}</td></tr>`; }).join('')}</tbody></table>` : ''}</section>`;
+@@TRP-REPLACE@@
+    ${l.length ? `<table class="snaptbl"><thead><tr><th scope="col">Product</th><th scope="col">On hand</th></tr></thead><tbody>${show.map((it) => { const [a, b] = boOnHand(lv, it).split(' ≈ '); return `<tr><th scope="row">${esc(it)}</th><td>${esc(a)}${b ? `<div class="tiny">≈ ${esc(cnum(parseInt(b, 10)))} pax</div>` : ''}</td></tr>`; }).join('')}</tbody></table>` : ''}${l.length > 10 ? `<button type="button" class="btn sm" style="margin-top:6px" data-act="boMore" data-v="${k}" aria-expanded="${open}" aria-label="${open ? `Show only 10 ${nm} products` : `Show all ${l.length} ${nm} products`}">${open ? 'Show only 10' : `Show all ${l.length}`}</button>` : ''}</section>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boDel': { boKeep(); const ls = U.boLines ?? []; U.boLines = ls.length > 1 ? ls.filter((_, j) => j !== Number(v)) : [{}]; break; }
+    case 'boSave': return saveBranchOrder();
+@@TRP-REPLACE@@
+    case 'boDel': { boKeep(); const ls = U.boLines ?? []; U.boLines = ls.length > 1 ? ls.filter((_, j) => j !== Number(v)) : [{}]; break; }
+    case 'boMore': { boKeep(); U.boMore = { ...(U.boMore ?? {}), [v]: !U.boMore?.[v] }; break; }
+    case 'boSave': return saveBranchOrder();
+@@TRP-END@@
