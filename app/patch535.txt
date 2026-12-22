@@ -1,0 +1,270 @@
+@@TRP-FIND@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch534: Top sold items: details beside the pointer */
+@@TRP-REPLACE@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch535: Local delivery monitoring: one group of small boxes, details beside the pointer */
+.dlvtop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.dlvtop .msgrp{flex:0 1 460px;margin-right:0}
+.dlvtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.dlvside{flex:1 1 260px;display:grid;gap:8px}
+.dlvbox tr[data-ts]{cursor:pointer}.dlvbox td .pill{white-space:nowrap}.dlvbox tr.tson td{background:var(--brand-soft)}
+@media(max-width:640px){.dlvtop .msgrp{flex:1 1 100%}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+/* patch534: Top sold items: details beside the pointer */
+@@TRP-END@@
+@@TRP-FIND@@
+function afterPayment(order) { return order.kstatus === 'SERVED' ? 'COMPLETED' : order.kstatus; }
+@@TRP-REPLACE@@
+function afterPayment(order) { return order.kstatus === 'SERVED' && !(order.dlv?.outAt && !order.dlv.at) ? 'COMPLETED' : order.kstatus; }   // patch535: a delivery still with the rider stays open until Delivered
+@@TRP-END@@
+@@TRP-FIND@@
+  const canAdv = o.kstatus !== 'SERVED' || o.status === 'PAID';
+  return `<article class="tk ${st}"><div class="tk-h"><div><b>${orderLabel(o)}</b><div class="tiny">${esc(orderPlace(o))}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>${o.deliveryAddress ? `<div class="tiny">Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}</div>
+@@TRP-REPLACE@@
+  const ld = o.type === 'LOCAL_DELIVERY', canAdv = o.kstatus !== 'SERVED' || o.status === 'PAID' || (ld && ldmOut(o)), word = ld && o.kstatus === 'READY' ? 'Out for delivery' : ld && ldmOut(o) ? 'Delivered' : KACTION[o.kstatus];   // patch535: rider's steps
+  return `<article class="tk ${st}"><div class="tk-h"><div><b>${orderLabel(o)}</b><div class="tiny">${esc(orderPlace(o))}${o.customerName ? ' · ' + esc(o.customerName) : ''}</div>${o.deliveryAddress ? `<div class="tiny">Deliver to: ${esc(o.deliveryAddress)}</div>` : ''}${o.dlv?.rider ? `<div class="tiny">🛵 ${esc(o.dlv.rider)}${o.dlv.outAt ? ' · out ' + clock(o.dlv.outAt) : ''}</div>` : ''}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+    <button class="btn ${canAdv ? 'primary' : ''}" data-act="kadv" data-v="${o.id}" ${canAdv ? '' : 'disabled'}>${canAdv ? KACTION[o.kstatus] : 'Awaiting payment'}</button></article>`;
+@@TRP-REPLACE@@
+    <button class="btn ${canAdv ? 'primary' : ''}" data-act="kadv" data-v="${o.id}" ${canAdv ? '' : 'disabled'}>${canAdv ? word : 'Awaiting payment'}</button></article>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const o = clone(S.orders[id]); if (!o) return;
+  const next = advanceKitchen(o); if (next === o.kstatus) return toast('Nothing to advance yet.', true);
+@@TRP-REPLACE@@
+  const o = clone(S.orders[id]); if (!o) return;
+  if (o.type === 'LOCAL_DELIVERY' && ldmLive(o)) { if (o.kstatus === 'READY') return ldmOpen(id); if (ldmOut(o)) return ldmMark('DONE', id); }   // patch535
+  const next = advanceKitchen(o); if (next === o.kstatus) return toast('Nothing to advance yet.', true);
+@@TRP-END@@
+@@TRP-FIND@@
+// Local delivery monitoring: orders of type LOCAL_DELIVERY created in the range, by kitchen stage. Voided and refunded orders are counted apart, not as work in progress.
+// Honest limit: the app has no rider or "out for delivery" step, so the stages are the kitchen's (New, Preparing, Ready, Served, Completed = served and paid).
+@@TRP-REPLACE@@
+// Local delivery monitoring: orders of type LOCAL_DELIVERY created in the range, by stage. Voided and refunded orders are counted apart, not as work in progress.
+// patch535: the rider's steps. order.dlv = { rider, outAt, outBy, at (delivered), by }. Out for delivery is the kitchen's SERVED; Delivered closes a paid order (COMPLETED). Older orders have no dlv: SERVED counts as out, COMPLETED as delivered.
+const DLV_STAGES = [['NEW', 'New'], ['PREPARING', 'Preparing'], ['READY', 'Ready'], ['OUT', 'Out for delivery'], ['DONE', 'Delivered']];
+const DLV_LABEL = Object.fromEntries(DLV_STAGES);
+const ldmOut = (o) => !!o?.dlv?.outAt && !o.dlv.at;   // with the rider now
+const ldmLive = (o) => o.status === 'OPEN' || o.status === 'PAID';
+const ldmStage = (o) => (o.dlv?.at ? 'DONE' : ldmOut(o) ? 'OUT' : o.kstatus === 'SERVED' ? 'OUT' : o.kstatus === 'COMPLETED' ? 'DONE' : o.kstatus);
+const ldmMin = (o) => (o.dlv?.outAt && o.dlv.at ? mins(o.dlv.at - o.dlv.outAt) : null);
+const ldmCan = (o) => !!S.orders[o?.id] && (isHQ() || (o.branch === ctx.branch && allowedTabs().some((t) => ['kitchen', 'online', 'order', 'cashier'].includes(t))));
+@@TRP-END@@
+@@TRP-FIND@@
+  const live = list.filter((o) => o.status === 'OPEN' || o.status === 'PAID'), stage = Object.fromEntries(KSTAGES.map((k) => [k, 0]));
+  for (const o of live) stage[o.kstatus] = (stage[o.kstatus] ?? 0) + 1;
+  const inProgress = live.filter((o) => o.kstatus !== 'COMPLETED'), waiting = inProgress.filter((o) => o.kstatus === 'NEW' || o.kstatus === 'PREPARING');
+@@TRP-REPLACE@@
+  const live = list.filter(ldmLive), stage = Object.fromEntries(DLV_STAGES.map(([k]) => [k, 0]));
+  for (const o of live) stage[ldmStage(o)] = (stage[ldmStage(o)] ?? 0) + 1;
+  const inProgress = live.filter((o) => ldmStage(o) !== 'DONE'), waiting = inProgress.filter((o) => o.kstatus === 'NEW' || o.kstatus === 'PREPARING');
+@@TRP-END@@
+@@TRP-FIND@@
+  const readied = live.filter((o) => o.kTimes?.NEW != null && o.kTimes?.READY != null), avgReadyMin = readied.length ? Math.round(readied.reduce((a, o) => a + (o.kTimes.READY - o.kTimes.NEW), 0) / readied.length / 60000) : null;
+  const paid = list.filter((o) => o.status === 'PAID');
+@@TRP-REPLACE@@
+  const readied = live.filter((o) => o.kTimes?.NEW != null && o.kTimes?.READY != null), avgReadyMin = readied.length ? Math.round(readied.reduce((a, o) => a + (o.kTimes.READY - o.kTimes.NEW), 0) / readied.length / 60000) : null;
+  const rode = live.filter((o) => ldmMin(o) != null), avgRideMin = rode.length ? Math.round(rode.reduce((a, o) => a + (o.dlv.at - o.dlv.outAt), 0) / rode.length / 60000) : null;
+  const paid = list.filter((o) => o.status === 'PAID');
+@@TRP-END@@
+@@TRP-FIND@@
+  return { list, total: live.length, stage, inProgress: inProgress.length, late, avgReadyMin, unpaid: live.filter((o) => o.status === 'OPEN').length,
+@@TRP-REPLACE@@
+  return { list, open: inProgress, total: live.length, stage, inProgress: inProgress.length, late, avgReadyMin, avgRideMin, unpaid: live.filter((o) => o.status === 'OPEN').length,
+@@TRP-END@@
+@@TRP-FIND@@
+const KSTAGE_LABEL = { NEW: 'New', PREPARING: 'Preparing', READY: 'Ready', SERVED: 'Served', COMPLETED: 'Completed' };
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+  const rows = m.list.slice(0, 15).map((o) => { const live = o.status === 'OPEN' || o.status === 'PAID', el = Math.max(0, Math.floor((now - (o.kTimes?.NEW ?? o.createdAt)) / 60000)), waiting = live && (o.kstatus === 'NEW' || o.kstatus === 'PREPARING');
+    const st = !live ? `<span class="pill bad">${o.status.toLowerCase()}</span>` : `<span class="pill ${o.kstatus === 'COMPLETED' ? 'good' : waiting && delayState(el, S.config.warnMin, S.config.lateMin) === 'LATE' ? 'bad' : ''}">${KSTAGE_LABEL[o.kstatus]}</span>`;
+    return `<tr><td><b>${esc(orderLabel(o))}</b><div class="tiny">${esc(branchName(o.branch))} · ${clock(o.createdAt)}${waiting ? ` · ${el} min` : ''}</div></td><td>${esc(o.customerName || '-')}<div class="tiny">${esc(o.customerContact || '')}</div></td><td>${esc(o.deliveryAddress || '-')}</td><td>${st}${o.status === 'OPEN' ? ' <span class="pill warn">Unpaid</span>' : ''}</td><td class="r">${peso(o.pricing.totalCents)}</td></tr>`; }).join('');
+  return `<div class="${dcls('localdel')}" style="margin-block:12px">${dTitle('localdel', 'Local delivery monitoring')}${dOpen('localdel')}
+    <div class="tiles">${tile('Orders', m.total, 'blue')}${tile('In progress', m.inProgress, m.inProgress ? 'gold' : 'grey')}${tile('Late in kitchen', m.late, m.late ? 'red' : 'grey')}${tile('Completed', m.stage.COMPLETED, 'green')}${tile('Unpaid', m.unpaid, m.unpaid ? 'orange' : 'grey')}${tile('Paid sales', peso(m.paidCents), 'lav')}</div>
+    <div class="row" style="gap:6px;margin-top:8px">${KSTAGES.map((k) => `<span class="pill ${k === 'COMPLETED' ? 'good' : ''}">${KSTAGE_LABEL[k]}: ${m.stage[k]}</span>`).join('')}${m.cancelled ? `<span class="pill bad">Voided/refunded: ${m.cancelled}</span>` : ''}${m.avgReadyMin == null ? '' : `<span class="tiny">Average kitchen time to ready: ${m.avgReadyMin} min</span>`}</div>
+    ${rows ? `<div class="scroll" style="margin-top:6px"><table><thead><tr><th>Order</th><th>Customer</th><th>Deliver to</th><th>Status</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table></div>${m.list.length > 15 ? `<div class="tiny">Showing the newest 15 of ${m.list.length}.</div>` : ''}` : '<div class="tiny" style="margin-top:8px">No local delivery orders in this period.</div>'}
+    <div class="tiny" style="margin-top:6px">Stages are the kitchen's: the app does not track riders. "Completed" means served and paid. Follows the period and branch above.</div></div></div>`;
+@@TRP-REPLACE@@
+  const openIds = new Set(m.open.map((o) => o.id)), show = [...m.open, ...m.list.filter((o) => !openIds.has(o.id))].slice(0, Math.max(15, Math.min(m.open.length, 40)));
+  const rows = show.map((o) => { const live = ldmLive(o), sg = ldmStage(o), el = mins(now - (o.kTimes?.NEW ?? o.createdAt)), waiting = live && (sg === 'NEW' || sg === 'PREPARING'), d = o.dlv ?? {};
+    const st = !live ? `<span class="pill bad">${o.status === 'VOIDED' ? 'Voided' : 'Refunded'}</span>` : `<span class="pill ${sg === 'DONE' ? 'good' : waiting && delayState(el, S.config.warnMin, S.config.lateMin) === 'LATE' ? 'bad' : ''}">${DLV_LABEL[sg]}</span>`;
+    const when = !live ? '' : d.at ? `${clock(d.at)}${ldmMin(o) == null ? '' : ` · ${ldmMin(o)} min`}` : d.outAt ? `since ${clock(d.outAt)} · ${mins(now - d.outAt)} min` : '';
+    const act = live && !waiting && (sg !== 'DONE' || d.at) && ldmCan(o) ? `<button class="btn sm" data-act="ldmOpen" data-v="${esc(o.id)}" aria-haspopup="dialog" aria-label="Update delivery ${esc(orderLabel(o))}">Update</button>` : '';
+    return `<tr data-ts="${esc(o.id)}" tabindex="0" aria-describedby="topstip"><td><b>${esc(orderLabel(o))}</b><div class="tiny">${esc(branchName(o.branch))} · ${clock(o.createdAt)}${waiting ? ` · ${el} min` : ''}</div></td><td>${esc(o.customerName || '-')}<div class="tiny">${esc(o.customerContact || '')}</div></td><td>${esc(o.deliveryAddress || '-')}</td><td>${esc(d.rider || '–')}</td><td>${st}${o.status === 'OPEN' ? ' <span class="pill warn">Unpaid</span>' : ''}${when ? `<div class="tiny">${when}</div>` : ''}</td><td class="r">${peso(o.pricing.totalCents)}</td><td class="r noprint">${act}</td></tr>`; }).join('');
+  return `<div class="${dcls('localdel').replace('card dcard', 'card dlvbox dcard')}" style="margin-block:12px">${dTitle('localdel', 'Local delivery monitoring')}${dOpen('localdel')}
+    <div class="dlvtop"><div class="msgrp" role="group" aria-label="Local delivery totals"><div class="tiles mstiles dlvtiles">${tile('Orders', m.total, 'blue')}${tile('In progress', m.inProgress, m.inProgress ? 'gold' : 'grey')}${tile('Late in kitchen', m.late, m.late ? 'red' : 'grey')}${tile('Delivered', m.stage.DONE, 'green')}${tile('Unpaid', m.unpaid, m.unpaid ? 'orange' : 'grey')}${tile('Paid sales', peso(m.paidCents), 'lav')}</div></div>
+      <div class="dlvside"><div class="row" style="gap:6px;flex-wrap:wrap">${DLV_STAGES.map(([k, l]) => `<span class="pill ${k === 'DONE' ? 'good' : ''}">${l}: ${m.stage[k]}</span>`).join('')}${m.cancelled ? `<span class="pill bad">Voided/refunded: ${m.cancelled}</span>` : ''}</div>${m.avgReadyMin == null ? '' : `<div class="tiny">Average kitchen time to ready: ${m.avgReadyMin} min</div>`}${m.avgRideMin == null ? '' : `<div class="tiny">Average delivery time: ${m.avgRideMin} min</div>`}</div></div>
+    ${rows ? `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Order</th><th>Customer</th><th>Deliver to</th><th>Rider</th><th>Status</th><th class="r">Total</th><th class="noprint"></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tiny" style="margin-top:6px">Point at an order, or tap it, to see its details. Orders not yet delivered come first.${m.list.length > show.length ? ` Showing ${show.length} of ${m.list.length}; Export has them all.` : ''} Follows the period and branch above.</div>
+    <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="ldmExpOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('export', 'sm')}Export</button></div>` : '<div class="tiny" style="margin-top:8px">No local delivery orders in this period.</div>'}</div></div>`;
+}
+const ldmAt = (t, day) => (t ? (dayKey(t) === day ? '' : monthDayName(dayKey(t)) + ', ') + clock(t) : '');   // the time, with its date when it is another day
+// The details of one delivery, as shown beside the pointer
+function ldmTipHtml(id) {
+  const o = S.orders[id]; if (!o) return '';
+  const row = (l, v) => `<div class="tt-r"><span>${l}</span><b>${v}</b></div>`, d = o.dlv ?? {}, k = o.kTimes ?? {}, day = dayKey(o.createdAt), items = o.items ?? [], show = items.slice(0, 7), at = (l, t) => (t ? row(l, esc(ldmAt(t, day))) : '');
+  return `<div class="tt-h"><b>${esc(orderLabel(o))}${o.slipNo ? ' · Slip ' + esc(o.slipNo) : ''}</b></div><div class="tiny">${esc(branchName(o.branch))} · ${esc(monthDayName(day))}${isOnlineOrder(o) ? ' · Online' : ''}</div>
+    <div><b>${esc(o.customerName || '-')}</b>${o.customerContact ? ' · ' + esc(o.customerContact) : ''}</div><div class="tiny">${esc(o.deliveryAddress || '-')}</div>
+    ${row('Status', ldmLive(o) ? DLV_LABEL[ldmStage(o)] : o.status === 'VOIDED' ? 'Voided' : 'Refunded')}${d.rider ? row('Rider', esc(d.rider)) : ''}${row(o.status === 'PAID' ? 'Paid' : 'Total', `${peso(o.pricing.totalCents)}${o.status === 'OPEN' ? ' <i>Unpaid</i>' : ''}`)}
+    <div class="tt-s">Times</div>${at('Ordered', k.NEW ?? o.createdAt)}${at('Ready', k.READY)}${at('Out for delivery', d.outAt ?? k.SERVED)}${at('Delivered', d.at)}${ldmMin(o) == null ? '' : row('Delivery time', ldmMin(o) + ' min')}
+    <div class="tt-s">Items</div>${show.map((i) => row(esc(i.name), '× ' + cnum(i.qty))).join('')}${items.length > show.length ? `<div class="tiny">+ ${items.length - show.length} more</div>` : ''}`;
+}
+// The rider's steps: Out for delivery (needs the rider's name), Delivered, and back again when Delivered was tapped by mistake
+const ldmRiders = (b) => [...new Set(allOrders().filter((o) => o.dlv?.rider && o.branch === b && o.dlv.outAt > Date.now() - 30 * 864e5).sort((x, y) => y.dlv.outAt - x.dlv.outAt).map((o) => o.dlv.rider))].slice(0, 8);
+function ldmOpen(id) {
+  const o = S.orders[id]; if (!o || o.type !== 'LOCAL_DELIVERY') return;
+  if (!ldmLive(o)) return toast('This order was voided or refunded.', true);
+  if (!ldmCan(o)) return toast(`Only ${branchName(o.branch)} or Head Office can update this delivery.`, true);
+  if (o.kstatus === 'NEW' || o.kstatus === 'PREPARING') return toast('The kitchen has not marked this order ready yet.', true);
+  return openModal({ kind: 'dlv', id, rider: o.dlv?.rider ?? '' });
+}
+function ldmModal() {
+  const m = U.modal, o = S.orders[m.id]; if (!o) return '';
+  const sg = ldmStage(o), d = o.dlv ?? {}, day = dayKey(o.createdAt), done = sg === 'DONE', names = ldmRiders(o.branch);
+  const step = (l, t) => `<div class="row" style="justify-content:space-between"><span class="muted">${l}</span><b>${t ? esc(ldmAt(t, day)) : '–'}</b></div>`;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Local delivery ${esc(orderLabel(o))}"><h2 style="font-size:18px;margin:0">Local delivery · ${esc(orderLabel(o))}</h2>
+    <div>${esc(o.customerName || '-')}${o.customerContact ? ` · <a href="tel:${esc(o.customerContact.replace(/[^0-9+]/g, ''))}">${esc(o.customerContact)}</a>` : ''}<div class="tiny">${esc(o.deliveryAddress || '-')}</div></div>
+    <div class="row" style="gap:6px"><span class="pill ${done ? 'good' : ''}">${DLV_LABEL[sg]}</span><span class="pill ${o.status === 'PAID' ? 'good' : 'warn'}">${o.status === 'PAID' ? 'Paid' : 'Unpaid'}</span><b class="num" style="margin-left:auto">${peso(o.pricing.totalCents)}</b></div>
+    <div class="note" style="display:grid;gap:4px">${step('Ready', o.kTimes?.READY)}${step('Out for delivery', d.outAt ?? o.kTimes?.SERVED)}${step('Delivered', d.at)}</div>
+    ${done ? `<div>Rider: <b>${esc(d.rider || '–')}</b></div>` : `<div class="field"><label for="dlv-rider">Rider's name</label><input id="dlv-rider" data-in="ldmRider" value="${esc(m.rider)}" maxlength="40" autocomplete="off" placeholder="Who brings this order?"></div>
+    ${names.length ? `<div class="chips">${names.map((n) => `<button class="chip" data-act="ldmPick" data-v="${esc(n)}" aria-pressed="${m.rider === n}">${esc(n)}</button>`).join('')}</div>` : ''}`}
+    ${sg === 'READY' ? '<button class="btn primary" data-act="ldmGo">Out for delivery</button>' : sg === 'OUT' ? '<button class="btn primary" data-act="ldmDone">Delivered</button><button class="btn" data-act="ldmSave">Save the rider only</button>' : d.at ? '<button class="btn" data-act="ldmUndo">Not delivered yet</button>' : ''}
+    ${sg === 'OUT' && o.status === 'OPEN' ? '<div class="tiny">Delivered does not take the payment. Take it in Cashier.</div>' : ''}
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+function ldmMark(act, id) {   // act: GO | SAVE | DONE | UNDO
+  const o = clone(S.orders[id] ?? null), m = U.modal?.kind === 'dlv' ? U.modal : null, now = Date.now(); if (!o || !ldmLive(o) || !ldmCan(o)) return toast('This delivery cannot be updated here.', true);
+  const sg = ldmStage(o), d = { ...(o.dlv ?? {}) }, rider = String(m ? m.rider : d.rider ?? '').trim().replace(/  +/g, ' ').slice(0, 40), who = ctx.user?.name ?? ctx.role;
+  if ((act === 'GO' && sg !== 'READY') || ((act === 'DONE' || act === 'SAVE') && sg !== 'OUT') || (act === 'UNDO' && !d.at)) { if (m) { U.modal = null; renderModal(true); } return toast('This order was just updated on another device. Check it again.', true); }
+  if ((act === 'GO' || act === 'SAVE') && rider.length < 2) return toast("Enter the rider's name.", true);
+  if (act !== 'UNDO' && rider) d.rider = rider;
+  if (act === 'SAVE' || act === 'DONE') d.outAt ??= o.kTimes?.SERVED ?? now;   // sent out before riders were tracked
+  if (act === 'GO') { d.outAt = now; d.outBy = who; o.kstatus = 'SERVED'; o.kTimes = { ...o.kTimes, SERVED: now }; }
+  if (act === 'DONE') { d.at = now; d.by = who; if (o.status === 'PAID') { o.kstatus = 'COMPLETED'; o.kTimes = { ...o.kTimes, COMPLETED: now }; } }
+  if (act === 'UNDO') { delete d.at; delete d.by; d.outAt ??= o.kTimes?.SERVED ?? now; o.kstatus = 'SERVED'; o.kTimes = { ...o.kTimes }; delete o.kTimes.COMPLETED; }
+  o.dlv = d; if (m) { U.modal = null; renderModal(true); } save('orders', id, o);
+  toast(orderLabel(o) + (act === 'GO' ? ` is out for delivery with ${d.rider}.` : act === 'DONE' ? ' delivered.' : act === 'UNDO' ? ' is back to Out for delivery.' : `: rider is ${d.rider}.`));
+}
+// Export box: the totals and every local delivery order in the period, sales channel and branch on screen. Customer names, numbers and addresses are never included.
+function ldmData() {
+  const day = U.dashDay ?? dayKey(Date.now()), br = dashBr(), rng = dashRange(day, U.dashMode ?? 'MONTHLY'), ch = dashCh();
+  return { br, rng, ch, ...localDeliverySummary(chOrders(allOrders(), ch), rng.from, rng.to, br, Date.now(), S.config.warnMin, S.config.lateMin) };
+}
+const ldmSumRows = (m) => [['Orders', m.total], ['In progress', m.inProgress], ['Late in kitchen', m.late], ['Out for delivery', m.stage.OUT], ['Delivered', m.stage.DONE], ['Unpaid', m.unpaid], ['Voided or refunded', m.cancelled], ['Paid sales', money(m.paidCents)], ...(m.avgReadyMin == null ? [] : [['Average kitchen time to ready (min)', m.avgReadyMin]]), ...(m.avgRideMin == null ? [] : [['Average delivery time (min)', m.avgRideMin]])];
+function ldmExpTables() {
+  const m = ldmData(), slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), brName = m.br ? branchName(m.br) : 'All branches', chName = m.ch === 'ONLINE' ? 'Online' : m.ch === 'LOCAL' ? 'Walk-in' : '';
+  const scope = [brName, daySpan(m.rng.from, m.rng.to), chName].filter(Boolean).join(' · '), sum = m.list.filter(ldmLive).reduce((t, o) => t + o.pricing.totalCents, 0);
+  return { n: m.list.length, scope, file: `local-delivery-${m.rng.from}${m.rng.to === m.rng.from ? '' : '-to-' + m.rng.to}-${slug(brName)}${chName ? '-' + slug(chName) : ''}`, ts: [
+    { title: 'Local delivery monitoring', scope, head: ['Item', 'Value'], rows: ldmSumRows(m), num: [1], note: 'Local delivery orders placed in the period.' },
+    { title: 'Local delivery orders', scope, num: [11], head: ['Date', 'Order no.', 'OS #:', 'Branch', 'Rider', 'Status', 'Ordered', 'Ready', 'Out for delivery', 'Delivered', 'Payment', 'Total'],
+      rows: m.list.map((o) => { const day = dayKey(o.createdAt), live = ldmLive(o), t = (x) => ldmAt(x, day) || '–'; return [monthDayName(day), orderLabel(o), String(o.slipNo || '–'), branchName(o.branch), o.dlv?.rider || '–', live ? DLV_LABEL[ldmStage(o)] : o.status === 'VOIDED' ? 'Voided' : 'Refunded', clock(o.createdAt), t(o.kTimes?.READY), t(o.dlv?.outAt ?? o.kTimes?.SERVED), t(o.dlv?.at), !live ? '–' : o.status === 'PAID' ? 'Paid' : 'Unpaid', live ? money(o.pricing.totalCents) : '–']; }),
+      foot: ['Total', m.total, '', '', '', '', '', '', '', '', '', money(sum)], note: 'Voided and refunded orders are listed but not added to the total. Customer names, numbers and addresses are not included.' }] };
+}
+function ldmExpModal() {
+  const x = ldmExpTables(), off = x.n && DOWNLOADS ? '' : ' disabled';
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Export Local delivery monitoring"><h2 style="font-size:18px">Export · Local delivery monitoring</h2><div class="tiny">${esc(x.scope)} · ${x.n} order${x.n === 1 ? '' : 's'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="ldmXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">The totals, then one row per order: rider, status, times, payment and total.</span></span></button>
+    <button class="expopt" data-act="ldmPdfView"${x.n ? '' : ' disabled'}>${exportTile('pdf')}<span><b>View PDF</b><span class="tiny">The same tables as a PDF, shown here first. Save it or open it in a new tab from there.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving Excel files is not available in this view.</div>'}<div class="tiny">Customer names, numbers and addresses are not included.</div>
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    ld.list.length ? T('Local delivery monitoring', ['Item', 'Value'], [['Orders', ld.total], ['In progress', ld.inProgress], ['Late in kitchen', ld.late], ['Completed', ld.stage.COMPLETED], ['Unpaid', ld.unpaid], ['Voided or refunded', ld.cancelled], ['Paid sales', money(ld.paidCents)], ...(ld.avgReadyMin == null ? [] : [['Average kitchen time to ready (min)', ld.avgReadyMin]])], null, 'Local delivery orders placed in the period. Customer details are not included.', [1]) : null,
+@@TRP-REPLACE@@
+    ld.list.length ? T('Local delivery monitoring', ['Item', 'Value'], ldmSumRows(ld), null, 'Local delivery orders placed in the period. Customer details are not included.', [1]) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+  const a = e?.target?.closest?.('.topbox [data-ts]'); let t = $('topstip');
+@@TRP-REPLACE@@
+  const a = e?.target?.closest?.('button, a') ? null : e?.target?.closest?.('.topbox [data-ts], .dlvbox [data-ts]'); let t = $('topstip');   // patch535: + Local delivery orders
+@@TRP-END@@
+@@TRP-FIND@@
+  const k = a?.dataset.ts, w = a?.closest('.piewrap');
+  document.querySelectorAll('.topbox .piewrap').forEach((p) => { p.classList.toggle('tsin', p === w); p.querySelectorAll('[data-ts]').forEach((x) => x.classList.toggle('tson', p === w && x.dataset.ts === k)); });
+@@TRP-REPLACE@@
+  const k = a?.dataset.ts, w = a?.closest('.piewrap, .dlvbox');
+  document.querySelectorAll('.topbox .piewrap, .dlvbox').forEach((p) => { p.classList.toggle('tsin', p === w); p.querySelectorAll('[data-ts]').forEach((x) => x.classList.toggle('tson', p === w && x.dataset.ts === k)); });
+@@TRP-END@@
+@@TRP-FIND@@
+    const h = dash0(() => topTipHtml(k)); if (!h) { t.hidden = true; return; }
+@@TRP-REPLACE@@
+    const h = dash0(() => (w?.classList.contains('dlvbox') ? ldmTipHtml(k) : topTipHtml(k))); if (!h) { t.hidden = true; return; }
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function signInView() {
+@@TRP-REPLACE@@
+}
+// patch535: camera instructions under the sign-in boxes
+const camNote = () => `<div class="note"><b>📷 Camera instructions</b><ol style="margin:4px 0;padding-left:20px"><li>Always allow the camera after sign-in.</li></ol><div class="tiny">It takes a photo each time you sign in, for the user activity log.</div></div>`;
+function signInView() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row"><button class="btn grow" data-act="signInCancel">Back</button><button class="btn primary grow" data-act="signInGo">Sign in</button></div><div class="tiny">📷 This device's camera takes a photo each time you sign in, for the user activity log.</div></div></main>`;
+@@TRP-REPLACE@@
+      <div class="row"><button class="btn grow" data-act="signInCancel">Back</button><button class="btn primary grow" data-act="signInGo">Sign in</button></div>${camNote()}</div></main>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="tiny">📷 This device's camera takes a photo each time you sign in, for the user activity log.</div>
+@@TRP-REPLACE@@
+      ${camNote()}
+@@TRP-END@@
+@@TRP-FIND@@
+  if (o.kstatus === 'SERVED' && w.type === 'LOCAL_DELIVERY') return ['good', 'Out for delivery', 4];
+@@TRP-REPLACE@@
+  if (o.kstatus === 'SERVED' && w.type === 'LOCAL_DELIVERY' && !o.dlv?.at) return ['good', 'Out for delivery' + (o.dlv?.rider ? ' · ' + o.dlv.rider : ''), 4];
+@@TRP-END@@
+@@TRP-FIND@@
+const olFinished = (o) => !o || o.status === 'VOIDED' || o.status === 'REFUNDED' || (o.status === 'PAID' && (o.kstatus === 'SERVED' || o.kstatus === 'COMPLETED'));
+@@TRP-REPLACE@@
+const olFinished = (o) => !o || o.status === 'VOIDED' || o.status === 'REFUNDED' || (o.status === 'PAID' && !ldmOut(o) && (o.kstatus === 'SERVED' || o.kstatus === 'COMPLETED'));
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row">${o.kstatus === 'READY' ? `<button class="btn primary" data-act="olHandover" data-v="${o.id}">${w.type === 'LOCAL_DELIVERY' ? 'Out for delivery' : w.type === 'DINE_IN' ? 'Served to table' : 'Handed to customer'}</button>` : ''}${o.status === 'OPEN' ? `<button class="btn" data-act="omPay" data-v="${o.id}">Take payment</button>` : ''}</div></article>`;
+@@TRP-REPLACE@@
+      <div class="row">${o.kstatus === 'READY' ? `<button class="btn primary" data-act="olHandover" data-v="${o.id}">${w.type === 'LOCAL_DELIVERY' ? 'Out for delivery' : w.type === 'DINE_IN' ? 'Served to table' : 'Handed to customer'}</button>` : ''}${ldmOut(o) ? `<button class="btn primary" data-act="ldmOpen" data-v="${o.id}">Delivered or change rider</button>` : ''}${o.status === 'OPEN' ? `<button class="btn" data-act="omPay" data-v="${o.id}">Take payment</button>` : ''}</div></article>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  advanceTicket(id); toast(o.type === 'LOCAL_DELIVERY' ? `${orderLabel(o)} is out for delivery.` : o.type === 'DINE_IN' ? `${orderLabel(o)} served${o.table ? ' to table ' + o.table : ''}.` : `${orderLabel(o)} handed to the customer.`);
+@@TRP-REPLACE@@
+  if (o.type === 'LOCAL_DELIVERY') return ldmOpen(id);
+  advanceTicket(id); toast(o.type === 'DINE_IN' ? `${orderLabel(o)} served${o.table ? ' to table ' + o.table : ''}.` : `${orderLabel(o)} handed to the customer.`);
+@@TRP-END@@
+@@TRP-FIND@@
+const qrFinished = (s) => s.status === 'REJECTED' || (!!s.order && (['VOIDED', 'REFUNDED'].includes(s.order.status) || (s.order.status === 'PAID' && ['SERVED', 'COMPLETED'].includes(s.order.kstatus))));
+@@TRP-REPLACE@@
+const qrFinished = (s) => s.status === 'REJECTED' || (!!s.order && (['VOIDED', 'REFUNDED'].includes(s.order.status) || (s.order.status === 'PAID' && (s.type === 'LOCAL_DELIVERY' ? ['COMPLETED'] : ['SERVED', 'COMPLETED']).includes(s.order.kstatus))));
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'topExp') html = topExpModal();
+    else if (m.kind === 'user') html = m.id && !S.users[m.id] ? '' : userModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'topExp') html = topExpModal();
+    else if (m.kind === 'dlv') html = ldmModal();   // patch535
+    else if (m.kind === 'ldmExp') html = ldmExpModal();
+    else if (m.kind === 'user') html = m.id && !S.users[m.id] ? '' : userModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'dashAll': dashAll(v === 'min'); break;
+    case 'topExpOpen': return U.tab === 'dashboard' ? openModal({ kind: 'topExp' }) : undefined;   // patch534
+@@TRP-REPLACE@@
+    case 'dashAll': dashAll(v === 'min'); break;
+    case 'ldmOpen': return ldmOpen(v);   // patch535: Local delivery monitoring
+    case 'ldmPick': if (U.modal?.kind === 'dlv') { U.modal.rider = v; renderModal(true); } return;
+    case 'ldmGo': case 'ldmSave': case 'ldmDone': case 'ldmUndo': return U.modal?.kind === 'dlv' ? ldmMark({ ldmGo: 'GO', ldmSave: 'SAVE', ldmDone: 'DONE', ldmUndo: 'UNDO' }[name], U.modal.id) : undefined;
+    case 'ldmExpOpen': return U.tab === 'dashboard' ? openModal({ kind: 'ldmExp' }) : undefined;
+    case 'ldmXlsx': case 'ldmPdfView': {
+      if (U.modal?.kind !== 'ldmExp') return;
+      const x = ldmExpTables(); U.modal = null; renderModal(true);
+      return name === 'ldmXlsx' ? tablesXlsx(x.ts, x.file + '.xlsx') : tablesPdf(x.ts, 'Local delivery monitoring', x.file + '.pdf', true);
+    }
+    case 'topExpOpen': return U.tab === 'dashboard' ? openModal({ kind: 'topExp' }) : undefined;   // patch534
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'brNew') { U.brNew = val; return; }
+  if (key === 'idpFbName' || key === 'idpFbLink') { U[key] = val; return; }   // TR Discount › Facebook / Messenger account
+@@TRP-REPLACE@@
+  if (key === 'brNew') { U.brNew = val; return; }
+  if (key === 'ldmRider') { if (U.modal?.kind === 'dlv') U.modal.rider = val; return; }   // patch535
+  if (key === 'idpFbName' || key === 'idpFbLink') { U[key] = val; return; }   // TR Discount › Facebook / Messenger account
+@@TRP-END@@
