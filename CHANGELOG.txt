@@ -534,3 +534,4 @@ patch544 (2026-12-22): Dashboard: the Top branch box and the Sales by branch cha
 patch545 (2026-12-22): Cold Storage: Business review notes beside the Cold storage box, written from the stock of the cold storages shown.
 patch546 (2026-12-22): Cold Storage Summary: Business review notes beside Consolidated Cold Storage stock; Dashboard Snapshot is a table (item, result, details).
 patch547 (2026-12-22): New branch order: Commissary production box below the Commissary box (made at the chosen commissary on the Date needed, else the latest before it).
+patch548 (2026-12-22): New branch order: Tuna and Non-Tuna boxes (stock on hand at the chosen commissary); Choose product lists only products with stock.
