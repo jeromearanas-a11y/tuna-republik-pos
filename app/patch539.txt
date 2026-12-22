@@ -1,0 +1,47 @@
+@@TRP-FIND@@
+const DASH_SHUT = ['gcash', 'csstock', 'csgrand'];   // patch514: + Grand Total on Commissary Stock-in   // patch513: + Cold storage stock card   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+@@TRP-REPLACE@@
+const DASH_SHUT = ['csstock', 'csgrand'];   // patch514: + Grand Total on Commissary Stock-in   // patch513: + Cold storage stock card   // patch465: these boxes start minimized; opening one is remembered on this device as +id
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="dlvtop"><div class="msgrp" role="group" aria-label="Local delivery totals"><div class="tiles mstiles dlvtiles">${tile('Orders', m.total, 'blue')}${tile('In progress', m.inProgress, m.inProgress ? 'gold' : 'grey')}${tile('Late in kitchen', m.late, m.late ? 'red' : 'grey')}${tile('Delivered', m.stage.DONE, 'green')}${tile('Unpaid', m.unpaid, m.unpaid ? 'orange' : 'grey')}${tile('Paid sales', peso(m.paidCents), 'lav')}</div></div>
+      <div class="dlvside"><div class="row" style="gap:6px;flex-wrap:wrap">${DLV_STAGES.map(([k, l]) => `<span class="pill ${k === 'DONE' ? 'good' : ''}">${l}: ${m.stage[k]}</span>`).join('')}${m.cancelled ? `<span class="pill bad">Voided/refunded: ${m.cancelled}</span>` : ''}</div>${m.avgReadyMin == null ? '' : `<div class="tiny">Average kitchen time to ready: ${m.avgReadyMin} min</div>`}${m.avgRideMin == null ? '' : `<div class="tiny">Average delivery time: ${m.avgRideMin} min</div>`}</div></div>
+@@TRP-REPLACE@@
+    <div class="dlvtop"><div class="row" style="gap:6px;flex-wrap:wrap">${DLV_STAGES.map(([k, l]) => `<span class="pill ${k === 'DONE' ? 'good' : ''}">${l}: ${m.stage[k]}</span>`).join('')}${m.cancelled ? `<span class="pill bad">Voided/refunded: ${m.cancelled}</span>` : ''}</div><div class="msgrp" role="group" aria-label="Local delivery totals"><div class="tiles mstiles dlvtiles">${tile('Orders', m.total, 'blue')}${tile('In progress', m.inProgress, m.inProgress ? 'gold' : 'grey')}${tile('Late in kitchen', m.late, m.late ? 'red' : 'grey')}${tile('Delivered', m.stage.DONE, 'green')}${tile('Unpaid', m.unpaid, m.unpaid ? 'orange' : 'grey')}${tile('Paid sales', peso(m.paidCents), 'lav')}</div></div>
+      ${m.avgReadyMin == null && m.avgRideMin == null ? '' : `<div class="dlvside">${m.avgReadyMin == null ? '' : `<div class="tiny">Average kitchen time to ready: ${m.avgReadyMin} min</div>`}${m.avgRideMin == null ? '' : `<div class="tiny">Average delivery time: ${m.avgRideMin} min</div>`}</div>`}</div>
+@@TRP-END@@
+@@TRP-FIND@@
+  const gc = gcashRows(orders, rng, br), ts = topSoldData(), byS = U.topBy === 'SALES', rec = recordData(), mo = U.recGrain === 'MONTH', tr = rec.tot;
+@@TRP-REPLACE@@
+  const ts = topSoldData(), byS = U.topBy === 'SALES', rec = recordData(), mo = U.recGrain === 'MONTH', tr = rec.tot;
+@@TRP-END@@
+@@TRP-FIND@@
+    gc.tot.n ? T('GCash payments per branch', ['Branch', 'GCash payments', 'GCash total'], gc.rows.map((r) => [branchName(r.b), r.n, money(r.c)]), ['Total', gc.tot.n, money(gc.tot.c)], 'From paid orders.', [1, 2]) : null,
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+      ${gcashBranchCard(orders, rng, br)}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+const salBy = () => (SAL_BY.some((x) => x[0] === U.salBy) ? U.salBy : 'HOUR');
+@@TRP-REPLACE@@
+const salBy = () => (SAL_BY.some((x) => x[0] === U.salBy) ? U.salBy : 'MONTH');   // patch539: opens on Month
+@@TRP-END@@
+@@TRP-FIND@@
+}
+// Dashboard: GCash payments per branch for the period shown (paid orders, same rules as the other Dashboard figures)
+function gcashRows(orders, rng, br) {
+  const inDay = (ts) => { const d = dayKey(ts); return d >= rng.from && d <= rng.to; }, by = {};
+  for (const o of orders) if (o.status === 'PAID' && o.paidAt && inDay(o.paidAt) && branchMatch(o.branch, br)) for (const p of o.payments ?? []) if (p.method === 'GCASH') { const r = (by[o.branch] ??= { c: 0, n: 0 }); r.c += p.amountCents ?? 0; r.n++; }
+  const rows = branchesIn(br).map((b) => ({ b, ...(by[b] ?? { c: 0, n: 0 }) })).sort((x, y) => y.c - x.c || branchName(x.b).localeCompare(branchName(y.b)));
+  return { rows, tot: rows.reduce((t, r) => ({ c: t.c + r.c, n: t.n + r.n }), { c: 0, n: 0 }) };
+}
+function gcashBranchCard(orders, rng, br) {
+  const { rows, tot } = gcashRows(orders, rng, br);
+  return `<div class="${dcls('gcash')}">${dTitle('gcash', 'GCash payments per branch')}${dOpen('gcash')}
+    <div class="scroll"><table><thead><tr><th>Branch</th><th class="r">GCash payments</th><th class="r">GCash total</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(branchName(r.b))}</td><td class="r">${r.n}</td><td class="r">${peso(r.c)}</td></tr>`).join('')}</tbody>
+    ${rows.length > 1 ? `<tfoot><tr style="font-weight:700"><td>All branches</td><td class="r">${tot.n}</td><td class="r">${peso(tot.c)}</td></tr></tfoot>` : ''}</table></div>
+    <div class="tiny">${daySpan(rng.from, rng.to)} · paid orders</div></div></div>`;
+@@TRP-REPLACE@@
+@@TRP-END@@
