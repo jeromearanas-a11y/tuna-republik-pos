@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+.cssumtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:14px}.cssumtop>.card{flex:4 1 560px;min-width:0;margin-bottom:0!important}.cssumtop>.msgrp.mnotes{flex:1 1 230px;margin-right:0;box-sizing:border-box}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-REPLACE@@
+.cssumtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:14px}.cssumtop>.card{flex:4 1 560px;min-width:0;margin-bottom:0!important}.cssumtop>.msgrp.mnotes{flex:1 1 230px;margin-right:0;box-sizing:border-box}
+/* patch547: New branch order: Commissary production below the Commissary box */
+.botop{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}.bopr{border:1px solid var(--ring);border-radius:10px;padding:10px 12px;margin-bottom:4px;min-width:0}.bopr h3{margin:0;font-size:13.5px}.bopr table{margin-top:6px}
+.bopr .snaptbl th:last-child,.bopr .snaptbl td:last-child{text-align:right}.bopr .snaptbl td .tiny{font-weight:400}
+@media(min-width:1100px){.botop{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;grid-template-areas:"com br" "pr dt";gap:8px 14px}.botop>.b-com{grid-area:com}.botop>.b-br{grid-area:br}.botop>.b-dt{grid-area:dt}.botop>.bopr{grid-area:pr}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-REPLACE@@
+}
+/* patch547: New branch order: what Commissary Productions recorded at the chosen commissary on the Date needed (Tuna and Non-Tuna,
+   voided runs left out). Nothing that day = says so and shows the latest production before it, with its date. No prices. */
+function boProdOn(com, date) {
+  const es = ['TUNA', 'NT'].flatMap((l) => withLine(l, () => tunaEntries())).filter((e) => e.source === 'PRODUCTION' && e.commissary === com), runs = new Set(), m = {};
+  const day = es.some((e) => e.date === date) ? date : es.reduce((t, e) => (e.date < date && e.date > t ? e.date : t), '');
+  for (const e of es) {
+    if (!day || e.date !== day) continue; runs.add(e.group || e.id);
+    const out = !(e.grams < 0), q = out ? (e.qty ?? 0) : (e.pax ?? e.pcs ?? 0), g = out && !q ? (e.grams || 0) : 0;
+    if (!q && !g && !e.det) continue;
+    const r = (m[tunaCanon(e.item)] ??= { item: tunaCanon(e.item), q: 0, g: 0, det: null }); r.q += q; r.g += g;
+    if (e.det) r.det = boDetAdd(r.det, { ...e.det, dynG: 0 });
+  }
+  const ord = boAllItems().map((x) => tunaCanon(x)), at = (x) => { const i = ord.indexOf(x); return i < 0 ? 999 : i; };
+  return { day, any: es.length > 0, n: runs.size, rows: Object.values(m).sort((a, b) => at(a.item) - at(b.item)) };
+}
+function boProdBox(com, date) {
+  const p = boProdOn(com, date), qty = (r) => [r.q ? boQtyText(r.q, r.item) : '', r.g ? kg(r.g) : ''].filter(Boolean).join(' + ') || '–', cnt = `${p.n} production${p.n === 1 ? '' : 's'}`;
+  return `<section class="bopr" aria-label="Commissary production"><h3>Commissary production</h3><div class="tiny">${esc(com)} · ${!p.day ? (p.any ? `None on ${esc(monthDayName(date))} or before.` : 'No production recorded yet.') : p.day === date ? `${esc(monthDayName(date))} · ${cnt}` : `None on ${esc(monthDayName(date))}. Latest: <b>${esc(monthDayName(p.day))}</b> · ${cnt}`}</div>
+    ${p.rows.length ? `<table class="snaptbl"><thead><tr><th scope="col">Product</th><th scope="col">Produced</th></tr></thead><tbody>${p.rows.map((r) => { const d = r.det ? boDetText(r.det) : ''; return `<tr><th scope="row">${esc(r.item)}</th><td>${esc(qty(r))}${d ? `<div class="tiny">${esc(d)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table>` : ''}</section>`;
+}
+function viewBranchOrder() { const keep = U.cCluster; U.cCluster = null; try { return viewBranchOrderAll(); } finally { U.cCluster = keep; } }
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="grid2" style="gap:8px">
+      ${all && coms.length ? `<div class="field"><label for="bo-com">Commissary</label><select id="bo-com" data-chg="boCom">${coms.map((c) => opt(c, c, c === selCom)).join('')}</select></div>` : ''}
+      <div class="field"><label for="bo-branch">Branch</label>${all ? (brs.length ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<select id="bo-branch" disabled>${opt('', `No branches under ${selCom || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch/Commissary › Edit › Commissary.</div>`) : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+      <div class="field"><label for="bo-date">Date needed</label><input type="date" id="bo-date" data-chg="boDate" value="${esc(d.date || dayKey(Date.now()))}"></div>
+@@TRP-REPLACE@@
+    <div class="${all && coms.length ? 'botop' : 'grid2'}"${all && coms.length ? '' : ' style="gap:8px"'}>
+      ${all && coms.length ? `<div class="field b-com"><label for="bo-com">Commissary</label><select id="bo-com" data-chg="boCom">${coms.map((c) => opt(c, c, c === selCom)).join('')}</select></div>${boProdBox(selCom, bDate)}` : ''}
+      <div class="field b-br"><label for="bo-branch">Branch</label>${all ? (brs.length ? `<select id="bo-branch" data-chg="boBranch">${brs.map((b) => opt(b, branchName(b), b === branch)).join('')}</select>` : `<select id="bo-branch" disabled>${opt('', `No branches under ${selCom || 'this commissary'} yet`, true)}</select><div class="tiny">Put a branch under it in Settings › Branch/Commissary › Edit › Commissary.</div>`) : `<input id="bo-branch" value="${esc(branch)}" type="hidden"><div style="padding:10px 0;font-weight:600">${esc(branchName(branch))}</div>`}</div>
+      <div class="field b-dt"><label for="bo-date">Date needed</label><input type="date" id="bo-date" data-chg="boDate" value="${esc(d.date || dayKey(Date.now()))}"></div>
+@@TRP-END@@
