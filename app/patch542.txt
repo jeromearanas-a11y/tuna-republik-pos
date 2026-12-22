@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+@media(max-width:640px){.skyfill.msmed{flex:1 1 100%}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-REPLACE@@
+@media(max-width:640px){.skyfill.msmed{flex:1 1 100%}}
+/* patch542: number of Local and Online orders, a small group beside the Monthly Sales box */
+.msgrp.mordgrp{flex:0 0 auto;margin-right:0;min-width:180px;box-sizing:border-box}.mordtiles{grid-template-columns:minmax(0,1fr)}
+@media(max-width:640px){.msgrp.mordgrp{flex:1 1 100%}.mordtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function monthSalesModal() {
+@@TRP-REPLACE@@
+}
+/* patch542: how many paid orders the month has, Local (walk-in, dine-in, take-out, local delivery) and Online. Same dates and branch as Monthly Sales; both are always shown, whatever the Sales filter; the online-only page counts Online orders only. */
+function monthOrders() {
+  const m = monthSales(), all = allOrders(), n = (c) => aggregatePeriod(chOrders(all, c), m.from, m.to, m.br).transactions;
+  return { m, rows: [...(onlineOnly() ? [] : [['No. of Local orders', n('LOCAL')]]), ['No. of Online orders', n('ONLINE')]] };
+}
+function monthOrdBox() {
+  const o = monthOrders();
+  return `<div class="msgrp mordgrp" role="group" aria-label="Number of Local and Online orders"><div class="tiny" style="margin-bottom:6px">Paid orders, ${monthSpan(o.m)}</div><div class="tiles mstiles mordtiles">${o.rows.map(([l, v]) => `<div class="tile fill fl-grey"><span class="muted">${l}</span><span class="v">${v}</span></div>`).join('')}</div></div>`;
+}
+function monthSalesModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+  const day = U.dashDay ?? dayKey(Date.now()), br = dashBr(), mode = U.dashMode ?? 'MONTHLY', rng = dashRange(day, mode), ch = dashCh(), all = allOrders(), orders = chOrders(all, ch), a = aggregatePeriod(orders, rng.from, rng.to, br), m = monthSales();
+@@TRP-REPLACE@@
+  const day = U.dashDay ?? dayKey(Date.now()), br = dashBr(), mode = U.dashMode ?? 'MONTHLY', rng = dashRange(day, mode), ch = dashCh(), all = allOrders(), orders = chOrders(all, ch), a = aggregatePeriod(orders, rng.from, rng.to, br), mor = monthOrders(), m = mor.m;
+@@TRP-END@@
+@@TRP-FIND@@
+    T('Sales overview', ['Item', 'Value'], [[`Monthly Sales (${monthSpan(m)})`, money(m.a.totalCents)], ...(mode === 'PERIOD' ? [['Sales in the period', money(a.totalCents)]] : []), ...split, ['Transactions', a.transactions], ['Average transaction', money(a.averageCents)], ['Top product', a.topProducts[0]?.name ?? '-'], ['Top branch', top[0] ? branchName(top[0][0]) : '-'],
+@@TRP-REPLACE@@
+    T('Sales overview', ['Item', 'Value'], [[`Monthly Sales (${monthSpan(m)})`, money(m.a.totalCents)], ...mor.rows.map(([l, v]) => [`${l} (${monthSpan(m)})`, v]), ...(mode === 'PERIOD' ? [['Sales in the period', money(a.totalCents)]] : []), ...split, ['Transactions', a.transactions], ['Average transaction', money(a.averageCents)], ['Top product', a.topProducts[0]?.name ?? '-'], ['Top branch', top[0] ? branchName(top[0][0]) : '-'],
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div><div class="grid2 dsmall">` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + '</div>' + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:stretch">${monthBox()}${monthOrdBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div><div class="grid2 dsmall">` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + '</div>' + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      ${monthBox()}
+      <div class="msgrp" role="group" aria-label="Transactions, average transaction, top product and top branch"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + monthDayName(rng.from) : 'From ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-REPLACE@@
+      ${monthBox()}
+      ${monthOrdBox()}
+      <div class="msgrp" role="group" aria-label="Transactions, average transaction, top product and top branch"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + monthDayName(rng.from) : 'From ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-END@@

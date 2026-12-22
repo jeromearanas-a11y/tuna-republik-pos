@@ -528,3 +528,4 @@ patch538 (2026-12-22): Dashboard Snapshot: Avg. Serving Time leaves out orders m
 patch539 (2026-12-22): Dashboard: Local delivery statuses directly under the title; GCash payments per branch removed (also from the Export); the Sales box opens on Month.
 patch540 (2026-12-22): Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes.
 patch541 (2026-12-22): Dashboard: the Monthly Sales box is medium size (figure up to 28px, was 40px), as tall as the group box beside it.
+patch542 (2026-12-22): Dashboard: number of Local and Online orders (paid, same dates and branch as Monthly Sales) in a small group beside the Monthly Sales box; also in the Export.
