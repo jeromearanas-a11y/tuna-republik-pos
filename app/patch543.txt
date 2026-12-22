@@ -1,0 +1,71 @@
+@@TRP-FIND@@
+@media(max-width:640px){.msgrp.mordgrp{flex:1 1 100%}.mordtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-REPLACE@@
+@media(max-width:640px){.msgrp.mordgrp{flex:1 1 100%}.mordtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* patch543: Business review notes, written by the POS, at the right of the Transactions group. Wide screens keep the four boxes in one row. */
+.mstop{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}.mstop .msgrp{margin-right:0;box-sizing:border-box}.mstop .mstx{flex:1 1 44%}
+.msgrp.mnotes{flex:1 1 44%}.mnotes h3{margin:0;font-size:13.5px}.mnotes ul{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:4px}.mnotes li{font-size:12px;line-height:1.35;padding-left:15px;position:relative;overflow-wrap:anywhere}.mnotes li::before{content:"•";position:absolute;left:3px}.mnotes li.warn::before{content:"▲";font-size:9px;top:2px;left:1px;color:#b42318}.mnotes .nsr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:1200px){.mstop{flex-wrap:nowrap}.mstop .msmed{flex:0 1 auto;min-width:0}.mstop .mstx{flex:1 1 230px}.msgrp.mnotes{flex:1.6 1 300px}}
+@media(max-width:640px){.mstop .mstx,.msgrp.mnotes{flex:1 1 100%}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function monthSalesModal() {
+@@TRP-REPLACE@@
+}
+/* patch543: Business review notes: short sentences the POS writes from its own figures, for the dates, branch and Sales filter of Monthly Sales. Nothing is typed or saved. Each note is { warn, t }, t is plain text. */
+function monthNotes() {
+  const m = monthSales(), a = m.a, out = [], add = (t, warn = false) => out.push({ t, warn }), pc = (c, t) => (t ? Math.round(c * 100 / t) : 0) + '%', cnt = (n, w) => `${n.toLocaleString('en-PH')} ${w}${n === 1 ? '' : 's'}`;
+  if (!a.transactions) add('No paid orders yet for these dates.');
+  else if (!m.prevCents) add('No sales in the same days last month.');
+  else {
+    const d = Math.round((a.totalCents / m.prevCents - 1) * 100);
+    add(d === 0 ? `Sales are the same as the same days last month (${peso(m.prevCents)}).` : `Sales ${d > 0 ? 'up' : 'down'} ${Math.abs(d).toLocaleString('en-PH')}% vs same days last month (${peso(m.prevCents)}).`, d < 0);
+  }
+  if (a.transactions) {
+    const all = branchesIn(m.br), rank = Object.entries(a.byBranch).sort((x, y) => y[1] - x[1]), none = all.filter((b) => !(b in a.byBranch)).length, low = rank[rank.length - 1];
+    if (all.length > 1) add((rank.length > 1 ? `Top: ${branchName(rank[0][0])}, ${pc(rank[0][1], a.totalCents)} of sales. Lowest: ${branchName(low[0])}, ${peso(low[1])}.` : `All sales are from ${branchName(rank[0][0])}.`) + (none ? ` No sales: ${none} branch${none === 1 ? '' : 'es'}.` : ''), none > 0);
+    else if (a.topProducts[0]) add(`Best seller: ${a.topProducts[0].name}, ${a.topProducts[0].qty.toLocaleString('en-PH')} sold.`);
+    const miss = m.orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, m.br) && dayKey(o.paidAt) >= m.from && dayKey(o.paidAt) <= m.to && (o.items ?? []).some((i) => !i.costCents));
+    const hi = a.foodCostPct > FOOD_COST_GUIDE;
+    if (a.netCents > 0) add((a.cogsCents ? `Food cost ${Math.round(a.foodCostPct * 10) / 10}%${hi ? `, above the ${FOOD_COST_GUIDE}% guide` : miss ? '' : `, within the ${FOOD_COST_GUIDE}% guide`}.${miss ? ' Some items have no cost set.' : ''}` : 'No food cost is set for the items sold.'), hi || miss);
+  }
+  const bad = [a.voids ? `${cnt(a.voids, 'void')} (${peso(a.voidCents)})` : '', a.refunds ? `${cnt(a.refunds, 'refund')} (${peso(a.refundCents)})` : ''].filter(Boolean);
+  if (bad.length) add(`Check ${bad.join(' and ')}.`, true); else if (a.transactions) add('No voids or refunds.');
+  if (a.discountCents > 0) add(`Discounts ${peso(a.discountCents)}, ${a.discountCents * 100 < a.grossCents ? 'under 1%' : pc(a.discountCents, a.grossCents)} of gross sales.`);
+  return { m, list: out };
+}
+function monthNotesBox() {
+  const n = monthNotes();
+  return `<section class="msgrp mnotes" aria-label="Business review notes"><h3>Business review notes</h3><div class="tiny">${monthSpan(n.m)}</div><ul>${n.list.map((x) => `<li${x.warn ? ' class="warn"' : ''}>${x.warn ? '<span class="nsr">Needs attention: </span>' : ''}${esc(x.t)}</li>`).join('')}</ul></section>`;
+}
+function monthSalesModal() {
+@@TRP-END@@
+@@TRP-FIND@@
+      ['Net sales (ex-VAT)', money(a.netCents)], ['Discounts', money(a.discountCents)], ['Customers', a.customers], ['Voids', a.voids], ['Voids amount', money(a.voidCents)], ['Refunds', a.refunds], ['Refunds amount', money(a.refundCents)], ['COGS (food cost)', a.foodCostPct + '%'], ['Gross profit', money(a.grossProfitCents)]], null, 'From paid orders on the day they were paid. Net profit needs a full period: see the Finance tab.', [1]),
+    sn.n ? T('Snapshot', ['Item', 'Value', 'Details'], [['Most Popular Day', 0], ['Most Popular Discount', 1], ['Most Popular Time', 2], ['Avg. Cost per Transaction', 3], ['Avg. Serving Time', 4]].map(([l, i]) => [l, i === 3 ? money(sn.avgCostCents) : snr[i][1], snr[i][2]]), null, ['Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display; orders that took more than 3 hours are left out.', snapCostNote(sn)].filter(Boolean).join(' '), [], [snapName(), per, chName].filter(Boolean).join(' · ')) : null,
+@@TRP-REPLACE@@
+      ['Net sales (ex-VAT)', money(a.netCents)], ['Discounts', money(a.discountCents)], ['Customers', a.customers], ['Voids', a.voids], ['Voids amount', money(a.voidCents)], ['Refunds', a.refunds], ['Refunds amount', money(a.refundCents)], ['COGS (food cost)', a.foodCostPct + '%'], ['Gross profit', money(a.grossProfitCents)]], null, 'From paid orders on the day they were paid. Net profit needs a full period: see the Finance tab.', [1]),
+    T('Business review notes', ['Note', 'Check'], monthNotes().list.map((x) => [x.t, x.warn ? 'Yes' : '']), null, 'Written by the POS from the Monthly Sales figures.', [], sc(monthSpan(m))),
+    sn.n ? T('Snapshot', ['Item', 'Value', 'Details'], [['Most Popular Day', 0], ['Most Popular Discount', 1], ['Most Popular Time', 2], ['Avg. Cost per Transaction', 3], ['Avg. Serving Time', 4]].map(([l, i]) => [l, i === 3 ? money(sn.avgCostCents) : snr[i][1], snr[i][2]]), null, ['Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display; orders that took more than 3 hours are left out.', snapCostNote(sn)].filter(Boolean).join(' '), [], [snapName(), per, chName].filter(Boolean).join(' · ')) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:stretch">${monthBox()}${monthOrdBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div><div class="grid2 dsmall">` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + '</div>' + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card mstop" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}${monthOrdBox()}${monthNotesBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div><div class="grid2 dsmall">` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + '</div>' + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+  return head + `<div class="card" style="border-top:4px solid var(--brand);display:flex;flex-wrap:wrap;gap:16px 40px;align-items:stretch">
+@@TRP-REPLACE@@
+  return head + `<div class="card mstop" style="border-top:4px solid var(--brand)">
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="msgrp" role="group" aria-label="Transactions, average transaction, top product and top branch"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + monthDayName(rng.from) : 'From ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch?.[0] ?? '-')}</span></div></div></div></div>
+@@TRP-REPLACE@@
+      <div class="msgrp mstx" role="group" aria-label="Transactions, average transaction, top product and top branch"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + monthDayName(rng.from) : 'From ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch?.[0] ?? '-')}</span></div></div></div>
+      ${monthNotesBox()}</div>
+@@TRP-END@@
