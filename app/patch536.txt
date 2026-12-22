@@ -1,0 +1,181 @@
+@@TRP-FIND@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch535: Local delivery monitoring: one group of small boxes, details beside the pointer */
+@@TRP-REPLACE@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch536: Dashboard: Sales by hour, day, week, month or period (horizontal bars) and the small Digital payment summary box */
+.salseg{grid-template-columns:repeat(5,1fr);margin-bottom:8px}.salseg button{padding:0 6px}
+.salbars{max-height:440px;overflow:auto}.salbars .hrow{grid-template-columns:var(--lab,72px) 1fr;padding-block:4px}.salbars .hrow .n{white-space:nowrap}
+.salbars .hbar i{width:calc((100% - 150px) * var(--w))}.salbars .hbar .tiny{white-space:nowrap}
+.digbox{align-self:start}.digtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.digtiles .dname{font-size:12px;color:#5c4433;gap:6px}
+@media(max-width:640px){.digtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.salbars .hbar i{width:calc((100% - 82px) * var(--w))}.salbars .hbar .tiny{display:none}.salbars.lng .hrow{grid-template-columns:1fr;gap:1px}.digtiles .tile:first-child{grid-column:1/-1}.shell main .salseg button{flex:1 1 30%}}
+@media print{.salbars{max-height:none!important;overflow:visible!important}}
+/* patch535: Local delivery monitoring: one group of small boxes, details beside the pointer */
+@@TRP-END@@
+@@TRP-FIND@@
+// Total sales per day for the last n days ending at `endDay` (YYYY-MM-DD).
+function dailyTotals(orders, endDay, n = 7, branch = null) {
+  const out = [];
+  const end = new Date(endDay + 'T00:00:00Z');
+  for (let k = n - 1; k >= 0; k--) {
+    const d = new Date(end.getTime() - k * 86400000).toISOString().slice(0, 10);
+    out.push({ day: d, cents: aggregateDay(orders, d, branch).totalCents });
+  }
+  return out;
+}
+
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+const DASH_BOXES = ['localdel', 'hour', 'trend', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+@@TRP-REPLACE@@
+const DASH_BOXES = ['localdel', 'hour', 'digpay', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const ld = localDeliverySummary(orders, rng.from, rng.to, br, Date.now(), S.config.warnMin, S.config.lateMin), hrs = Object.keys(a.byHour).map(Number).sort((x, y) => x - y), week = dailyTotals(orders, rng.to, 7, br), pay = Object.entries(a.byMethod).sort((x, y) => y[1] - x[1]), payC = sumC(pay, (p) => p[1]);
+@@TRP-REPLACE@@
+  const ld = localDeliverySummary(orders, rng.from, rng.to, br, Date.now(), S.config.warnMin, S.config.lateMin), sb = salesBy(orders, rng, br), dp = digPayData(orders, rng, br), pay = Object.entries(a.byMethod).sort((x, y) => y[1] - x[1]), payC = sumC(pay, (p) => p[1]);
+@@TRP-END@@
+@@TRP-FIND@@
+    T('Sales by hour', ['Hour', 'Sales'], hrs.map((h) => [`${String(h).padStart(2, '0')}:00`, money(a.byHour[h])]), ['Total', money(a.totalCents)], 'Only hours with sales are listed.', [1]),
+    week.some((w) => w.cents) ? T('Sales by day, last 7 days', ['Date', 'Sales'], week.map((w) => [monthDayName(w.day), money(w.cents)]), ['Total', money(sumC(week, (w) => w.cents))], 'The seven days up to the last date chosen.', [1], sc(daySpan(week[0].day, week[6].day))) : null,
+@@TRP-REPLACE@@
+    sb.rows.length ? T('Sales by ' + sb.word, [sb.by === 'HOUR' ? 'Hour' : { DAILY: 'Date', WEEKLY: 'Week', MONTHLY: 'Month' }[sb.gran], 'Orders', 'Sales'], sb.rows.map((r) => [r.label, r.n, money(r.cents)]), ['Total', sb.n, money(sb.cents)], 'As chosen in the Sales by box on the Dashboard. Paid orders, on the day they were paid.', [1, 2], sc(daySpan(sb.from, sb.to))) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+    T('Payment methods', ['Method', 'Amount', 'Share'], pay.map(([k, c]) => [METHOD_LABEL[k] ?? k, money(c), pc(c, payC)]), ['Total', money(payC), pay.length ? '100%' : ''], 'Share of all payments received.', [1, 2]),
+    gc.tot.n ? T('GCash payments per branch', ['Branch', 'GCash payments', 'GCash total'], gc.rows.map((r) => [branchName(r.b), r.n, money(r.c)]), ['Total', gc.tot.n, money(gc.tot.c)], 'From paid orders.', [1, 2]) : null,
+@@TRP-REPLACE@@
+    T('Payment methods', ['Method', 'Amount', 'Share'], pay.map(([k, c]) => [METHOD_LABEL[k] ?? k, money(c), pc(c, payC)]), ['Total', money(payC), pay.length ? '100%' : ''], 'Share of all payments received.', [1, 2]),
+    dp.rows.length ? T('Digital payment summary', ['Method', 'Payments', 'Amount', 'Share'], dp.rows.map((r) => [METHOD_LABEL[r.method] ?? r.method, r.count, money(r.cents), r.sharePct + '%']), ['Total', dp.rows.reduce((t, r) => t + r.count, 0), money(dp.digitalCents), dp.digitalPct + '%'], 'Card, e-wallets, QR Ph and bank. Share of all payments received, cash included.', [1, 2, 3]) : null,
+    gc.tot.n ? T('GCash payments per branch', ['Branch', 'GCash payments', 'GCash total'], gc.rows.map((r) => [branchName(r.b), r.n, money(r.c)]), ['Total', gc.tot.n, money(gc.tot.c)], 'From paid orders.', [1, 2]) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+  const mode = U.dashMode ?? 'MONTHLY', rng = dashRange(day, mode), ch = dashCh(), orders = chOrders(allOrders(), ch), a = aggregatePeriod(orders, rng.from, rng.to, br), week = dailyTotals(orders, rng.to, 7, br);
+@@TRP-REPLACE@@
+  const mode = U.dashMode ?? 'MONTHLY', rng = dashRange(day, mode), ch = dashCh(), orders = chOrders(allOrders(), ch), a = aggregatePeriod(orders, rng.from, rng.to, br);
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div>` + localDeliveryCard(orders, rng, br) + (week.some((w) => w.cents) ? trendCard(week) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div>` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="${dcls('hour')}">${dTitle('hour', 'Sales by hour')}${dOpen('hour')}${hourChart(a.byHour)}</div></div>
+      ${trendCard(week)}
+@@TRP-REPLACE@@
+      ${salesByCard(orders, rng, br)}
+      ${digPayCard(orders, rng, br)}
+@@TRP-END@@
+@@TRP-FIND@@
+function hourChart(byHour) {
+  const hrs = Object.keys(byHour).map(Number); if (!hrs.length) return '<div class="tiny">No sales.</div>';
+  const lo = Math.min(...hrs, 10), hi = Math.max(...hrs, 21), max = Math.max(...Object.values(byHour));
+  const cells = []; for (let h = lo; h <= hi; h++) cells.push(h);
+  return `<div class="cols" role="img" aria-label="Sales by hour">${cells.map((h, i) => { const v = byHour[h] ?? 0; return `<div class="col" title="${h}:00 · ${peso(v)}">${v === max ? `<span class="cap">${peso(v)}</span>` : ''}<i style="height:${v / max * 130}px;background:${multi(i)}"></i></div>`; }).join('')}</div>
+    <div class="hours">${cells.map((h) => `<span>${h}</span>`).join('')}</div>`;
+}
+function trendCard(week) {
+  const W = 640, H = 220, L = 52, R = 74, T = 14, B = 30, rawMax = Math.max(...week.map((w) => w.cents), DASH0 > 0 ? 20000 : 1);
+  const step = Math.pow(10, Math.floor(Math.log10(rawMax))), max = Math.ceil(rawMax / step) * step || 1;
+  const x = (i) => L + i * (W - L - R) / (week.length - 1), y = (v) => T + (1 - v / max) * (H - T - B);
+  const pts = week.map((w, i) => [x(i), y(w.cents)]);
+  const path = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  const ticks = [0, max / 2, max].map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${DASH0 > 0 ? (t >= 1e6 && t % 1e5 === 0 ? (t / 1e5).toLocaleString('en-PH') + 'K' : Math.round(t / 100).toLocaleString('en-PH')) : t >= 1e5 ? Math.round(t / 1e5) / 10 + 'K' : t / 100}</text>`).join('');
+  const last = pts[pts.length - 1];
+  return `<div class="${dcls('trend')}">${dTitle('trend', 'Sales by day · last 7 days')}${dOpen('trend')}<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Daily sales for the last seven days">${ticks}
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--axis)"/> <defs><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="${L}" x2="${W - R}" y1="0" y2="0">${[1, 2, 3, 4, 5, 6].map((n, k) => `<stop offset="${k * 20}%" stop-color="var(--m${n})"/>`).join('')}</linearGradient></defs>
+    <path d="${path} L${last[0]} ${H - B} L${pts[0][0]} ${H - B} Z" fill="url(#tg)" fill-opacity=".22"/>
+    <path d="${path}" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${i === pts.length - 1 ? 5 : 4}" fill="${multi(i)}" stroke="var(--surface)" stroke-width="2"><title>${monthDayName(week[i].day)} · ${peso(week[i].cents)}</title></circle>`).join('')}
+    <text x="${last[0] + 10}" y="${last[1] + 4}" font-size="12" font-weight="600" fill="var(--ink)">${peso(week[week.length - 1].cents)}</text>
+    ${week.map((w, i) => `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${monthDayName(w.day)}</text>`).join('')}</svg></div></div>`;
+@@TRP-REPLACE@@
+// patch536: Sales by hour, day, week, month or period, for the Dashboard's branch and sales channel. Hour and Day use the Dashboard's dates; Week is the last 8 weeks (Monday start) and
+// Month the last 12 months up to those dates; Period has its own From and To, shown per day (up to 31 days), per week (up to 26 weeks) or per month. Paid orders, on the day they were paid.
+const SAL_BY = [['HOUR', 'Hour'], ['DAY', 'Day'], ['WEEK', 'Week'], ['MONTH', 'Month'], ['PERIOD', 'Period']];
+const salBy = () => (SAL_BY.some((x) => x[0] === U.salBy) ? U.salBy : 'HOUR');
+const hourWords = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+function salesBy(orders, rng, br) {
+  const by = salBy(), DAY = 86400000, ms = (d) => Date.parse(d + 'T00:00:00Z'), iso = (t) => new Date(t).toISOString().slice(0, 10), today = dayKey(Date.now());
+  let from = rng.from, to = rng.to > today && rng.from <= today ? today : rng.to, gran = 'DAILY', cut = false;
+  if (by === 'WEEK') { gran = 'WEEKLY'; from = iso(ms(periodToDate(to).WEEKLY.from) - 49 * DAY); }
+  if (by === 'MONTH') { gran = 'MONTHLY'; from = monthRange(to, -11).from; }
+  if (by === 'DAY' && ms(to) - ms(from) > 30 * DAY) { from = iso(ms(to) - 30 * DAY); cut = true; }
+  if (by === 'PERIOD') {
+    const fix = (d) => (d < '2015-01-01' ? '2015-01-01' : d > today ? today : d), p = [fix(U.salFrom || from), fix(U.salTo || to)].sort(), n = (ms(p[1]) - ms(p[0])) / DAY + 1;
+    [from, to] = p; gran = n <= 31 ? 'DAILY' : n <= 182 ? 'WEEKLY' : 'MONTHLY';
+  }
+  const sums = {};
+  for (const o of orders) {
+    if (o.status !== 'PAID' || !o.paidAt || !branchMatch(o.branch, br)) continue;
+    const d = dayKey(o.paidAt); if (d < from || d > to) continue;
+    const r = (sums[by === 'HOUR' ? hourOf(o.paidAt) : d] ??= { cents: 0, n: 0 }); r.cents += o.pricing.totalCents; r.n++;
+  }
+  let rows;
+  if (by === 'HOUR') {
+    const hs = Object.keys(sums).map(Number), lo = Math.min(...hs, 10), hi = Math.max(...hs, 21); rows = [];
+    if (hs.length) for (let h = lo; h <= hi; h++) rows.push({ label: hourWords(h), cents: sums[h]?.cents ?? 0, n: sums[h]?.n ?? 0 });
+  } else {
+    const days = Object.entries(sums);
+    rows = periodBuckets(from, to, gran).map((b) => { const r = { label: gran === 'MONTHLY' ? monthWords(b.key) : gran === 'WEEKLY' ? daySpan(b.from, b.to) : monthDayName(b.from), short: gran === 'WEEKLY' && b.from !== b.to ? monthDayName(b.from).slice(0, 5) + ' to ' + monthDayName(b.to) : '', from: b.from, cents: 0, n: 0 }; for (const [d, v] of days) if (d >= b.from && d <= b.to) { r.cents += v.cents; r.n += v.n; } return r; });
+    while (rows.length && !rows[0].n && (by === 'WEEK' || by === 'MONTH')) rows.shift();   /* weeks and months before the first sale are left out */
+    if (rows.length && by !== 'PERIOD') from = rows[0].from;
+    rows.reverse();
+    if (!days.length) rows = [];
+  }
+  return { by, word: SAL_BY.find((x) => x[0] === by)[1].toLowerCase(), gran, from, to, cut, rows, cents: rows.reduce((t, r) => t + r.cents, 0), n: rows.reduce((t, r) => t + r.n, 0) };
+}
+function salesByCard(orders, rng, br) {
+  const d = salesBy(orders, rng, br), max = Math.max(...d.rows.map((r) => r.cents), 1), ord = (n) => `${n} order${n === 1 ? '' : 's'}`;
+  const how = d.by === 'HOUR' ? '' : d.by === 'PERIOD' ? ` · per ${{ DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month' }[d.gran]}, newest first` : ' · newest first';
+  return `<div class="${dcls('hour')}">${dTitle('hour', 'Sales by ' + d.word)}${dOpen('hour')}
+    <div class="seg salseg noprint" role="group" aria-label="Show sales by">${SAL_BY.map(([k, l]) => `<button data-act="salBy" data-v="${k}" aria-pressed="${d.by === k}">${l}</button>`).join('')}</div>
+    ${d.by === 'PERIOD' ? `<div class="noprint" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px"><div class="field"><label for="sal-from">From</label><input type="date" id="sal-from" data-in="salFrom" value="${esc(U.salFrom || d.from)}"></div><div class="field"><label for="sal-to">To</label><input type="date" id="sal-to" data-in="salTo" value="${esc(U.salTo || d.to)}"></div></div>` : ''}
+    ${d.rows.length ? `<div class="tiny" style="margin-bottom:4px">${daySpan(d.from, d.to)} · <b>${peso(d.cents)}</b> · ${ord(d.n)}${how}${d.cut ? '. The latest 31 days; choose Period for more' : ''}</div>
+    <div class="salbars${d.by === 'HOUR' || d.gran === 'DAILY' ? '' : ' lng'}" id="salbox" data-k="${d.by}${d.from}${d.to}" style="--lab:${d.by === 'HOUR' || d.gran === 'DAILY' ? 64 : 122}px" tabindex="0" role="group" aria-label="Sales by ${d.word}">${d.rows.map((r, i) => `<div class="hrow" title="${esc(r.label)} · ${peso(r.cents)} · ${ord(r.n)}"><span class="n">${esc(r.short || r.label)}</span><div class="hbar">${r.cents > 0 ? `<i style="--w:${(r.cents / max).toFixed(4)};background:${multi(i)}"></i>` : ''}<b>${peso(r.cents)}</b>${r.n ? `<span class="tiny">${ord(r.n)}</span>` : ''}</div></div>`).join('')}</div>` : `<div class="tiny">No sales ${d.by === 'WEEK' ? 'in these 8 weeks' : d.by === 'MONTH' ? 'in these 12 months' : 'from ' + daySpan(d.from, d.to)}.</div>`}</div></div>`;
+}
+// patch536: digital payments (card, e-wallets, QR Ph, bank) of the paid orders in the Dashboard's dates, in one small box. Same orders and rules as Reports, Payments.
+function digPayData(orders, rng, br) {
+  return digitalBreakdown(orders.filter((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br) && dayKey(o.paidAt) >= rng.from && dayKey(o.paidAt) <= rng.to).flatMap((o) => o.payments ?? []));
+}
+function digPayCard(orders, rng, br) {
+  const d = digPayData(orders, rng, br), n = d.rows.reduce((t, r) => t + r.count, 0), pc = (c) => pctD(d.totalCents ? c / d.totalCents * 100 : 0) + '%';
+  const tile = (l, v) => `<div class="tile fill fl-grey"><span class="muted">${l}</span><span class="v">${v}</span></div>`;
+  return `<div class="${dcls('digpay').replace('card dcard', 'card digbox dcard')}">${dTitle('digpay', 'Digital payment summary')}${dOpen('digpay')}
+    <div class="tiles mstiles digtiles">${tile('Digital payments', peso(d.digitalCents))}${tile('Share of payments', pc(d.digitalCents))}${tile('No. of payments', n)}
+    ${d.rows.map((r) => `<div class="tile fill fl-grey"><span class="dname">${payTile(r.method)}<span>${esc(METHOD_LABEL[r.method] ?? r.method)}</span></span><span class="v">${peso(r.cents)}</span><span class="tiny">${r.count} payment${r.count === 1 ? '' : 's'} · ${pc(r.cents)}</span></div>`).join('')}</div>
+    <div class="tiny" style="margin-top:6px">${n ? '' : 'No digital payments in this period. '}${daySpan(rng.from, rng.to)} · paid orders. Card, e-wallets, QR Ph and bank; % is of all payments received, cash included.</div></div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, coldstk: viewColdStock, cssum: viewCsSummary, tunarep: viewTunaRepublik, csdlv: viewDeliveries, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+  const lsTop = globalThis.document?.getElementById?.('loanscroll')?.scrollTop ?? 0;   // FB Loan Dashboard scroll panel: keep its place
+@@TRP-REPLACE@@
+  const views = { users: viewUsers, reports: viewReports, order: viewOrder, online: viewOnline, kitchen: viewKitchen, cashier: viewCashier, commissary: viewCommissary, coldstk: viewColdStock, cssum: viewCsSummary, tunarep: viewTunaRepublik, csdlv: viewDeliveries, tunaprod: viewTunaProd, brorder: viewBranchOrder, comorder: viewComOrders, comlist: viewComList, suppliers: viewSuppliers, common: viewComMonitor, dashboard: viewDashboard, finance: viewFinance, cogs: viewCogs, costing: viewCosting, menu: viewMenu, system: viewSystem, settings: viewSettings, branch: viewBranch, loans: viewLoans, loandash: viewLoanDash, loanpend: viewLoanPend, loanrepay: viewLoanRepay, loanrep: viewLoanReports, staffpics: viewStaffPics, loanusers: viewLoanUsers };
+  const slBox = globalThis.document?.getElementById?.('salbox'), slTop = slBox?.scrollTop ?? 0, slKey = slBox?.dataset?.k;   // patch536: the Sales by box keeps its place too
+  const lsTop = globalThis.document?.getElementById?.('loanscroll')?.scrollTop ?? 0;   // FB Loan Dashboard scroll panel: keep its place
+@@TRP-END@@
+@@TRP-FIND@@
+  fitLoanScroll(lsTop);
+  fitRecent10();
+@@TRP-REPLACE@@
+  fitLoanScroll(lsTop);
+  if (slTop) { const sb = globalThis.document?.getElementById?.('salbox'); if (sb?.dataset?.k === slKey) sb.scrollTop = slTop; }
+  fitRecent10();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'topRange': U.topRange = v; break;
+    case 'topBy': U.topBy = v; break;
+@@TRP-REPLACE@@
+    case 'topRange': U.topRange = v; break;
+    case 'salBy': U.salBy = v; break;   // patch536
+    case 'topBy': U.topBy = v; break;
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'dashDay') { U.dashDay = val || null; render(true); return; }
+  if (key === 'dashFrom') { U.dashFrom = val || null; render(true); return; }
+@@TRP-REPLACE@@
+  if (key === 'dashDay') { U.dashDay = val || null; render(true); return; }
+  if (key === 'salFrom' || key === 'salTo') { U[key] = val || null; render(true); return; }   // patch536
+  if (key === 'dashFrom') { U.dashFrom = val || null; render(true); return; }
+@@TRP-END@@
