@@ -1,0 +1,130 @@
+@@TRP-FIND@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch536: Dashboard: Sales by hour, day, week, month or period (horizontal bars) and the small Digital payment summary box */
+@@TRP-REPLACE@@
+@media(max-width:640px){.msgrp{flex:1 1 100%}}
+/* patch537: Dashboard: delivery statuses sit below the group box; Snapshot box with its own branch search */
+.snapbox .field{margin:0}.snaphd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;margin-bottom:10px}.snaphd .lgpick{position:relative;flex:0 1 320px;min-width:0}
+.snaptiles{grid-template-columns:repeat(5,minmax(0,1fr))}.snaptiles .tile .v{overflow-wrap:anywhere}
+@media(max-width:1000px){.snaptiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.snaphd .lgpick{flex:1 1 100%}.snaptiles{grid-template-columns:repeat(2,minmax(0,1fr))}.snaptiles .tile:last-child{grid-column:1/-1}}
+/* patch536: Dashboard: Sales by hour, day, week, month or period (horizontal bars) and the small Digital payment summary box */
+@@TRP-END@@
+@@TRP-FIND@@
+.dlvtop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.dlvtop .msgrp{flex:0 1 460px;margin-right:0}
+.dlvtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.dlvside{flex:1 1 260px;display:grid;gap:8px}
+@@TRP-REPLACE@@
+.dlvtop{display:grid;gap:10px}.dlvtop .msgrp{max-width:460px;width:100%;box-sizing:border-box;margin-right:0}
+.dlvtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.dlvside{display:grid;gap:8px}
+@@TRP-END@@
+@@TRP-FIND@@
+@media(max-width:640px){.dlvtop .msgrp{flex:1 1 100%}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+@@TRP-REPLACE@@
+@media(max-width:640px){.dlvtop .msgrp{max-width:none}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+@@TRP-END@@
+@@TRP-FIND@@
+const DASH_BOXES = ['localdel', 'hour', 'digpay', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+@@TRP-REPLACE@@
+const DASH_BOXES = ['localdel', 'snap', 'hour', 'digpay', 'branch', 'products', 'category', 'payments', 'topsold', 'records'];
+@@TRP-END@@
+@@TRP-FIND@@
+  const ld = localDeliverySummary(orders, rng.from, rng.to, br, Date.now(), S.config.warnMin, S.config.lateMin), sb = salesBy(orders, rng, br), dp = digPayData(orders, rng, br), pay = Object.entries(a.byMethod).sort((x, y) => y[1] - x[1]), payC = sumC(pay, (p) => p[1]);
+@@TRP-REPLACE@@
+  const ld = localDeliverySummary(orders, rng.from, rng.to, br, Date.now(), S.config.warnMin, S.config.lateMin), sb = salesBy(orders, rng, br), dp = digPayData(orders, rng, br), sn = snapData(orders, rng), snr = snapRows(sn), pay = Object.entries(a.byMethod).sort((x, y) => y[1] - x[1]), payC = sumC(pay, (p) => p[1]);
+@@TRP-END@@
+@@TRP-FIND@@
+      ['Net sales (ex-VAT)', money(a.netCents)], ['Discounts', money(a.discountCents)], ['Customers', a.customers], ['Voids', a.voids], ['Voids amount', money(a.voidCents)], ['Refunds', a.refunds], ['Refunds amount', money(a.refundCents)], ['COGS (food cost)', a.foodCostPct + '%'], ['Gross profit', money(a.grossProfitCents)]], null, 'From paid orders on the day they were paid. Net profit needs a full period: see the Finance tab.', [1]),
+    ld.list.length ? T('Local delivery monitoring', ['Item', 'Value'], ldmSumRows(ld), null, 'Local delivery orders placed in the period. Customer details are not included.', [1]) : null,
+@@TRP-REPLACE@@
+      ['Net sales (ex-VAT)', money(a.netCents)], ['Discounts', money(a.discountCents)], ['Customers', a.customers], ['Voids', a.voids], ['Voids amount', money(a.voidCents)], ['Refunds', a.refunds], ['Refunds amount', money(a.refundCents)], ['COGS (food cost)', a.foodCostPct + '%'], ['Gross profit', money(a.grossProfitCents)]], null, 'From paid orders on the day they were paid. Net profit needs a full period: see the Finance tab.', [1]),
+    sn.n ? T('Snapshot', ['Item', 'Value', 'Details'], [['Most Popular Day', 0], ['Most Popular Discount', 1], ['Most Popular Time', 2], ['Avg. Cost per Transaction', 3], ['Avg. Serving Time', 4]].map(([l, i]) => [l, i === 3 ? money(sn.avgCostCents) : snr[i][1], snr[i][2]]), null, ['Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display.', snapCostNote(sn)].filter(Boolean).join(' '), [], [snapName(), per, chName].filter(Boolean).join(' · ')) : null,
+    ld.list.length ? T('Local delivery monitoring', ['Item', 'Value'], ldmSumRows(ld), null, 'Local delivery orders placed in the period. Customer details are not included.', [1]) : null,
+@@TRP-END@@
+@@TRP-FIND@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div>` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-REPLACE@@
+  if (!a.transactions && !a.voids && !a.refunds) return head + `<div class="card" style="border-top:4px solid var(--brand);margin-bottom:12px">${monthBox()}</div><div class="card empty">No paid orders ${rng.from === rng.to ? 'on ' + monthDayName(rng.from) : 'from ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${br ? ' for ' + esc(branchName(br)) : ''}. ${cloud()?.updating ? '<b>Checking for newer sales…</b>' : 'Send an order, then take payment in Cashier, and the figures appear here.'}</div>` + localDeliveryCard(orders, rng, br) + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, allBranches() ? null : dashClu() ? 'CL:' + dashClu() : ctx.branch)) ? snapCard(orders, rng) : '') + (orders.some((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br)) ? salesByCard(orders, rng, br) : '');
+@@TRP-END@@
+@@TRP-FIND@@
+    ${localDeliveryCard(orders, rng, br)}
+    <div class="tiles" style="margin-block:12px">
+@@TRP-REPLACE@@
+    ${localDeliveryCard(orders, rng, br)}
+    ${snapCard(orders, rng)}
+    <div class="tiles" style="margin-block:12px">
+@@TRP-END@@
+@@TRP-FIND@@
+      ${topSoldCard()}</div>`;
+}
+@@TRP-REPLACE@@
+      ${topSoldCard()}</div>`;
+}
+// patch537: Snapshot: the most popular day, discount and time, the average food cost and the average serving time of the paid orders in the Dashboard's dates and sales channel.
+// It has its own branch search: it follows the Dashboard's branch until another is picked, and only offers branches this user may see.
+const snapOpts = () => (allBranches() ? [['ALL', 'All branches'], ...branchClusters().map((c) => ['CL:' + c, c + ' cluster']), ...myBranches().map((b) => [b, branchName(b)])]
+  : dashClu() ? [['CL:' + dashClu(), `All ${dashClu()} branches`], ...cbList(dashClu()).map((b) => [b, branchName(b)])] : []);
+const snapKey = () => (U.snapBr && snapOpts().some((x) => x[0] === U.snapBr) ? U.snapBr : dashBr() ?? 'ALL');
+const snapName = (k = snapKey()) => snapOpts().find((x) => x[0] === k)?.[1] ?? (k === 'ALL' ? 'All branches' : branchName(k));
+function snapSug() {
+  const w = String(U.snapQ ?? '').toLowerCase().split(' ').filter(Boolean), k = snapKey(), hits = snapOpts().filter(([v, l]) => { const h = (l + ' ' + v).toLowerCase(); return w.every((t) => h.includes(t)); });
+  return hits.length ? hits.map(([v, l]) => `<button type="button" role="option" aria-selected="${v === k}" data-act="snapPick" data-v="${esc(v)}"${v === k ? ' style="background:var(--brand-soft)"' : ''}>${esc(l)}</button>`).join('') : '<div class="tiny" style="padding:10px 12px">No branch matches the search</div>';
+}
+function snapData(orders, rng, k = snapKey()) {
+  const br = k === 'ALL' ? null : k, list = orders.filter((o) => o.status === 'PAID' && o.paidAt && branchMatch(o.branch, br) && dayKey(o.paidAt) >= rng.from && dayKey(o.paidAt) <= rng.to);
+  const days = {}, hours = {}, disc = {}; let cost = 0, units = 0, noCost = 0, serve = 0, served = 0;
+  const add = (m, key, name, c) => { const r = (m[key] ??= { name, n: 0, cents: 0 }); r.n++; r.cents += c; };
+  for (const o of list) {
+    const c = o.pricing.totalCents, h = hourOf(o.paidAt), t = o.kTimes?.SERVED;
+    add(days, new Date(dayKey(o.paidAt) + 'T00:00:00Z').getUTCDay(), new Date(dayKey(o.paidAt) + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }), c);
+    add(hours, h, `${hourWords(h)} to ${hourWords((h + 1) % 24)}`, c);
+    for (const d of o.discounts ?? []) add(disc, d.code ?? d.name, S.config.discounts?.[d.code]?.name ?? d.name, d.amountCents ?? 0);
+    for (const i of o.items ?? []) { cost += (i.costCents ?? 0) * i.qty; units += i.qty; if (!i.costCents) noCost += i.qty; }
+    if (t) { served++; serve += Math.max(0, t - (o.kTimes.NEW ?? o.createdAt)); }
+  }
+  const top = (m) => { const r = Object.values(m).sort((x, y) => y.n - x.n || y.cents - x.cents); return r[0] ? { ...r[0], ties: r.slice(1).filter((x) => x.n === r[0].n).map((x) => x.name) } : null; };
+  return { n: list.length, day: top(days), time: top(hours), disc: top(disc), costCents: cost, avgCostCents: list.length ? divRound(cost, list.length) : 0, units, noCost, served, avgServe: served ? serve / served : null };
+}
+const snapMin = (ms) => { const n = Math.round(ms / 60000); return n < 1 ? 'Under 1 min' : n < 60 ? `${n} min` : n < 1440 ? `${Math.floor(n / 60)} hr${n % 60 ? ` ${n % 60} min` : ''}` : `${Math.floor(n / 1440)} day${n < 2880 ? '' : 's'}${Math.floor(n % 1440 / 60) ? ` ${Math.floor(n % 1440 / 60)} hr` : ''}`; };
+function snapRows(d) {   // [title, value, small line]
+  const ord = (n) => `${n.toLocaleString('en-PH')} order${n === 1 ? '' : 's'}`, tie = (x) => (x.ties.length ? ` · tied with ${x.ties[0]}${x.ties.length > 1 ? ` and ${x.ties.length - 1} more` : ''}` : '');
+  return [
+    ['Most Popular Day', d.day?.name ?? '–', d.day ? ord(d.day.n) + tie(d.day) : 'No paid orders'],
+    ['Most Popular Discount', d.disc?.name ?? (d.n ? 'None used' : '–'), d.disc ? `${ord(d.disc.n)} · ${peso(d.disc.cents)} off${tie(d.disc)}` : d.n ? 'No discounts given' : 'No paid orders'],
+    ['Most Popular Time', d.time?.name ?? '–', d.time ? ord(d.time.n) + tie(d.time) : 'No paid orders'],
+    ['Avg. Cost per Transaction', d.n ? peso(d.avgCostCents) : '–', d.n ? `Food cost ${peso(d.costCents)} ÷ ${ord(d.n)}` : 'No paid orders'],
+    ['Avg. Serving Time', d.avgServe == null ? '–' : snapMin(d.avgServe), d.n ? (d.served ? `From ${d.served.toLocaleString('en-PH')} of ${ord(d.n)}` : 'No order was marked served') : 'No paid orders'],
+  ];
+}
+const snapCostNote = (d) => (d.noCost ? `${d.noCost.toLocaleString('en-PH')} of ${d.units.toLocaleString('en-PH')} items sold have no food cost set, so the true average cost is higher.` : '');
+function snapCard(orders, rng) {
+  const k = snapKey(), d = snapData(orders, rng, k), many = snapOpts().length > 1, note = snapCostNote(d);
+  return `<div class="${dcls('snap').replace('card dcard', 'card snapbox dcard')}" style="margin-block:12px">${dTitle('snap', 'Snapshot')}${dOpen('snap')}
+    <div class="snaphd">${many ? `<div class="field lgpick noprint"><label for="snap-q">Branch</label><input id="snap-q" type="search" data-in="snapQ" value="${esc(U.snapQ || snapName(k))}" placeholder="Search branch" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="snap-sug" aria-autocomplete="list"><div id="snap-sug" class="staffsug" role="listbox" aria-label="Branch">${snapSug()}</div></div>` : ''}<div class="tiny"><b>${esc(snapName(k))}</b> · ${daySpan(rng.from, rng.to)} · ${d.n.toLocaleString('en-PH')} paid order${d.n === 1 ? '' : 's'}</div></div>
+    <div class="tiles mstiles snaptiles">${snapRows(d).map(([l, v, s]) => `<div class="tile fill fl-grey"><span class="muted">${l}</span><span class="v">${esc(v)}</span><span class="tiny">${esc(s)}</span></div>`).join('')}</div>
+    <div class="tiny" style="margin-top:6px">Popular means the most paid orders, by the time they were paid. Serving time is from order placed to marked served in the Kitchen Display.${note ? ' ' + note : ''}</div></div></div>`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'topRange': U.topRange = v; break;
+    case 'salBy': U.salBy = v; break;   // patch536
+@@TRP-REPLACE@@
+    case 'topRange': U.topRange = v; break;
+    case 'snapPick': U.snapBr = v || null; U.snapQ = ''; break;   // patch537
+    case 'salBy': U.salBy = v; break;   // patch536
+@@TRP-END@@
+@@TRP-FIND@@
+  if (key === 'dashBranch') { U.dashBranch = val; render(true); return; }
+  if (key === 'dashCl') { U.dashCl = val; render(true); return; }   // patch350
+@@TRP-REPLACE@@
+  if (key === 'snapQ') { U.snapQ = val; const g = $('snap-sug'); if (g) g.innerHTML = snapSug(); return; }   // patch537
+  if (key === 'dashBranch') { U.dashBranch = val; U.snapBr = null; render(true); return; }
+  if (key === 'dashCl') { U.dashCl = val; U.snapBr = null; render(true); return; }   // patch350
+@@TRP-END@@
+@@TRP-FIND@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); if (e.target?.id === 'lg-q' && !U.lLgQ && e.target.value) e.target.select(); });
+@@TRP-REPLACE@@
+  document.addEventListener('focusin', (e) => { if (e.target?.dataset?.in) lastTyped = Date.now(); if (e.target?.id === 'lg-q' && !U.lLgQ && e.target.value) e.target.select(); if (e.target?.id === 'snap-q' && !U.snapQ) e.target.select(); });
+  /* patch537: Snapshot branch search: Enter picks the first match, Escape closes; leaving it half typed puts the chosen branch back */
+  document.addEventListener('keydown', (e) => { if (e.target?.id !== 'snap-q') return; if (e.key === 'Enter') { e.preventDefault(); if (U.snapQ) $('snap-sug')?.querySelector('button')?.click(); else e.target.blur(); } if (e.key === 'Escape') { U.snapQ = ''; e.target.blur(); } });
+  document.addEventListener('focusout', (e) => { if (e.target?.id === 'snap-q') setTimeout(() => { const i = $('snap-q'); if (!i || i.closest('.lgpick').contains(document.activeElement)) return; U.snapQ = ''; i.value = snapName(); $('snap-sug').innerHTML = snapSug(); }, 400); });
+@@TRP-END@@
