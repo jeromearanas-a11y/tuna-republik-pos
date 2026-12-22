@@ -531,3 +531,4 @@ patch541 (2026-12-22): Dashboard: the Monthly Sales box is medium size (figure u
 patch542 (2026-12-22): Dashboard: number of Local and Online orders (paid, same dates and branch as Monthly Sales) in a small group beside the Monthly Sales box; also in the Export.
 patch543 (2026-12-22): Dashboard: Business review notes box at the right of the Transactions group, written by the POS from the Monthly Sales figures (sales vs last month, branches, food cost, voids and refunds, discounts); also in the Export.
 patch544 (2026-12-22): Dashboard: the Top branch box and the Sales by branch chart show the name set for the branch (Head Office, not Main).
+patch545 (2026-12-22): Cold Storage: Business review notes beside the Cold storage box, written from the stock of the cold storages shown.

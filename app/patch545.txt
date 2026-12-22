@@ -1,0 +1,51 @@
+@@TRP-FIND@@
+@media(max-width:640px){.mstop .mstx,.msgrp.mnotes{flex:1 1 100%}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-REPLACE@@
+@media(max-width:640px){.mstop .mstx,.msgrp.mnotes{flex:1 1 100%}}
+/* patch545: Cold Storage: Business review notes at the right of the Cold storage box */
+.cstop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.cstop .cspk{flex:0 1 250px;min-width:220px}.cstop .msgrp.mnotes{flex:1 1 320px;margin-right:0;box-sizing:border-box}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = ''; let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll">' + cs + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch517: no Commissary picker; always all commissaries (a one-commissary login still sees only its own) */   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+function csPicker() {   /* patch518: Cold storage box (All cold storage, or one), next to the Commissary box; only the cold storages of the commissary picked */
+@@TRP-REPLACE@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = ''; let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll">' + cs + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch517: no Commissary picker; always all commissaries (a one-commissary login still sees only its own) */   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+/* patch545: Business review notes: short sentences the POS writes from the stock of the cold storages shown (the ones ticked, else all). Nothing is typed or saved; no prices. */
+function csNotes() {
+  const { groups, lv } = csGroups(), shown = groups.flatMap(([, l]) => l).filter(csCardShow), out = [], add = (t, warn = false) => out.push({ t, warn });
+  const some = (l) => l.slice(0, 3).join(', ') + (l.length > 3 ? ` and ${l.length - 3} more` : ''), pc = (n, t) => Math.round(n * 100 / t) + '%';
+  const nz = (r) => Math.abs(r.ig - r.og) > 0 || Math.abs(r.iq - r.oq) > 1e-9, tot = csGrand(lv, shown), items = Object.keys(tot);
+  const live = shown.filter((s) => Object.values(lv[s] ?? {}).some(nz)), none = shown.filter((s) => !live.includes(s));
+  if (!live.length) add(shown.length === 1 ? `No stock on hand in ${shown[0]}.` : 'No stock on hand in these cold storages.', true);
+  else {
+    const on = csByKg(tot).filter((it) => nz(tot[it])), kI = on.filter((it) => csIsKgIt(it, tot)), bI = on.filter((it) => !csIsKgIt(it, tot)), T = kI.length ? csGTot(kI, tot, true).gh : 0;
+    add('On hand: ' + [kI.length ? kg(T) : '', bI.length ? csGTot(bI, tot, false).cells[4] : ''].filter(Boolean).join(' + ') + (shown.length > 1 ? ` in ${live.length} cold storage${live.length === 1 ? '' : 's'}.` : '.'));
+    const kgOf = (s) => kI.reduce((n, it) => n + ((lv[s]?.[it]?.ig ?? 0) - (lv[s]?.[it]?.og ?? 0)), 0), top = [...live].sort((a, b) => kgOf(b) - kgOf(a))[0], g0 = kI.length ? tot[kI[0]].ig - tot[kI[0]].og : 0;
+    if (T > 0 && g0 > 0) add((live.length > 1 ? `Most stock: ${top}, ${pc(kgOf(top), T)} of the kg. ` : '') + `Top item: ${kI[0]}, ${kg(g0)}.`);
+    if (none.length) add(`No stock: ${some(none)}.`, true);
+  }
+  const neg = shown.flatMap((s) => Object.entries(lv[s] ?? {}).filter(([, r]) => csNeg(r)).map(([it]) => it + (shown.length > 1 ? ` (${s})` : '')));
+  if (neg.length) add(`Below zero: ${some(neg)}. Record the stock that came in.`, true);
+  const gone = items.filter((it) => !nz(tot[it]) && !csNeg(tot[it]));
+  if (live.length && gone.length) add(`Out of stock: ${some(gone)}.`, true);
+  const low = tunaProducts().filter((p) => p.low > 0 && tot[p.name] && tunaStatus({ g: tot[p.name].ig - tot[p.name].og, q: tot[p.name].iq - tot[p.name].oq }, p)[0] === 'Low stock').map((p) => p.name);
+  if (low.length) add(`Low stock: ${some(low)}.`, true);
+  const dlv = dlvList(), last = (l) => l.map((e) => String(e.date ?? '')).filter(Boolean).sort().pop() ?? '', today = dayKey(Date.now());
+  const inn = last([...csInList().filter((e) => !e.adj && shown.includes(e.storage)), ...tunaEntries().filter((e) => e.source === 'STORAGE' && shown.includes(e.storage)), ...dlv.filter((e) => ['CS2CS', 'SUP2CS', 'COM2CS'].includes(e.kind) && shown.includes(e.to))]);
+  const ou = last(dlv.filter((e) => ['CS2CS', 'CS2COM'].includes(e.kind) && shown.includes(e.from)));
+  const ago = (d) => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return monthDayName(d) + (n === 0 ? ' (today)' : n > 0 ? ` (${n} day${n === 1 ? '' : 's'} ago)` : ''); };
+  add((inn ? `Last stock in: ${ago(inn)}.` : 'No stock in recorded yet.') + (ou ? ` Last stock out: ${ago(ou)}.` : inn ? ' No stock out recorded yet.' : ''));
+  return out;
+}
+function csNotesBox(lab) {
+  return `<section class="msgrp mnotes" aria-label="Business review notes"><h3>Business review notes</h3><div class="tiny">${esc(lab)} · as of ${monthDayName(dayKey(Date.now()))}</div><ul>${csNotes().map((x) => `<li${x.warn ? ' class="warn"' : ''}>${x.warn ? '<span class="nsr">Needs attention: </span>' : ''}${esc(x.t)}</li>`).join('')}</ul></section>`;
+}
+function csPicker() {   /* patch518: Cold storage box (All cold storage, or one), next to the Commissary box; only the cold storages of the commissary picked */
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<div class="row" style="align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="field" style="min-width:220px;margin:0"><label for="c-cspick">Cold storage</label><button type="button" id="c-cspick" data-act="csPickTog" aria-expanded="${U.csPickOpen ? 'true' : 'false'}" style="width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;color:inherit;font:inherit;cursor:pointer"><span>${esc(lab)}</span><span aria-hidden="true">${U.csPickOpen ? '▴' : '▾'}</span></button>${list}</div>${sel.length > 1 ? `<span class="tiny" style="padding-top:30px">${sel.map(esc).join(', ')}</span>` : ''}${pl.length ? '' : '<span class="tiny" style="padding-top:30px">No cold storage here yet.</span>'}</div>`;
+@@TRP-REPLACE@@
+  return `<div class="cstop"><div class="cspk"><div class="field" style="min-width:220px;margin:0"><label for="c-cspick">Cold storage</label><button type="button" id="c-cspick" data-act="csPickTog" aria-expanded="${U.csPickOpen ? 'true' : 'false'}" style="width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--page);border:1px solid var(--ring);border-radius:8px;padding:6px 10px;color:inherit;font:inherit;cursor:pointer"><span>${esc(lab)}</span><span aria-hidden="true">${U.csPickOpen ? '▴' : '▾'}</span></button>${list}</div>${sel.length > 1 ? `<div class="tiny" style="margin-top:6px">${sel.map(esc).join(', ')}</div>` : ''}${pl.length ? '' : '<div class="tiny" style="margin-top:6px">No cold storage here yet.</div>'}</div>${pl.length ? csNotesBox(lab) : ''}</div>`;
+@@TRP-END@@
