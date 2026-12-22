@@ -536,3 +536,4 @@ patch546 (2026-12-22): Cold Storage Summary: Business review notes beside Consol
 patch547 (2026-12-22): New branch order: Commissary production box below the Commissary box (made at the chosen commissary on the Date needed, else the latest before it).
 patch548 (2026-12-22): New branch order: Tuna and Non-Tuna boxes (stock on hand at the chosen commissary); Choose product lists only products with stock.
 patch549 (2026-12-22): New branch order: Tuna and Non-Tuna boxes show 10 lines; Show all opens the rest.
+patch550 (2026-12-22): New branch order: Tuna and Non-Tuna boxes show 10 lines and scroll up and down for the rest (Show all button removed).

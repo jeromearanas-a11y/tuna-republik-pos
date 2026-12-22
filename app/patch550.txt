@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+.bopr .snaptbl th:last-child,.bopr .snaptbl td:last-child{text-align:right}.bopr .snaptbl td .tiny{font-weight:400}
+@media(min-width:1100px){.botop{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr auto;grid-template-areas:"com br" "pr dt" "tu nt";gap:8px 14px}.botop>.b-tu{grid-area:tu}.botop>.b-nt{grid-area:nt}.botop>.b-com{grid-area:com}.botop>.b-br{grid-area:br}.botop>.b-dt{grid-area:dt}.botop>.b-pr{grid-area:pr}}
+@@TRP-REPLACE@@
+.bopr .snaptbl th:last-child,.bopr .snaptbl td:last-child{text-align:right}.bopr .snaptbl td .tiny{font-weight:400}
+.bopr .tnrec{margin-top:6px}.bopr .tnrec table{margin-top:0}.bopr .tnrec[tabindex]{padding-right:12px}.bopr .snaptbl thead th{white-space:nowrap}.bopr .tnrec thead th{background:linear-gradient(rgba(127,127,127,.13),rgba(127,127,127,.13)),var(--surface)}
+@media(min-width:1100px){.botop{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr auto;grid-template-areas:"com br" "pr dt" "tu nt";gap:8px 14px}.botop>.b-tu{grid-area:tu}.botop>.b-nt{grid-area:nt}.botop>.b-com{grid-area:com}.botop>.b-br{grid-area:br}.botop>.b-dt{grid-area:dt}.botop>.b-pr{grid-area:pr}}
+@@TRP-END@@
+@@TRP-FIND@@
+  const l = boInStk(nt ? boNTItems() : boTunaItems(), lv), nm = nt ? 'Non-Tuna' : 'Tuna', k = nt ? 'NT' : 'TUNA', open = !!U.boMore?.[k], show = open ? l : l.slice(0, 10);   /* patch549: 10 lines, the rest with Show all */
+  return `<section class="bopr ${nt ? 'b-nt' : 'b-tu'}" aria-label="${nm} in stock"><h3>${nt ? '📦' : '🐟'} ${nm}</h3><div class="tiny">${esc(com)} · ${l.length ? `${l.length} product${l.length === 1 ? '' : 's'} in stock now` : `No ${nm} in stock now.`}</div>
+    ${l.length ? `<table class="snaptbl"><thead><tr><th scope="col">Product</th><th scope="col">On hand</th></tr></thead><tbody>${show.map((it) => { const [a, b] = boOnHand(lv, it).split(' ≈ '); return `<tr><th scope="row">${esc(it)}</th><td>${esc(a)}${b ? `<div class="tiny">≈ ${esc(cnum(parseInt(b, 10)))} pax</div>` : ''}</td></tr>`; }).join('')}</tbody></table>` : ''}${l.length > 10 ? `<button type="button" class="btn sm" style="margin-top:6px" data-act="boMore" data-v="${k}" aria-expanded="${open}" aria-label="${open ? `Show only 10 ${nm} products` : `Show all ${l.length} ${nm} products`}">${open ? 'Show only 10' : `Show all ${l.length}`}</button>` : ''}</section>`;
+@@TRP-REPLACE@@
+  const l = boInStk(nt ? boNTItems() : boTunaItems(), lv), nm = nt ? 'Non-Tuna' : 'Tuna', more = l.length > 10;   /* patch550: 10 lines show, scroll up and down for the rest (fitRecent10) */
+  return `<section class="bopr ${nt ? 'b-nt' : 'b-tu'}" aria-label="${nm} in stock"><h3>${nt ? '📦' : '🐟'} ${nm}</h3><div class="tiny">${esc(com)} · ${l.length ? `${l.length} product${l.length === 1 ? '' : 's'} in stock now${more ? ' · scroll for more' : ''}` : `No ${nm} in stock now.`}</div>
+    ${l.length ? `<div class="tnrec" data-k="${nt ? 'NT' : 'TUNA'}:${esc(com)}"${more ? ` tabindex="0" role="group" aria-label="${nm} products, scroll for more"` : ''}><table class="snaptbl"><thead><tr><th scope="col">Product</th><th scope="col">On hand</th></tr></thead><tbody>${l.map((it) => { const [a, b] = boOnHand(lv, it).split(' ≈ '); return `<tr><th scope="row">${esc(it)}</th><td>${esc(a)}${b ? `<div class="tiny">≈ ${esc(cnum(parseInt(b, 10)))} pax</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}</section>`;
+@@TRP-END@@
+@@TRP-FIND@@
+// patch384: Commissary Stock-in › Recent stock in: the table box is as tall as its first 10 rows; scroll up and down for the rest
+function fitRecent10() {
+@@TRP-REPLACE@@
+// patch384: Commissary Stock-in › Recent stock in: the table box is as tall as its first 10 rows; scroll up and down for the rest
+/* patch550: a box with data-k (New branch order: Tuna / Non-Tuna) keeps its place when the screen redraws */
+const recTop = {};
+globalThis.document?.addEventListener?.('scroll', (ev) => { const b = ev.target; if (b?.classList?.contains?.('tnrec') && b.dataset.k) recTop[b.dataset.k] = b.scrollTop; }, true);
+globalThis.addEventListener?.('resize', () => fitRecent10());
+function fitRecent10() {
+@@TRP-END@@
+@@TRP-FIND@@
+    const rows = box.querySelectorAll('tbody tr'); box.style.maxHeight = '';
+@@TRP-REPLACE@@
+    const at = box.dataset.k ? recTop[box.dataset.k] ?? 0 : box.scrollTop, rows = box.querySelectorAll('tbody tr'); box.style.maxHeight = '';
+@@TRP-END@@
+@@TRP-FIND@@
+    if (rows.length > 10) box.style.maxHeight = Math.ceil(rows[10].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) + 'px';
+  }
+@@TRP-REPLACE@@
+    if (rows.length > 10) box.style.maxHeight = Math.ceil(rows[10].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) + 'px';
+    if (at) box.scrollTop = at;
+  }
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'boMore': { boKeep(); U.boMore = { ...(U.boMore ?? {}), [v]: !U.boMore?.[v] }; break; }
+@@TRP-REPLACE@@
+@@TRP-END@@
