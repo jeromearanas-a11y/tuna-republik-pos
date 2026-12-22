@@ -1,0 +1,63 @@
+@@TRP-FIND@@
+@media(min-width:641px){.mstiles{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* patch451: the four boxes beside Monthly Sales, two by two */
+@@TRP-REPLACE@@
+.msgrp{flex:0 1 380px;min-width:0;margin-right:auto;border:1px solid var(--ring);border-radius:12px;padding:8px 10px;background:var(--surface)}   /* patch533: Transactions, Average transaction, Top product and Top branch in one group of small boxes */
+.mstiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mstiles .tile{padding:6px 9px;gap:0;border-radius:9px}
+.mstiles .tile .muted{font-size:11.5px}
+.mstiles .tile .v{font-size:15px}
+.topform .n td{border-bottom:0;padding-bottom:0}.topform .w td{padding-top:1px}
+@media(max-width:640px){.msgrp{flex:1 1 100%}.topform td,.topform th{padding-left:5px;padding-right:5px}}
+@@TRP-END@@
+@@TRP-FIND@@
+      <div style="flex:1 1 360px;min-width:0"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + monthDayName(rng.from) : 'From ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-REPLACE@@
+      <div class="msgrp" role="group" aria-label="Transactions, average transaction, top product and top branch"><div class="tiny" style="margin-bottom:6px">${rng.from === rng.to ? 'For ' + monthDayName(rng.from) : 'From ' + monthDayName(rng.from) + ' to ' + monthDayName(rng.to)}${mode === 'PERIOD' ? ` · <b>Sales ${peso(a.totalCents)}</b>` : ''}</div><div class="tiles mstiles"><div class="tile fill fl-grey"><span class="muted">Transactions</span><span class="v">${a.transactions}</span></div><div class="tile fill fl-grey"><span class="muted">Average transaction</span><span class="v">${peso(a.averageCents)}</span></div>
+@@TRP-END@@
+@@TRP-FIND@@
+}
+function topSoldCard() {
+@@TRP-REPLACE@@
+}
+// patch533: View formula: how the units, sales and % in the Top sold items box are worked out, with the figures of the choice on screen.
+function topFormModal() {
+  const d = topSoldData(), sales = U.topBy === 'SALES', total = sales ? d.totalCents : d.totalQty, top = d.rows.slice(0, 6), f = (c, q) => (sales ? peso(c) : cnum(q));
+  const sl = top.map((x) => ({ n: x.name, c: x.cents, q: x.qty })), rc = d.totalCents - top.reduce((t, x) => t + x.cents, 0), rq = d.totalQty - top.reduce((t, x) => t + x.qty, 0);
+  if (rc > 0 || rq > 0) sl.push({ n: 'Other items', c: rc, q: rq });
+  const rows = sl.filter((x) => (sales ? x.c : x.q) > 0), sh = pieShares(rows.map((x) => (sales ? x.c : x.q))), w = sales ? 'sales' : 'units';
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Formula of Top sold items"><h2 style="font-size:18px">Formula: Top sold items</h2>
+    <div class="tiny">${esc(d.label)}${d.br ? ' · ' + esc(branchName(d.br)) : ' · All branches'} · ranked ${sales ? 'by sales' : 'by units'}</div>
+    <div class="note" style="display:grid;gap:6px"><div><b>Units sold</b> = all quantities of the item added up</div><div><b>Sales</b> = price on the order × quantity, added up</div><div><b>%</b> = ${w} of the item ÷ ${w} of all items × 100</div></div>
+    <div class="scroll" style="flex:none"><table class="topform"><thead><tr><th>Item</th><th class="r">Units</th><th class="r">Sales</th><th class="r">%</th></tr></thead>
+      <tbody>${rows.map((x, i) => `<tr class="n"><td>${esc(x.n)}</td><td class="r num">${cnum(x.q)}</td><td class="r num">${peso(x.c)}</td><td class="r num"><b>${(sh[i] / 10).toFixed(1)}%</b></td></tr><tr class="w"><td colspan="4" class="tiny num">${f(x.c, x.q)} ÷ ${f(d.totalCents, d.totalQty)} × 100</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="r num"><b>${cnum(d.totalQty)}</b></td><td class="r num"><b>${peso(d.totalCents)}</b></td><td class="r num"><b>${total ? '100.0' : '0.0'}%</b></td></tr></tbody></table></div>
+    <ul class="tiny" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Counts paid orders only, by the date they were paid. Unpaid, voided and refunded orders are left out.</li>
+      <li>Walk-in and online orders are both counted, whatever is chosen under Sales at the top of the Dashboard.</li>
+      <li>Sales include VAT and paid options, before any discount.</li>
+      <li>The six best sellers are listed; Other items = the total less those six. Equal ${w} are ranked by ${sales ? 'name' : 'higher sales, then name'}.</li>
+      <li>Percentages are rounded so they add up to exactly 100%. The Dashboard shows them as whole numbers.</li></ul>
+    <button class="btn" data-act="closeModal">Close</button></div></div>`;
+}
+function topSoldCard() {
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn primary sm" data-act="topSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Save &amp; Print</button></div>` : `<div class="empty">No paid orders in this period.</div>`}</div></div>`;
+@@TRP-REPLACE@@
+      <div class="row noprint" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-act="topForm" aria-haspopup="dialog">View formula</button><button class="btn primary sm" data-act="topSavePrint" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Save &amp; Print</button></div>` : `<div class="empty">No paid orders in this period.</div>`}</div></div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+    else if (m.kind === 'menuItem') html = menuModal();
+    else if (m.kind === 'user') html = m.id && !S.users[m.id] ? '' : userModal();
+@@TRP-REPLACE@@
+    else if (m.kind === 'menuItem') html = menuModal();
+    else if (m.kind === 'topForm') html = topFormModal();
+    else if (m.kind === 'user') html = m.id && !S.users[m.id] ? '' : userModal();
+@@TRP-END@@
+@@TRP-FIND@@
+    case 'topSavePrint': return topSavePrint();
+    case 'importOpen': if (!isHQ()) return toast('Only Head Office can import data.', true); return openModal({ kind: 'import' });
+@@TRP-REPLACE@@
+    case 'topSavePrint': return topSavePrint();
+    case 'topForm': return openModal({ kind: 'topForm' });
+    case 'importOpen': if (!isHQ()) return toast('Only Head Office can import data.', true); return openModal({ kind: 'import' });
+@@TRP-END@@
