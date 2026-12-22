@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+@media(max-width:640px){.dlvtop .msgrp{max-width:none}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-REPLACE@@
+@media(max-width:640px){.dlvtop .msgrp{max-width:none}.dlvtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dlvbox th:nth-child(3),.dlvbox td:nth-child(3){display:none}}
+/* patch541: the Monthly Sales box is medium size, as tall as the group box beside it */
+.skyfill.msmed{display:flex;flex-direction:column;justify-content:center;padding:8px 14px;border-radius:12px}.msmed .muted{font-size:13px}.msmed .tiny{font-size:11.5px;line-height:1.4}.msmed .hero-fig{line-height:1.2}
+@media(max-width:640px){.skyfill.msmed{flex:1 1 100%}}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-END@@
+@@TRP-FIND@@
+  return `<button type="button" class="skyfill" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${monthSpan(m)}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),40px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + pctD(d) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-REPLACE@@
+  return `<button type="button" class="skyfill msmed" data-act="monthSales" aria-haspopup="dialog" style="border:0;font:inherit;text-align:left;cursor:pointer;max-width:100%"><div class="muted">${m.title}</div><div class="tiny">${monthSpan(m)}</div><div class="hero-fig" style="font-size:clamp(20px,calc((100vw - 174px) / ${(peso(m.a.totalCents).length * 0.6).toFixed(1)}),28px)">${peso(m.a.totalCents)}</div>${on ? `<div class="tiny">Walk-in ${peso(wi.totalCents)} (${wi.transactions}) · 🌐 Online ${peso(on.totalCents)} (${on.transactions})</div>` : ''}<div class="tiny">${d == null ? 'No sales in the same days last month' : (d >= 0 ? '▲ +' : '▼ ') + pctD(d) + '% vs the same days last month'}</div><div class="tiny" style="margin-top:4px;font-weight:700;text-decoration:underline">View details per branch ›</div></button>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  return head + `<div class="card" style="border-top:4px solid var(--brand);display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:flex-end">
+@@TRP-REPLACE@@
+  return head + `<div class="card" style="border-top:4px solid var(--brand);display:flex;flex-wrap:wrap;gap:16px 40px;align-items:stretch">
+@@TRP-END@@
