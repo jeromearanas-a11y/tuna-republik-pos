@@ -1,0 +1,10 @@
+@@TRP-FIND@@
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch?.[0] ?? '-')}</span></div></div></div>
+@@TRP-REPLACE@@
+      <div class="tile fill fl-gold"><span class="muted">Top product</span><span class="v">${esc(a.topProducts[0]?.name ?? '-')}</span></div><div class="tile fill fl-lav"><span class="muted">Top branch</span><span class="v">${esc(topBranch ? branchName(topBranch[0]) : '-')}</span></div></div></div>
+@@TRP-END@@
+@@TRP-FIND@@
+      <div class="${dcls('branch')}">${dTitle('branch', 'Sales by branch')}${dOpen('branch')}${hbarsHTML(Object.entries(a.byBranch).sort((x, y) => y[1] - x[1]), peso)}</div></div>
+@@TRP-REPLACE@@
+      <div class="${dcls('branch')}">${dTitle('branch', 'Sales by branch')}${dOpen('branch')}${hbarsHTML(Object.entries(a.byBranch).sort((x, y) => y[1] - x[1]).map(([b, c]) => [branchName(b), c]), peso)}</div></div>
+@@TRP-END@@

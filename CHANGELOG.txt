@@ -530,3 +530,4 @@ patch540 (2026-12-22): Dashboard: Local delivery monitoring and Snapshot are sma
 patch541 (2026-12-22): Dashboard: the Monthly Sales box is medium size (figure up to 28px, was 40px), as tall as the group box beside it.
 patch542 (2026-12-22): Dashboard: number of Local and Online orders (paid, same dates and branch as Monthly Sales) in a small group beside the Monthly Sales box; also in the Export.
 patch543 (2026-12-22): Dashboard: Business review notes box at the right of the Transactions group, written by the POS from the Monthly Sales figures (sales vs last month, branches, food cost, voids and refunds, discounts); also in the Export.
+patch544 (2026-12-22): Dashboard: the Top branch box and the Sales by branch chart show the name set for the branch (Head Office, not Main).
