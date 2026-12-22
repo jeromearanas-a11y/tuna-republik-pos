@@ -1,0 +1,39 @@
+@@TRP-FIND@@
+.snaptiles{grid-template-columns:repeat(5,minmax(0,1fr))}.snaptiles .tile .v{overflow-wrap:anywhere}
+@media(max-width:1000px){.snaptiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.snaphd .lgpick{flex:1 1 100%}.snaptiles{grid-template-columns:repeat(2,minmax(0,1fr))}.snaptiles .tile:last-child{grid-column:1/-1}}
+@@TRP-REPLACE@@
+@media(max-width:640px){.snaphd .lgpick{flex:1 1 100%}}
+/* patch546: Snapshot is a table: item, result, details */
+.snaptbl{font-size:13px}.snaptbl th,.snaptbl td{padding:6px 8px;vertical-align:middle}.snaptbl thead th{font-size:11px;background:rgba(127,127,127,.13)}
+.snaptbl tbody th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)}.snaptbl td:nth-child(2){font-weight:700}.snaptbl td:nth-child(3){font-size:12px;color:var(--ink2)}.snaptbl tbody tr:last-child>*{border-bottom:0}
+@media(max-width:640px){.snaptbl th,.snaptbl td{padding:6px 5px}}
+@@TRP-END@@
+@@TRP-FIND@@
+.cstop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.cstop .cspk{flex:0 1 250px;min-width:220px}.cstop .msgrp.mnotes{flex:1 1 320px;margin-right:0;box-sizing:border-box}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-REPLACE@@
+.cstop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.cstop .cspk{flex:0 1 250px;min-width:220px}.cstop .msgrp.mnotes{flex:1 1 320px;margin-right:0;box-sizing:border-box}
+/* patch546: Cold Storage Summary: the same notes at the right of Consolidated Cold Storage stock */
+.cssumtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:14px}.cssumtop>.card{flex:4 1 560px;min-width:0;margin-bottom:0!important}.cssumtop>.msgrp.mnotes{flex:1 1 230px;margin-right:0;box-sizing:border-box}
+/* patch540: Dashboard: Local delivery monitoring and Snapshot are small boxes side by side; Net sales to Net profit are one group of small boxes */
+@@TRP-END@@
+@@TRP-FIND@@
+.dsmall .snaptiles{grid-template-columns:repeat(6,minmax(0,1fr))}.dsmall .snaptiles .tile{grid-column:span 2}.dsmall .snaptiles .tile:nth-child(n+4){grid-column:span 3}
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+@media(max-width:1200px){.figtiles{grid-template-columns:repeat(4,minmax(0,1fr))}.dsmall .snaptiles .tile,.dsmall .snaptiles .tile:nth-child(n+4){grid-column:span 3}.dsmall .snaptiles .tile:last-child{grid-column:1/-1}}
+@@TRP-REPLACE@@
+@media(max-width:1200px){.figtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@@TRP-END@@
+@@TRP-FIND@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = ''; let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll">' + cs + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch517: no Commissary picker; always all commissaries (a one-commissary login still sees only its own) */   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+@@TRP-REPLACE@@
+function viewCsSummary() { const keep = COM_FORCE; COM_FORCE = ''; let h = ''; try { const cs = csConsCard('cs'), com = csConsCard('com'); h = '<div class="loanscroll cssumv" id="loanscroll">' + (cs ? '<div class="cssumtop">' + cs + csNotesBox('All cold storage') + '</div>' : '')   /* patch546: Business review notes beside it */ + csGrandTop() + (cs + com ? com : '<div class="card"><div class="note">No stock yet in any cold storage or commissary.</div></div>') + '</div>'; } finally { COM_FORCE = keep; } return h; }   /* patch517: no Commissary picker; always all commissaries (a one-commissary login still sees only its own) */   /* patch515: Consolidated Cold Storage stock on top; light gray table headers (.cssumv) */   /* patch513: Cold Storage › Summary: Grand Total + Consolidated Cold Storage + Consolidated Commissary stock (Tuna) */
+@@TRP-END@@
+@@TRP-FIND@@
+    <div class="tiles mstiles snaptiles">${snapRows(d).map(([l, v, s]) => `<div class="tile fill fl-grey"><span class="muted">${l}</span><span class="v">${esc(v)}</span><span class="tiny">${esc(s)}</span></div>`).join('')}</div>
+@@TRP-REPLACE@@
+    <div class="scroll"><table class="snaptbl" aria-label="Snapshot"><thead><tr><th scope="col">Item</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead><tbody>${snapRows(d).map(([l, v, s]) => `<tr><th scope="row">${l}</th><td>${esc(v)}</td><td>${esc(s)}</td></tr>`).join('')}</tbody></table></div>
+@@TRP-END@@
