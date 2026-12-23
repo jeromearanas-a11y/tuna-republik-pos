@@ -1,0 +1,199 @@
+@@TRP-FIND@@
+|| (Stri@@TRP-REPLACE@@
+|| (Array.isArray(sel) ? sel.includes(b) : Stri@@TRP-END@@
+@@TRP-FIND@@
+te.now()); if (U@@TRP-REPLACE@@
+te.now()); if (U.tab === 'reports' && U.repDates) return srRange({ t, ...U.repDates }); if (U@@TRP-END@@
+@@TRP-FIND@@
+ (U.repB@@TRP-REPLACE@@
+ (U.tab === 'reports' && U.repOn?.on ? U.repOn.on : U.repB@@TRP-END@@
+@@TRP-FIND@@
+ctx.branch);
+function rep@@TRP-REPLACE@@
+ctx.branch);   /* patch566: a list = the branches ticked in the report window */
+const repScope = () => { const { from, to } = reportRange(); return `${daySpan(from, to)} · ${repBrName(reportBranch())}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}`; };   /* the whole report, also when it is many readings */
+const repBrName = (br) => (!br ? 'All branches' : !Array.isArray(br) ? branchName(br) : br.length === 1 ? branchName(br[0]) : U.repOn?.label ?? br.length + ' branches');
+function rep@@TRP-END@@
+@@TRP-FIND@@
+· ${br ? branchName(br) : 'All branches'}${r@@TRP-REPLACE@@
+· ${repBrName(br)}${r@@TRP-END@@
+@@TRP-FIND@@
+alCents };
+}
+function zr@@TRP-REPLACE@@
+alCents };
+}
+const REP_MAX = 100;   /* patch566: readings shown at once; repScan lists only the days and branches that have something, so a long period stays quick */
+function repScan(orders, br, from, to) {
+  const bs = Array.isArray(br) ? br.filter(comBrOK) : branchesIn(br), by = new Map(bs.map((b) => [b, []])), hit = new Map();
+  const add = (day, b) => { if (by.has(b) && day >= from && day <= to) { if (!hit.has(day)) hit.set(day, new Set()); hit.get(day).add(b); } };
+  for (const o of orders) { const l = by.get(o.branch); if (!l) continue; l.push(o); const ts = o.status === 'PAID' ? o.paidAt : o.status === 'VOIDED' ? o.voidedAt : o.status === 'REFUNDED' ? o.refundedAt : null; if (ts) add(dayKey(ts), o.branch); }
+  for (const s of Object.values(S.shifts ?? {})) if (s?.openedAt) add(dayKey(s.openedAt), s.branch);
+  for (const z of Object.values(S.zreads ?? {})) if (z?.day) add(z.day, z.branch);
+  return { by, list: [...hit.keys()].sort().flatMap((day) => bs.filter((b) => hit.get(day).has(b)).map((b) => ({ day, b }))) };
+}
+const repCut = (out, n) => { if (n > out.length) out.forEach((t) => { t.note += ` Only the first ${out.length} of ${n} readings are shown; choose fewer branches or a shorter period.`; }); out.total = n; return out; };
+function zr@@TRP-END@@
+@@TRP-FIND@@
+MAX = 31, out = [], today = dayKey(Date.now())@@TRP-REPLACE@@
+out = [], today = dayKey(Date.now()), scan = repScan(orders, br, from, to)@@TRP-END@@
+@@TRP-FIND@@
+let cut = false;
+  for (const { from: day } of periodBuckets(from, to, 'DAILY')) for (const b of branchesIn(br@@TRP-REPLACE@@
+for (const { day, b } of scan.list.slice(0, REP_MAX@@TRP-END@@
+@@TRP-FIND@@
+ve = zreadBuild(orders, shifts, day, b@@TRP-REPLACE@@
+ve = zreadBuild(scan.by.get(b), shifts, day, b@@TRP-END@@
+@@TRP-FIND@@
+    if (out.length >= MAX) { cut = true; continue; }
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+' });
+  }
+  if (cut) out.forEach((t) => { t.note += ` Only the first ${MAX} readings are shown; choose Today or one branch.`; });
+  return out.length ? out : [{ title: 'Z-re@@TRP-REPLACE@@
+' });
+  }
+  if (out.length) return repCut(out, scan.list.length);
+  return [{ title: 'Z-re@@TRP-END@@
+@@TRP-FIND@@
+: 'Z-reading', scope: `${daySpan(from, to)} · ${br ? branchName(br) : 'All branches'}${ch}`, head: ['Line', 'Amount'], num: [1], row@@TRP-REPLACE@@
+: 'Z-reading', scope: `${daySpan(from, to)} · ${repBrName(br)}${ch}`, head: ['Line', 'Amount'], num: [1], row@@TRP-END@@
+@@TRP-FIND@@
+MAX = branchesIn(br).length === 1 ? 93 : 31, out = [], now = Date.now()@@TRP-REPLACE@@
+out = [], now = Date.now(), scan = repScan(orders, br, from, to)@@TRP-END@@
+@@TRP-FIND@@
+cut = false;
+  const add = (t) => { if (out.length >= MAX) cut = true; else out.push(t); };
+  for (const { from: day } of periodBuckets(from, to, 'DAILY')) for (const b of branchesIn(br)) {
+    const@@TRP-REPLACE@@
+n = 0;
+  for (const { day, b } of scan.list) {
+    const mine = scan.by.get(b),@@TRP-END@@
+@@TRP-FIND@@
+{
+      const en@@TRP-REPLACE@@
+{
+      if (++n > REP_MAX) return;
+      const en@@TRP-END@@
+@@TRP-FIND@@
+ x = xreadBuild(orders, b, day, dayKey@@TRP-REPLACE@@
+ x = xreadBuild(mine, b, day, dayKey@@TRP-END@@
+@@TRP-FIND@@
+    add({ t@@TRP-REPLACE@@
+    out.push({ t@@TRP-END@@
+@@TRP-FIND@@
+y = xreadBuild(orders, b, day, day,@@TRP-REPLACE@@
+win =@@TRP-END@@
+@@TRP-FIND@@
+, null);
+    if (y.tx) add@@TRP-REPLACE@@
+;
+    if (!mine.some((o) => (o.status === 'PAID' && win(o.paidAt)) || (o.status === 'VOIDED' && win(o.voidedAt)) || (o.status === 'REFUNDED' && win(o.refundedAt))) || ++n > REP_MAX) continue;
+    const y = xreadBuild(mine, b, day, day, win, null);
+    out.push@@TRP-END@@
+@@TRP-FIND@@
+cut) out.forEach((t) => { t.note += ` Only the first ${MAX} readings are shown; choose Today or one branch.`; });
+  return out.length ? out :@@TRP-REPLACE@@
+out.length) return repCut(out, n);
+  return@@TRP-END@@
+@@TRP-FIND@@
+· ${br ? branchName(br) : 'All branches'}${c@@TRP-REPLACE@@
+· ${repBrName(br)}${c@@TRP-END@@
+@@TRP-FIND@@
+>'}</div>`;
+}
+function v@@TRP-REPLACE@@
+>'}</div>`;
+}
+/* patch566: X-reading, Z-reading, Cash drawer and Voids and refunds ask first, in the same window as Print Sales Report: Company Owned, Franchise or All branches with a tick list, then a month or a period; Generate report shows it on the Reports screen (Close day, Save, Print and Export work on it). Today, This month, Last month and the Branch box stay as shortcuts for the report on screen. */
+function repNow(ts) {   /* which report is on screen, for what dates and branches, and how many */
+  const { from, to } = reportRange(), k = repK(), n = ts.total ?? (k === 'XREAD' || k === 'ZREAD' ? 0 : ts[0].rows.length), w = { XREAD: 'reading', ZREAD: 'reading', SHIFTS: 'shift', EXCEPTIONS: 'order' }[k];
+  return `<div class="tiny" id="rep-now" role="status" style="margin-top:10px">Showing <b>${esc(repName())}</b> · ${esc(daySpan(from, to))} · ${esc(repBrName(reportBranch()))} · ${n} ${w}${n === 1 ? '' : 's'}.${n > ts.length && ts.total ? ` <b>Only the first ${ts.length} are shown.</b> Choose fewer branches or a shorter period to see the rest.` : ''}</div>`;
+}
+function repAsk(k) {   /* the window starts with what is on screen now */
+  if (!REPORTS.some(([x]) => x === k)) return;
+  const t = dayKey(Date.now()), sp = U.repSpan, d = U.repDates ?? (sp === 'month' || sp === 'last' ? { per: 'MONTH', mo: monthRange(t, sp === 'last' ? -1 : 0).from.slice(0, 7) } : {});
+  return openModal({ kind: 'salesRep', rk: k, ...(U.repOn ? { own: U.repOn.own, off: U.repOn.off } : {}), ...d });
+}
+function repGo(o) {
+  const on = o.on, full = on.length === o.list.length, one = on.length === 1 && BRANCHES.includes(on[0]), all = o.own === 'ALL' && full && on.every((b) => BRANCHES.includes(b));
+  if (allBranches()) { U.repOn = { own: o.own, off: o.list.filter((b) => !on.includes(b)), on: one || all ? null : on, label: SR_OWN[o.own] + ' · ' + (full ? on.length : on.length + ' of ' + o.list.length) + ' branches' }; if (one || all) U.repBranch = all ? 'ALL' : on[0]; }
+  const last = monthRange(o.t, -1).from.slice(0, 7), now = o.t.slice(0, 7), { from, to } = srRange(o);
+  U.repSpan = o.per === 'MONTH' ? (o.mo === now ? 'month' : o.mo === last ? 'last' : U.repSpan) : 'today';
+  U.repDates = o.per === 'MONTH' ? (o.mo === now || o.mo === last ? null : { per: 'MONTH', mo: o.mo }) : from === o.t && to === o.t ? null : { per: 'PERIOD', from, to };
+  U.repKind = U.modal.rk; U.modal = null; renderModal(true); render(true);
+  const e = $('rep-now'); if (e && e.getBoundingClientRect().bottom > innerHeight * 0.6) e.scrollIntoView({ block: 'start' });
+}
+function v@@TRP-END@@
+@@TRP-FIND@@
+!pay && @@TRP-REPLACE@@
+!pay && !U.repDates && @@TRP-END@@
+@@TRP-FIND@@
+ch" aria-label="Branch"><option value="ALL" ${!r@@TRP-REPLACE@@
+ch" aria-label="Branch">${Array.isArray(reportBranch()) ? `<option value="PICK" selected>${esc(repBrName(reportBranch()))}</option>` : ''}<option value="ALL" ${!r@@TRP-END@@
+@@TRP-FIND@@
+repKind" data-v="${k}" aria-pressed="${kind === k}@@TRP-REPLACE@@
+repAsk" data-v="${k}" aria-pressed="${kind === k}" aria-haspopup="dialog@@TRP-END@@
+@@TRP-FIND@@
+t</button></div>`}</div>
+    ${k@@TRP-REPLACE@@
+t</button></div>${repNow(ts)}`}</div>
+    ${k@@TRP-END@@
+@@TRP-FIND@@
+>Export</h2><div class="tiny">${esc(t.scope)}. Nothing is changed in the POS.</@@TRP-REPLACE@@
+>Export</h2><div class="tiny">${esc(repScope())}. Nothing is changed in the POS.</@@TRP-END@@
+@@TRP-FIND@@
+er: m.per ===@@TRP-REPLACE@@
+er: (m.per ?? (m.rk ? 'PERIOD' : '')) ===@@TRP-END@@
+@@TRP-FIND@@
+ ?? monthRange(t).from, to@@TRP-REPLACE@@
+ ?? (m.rk ? t : monthRange(t).from), to@@TRP-END@@
+@@TRP-FIND@@
+v>`;
+  const months = [.@@TRP-REPLACE@@
+v>`;
+  const name = REPORTS.find(([k]) => k === U.modal.rk)?.[1] ?? 'Print Sales Report', months = [.@@TRP-END@@
+@@TRP-FIND@@
+Print Sales Report"><div><h2 style="font-size:18px">Print Sales Report@@TRP-REPLACE@@
+${name}"><div><h2 style="font-size:18px">${name}@@TRP-END@@
+@@TRP-FIND@@
+: `<div class="grid2" style="gap:8px"><div class="field"><label for="sr-@@TRP-REPLACE@@
+: `<div class="grid2" style="gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label for="sr-@@TRP-END@@
+@@TRP-FIND@@
+' : srDa@@TRP-REPLACE@@
+' : !U.modal.rk && srDa@@TRP-END@@
+@@TRP-FIND@@
+) : open@@TRP-REPLACE@@
+) : U.modal.rk ? repGo(o) : open@@TRP-END@@
+@@TRP-FIND@@
+lug(branchName(br)@@TRP-REPLACE@@
+lug(repBrName(br)@@TRP-END@@
+@@TRP-FIND@@
+return tablesPdf(ts, all ? 'Reports'@@TRP-REPLACE@@
+ts.scope = repScope(); return tablesPdf(ts, all ? 'Reports' : ts.length > 1 ? repName()@@TRP-END@@
+@@TRP-FIND@@
+pe = ts[@@TRP-REPLACE@@
+pe = ts.scope ?? ts[@@TRP-END@@
+@@TRP-FIND@@
+to}${br ? '-' + br : ''}.csv`, pic@@TRP-REPLACE@@
+to}${br ? '-' + (Array.isArray(br) ? repBrName(br).toLowerCase().replace(/[^a-z0-9]+/g, '-') : br) : ''}.csv`, pic@@TRP-END@@
+@@TRP-FIND@@
+U.repKind = v;
+      if (v === 'PERIOD' && U.repFrom == null && U.repTo == null) { const t = dayKey(Date.now()); U.repTo = t; U.repFrom = dayKey(Date.parse(t + 'T00:00:00Z') - 29 * 86400000); }   // same start as picking Sales by period on the Reports screen
+      break;@@TRP-REPLACE@@
+render(true); return repAsk(v);   /* patch566: asks for branches and dates first */@@TRP-END@@
+@@TRP-FIND@@
+repKind': {
+      U.repKind = v;
+      if (v === 'PERIOD' && U.repFrom == null && U.repTo == null) { const t = dayKey(Date.now()); U.repTo = t; U.repFrom = dayKey(Date.parse(t + 'T00:00:00Z') - 29 * 86400000); }   // a single day would show one row: start with the last 30 days (still editable)
+      break;
+    }@@TRP-REPLACE@@
+repAsk': return U.tab === 'reports' ? repAsk(v) : undefined;   /* patch566 */@@TRP-END@@
+@@TRP-FIND@@
+yrep') { U.repSp@@TRP-REPLACE@@
+yrep') { U.repDates = null; U.repSp@@TRP-END@@
+@@TRP-FIND@@
+anch') { U.repBr@@TRP-REPLACE@@
+anch') { if (val === 'PICK') return; if (U.tab !== 'payrep' || !U.repOn?.on) U.repOn = null; U.repBr@@TRP-END@@
