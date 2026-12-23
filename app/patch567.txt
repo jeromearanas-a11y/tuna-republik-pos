@@ -1,0 +1,41 @@
+@@TRP-FIND@@
+only Today, This month or Last month (U.repSpan; patch561@@TRP-REPLACE@@
+the dates are chosen in the report window (U.repSpan, U.repDates; patch566@@TRP-END@@
+@@TRP-FIND@@
+&& U.repOn?.on ? U.repOn.on@@TRP-REPLACE@@
+? U.repOn?.on ?? null@@TRP-END@@
+@@TRP-FIND@@
+patch566: a list = the branches ticked in the report window @@TRP-REPLACE@@
+patch567: Reports uses only what was chosen in the report window (one branch, a list, or null = all); U.repBranch is the Branch box of Finance > Payments @@TRP-END@@
+@@TRP-FIND@@
+Today, This month, Last month and the Branch box stay as shortcuts for the report on screen@@TRP-REPLACE@@
+patch567: this window is the only place to choose them; Reports has no date buttons and no Branch box@@TRP-END@@
+@@TRP-FIND@@
+one || all ? null@@TRP-REPLACE@@
+all ? null : one ? on[0]@@TRP-END@@
+@@TRP-FIND@@
+if (one || all) U.repBranch = all ? 'ALL' : on[0]; @@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+8px;flex-wrap:wrap"><button class="btn s@@TRP-REPLACE@@
+8px;flex-wrap:wrap">${pay ? '' : (allBranches() ? '' : `<span class="pill">${esc(branchName(ctx.branch))}</span>`) + chSelect('repCh', repCh())}<button class="btn s@@TRP-END@@
+@@TRP-FIND@@
+y}"></div></div>` : ''}
+    <div class=@@TRP-REPLACE@@
+y}"></div></div>
+    <div class=@@TRP-END@@
+@@TRP-FIND@@
+, ...(pay ? [] : [['last', 'Last month']])].map(([k, l]) => { const on = !pay && !U.repDates && (U.repSpan ?? 'today') === k; return `<button class="btn sm${on ? ' primary' : ''}" data-act="repRange" data-v="${k}"${pay ? '' : ` aria-pressed="${on}"`}>${l}</button>`; }@@TRP-REPLACE@@
+].map(([k, l]) => `<button class="btn sm" data-act="repRange" data-v="${k}">${l}</button>`@@TRP-END@@
+@@TRP-FIND@@
+${Array.isArray(reportBranch()) ? `<option value="PICK" selected>${esc(repBrName(reportBranch()))}</option>` : ''}@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+kind === 'IDPHOTO' ? '' : chSelect('repCh', repCh())}</div>@@TRP-REPLACE@@
+chSelect('repCh', repCh())}</div>` : ''}@@TRP-END@@
+@@TRP-FIND@@
+ if (U.tab !== 'payrep') { U.repDates = null; U.repSpan = v === 'month' || v === 'last' ? v : 'today'; break; }@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+ if (val === 'PICK') return; if (U.tab !== 'payrep' || !U.repOn?.on) U.repOn = null;@@TRP-REPLACE@@
+@@TRP-END@@

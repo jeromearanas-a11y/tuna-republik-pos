@@ -554,3 +554,4 @@ patch563 (2026-12-24): Reports: Print Sales Report moved to the right of the X-r
 patch564 (2026-12-24): Print Sales Report asks first: Company Owned, Franchise or All branches (with a tick list of the branches), then Month or Period, then Generate report; Change goes back to the choices.
 patch565 (2026-12-24): Sales Report: Monthly Sales per branch, one column per month of the chosen dates (up to 12), before Gross Sales; also in Print, Excel and PDF.
 patch566 (2026-12-24): X-reading, Z-reading, Cash drawer and Voids and refunds ask first: Company Owned, Franchise or All branches with a tick list, Month or Period, then Generate report. Up to 100 readings at once; faster over long periods.
+patch567 (2026-12-24): Reports: the Today, This month and Last month buttons and the Branch box are removed; the report window asks for branches and dates. All sales sits beside Export. The branch chosen in Finance, Payments no longer changes Reports, or the other way round.
