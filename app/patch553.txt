@@ -1,0 +1,421 @@
+@@TRP-FIND@@
+cument.
+function@@TRP-REPLACE@@
+cument.
+let SAVES = 0;
+function@@TRP-END@@
+@@TRP-FIND@@
+ doc; if@@TRP-REPLACE@@
+ doc; SAVES++; if@@TRP-END@@
+@@TRP-FIND@@
+ved.' : 'Could n@@TRP-REPLACE@@
+ved.' : e?.code === 'changed' ? 'Not saved: ' + e.message : 'Could n@@TRP-END@@
+@@TRP-FIND@@
+fg; sche@@TRP-REPLACE@@
+fg; placeFix(); sche@@TRP-END@@
+@@TRP-FIND@@
+ch(() => toast('You@@TRP-REPLACE@@
+ch((e) => toast(e?.code === 'changed' ? 'Settings not saved: ' + e.message : 'You@@TRP-END@@
+@@TRP-FIND@@
+true));
+}
+
+// St@@TRP-REPLACE@@
+true));
+}
+/* patch553: two devices at once. A button that moves stock first gets the latest stock records from the shared database (cloud4.js: fresh),
+   then runs its checks and saves; a moment later it looks again and warns if another device used the same stock in that instant.
+   Offline, or on a device that is not shared, it runs at once as before. */
+const STK_COLLS = ['tunain', 'delivery', 'brorder', 'c2corder'];
+let STK_BUSY = false;
+function stkNow(fn) {
+  const get = DB ? cloud()?.fresh : null;
+  if (STK_BUSY) return;
+  if (!get) return fn();
+  const la = LAST_ACT, ok = ASK_OK, mo = U.modal, tab = U.tab, ln = stkLine(); STK_BUSY = true; U.prLast = null;
+  const slow = setTimeout(() => toast('Checking the latest stock…'), 700);
+  get(STK_COLLS).catch(() => false).then((got) => {
+    clearTimeout(slow); STK_BUSY = false;
+    if (U.modal !== mo || U.tab !== tab || stkLine() !== ln) return;   /* closed or left the screen meanwhile: nothing is saved */
+    LAST_ACT = la; ASK_OK = ok; const n0 = SAVES; fn();
+    if (!got || SAVES === n0) return;
+    const was = stkNeg(), run = U.prLast; U.prLast = null;
+    setTimeout(() => get(STK_COLLS).catch(() => false).then((g2) => {
+      if (!g2) return; const bad = [...stkNeg()].filter((k) => !was.has(k));
+      if (bad.length) toast(`Another device used the same stock at the same moment. Now below zero: ${bad.slice(0, 3).join('; ')}. Check the latest entries.`, true);
+      if (run) prBatchFix(run);
+    }), 1500);
+  });
+}
+function stkNeg() {   /* places with less than nothing: commissaries (on hand less what approved orders reserved) and cold storages */
+  const out = new Set(), put = (p, it, g, q) => { if (g < -0.5 || q < -1e-9) out.add(p + ' · ' + it); };
+  for (const c of commissaryList()) for (const [it, r] of Object.entries(boFree(c, null))) put(c, it, r.g, r.q);
+  for (const l of ['TUNA', 'NT']) withLine(l, () => { for (const [s, m] of Object.entries(csStockLv())) for (const [it, r] of Object.entries(m)) put(s, it, r.ig - r.og, r.iq - r.oq); });
+  return out;
+}
+/* patch553: which places a change to stock records would leave below zero (and lower than now), before it is saved: docs = { id: changed record } */
+function stkBelow(coll, docs) {
+  const all = () => { const o = {}; for (const [p, m] of Object.entries(tunaStockLv())) for (const [it, r] of Object.entries(m)) o['c|' + p + '|' + it] = { com: true, p, it, g: r.g, q: r.q }; for (const [p, m] of Object.entries(csStockLv())) for (const [it, r] of Object.entries(m)) o['s|' + p + '|' + it] = { com: false, p, it, g: r.ig - r.og, q: r.iq - r.oq }; return o; };
+  const was = all(), keep = S[coll]; let now; S[coll] = { ...keep, ...docs }; try { now = all(); } finally { S[coll] = keep; }
+  return Object.entries(now).filter(([k, r]) => (r.g < -0.5 && r.g < (was[k]?.g ?? 0)) || (r.q < -1e-9 && r.q < (was[k]?.q ?? 0) - 1e-9)).map(([, r]) => r);
+}
+const stkAmt = (g, q, it) => (tunaUnitOf(it) === 'kg' ? csAmt(g, q, it) : tnQtyItem(q, it));
+const stkBelowTxt = (l) => l.slice(0, 3).map((r) => `${r.p} at ${stkAmt(r.g < 0 ? r.g : 0, r.q < 0 ? r.q : 0, r.it)} of ${r.it}`).join('; ');
+/* patch553: what an edit started from; if it differs at Save, another device changed the record meanwhile */
+const verOf = (l) => [].concat(l ?? []).filter(Boolean).map((x) => x.id + ':' + (x.editedAt || 0) + ':' + (x.voided ? 1 : 0)).sort().join();
+const VER_MSG = 'was changed on another device while you were editing it, so your change was not saved. Open it again to see the latest.';
+/* patch553: a renamed commissary or cold storage keeps its stock and records. config.placeWas = { com: { old name: name now }, cs: {...} };
+   records saved under an old name are read under the name now (the saved records themselves are not touched). */
+const PLACE_F = {
+  tunain: () => ({ commissary: 'com', from: 'com', storeCom: 'com', storage: 'cs' }), brorder: () => ({ commissary: 'com' }), c2corder: () => ({ from: 'com', to: 'com' }),
+  delivery: (d) => ({ ...(d.kind === 'SUP2CS' ? {} : { from: dlvFromCom(d.kind) ? 'com' : 'cs' }), ...(d.kind === 'COM2BR' ? {} : { to: d.kind === 'CS2COM' ? 'com' : 'cs' }) }),
+};
+function placeFix(only) {
+  const w = S.config?.placeWas; if (!w) return;
+  for (const c of only ? [only] : Object.keys(PLACE_F)) {
+    if (!PLACE_F[c]) continue;
+    for (const [id, d] of Object.entries(S[c] ?? {})) {
+      if (!d) continue; let n = null;
+      for (const [f, k] of Object.entries(PLACE_F[c](d))) { const to = typeof d[f] === 'string' && Object.hasOwn(w[k] ?? {}, d[f]) ? w[k][d[f]] : null; if (to && to !== d[f]) (n ??= { ...d })[f] = to; }
+      if (n) S[c][id] = n;
+    }
+  }
+}
+function placeRenamed(c, k, old, name) {
+  const m = Object.fromEntries(Object.entries(c.placeWas?.[k] ?? {}).map(([a, b]) => [a, b === old ? name : b])); m[old] = name; delete m[name];
+  c.placeWas = { ...(c.placeWas ?? {}), [k]: m };
+}
+const placeOld = (k, name, self) => { const x = Object.entries(S.config?.placeWas?.[k] ?? {}).find(([a, b]) => a.toLowerCase() === name.toLowerCase() && b !== self); return x ? `${x[0]} is the old name of ${x[1]}, and its records show under ${x[1]}. Choose another name.` : ''; };
+/* patch553: what a commissary / cold storage still holds, in words ('' = nothing) */
+function placeHolds(k, name) {
+  const out = []; for (const l of ['TUNA', 'NT']) withLine(l, () => { for (const [it, r] of Object.entries((k === 'com' ? tunaStockLv() : csStockLv())[name] ?? {})) { const g = k === 'com' ? r.g : r.ig - r.og, q = k === 'com' ? r.q : r.iq - r.oq; if (Math.abs(g) > 0.5 || Math.abs(q) > 1e-9) out.push(`${it} ${stkAmt(g, q, it)}`); } });
+  return out.length > 4 ? out.slice(0, 4).join(', ') + ` and ${out.length - 4} more` : out.join(', ');
+}
+
+// St@@TRP-END@@
+@@TRP-FIND@@
+;
+  rebu@@TRP-REPLACE@@
+;
+  placeFix(); rebu@@TRP-END@@
+@@TRP-FIND@@
+c] = m; if (c ==@@TRP-REPLACE@@
+c] = m; placeFix(c); if (c ==@@TRP-END@@
+@@TRP-FIND@@
+ }; sche@@TRP-REPLACE@@
+ }; placeFix(); sche@@TRP-END@@
+@@TRP-FIND@@
+ed.', true);
+  if (src !@@TRP-REPLACE@@
+ed.', true);
+  if (date > dayKey(Date.now())) return toast('The date received cannot be after today.', true);   /* patch553 */
+  if (src !@@TRP-END@@
+@@TRP-FIND@@
+price', 'te-date', 'te-ref'];
+@@TRP-REPLACE@@
+kgq', 'te-price', 'te-date', 'te-ref'];
+/* patch553: Edit stock in: how the chosen item is entered. An item counted in pcs / pax (Sisig, Nuggets) asks its count only, whatever the
+   entry was before; an entry in pcs changed to Tuna Loin asks its kg; else the way it was recorded. */
+const teMode = (e, it) => (tunaUnitOf(it) === 'pc' && (e.mode !== 'PCS' || pcWord(it) === 'pax') ? '' : e.mode === 'PCS' && tnKgOnly(it) && !tnPortion(it) && tunaCanon(it) !== tunaCanon(e.item) ? 'KG' : e.mode || '');
+@@TRP-END@@
+@@TRP-FIND@@
+AGE';
+  @@TRP-REPLACE@@
+AGE', m = teMode(e, item);
+  @@TRP-END@@
+@@TRP-FIND@@
+e.mode ? (tnKgOnly(item) && e.mode@@TRP-REPLACE@@
+m ? (tnKgOnly(item) && m@@TRP-END@@
+@@TRP-FIND@@
+e.mode === 'KG' && e.grams ? String(e.grams / 1000) : ''))}"></div>`
+      : e.mode@@TRP-REPLACE@@
+d['te-kgq'] ?? (e.grams > 0 ? String(e.grams / 1000) : '')))}"></div>`
+      : m@@TRP-END@@
+@@TRP-FIND@@
+  : e.mode !==@@TRP-REPLACE@@
+  : m !==@@TRP-END@@
+@@TRP-FIND@@
+q', e.grams > 0 ? String(e.grams / 1000) : ''))}"><@@TRP-REPLACE@@
+q', d['te-kg'] ?? (e.grams > 0 ? String(e.grams / 1000) : '')))}"><@@TRP-END@@
+@@TRP-FIND@@
+fice or the receiving commissary can edit this stock in.', true);
+  c@@TRP-REPLACE@@
+fice, or a person of that commissary allowed to record stock in, can edit this stock in.', true);
+  if (U.modal.ver && U.modal.ver !== verOf(S.tunain[U.modal.id])) { U.modal = null; renderModal(true); render(true); return toast('That stock in ' + VER_MSG, true); }   /* patch553 */
+  c@@TRP-END@@
+@@TRP-FIND@@
+
+  if (e.mode@@TRP-REPLACE@@
+ const m = teMode(e0, item);   /* patch553 */
+  if (m@@TRP-END@@
+@@TRP-FIND@@
+ && e0.mode ===@@TRP-REPLACE@@
+ && m ===@@TRP-END@@
+@@TRP-FIND@@
+if (e0.mode ===@@TRP-REPLACE@@
+if (m ===@@TRP-END@@
+@@TRP-FIND@@
+e0.mode@@TRP-REPLACE@@
+m@@TRP-END@@
+@@TRP-FIND@@
+' ? 'Enter the No. of pcs (a whole number).' : `@@TRP-REPLACE@@
+' ? `Enter the No. of ${pcWord(item)} (a whole number).` : `@@TRP-END@@
+@@TRP-FIND@@
+se, boxe@@TRP-REPLACE@@
+se, ...(e0.mode ? { mode: null } : {}), boxe@@TRP-END@@
+@@TRP-FIND@@
+;
+  next@@TRP-REPLACE@@
+;
+  if (date > dayKey(Date.now()) && date !== e0.date) return toast('The date received cannot be after today.', true);   /* patch553 */
+  next@@TRP-END@@
+@@TRP-FIND@@
+ext.boxe@@TRP-REPLACE@@
+ext.mode === null) delete e.mode;
+  if (next.boxe@@TRP-END@@
+@@TRP-FIND@@
+ion prNe@@TRP-REPLACE@@
+ion prBatchFix(g) {   /* patch553: two devices recorded at the same moment and took the same batch no.: the later one takes the next number */
+  const es = Object.values(S.tunain ?? {}).filter((e) => e?.source === 'PRODUCTION' && e.group === g && !e.voided), a = es[0]; if (!a?.batch) return;
+  if (!Object.values(S.tunain ?? {}).some((x) => x?.source === 'PRODUCTION' && x.batch === a.batch && x.group !== g && (x.createdAt < a.createdAt || (x.createdAt === a.createdAt && x.group < g)))) return;
+  const b = prNextBatch(); for (const x of es) save('tunain', x.id, { ...clone(x), batch: b });
+  toast(`Batch no. ${a.batch} was taken by another device at the same moment, so this production is now ${b}.`);
+}
+function prNe@@TRP-END@@
+@@TRP-FIND@@
+es();
+  const lv@@TRP-REPLACE@@
+es();
+  if (U.prEdit && (!editG || (U.prVer && U.prVer !== verOf(prRuns().find((r) => r.g === editG)?.es)))) { U.prEdit = null; U.prDraft = { com }; U.prIn = null; U.prOut = null; render(true); return toast('That production ' + VER_MSG, true); }   /* patch553 */
+  const lv@@TRP-END@@
+@@TRP-FIND@@
+tG; U.pr@@TRP-REPLACE@@
+tG; if (!wasEdit) U.prLast = group; U.pr@@TRP-END@@
+@@TRP-FIND@@
+Edit = g; U.prDr@@TRP-REPLACE@@
+Edit = g; U.prVer = verOf(r.es); U.prDr@@TRP-END@@
+@@TRP-FIND@@
+, kilo orders with the kilos used; with both, the pcs turn into kilos at that production's own average@@TRP-REPLACE@@
+. patch553: kilo orders with the kilos in stock (they are not produced), and a product is Short only when
+   what is on hand now cannot cover the orders still to be sent@@TRP-END@@
+@@TRP-FIND@@
+ 0, br: @@TRP-REPLACE@@
+ 0, wq: 0, wkg: 0, br: @@TRP-END@@
+@@TRP-FIND@@
+} else { r.oq += q; b.q += q; @@TRP-REPLACE@@
+if (!boSent(o)) r.wkg += q; } else { r.oq += q; b.q += q; if (!boSent(o)) r.wq += q; @@TRP-END@@
+@@TRP-FIND@@
+      if (!made) return { ...x, st: 'No production', cls: 'warn', left: '−' + x.ordTxt, neg: true, hand: boOnHand(lv, r.it) };
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+let d, txt;
+      if (r.okg && r.pg && !r.oq) { d = r3(r.pg / 1000 - r.okg); txt = boQtyText(Math.abs(d), r.it, 'kg'); }
+      else if (r.okg && r.pg) { d = +(r.pg / 1000 - (r.oq * r.pg) / r.pq / 1000 - r.okg).toFixed(1); txt = boQtyText(Math.abs(d), r.it, 'kg') + ' (about)'; }
+      else { d = r3(r.pq - r.oq); txt = boQtyText(Math.abs(d), r.it); }
+      return { ...x, st: d < 0 ? 'Short' : d > 0 ? 'Enough' : 'Matched', cls: d < 0 ? 'bad' : 'good', left: sg(d, txt), neg: d < 0, hand: d < 0@@TRP-REPLACE@@
+const onG = Math.max(0, lv[r.it]?.g || 0) / 1000, bad = r.wq > boAvail(lv, r.it) + 1e-9 || r.wkg > onG + 5e-4, dq = r3(r.pq - r.oq), dk = r3(onG - r.wkg), left = [];
+      if (made || r.oq) left.push(sg(dq, boQtyText(Math.abs(dq), r.it)));
+      if (r.okg) left.push(sg(dk, boQtyText(Math.abs(dk), r.it, 'kg')) + (dk < 0 ? '' : ' in stock'));
+      const st = bad ? (made || !r.oq ? 'Short' : 'No production') : r.oq && dq < 0 ? 'From stock' : r.okg || dq > 0 ? 'Enough' : 'Matched';
+      return { ...x, st, cls: st === 'No production' ? 'warn' : bad ? 'bad' : 'good', left: left.join(' · '), neg: bad, hand: bad || st === 'From stock'@@TRP-END@@
+@@TRP-FIND@@
+esc(x.left@@TRP-REPLACE@@
+x.left.split(' · ').map(esc).join('<br>'@@TRP-END@@
+@@TRP-FIND@@
+orders per kilo are compared with the kilos used. (about) = ordered both per pc or pax and per kilo, worked out in kilos@@TRP-REPLACE@@
+for orders per kilo, the kilos on hand now − what is still to be sent. Short = what is on hand now cannot cover the orders still to be sent. From stock = covered by stock on hand or already sent@@TRP-END@@
+@@TRP-FIND@@
+()))}). Save changes keeps its status; the change @@TRP-REPLACE@@
+()))}). ${boEditing().appr === 'OK' && !boCanAppr() ? '<b>If you change the products, branch or date, Head Office has to approve it again.</b>' : 'Save changes keeps its status.'} The change @@TRP-END@@
+@@TRP-FIND@@
+eturn toast('That order can no longer be edited.', true); }
+    const st = meStamp(), o = clone(o0);
+    Object.assign(o, { bran@@TRP-REPLACE@@
+eturn toast('That order can no longer be edited.', true); }
+    if (U.boEditVer && U.boEditVer !== verOf(o0)) { U.boEditId = null; U.boDraft = null; U.boLines = null; render(true); return toast('That order ' + VER_MSG, true); }   /* patch553 */
+    const st = meStamp(), o = clone(o0);
+    Object.assign(o, { bran@@TRP-END@@
+@@TRP-FIND@@
+name });
+    o.e@@TRP-REPLACE@@
+name });
+    const sig = (x) => JSON.stringify([x.branch, x.commissary || '', x.date, (x.items ?? []).map((l) => [l.item, +l.qty, l.unit ?? '', l.priceCents ?? null, l.det ? boDetText(l.det) : ''])]), again = o0.appr === 'OK' && !boCanAppr() && sig(o) !== sig(o0);
+    if (again) { for (const k of ['appr', 'apprAt', 'apprBy', 'apprByName']) delete o[k]; o.apprWas = { at: o0.apprAt ?? null, byName: o0.apprByName ?? '' }; }   /* patch553: approved order changed by someone who cannot approve: For approval again, its stock no longer reserved */
+    o.e@@TRP-END@@
+@@TRP-FIND@@
+t(o)}.${warn}`);@@TRP-REPLACE@@
+t(o)}.${again ? ' It was approved before, so it needs approval again.' : ''}${warn}`);@@TRP-END@@
+@@TRP-FIND@@
+comOK(e.commissary));@@TRP-REPLACE@@
+(comOK(e.commissary) && stkInTuna()));   /* patch553: outside Head Office only with the right to record stock in */@@TRP-END@@
+@@TRP-FIND@@
+ast(name + ' is already on the list.', true);
+  const c = clone(S.config); c.commissaries = [...@@TRP-REPLACE@@
+ast(name + ' is already on the list.', true);
+  { const was = placeOld('com', name); if (was) return toast(was, true); }   /* patch553 */
+  const c = clone(S.config); c.commissaries = [...@@TRP-END@@
+@@TRP-FIND@@
+ist.', true);
+  const c = clone(@@TRP-REPLACE@@
+ist.', true);
+  { const was = name === old ? '' : placeOld('com', name, old); if (was) return toast(was, true); }   /* patch553 */
+  const c = clone(@@TRP-END@@
+@@TRP-FIND@@
+= old) {
+    c.b@@TRP-REPLACE@@
+= old) {
+    placeRenamed(c, 'com', old, name);   /* patch553: its stock and records follow the new name */
+    for (const [id, u] of Object.entries(S.users ?? {})) if (u?.comHome === old && !userComs(u).includes(old)) save('users', id, { ...u, comHome: name, updatedAt: Date.now() });
+    c.b@@TRP-END@@
+@@TRP-FIND@@
+: nl, up@@TRP-REPLACE@@
+: nl, ...(u.comHome === old ? { comHome: name } : {}), up@@TRP-END@@
+@@TRP-FIND@@
+to ' + name + '.');
+}
+function r@@TRP-REPLACE@@
+to ' + name + '. Its stock and records moved with it.');
+}
+function r@@TRP-END@@
+@@TRP-FIND@@
+rst.', true);
+  if (!askOk('Remo@@TRP-REPLACE@@
+rst.', true);
+  { const h = placeHolds('com', name); if (h) return toast(`${name} still has stock: ${h}. Move it out or correct the count to zero first, then remove it.`, true); }   /* patch553 */
+  if (Object.keys(boRsv(name, null)).length) return toast(`${name} still has approved branch orders that are not sent yet. Send or cancel them first, then remove it.`, true);
+  if (!askOk('Remo@@TRP-END@@
+@@TRP-FIND@@
+IN') return;
+  if (!askO@@TRP-REPLACE@@
+IN') return;
+  { const bad = withLine(lineOf(e), () => stkBelow('tunain', { [id]: { ...e, voided: true } }));   /* patch553 */
+    if (bad.length) return toast(`Not voided: this would leave ${withLine(lineOf(e), () => stkBelowTxt(bad))}. Part of it was already moved or used; void or correct that first.`, true); }
+  if (!askO@@TRP-END@@
+@@TRP-FIND@@
+Edit = g; U.dlv @@TRP-REPLACE@@
+Edit = g; U.dlvVer = verOf(es); U.dlv @@TRP-END@@
+@@TRP-FIND@@
+.it);
+  if (shor@@TRP-REPLACE@@
+.it);
+  const ed = dlvEditing();   /* patch553: an edit may not leave the place it went to with less than zero */
+  if (U.dlvEdit && (!ed || (U.dlvVer && U.dlvVer !== verOf(ed)))) { dlvEditDone(); render(true); return toast('That delivery ' + VER_MSG, true); }
+  if (ed) {
+    const docs = {}; out.forEach((l, i) => { const id = ed[i]?.id ?? 'dv-new' + i; docs[id] = { id, kind, from: d.from, to: d.to, ...l, ...stkTag(), date, voided: false }; }); for (const o of ed.slice(out.length)) docs[o.id] = { ...o, voided: true };
+    const bad = stkBelow('delivery', docs).filter((r) => !(kind !== 'SUP2CS' && r.p === d.from && r.com === dlvFromCom(kind) && short.some((it) => tunaCanon(it) === r.it)));
+    if (bad.length) return toast(`Not saved: this change would leave ${stkBelowTxt(bad)}. Part of it was already moved or used; correct that first.`, true);
+  }
+  if (shor@@TRP-END@@
+@@TRP-FIND@@
+, ed = dlvEditing()@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+.length) return;
+  if (!askOk(`V@@TRP-REPLACE@@
+.length) return;
+  { const bad = withLine(lineOf(es[0]), () => stkBelow('delivery', Object.fromEntries(es.map((x) => [x.id, { ...x, voided: true }]))));   /* patch553 */
+    if (bad.length) return toast(`Not voided: this would leave ${withLine(lineOf(es[0]), () => stkBelowTxt(bad))}. Part of it was already moved or used; void or correct that first.`, true); }
+  if (!askOk(`V@@TRP-END@@
+@@TRP-FIND@@
+Stock-ins already saved keep the name they were saved with@@TRP-REPLACE@@
+When you rename one, its stock and records move to the new name. One that still has stock cannot be removed@@TRP-END@@
+@@TRP-FIND@@
+ com) { @@TRP-REPLACE@@
+ com, ren) { @@TRP-END@@
+@@TRP-FIND@@
+om; save@@TRP-REPLACE@@
+om; if (ren) placeRenamed(c, 'cs', ...ren); save@@TRP-END@@
+@@TRP-FIND@@
+st.', true);
+  const com@@TRP-REPLACE@@
+st.', true);
+  { const was = placeOld('cs', name); if (was) return toast(was, true); }   /* patch553 */
+  const com@@TRP-END@@
+@@TRP-FIND@@
+rue);
+  const cm@@TRP-REPLACE@@
+rue);
+  { const was = name === old ? '' : placeOld('cs', name, old); if (was) return toast(was, true); }   /* patch553 */
+  const cm@@TRP-END@@
+@@TRP-FIND@@
+ame + '.', com);
+}
+fun@@TRP-REPLACE@@
+ame + '. Its stock and records moved with it.', com, name === old ? null : [old, name]);
+}
+fun@@TRP-END@@
+@@TRP-FIND@@
+me)) return;
+  if (!askO@@TRP-REPLACE@@
+me)) return;
+  { const h = placeHolds('cs', name); if (h) return toast(`${name} still has stock: ${h}. Move it out or correct the count to zero first, then remove it.`, true); }   /* patch553 */
+  if (!askO@@TRP-END@@
+@@TRP-FIND@@
+tunaStockIn();
+    case 'tunaDeliver': return@@TRP-REPLACE@@
+stkNow(tunaStockIn);   /* patch553 */
+    case 'tunaDeliver': return stkNow(() =>@@TRP-END@@
+@@TRP-FIND@@
+n());   @@TRP-REPLACE@@
+n()));   @@TRP-END@@
+@@TRP-FIND@@
+voidTunaIn(v)@@TRP-REPLACE@@
+stkNow(() => voidTunaIn(v))@@TRP-END@@
+@@TRP-FIND@@
+ withLine(U.modal?.line, csInSave)@@TRP-REPLACE@@
+ stkNow(() => withLine(U.modal?.line, csInSave))@@TRP-END@@
+@@TRP-FIND@@
+dlvSave();
+    case 'dvVoid': return dlvVoid(v)@@TRP-REPLACE@@
+stkNow(dlvSave);
+    case 'dvVoid': return stkNow(() => dlvVoid(v))@@TRP-END@@
+@@TRP-FIND@@
+csVoid(v)@@TRP-REPLACE@@
+stkNow(() => csVoid(v))@@TRP-END@@
+@@TRP-FIND@@
+withLine('TUNA', mfEditSave)@@TRP-REPLACE@@
+stkNow(() => withLine('TUNA', mfEditSave))@@TRP-END@@
+@@TRP-FIND@@
+urn tunaProduce();
+ @@TRP-REPLACE@@
+urn stkNow(tunaProduce);
+ @@TRP-END@@
+@@TRP-FIND@@
+saveBranchOrder();
+    case 'boVoid': return voidBranchOrder(v)@@TRP-REPLACE@@
+stkNow(saveBranchOrder);
+    case 'boVoid': return stkNow(() => voidBranchOrder(v))@@TRP-END@@
+@@TRP-FIND@@
+itId = v; U.boDr@@TRP-REPLACE@@
+itId = v; U.boEditVer = verOf(o); U.boDr@@TRP-END@@
+@@TRP-FIND@@
+apprBranchOrder(v, true@@TRP-REPLACE@@
+stkNow(() => apprBranchOrder(v, true)@@TRP-END@@
+@@TRP-FIND@@
+apprBranchOrder(v, false);
+    case 'boSend': return sendBranchOrder(v, true@@TRP-REPLACE@@
+stkNow(() => apprBranchOrder(v, false));
+    case 'boSend': return stkNow(() => sendBranchOrder(v, true)@@TRP-END@@
+@@TRP-FIND@@
+sendBranchOrder(v, false)@@TRP-REPLACE@@
+stkNow(() => sendBranchOrder(v, false))@@TRP-END@@
+@@TRP-FIND@@
+voidProdRun(v)@@TRP-REPLACE@@
+stkNow(() => voidProdRun(v))@@TRP-END@@
+@@TRP-FIND@@
+ or the receiving commissary@@TRP-REPLACE@@
+, or a person of that commissary allowed to record stock in,@@TRP-END@@
+@@TRP-FIND@@
+tunaEdit', id: v });
+    case 't@@TRP-REPLACE@@
+tunaEdit', id: v, ver: verOf(S.tunain[v]) });
+    case 't@@TRP-END@@
+@@TRP-FIND@@
+: return withLin@@TRP-REPLACE@@
+: return stkNow(() => withLin@@TRP-END@@
+@@TRP-FIND@@
+unaEdit);
+    ca@@TRP-REPLACE@@
+unaEdit));
+    ca@@TRP-END@@

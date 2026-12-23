@@ -429,14 +429,24 @@
     }, 15000);
   }
   // Apply a change locally at once (so every screen updates), then send it. Offline: keep it and send it later.
+  // patch553: a stock record (or the settings) that this device already has is saved only if nobody changed it since: the update
+  // carries the server time of the copy it is based on. If another device was first, nothing is overwritten: the change is
+  // refused, the newest version is loaded, and the screen says so. New records and changes made offline are saved as before.
+  const SAFE = ['tunain', 'brorder', 'c2corder', 'delivery', 'config'];
+  const asRow = (c, id, data, base) => {
+    const t = sb.from(TABLE);
+    return (base ? t.update({ data }).eq('collection', c).eq('id', id).gte('updated_at', new Date(base - 1).toISOString()).lt('updated_at', new Date(base + 2).toISOString())
+      : t.upsert({ collection: c, id, data }, { onConflict: 'collection,id' })).select('updated_at').maybeSingle();
+  };
   async function write(c, id, data) {
-    const k = c + '/' + id;
+    const k = c + '/' + id, base = SAFE.includes(c) && !pending.get(k) && outbox[k] === undefined && !api.offline ? stamps[k] ?? 0 : 0;
     pending.set(k, (pending.get(k) ?? 0) + 1); wrote[k] = Date.now();
     (cache[c] ??= {})[id] = data; mark(k); emit(c);
     let at = null;
     try {
-      const { data: r, error } = await sb.from(TABLE).upsert({ collection: c, id, data }, { onConflict: 'collection,id' }).select('updated_at').maybeSingle();
+      const { data: r, error } = await asRow(c, id, data, base);
       at = r?.updated_at ?? null;
+      if (base && !error && !r) throw Object.assign(new Error('another device changed this a moment ago. The newest version is shown now; check it, then try again.'), { code: 'changed' });
       if (error && !isNet(error)) throw Object.assign(new Error(error.code === '42501' ? 'You do not have permission to save this. Sign in again on this device.' : error.message), { code: error.code });
       if (error) { outbox[k] = data; keepOutbox(); api.offline = true; }
       else if (outbox[k] !== undefined) { delete outbox[k]; keepOutbox(); }
@@ -450,6 +460,19 @@
       wrote[k] = Date.now(); if (at) sent(k, at); else keepCache();
       tell();
     }
+  }
+  // patch553: the newest stock records, asked from the server at this moment (small records only). True = checked; false = offline or no answer.
+  async function fresh(colls) {
+    if (!loaded || !seen || api.offline) return false;
+    const since = new Date(seen - 10000).toISOString(), t0 = Date.now(), at = seen;
+    const got2 = await Promise.race([rows(() => sb.from(TABLE).select('collection,id,data,updated_at').in('collection', colls).gte('updated_at', since)).catch(() => null), new Promise((r) => setTimeout(() => r(null), 5000))]);
+    if (!got2) return false;
+    const touched = new Set();
+    for (const r of got2) if (!((wrote[r.collection + '/' + r.id] ?? 0) >= t0) && stamp(r.updated_at) > (stamps[r.collection + '/' + r.id] ?? 0) && take(r)) touched.add(r.collection);
+    seen = at; // the other collections are still to be caught up to this time
+    for (const c of touched) emit(c);
+    if (touched.size) keepCache();
+    return true;
   }
   const db = {
     collection(c) {
@@ -582,7 +605,7 @@
     if (error) throw new Error(isNet(error) ? 'no internet connection' : error.message || 'request failed');
     return data;
   }
-  globalThis.TRCloud = { share, stop, fileUp, fileUrl, pub, staff, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; },
+  globalThis.TRCloud = { share, stop, fresh, fileUp, fileUrl, pub, staff, logAdd, logList, buckets: BUCKETS.slice(), get me() { return me; },
     // loading: shared, but nothing to show yet. updating: showing the saved copy until it is checked. missing(c): collection c is still on its way.
     get loading() { return ls.get(FLAG) === '1' && !loaded; }, get updating() { return loaded && !api.fresh && !api.offline; },
     missing: (c) => loaded && !api.offline && !known(c), known: (c) => known(c), // known: a record of c may be changed (its photo is here too, so saving it keeps the photo)
