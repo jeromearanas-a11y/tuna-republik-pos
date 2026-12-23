@@ -1,0 +1,182 @@
+@@TRP-FIND@@
+pax
+cons@@TRP-REPLACE@@
+pax
+/* patch557: Clear all data per cold storage / commissary (placeResetCard). A record of one place gets cleared as before. A move between two places
+   gets clr: { its field: { at, by, name, p } } for the place that was cleared only: that side reads as "<place> · cleared" and counts nowhere,
+   so the stock and the lists of the other place stay as they are. Both sides cleared = cleared. Restore takes the marks of one clearing off again. */
+const CLR_TAG = ' · cleared', isClr = (p) => typeof p === 'string' && p.endsWith(CLR_TAG);
+const clrView = (e) => { if (!e?.clr) return e; const r = { ...e }; for (const f of Object.keys(e.clr)) if (f !== 'all') r[f] = (e[f] ?? '') + CLR_TAG; return r; };
+const clrNo = (l) => { const x = [].concat(l ?? []).find((e) => e?.clr); if (x) toast('One of its two places was emptied with Clear all data, so it can no longer be changed. Void it, or restore the data in Summary first.', true); return !!x; };
+cons@@TRP-END@@
+@@TRP-FIND@@
+e());   @@TRP-REPLACE@@
+e()).map(clrView);   @@TRP-END@@
+@@TRP-FIND@@
+ q) => { const r@@TRP-REPLACE@@
+ q) => { if (isClr(c)) return; const r@@TRP-END@@
+@@TRP-FIND@@
+r(ccSent).flatMa@@TRP-REPLACE@@
+r(ccSent).map(clrView).flatMa@@TRP-END@@
+@@TRP-FIND@@
+& !o.voided && !boSent(o) && boC@@TRP-REPLACE@@
+& !o.voided && !o.cleared && !boSent(o) && boC@@TRP-END@@
+@@TRP-FIND@@
+ccOK).fi@@TRP-REPLACE@@
+ccOK).map(clrView).fi@@TRP-END@@
+@@TRP-FIND@@
+ !ccSent(o0)) return;
+  @@TRP-REPLACE@@
+ !ccSent(o0) || clrNo(o0)) return;
+  @@TRP-END@@
+@@TRP-FIND@@
+e.voided && ['SU@@TRP-REPLACE@@
+e.voided && !e.clr && ['SU@@TRP-END@@
+@@TRP-FIND@@
+ => Object.values(S.tunain ?? {}).filter((e) => e && !e.cleared @@TRP-REPLACE@@
+ => Object.values(S.tunain ?? {}).map(clrView).filter((e) => e && !e.cleared @@TRP-END@@
+@@TRP-FIND@@
+iv>') + '</div>'@@TRP-REPLACE@@
+iv>') + placeResetCard() + '</div>'@@TRP-END@@
+@@TRP-FIND@@
+ b) => { const i@@TRP-REPLACE@@
+ b) => { if (isClr(s)) return; const i@@TRP-END@@
+@@TRP-FIND@@
+{ if (!c) return@@TRP-REPLACE@@
+{ if (!c || isClr(c)) return@@TRP-END@@
+@@TRP-FIND@@
+= stkLine());
+const dlvC@@TRP-REPLACE@@
+= stkLine()).map(clrView);
+const dlvC@@TRP-END@@
+@@TRP-FIND@@
+.length ? es : n@@TRP-REPLACE@@
+.length && !es.some((e) => e.clr) ? es : n@@TRP-END@@
+@@TRP-FIND@@
+dit(g) {
+  if (!@@TRP-REPLACE@@
+dit(g) {
+  if (clrNo(dlvGrp(g))) return;   /* patch557 */
+  if (!@@TRP-END@@
+@@TRP-FIND@@
+le + '.');
+}
+
+// ===== Co@@TRP-REPLACE@@
+le + '.');
+}
+
+// ===== patch557: Cold Storage & Commissary › Summary › Clear all data: per cold storage and per commissary =====
+// Administrator + Administrator password; nothing is deleted; every clearing can be restored. Both Tuna and Non-Tuna. See clrView.
+const CLR_COLLS = { tunain: ['stock record', 'stock records'], delivery: ['delivery item', 'delivery items'], brorder: ['branch order', 'branch orders'], c2corder: ['commissary order', 'commissary orders'] };   // stock records = stock in, productions and stock counts
+const clrName = (k) => String(k ?? '').slice(2);
+function clrSides(c, e) {   // the places of a record: [field, 's|cold storage' or 'c|commissary']; field all = the whole record goes with that place
+  const C = (f, v = e[f]) => [f === '*' ? 'all' : f, 'c|' + (v ?? '')], Z = (f, v = e[f]) => [f === '*' ? 'all' : f, 's|' + (v ?? '')]; let l = [];
+  if (c === 'tunain') l = e.source === 'CSIN' ? [Z('*', e.storage)] : e.source === 'COMMISSARY' && e.from ? [C('commissary'), C('from')] : e.source === 'STORAGE' && e.csOut && e.storage ? [C('commissary'), Z('storage')] : [C('*', e.commissary)];
+  else if (c === 'delivery') l = e.kind === 'SUP2CS' ? [Z('*', e.to)] : e.kind === 'COM2BR' ? [C('*', e.from)] : [dlvFromCom(e.kind) ? C('from') : Z('from'), e.kind === 'CS2COM' ? C('to') : Z('to')];
+  else if (c === 'brorder') l = [C('*', e.commissary)];
+  else if (c === 'c2corder') l = ccSent(e) ? [C('from'), C('to')] : [C('*', e.from), C('*', e.to)];   // not sent yet: no stock moved, so it goes with either place
+  return l.filter(([, k]) => k.length > 2);
+}
+const clrAll = () => Object.keys(CLR_COLLS).flatMap((c) => Object.values(S[c] ?? {}).filter((e) => e && e.id && !e.cleared).map((e) => [c, e, clrSides(c, e).filter(([f]) => !e.clr?.[f])]));
+const clrGone = (d) => !!d.clr && (!!d.clr.all || Object.keys(d.clr).length > 1);
+function clrPlaces() {   // every place with its records and what is on hand; places taken off the lists show while they still have records
+  const n = {}, hand = {}; for (const [, , l] of clrAll()) for (const k of new Set(l.map((x) => x[1]))) n[k] = (n[k] || 0) + 1;
+  const put = (k, g, q) => { const h = (hand[k] ??= { g: 0, q: 0 }); h.g += g; h.q += q; };
+  for (const ln of ['TUNA', 'NT']) withLine(ln, () => {
+    for (const [p, m] of Object.entries(tunaStockLv())) for (const r of Object.values(m)) put('c|' + p, r.g, r.q);
+    for (const [p, m] of Object.entries(csStockLv())) for (const r of Object.values(m)) put('s|' + p, r.ig - r.og, r.iq - r.oq); });
+  const of = (t, l) => { const has = Object.keys(n).filter((k) => k.startsWith(t)).map(clrName); return [...l, ...has.filter((p) => !l.includes(p)).sort()].map((p) => ({ k: t + p, p, n: n[t + p] || 0, off: !l.includes(p), ...(hand[t + p] ?? { g: 0, q: 0 }) })); };
+  return { s: of('s|', coldStoreList()), c: of('c|', commissaryList()) };
+}
+function clrPast() {   // the clearings that can be restored, latest first
+  const m = new Map(); for (const c of Object.keys(CLR_COLLS)) for (const e of Object.values(S[c] ?? {})) if (e?.clr) for (const at of new Set(Object.values(e.clr).map((x) => x.at))) {
+    const r = m.get(at) ?? { at, name: '', n: 0, ps: new Set() }; r.n++; for (const x of Object.values(e.clr)) if (x.at === at) { r.name = x.name; r.ps.add(x.p); } m.set(at, r); }
+  return [...m.values()].sort((a, b) => b.at - a.at);
+}
+const clrRec = (k) => k + ' record' + (k === 1 ? '' : 's');
+const clrList = (ks) => ks.map((k) => clrName(k) + (k[0] === 's' ? ' (cold storage)' : ' (commissary)')).join(', ');
+const clrPicked = (P = clrPlaces()) => { const ok = [...P.s, ...P.c].filter((x) => x.n).map((x) => x.k); return (U.plPick ?? []).filter((k) => ok.includes(k)); };
+function placeResetCard() {
+  if (!isAdmin()) return '';
+  const P = clrPlaces(), pick = clrPicked(P), step = pick.length ? U.plReset || 0 : 0, dis = step ? 'disabled' : '', past = clrPast();
+  const box = 'width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--brand)';
+  const tbl = (t, l, kind) => { const can = l.filter((x) => x.n), all = can.length > 0 && can.every((x) => pick.includes(x.k));
+    return `<div style="flex:1 1 320px;min-width:0"><div class="scroll"><table class="stk" aria-label="${t}"><thead><tr><th><label style="display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer"><input type="checkbox" style="${box}" data-chg="plAll" data-v="${kind}" ${all ? 'checked' : ''} ${dis || (can.length ? '' : 'disabled')}><span>${t} (all)</span></label></th><th class="r">Records</th><th class="r">On hand</th></tr></thead><tbody>${l.map((x) => `<tr><td><label style="display:flex;gap:8px;align-items:center;min-height:34px;cursor:pointer"><input type="checkbox" style="${box}" data-chg="plPick" data-v="${esc(x.k)}" ${pick.includes(x.k) ? 'checked' : ''} ${dis || (x.n ? '' : 'disabled')}><span>${esc(x.p)}${x.off ? ' <span class="tiny">(no longer on the list)</span>' : ''}</span></label></td><td class="r">${x.n}</td><td class="r">${esc([Math.abs(x.g) > 0.5 || !(Math.abs(x.q) > 1e-9) ? kg(x.g) : '', Math.abs(x.q) > 1e-9 ? cnum(x.q) + ' units' : ''].filter(Boolean).join(' + '))}</td></tr>`).join('') || '<tr><td colspan="3">None yet.</td></tr>'}</tbody></table></div></div>`; };
+  const set = new Set(pick), hit = pick.length ? clrAll().filter(([, , l]) => l.some((x) => set.has(x[1]))) : [];
+  const parts = Object.entries(CLR_COLLS).map(([c, l]) => { const k = hit.filter((x) => x[0] === c).length; return k ? `${k} ${l[k === 1 ? 0 : 1]}` : ''; }).filter(Boolean).join(', ');
+  const both = hit.filter(([, , l]) => l[0]?.[0] !== 'all' && l.some((x) => !set.has(x[1]))).length, no = '<button class="btn" data-act="plResetNo">Cancel</button>';
+  const ask = step === 1 ? `<div class="note" style="margin-top:10px"><b>Clear all data of ${esc(clrList(pick))}?</b><br>${clrRec(hit.length)} (${esc(parts)}), Tuna and Non-Tuna, leave every screen of ${pick.length === 1 ? 'this place' : 'these places'} for everyone, and ${pick.length === 1 ? 'its' : 'their'} stock starts at zero.${both ? ` ${both} of them ${both === 1 ? 'is a move' : 'are moves'} to or from another place: ${both === 1 ? 'it stays' : 'they stay'} on record there, so the stock of the other place does not change.` : ''} Hidden, not deleted: you can restore them here.</div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="plResetYes">Yes, clear</button>${no}</div>`
+    : step === 2 ? `<div class="note" style="margin-top:10px"><b>Are you sure?</b> ${esc(clrList(pick))} will start empty.</div>${loanResetAdmins().length ? `<div class="field" style="margin-top:8px;max-width:320px"><label for="pl-reset-pw">Administrator password</label><input id="pl-reset-pw" type="password" autocomplete="current-password" placeholder="Enter the Administrator password"></div><div class="row" style="margin-top:8px"><button class="btn danger" data-act="plResetYes" ${U.plBusy ? 'disabled' : ''}>${U.plBusy ? 'Checking…' : 'Clear now'}</button>${no}</div>`
+      : `<div class="note" style="margin-top:8px">This can only be cleared with the Administrator password, and no Administrator has a password yet. Set one in Settings › Users first.</div><div class="row" style="margin-top:8px">${no}</div>`}` : '';
+  return `<div class="card noprint" style="margin:22px 0 14px"><h3 style="font-size:15px;margin-bottom:4px">Clear all data · per cold storage and per commissary</h3>
+    <div class="tiny" style="margin-bottom:8px">Administrator only, and it needs the Administrator password. Tick the places to empty: their stock in, deliveries, productions, stock counts and orders, Tuna and Non-Tuna. The places themselves, suppliers, products, prices and users stay.</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">${tbl('Cold storages', P.s, 's')}${tbl('Commissaries', P.c, 'c')}</div>
+    ${step ? ask : `<div class="row" style="margin-top:10px"><button class="btn danger" data-act="plResetAsk" ${pick.length ? '' : 'disabled'}>${pick.length ? `Clear all data of ${pick.length === 1 ? esc(clrName(pick[0])) : pick.length + ' places'}…` : 'Clear all data…'}</button>${pick.length ? '' : '<span class="tiny">Tick at least one place.</span>'}</div>`}
+    ${past.length ? `<h3 style="font-size:14px;margin:14px 0 4px">Cleared before</h3><div class="scroll"><table class="stk" aria-label="Cleared before"><thead><tr><th>When · by</th><th>Places</th><th class="r">Records</th><th></th></tr></thead><tbody>${past.map((x) => `<tr><td>${esc(dayStamp(x.at))} · ${esc(x.name || '?')}</td><td>${esc(clrList([...x.ps]))}</td><td class="r">${x.n}</td><td class="r"><button class="btn sm" data-act="plRestore" data-v="${x.at}">Restore</button></td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+}
+async function placeResetConfirm() {
+  if (!isAdmin() || U.plReset !== 2 || U.plBusy) return;
+  if (U.pwLock && Date.now() < U.pwLock) return toast('Too many wrong passwords. Wait 30 seconds.', true);
+  const pw = $('pl-reset-pw')?.value ?? '', was = (U.plPick ?? []).join();
+  if (!pw) return toast('Enter the Administrator password to clear the data.', true);
+  U.plBusy = true; render(true);
+  let ok = false;
+  try { ok = await adminPwOk(pw); } catch { ok = false; }
+  U.plBusy = false;
+  if (!ok) {
+    U.pwFails = (U.pwFails ?? 0) + 1;
+    if (U.pwFails >= 5) { U.pwLock = Date.now() + 30000; U.pwFails = 0; render(true); return toast('Too many wrong passwords. Wait 30 seconds.', true); }
+    render(true); return toast('Wrong Administrator password. Nothing was cleared.', true);
+  }
+  U.pwFails = 0;
+  if (U.plReset !== 2 || U.tab !== 'cssum' || (U.plPick ?? []).join() !== was) return render(true);
+  stkNow(() => { clearPlaces(clrPicked(), true); render(true); });   // with the latest records of the other devices
+}
+function clearPlaces(keys, pwChecked) {
+  if (!isAdmin()) return toast('Only the Administrator can clear this data.', true);
+  if (pwChecked !== true) return toast('This data can only be cleared with the Administrator password.', true);
+  const set = new Set(keys), st = meStamp(); let n = 0; if (!set.size) return;
+  for (const [c, d0, l] of clrAll()) {
+    const hit = l.filter((x) => set.has(x[1])); if (!hit.length) continue;
+    const d = clone(d0); d.clr = { ...(d.clr ?? {}) }; for (const [f, k] of hit) d.clr[f] ??= { at: st.at, by: st.by, name: st.name, p: k };
+    if (clrGone(d)) d.cleared = { at: st.at, by: st.by, name: st.name, scope: 'place' };
+    save(c, d.id, d); n++;
+  }
+  U.plReset = 0; U.plPick = null; if (U.boEditId) { U.boEditId = null; U.boDraft = null; U.boLines = null; } if (U.ccEditId) { U.ccEditId = null; U.ccDraft = null; U.ccLines = null; } if (U.dlvEdit) dlvEditDone(); U.prEdit = null;
+  toast(`${clrList(keys)} cleared: ${clrRec(n)} hidden. Restore brings them back.`);
+}
+function restorePlaces(at) {
+  if (!isAdmin()) return toast('Only the Administrator can restore this data.', true);
+  const x = clrPast().find((r) => r.at === at); if (!x) return;
+  if (!askOk(`Restore ${clrRec(x.n)} of ${clrList([...x.ps])}, cleared ${dayStamp(x.at)}? Their stock is added to what is there now.`)) return;
+  const was = stkNeg(); let n = 0;
+  for (const c of Object.keys(CLR_COLLS)) for (const d0 of Object.values(S[c] ?? {})) {
+    if (!d0?.clr || !Object.values(d0.clr).some((r) => r.at === at)) continue;
+    const d = clone(d0); for (const [f, r] of Object.entries(d.clr)) if (r.at === at) delete d.clr[f];
+    if (!Object.keys(d.clr).length) delete d.clr; if (d.cleared?.scope === 'place' && !clrGone(d)) delete d.cleared;
+    save(c, d.id, d); n++;
+  }
+  const bad = [...stkNeg()].filter((k) => !was.has(k));
+  toast(`${clrRec(n)} restored to ${clrList([...x.ps])}.${bad.length ? ` Now below zero: ${bad.slice(0, 3).join('; ')}. Check the latest entries.` : ''}`, bad.length > 0);
+}
+
+// ===== Co@@TRP-END@@
+@@TRP-FIND@@
+naEdit': if (!tn@@TRP-REPLACE@@
+naEdit': if (clrNo(S.tunain?.[v])) return; if (!tn@@TRP-END@@
+@@TRP-FIND@@
+pe(v); break;
+    case '@@TRP-REPLACE@@
+pe(v); break;
+    case 'plResetAsk': if (isAdmin() && clrPicked().length) { U.plPick = clrPicked(); U.plReset = 1; } break;   /* patch557: Summary › Clear all data */
+    case 'plResetYes': if (!isAdmin()) break; if (U.plReset === 1) U.plReset = 2; else if (U.plReset === 2) return placeResetConfirm(); break;
+    case 'plResetNo': U.plReset = 0; U.plBusy = false; break;
+    case 'plRestore': return stkNow(() => { restorePlaces(Number(v)); render(true); });
+    case '@@TRP-END@@
+@@TRP-FIND@@
+hg === 'csPickAl@@TRP-REPLACE@@
+hg === 'plPick' || t.dataset?.chg === 'plAll') {   /* patch557: Clear all data: tick places */
+      const P = clrPlaces(), s = new Set(clrPicked(P)); for (const k of t.dataset.chg === 'plPick' ? [t.dataset.v] : P[t.dataset.v].filter((x) => x.n).map((x) => x.k)) if (t.checked) s.add(k); else s.delete(k);
+      if (!U.plReset) U.plPick = [...s]; render(true); return; }
+    if (t.dataset?.chg === 'csPickAl@@TRP-END@@
