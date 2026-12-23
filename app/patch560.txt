@@ -1,0 +1,58 @@
+@@TRP-FIND@@
+0 = U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' || U.repKind === 'ITEMS' ? 'SALES' : repK@@TRP-REPLACE@@
+0 = repK@@TRP-END@@
+@@TRP-FIND@@
+['SALES', 'Sales summary'], @@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+, ['INCOME', 'Income statement']@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+reen */
+const re@@TRP-REPLACE@@
+reen */
+/* patch560: Sales summary (with Items sold and Sales by period) and Income statement are no longer listed in Reports; an old selection opens the first report. Reports has no From / To: only Today or This month (U.repSpan). Finance > Payments keeps its From / To. */
+const re@@TRP-END@@
+@@TRP-FIND@@
+U.repKind === 'PAYMENTS' ? 'SALES' : (U.repKind ?? 'SALES')@@TRP-REPLACE@@
+REPORTS.some(([k]) => k === U.repKind) ? U.repKind : REPORTS[0][0]@@TRP-END@@
+@@TRP-FIND@@
+w()); le@@TRP-REPLACE@@
+w()); if (U.tab !== 'payrep') return { from: U.repSpan === 'month' ? monthRange(t).from : t, to: t }; le@@TRP-END@@
+@@TRP-FIND@@
+ { t.note += ` Only the first ${MAX} readings are shown; choose a shorter range or one branch.`; });
+  return out.length ? out : [{ title: 'Z-r@@TRP-REPLACE@@
+ { t.note += ` Only the first ${MAX} readings are shown; choose Today or one branch.`; });
+  return out.length ? out : [{ title: 'Z-r@@TRP-END@@
+@@TRP-FIND@@
+repCh()], MAX = 31, out = [], no@@TRP-REPLACE@@
+repCh()], MAX = branchesIn(br).length === 1 ? 93 : 31, out = [], no@@TRP-END@@
+@@TRP-FIND@@
+ose a shorter range or @@TRP-REPLACE@@
+ose Today or @@TRP-END@@
+@@TRP-FIND@@
+if (['IMPORTS', 'PERIOD', 'ITEMS'].includes(U.repKind)) U.repKind = 'SALES';   // patch529: Items sold (and Sales by period) are inside Sales summary now
+  @@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+U.repKind === 'IMPORTS' || U.repKind === 'IDPHOTO' || U.repKind === 'PERIOD' || U.repKind === 'ITEMS' ? 'SALES' : repK()@@TRP-REPLACE@@
+repK(), pay = kind === 'PAYMENTS'@@TRP-END@@
+@@TRP-FIND@@
+">${kind === 'SALES' ? `@@TRP-REPLACE@@
+">${!pay ? `@@TRP-END@@
+@@TRP-FIND@@
+iv>`}</div>
+    <div class="grid@@TRP-REPLACE@@
+iv>`}</div>
+    ${pay ? `<div class="grid@@TRP-END@@
+@@TRP-FIND@@
+today}"></div></div>
+    <div class="row@@TRP-REPLACE@@
+today}"></div></div>` : ''}
+    <div class="row@@TRP-END@@
+@@TRP-FIND@@
+<button class="btn sm" data-act="repRange" data-v="today">Today</button><button class="btn sm" data-act="repRange" data-v="month">This month</button>@@TRP-REPLACE@@
+${[['today', 'Today'], ['month', 'This month']].map(([k, l]) => { const on = !pay && (U.repSpan === 'month') === (k === 'month'); return `<button class="btn sm${on ? ' primary' : ''}" data-act="repRange" data-v="${k}"${pay ? '' : ` aria-pressed="${on}"`}>${l}</button>`; }).join('')}@@TRP-END@@
+@@TRP-FIND@@
+ange': { const t@@TRP-REPLACE@@
+ange': { if (U.tab !== 'payrep') { U.repSpan = v === 'month' ? 'month' : 'today'; break; } const t@@TRP-END@@
