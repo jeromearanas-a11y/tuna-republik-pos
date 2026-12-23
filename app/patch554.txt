@@ -1,0 +1,407 @@
+@@TRP-FIND@@
+y);
+func@@TRP-REPLACE@@
+y);
+/* patch554: the kilos of Tuna Portion a production left for Dynamite (its Dynamite (kg) column) go into the stock of Dynamite */
+const prDynS = (e) => { const b = e.source === 'PRODUCTION' ? prDynG(e) : null; return b > 0.5 ? b : 0; };
+func@@TRP-END@@
+@@TRP-FIND@@
+Q(e)); i@@TRP-REPLACE@@
+Q(e)); if (prDynS(e)) add(e.commissary, 'Dynamite', prDynS(e), 0); i@@TRP-END@@
+@@TRP-FIND@@
+[...dlvList(), ...boSentList()]) { if (e.kind === 'CS2COM') add(e.to, e.item, e.grams, e.qty); if (e.kind === 'COM2BR' || e.kind === 'COM2CS'@@TRP-REPLACE@@
+stkMoves()) { if (e.kind === 'CS2COM' || e.kind === 'COM2COM') add(e.to, e.item, e.grams, e.qty); if (dlvFromCom(e.kind)@@TRP-END@@
+@@TRP-FIND@@
+tunaStockLv()[from] ?? {}, need = {};@@TRP-REPLACE@@
+boFree(from, null), need = {};   /* patch554: less what orders reserved */@@TRP-END@@
+@@TRP-FIND@@
+h.g)} of ${it} on hand@@TRP-REPLACE@@
+Math.max(0, h.g))} of ${it} available (on hand less orders not sent yet)@@TRP-END@@
+@@TRP-FIND@@
+h.q, it)} of ${it} on hand@@TRP-REPLACE@@
+Math.max(0, h.q), it)} of ${it} available (on hand less orders not sent yet)@@TRP-END@@
+@@TRP-FIND@@
+tunaStockLv()[com] ?? {};@@TRP-REPLACE@@
+boFree(com, null);   /* patch554: less what orders reserved */@@TRP-END@@
+@@TRP-FIND@@
+and Sisig, Nuggets…@@TRP-REPLACE@@
+Sisig, Nuggets…, and the kilos left for Dynamite@@TRP-END@@
+@@TRP-FIND@@
+ l.g;
+  for (con@@TRP-REPLACE@@
+ l.g;
+  const rs = boRsv(com, null), was = {}; if (editG) for (const e of tunaEntries()) if (e.group === editG && e.commissary === com && e.grams < 0) was[tunaCanon(e.item)] = (was[tunaCanon(e.item)] ?? 0) - e.grams;   /* patch554: orders not sent yet keep their stock; an edit may still use what it used */
+  for (con@@TRP-END@@
+@@TRP-FIND@@
+g ?? 0; @@TRP-REPLACE@@
+g ?? 0, r = rs[it]?.g || 0; @@TRP-END@@
+@@TRP-FIND@@
+d.`, true); }
+  const st@@TRP-REPLACE@@
+d.`, true); if (r && g > h - r + 0.5 && g > (was[it] ?? 0)) return toast(`${rsvTxt(com, it, r, 0)}, so only ${kg(Math.max(0, h - r))} can be used. Send or cancel those orders first.`, true); }
+  const st@@TRP-END@@
+@@TRP-FIND@@
+old, ...recs].map((e) => tunaCanon(e.item))@@TRP-REPLACE@@
+[...old, ...recs].map((e) => tunaCanon(e.item)), tunaCanon('Dynamite')]@@TRP-END@@
+@@TRP-FIND@@
+es.map((e) => tunaCanon(e.item))@@TRP-REPLACE@@
+[...es.map((e) => tunaCanon(e.item)), ...(es.some(prDynS) ? [tunaCanon('Dynamite')] : [])]@@TRP-END@@
+@@TRP-FIND@@
+rved. bo@@TRP-REPLACE@@
+rved (patch554: commissary orders too). bo@@TRP-END@@
+@@TRP-FIND@@
+nst boRs@@TRP-REPLACE@@
+nst ccLive = (o) => !!o && !o.voided && !o.cleared;
+const ccSent = (o) => ccLive(o) && !!o.sentAt;
+const ccStat = (o) => (o.voided ? 'Cancelled' : ccSent(o) ? 'Sent' : 'Not sent yet');
+const ccCanSend = (o) => isHQ() || (!!ctx.user?.stkInTuna && allowedTabs().includes('commissary') && comOK(o.from));
+/* patch554: a sent commissary order as a move commissary → commissary (not saved anywhere else), like boSentList for branch orders */
+const ccSentList = () => Object.values(S.c2corder ?? {}).filter(ccSent).flatMap((o) => (o.items ?? []).filter((l) => +l.qty > 0 && boLn(l.item) === stkLine()).map((l, i) => ({ id: 'cc:' + o.id + ':' + i, bo: o.id, group: 'cc:' + o.id, kind: 'COM2COM', from: o.from, to: o.to, item: l.item, ...(l.unit === 'kg' ? { grams: Math.round(l.qty * 1000), qty: null } : { grams: 0, qty: +l.qty }), date: o.sentDate || o.date, ref: 'Commissary order', createdAt: o.sentAt, byName: o.sentByName || '' })));
+const stkMoves = () => [...dlvList(), ...boSentList(), ...ccSentList()];   /* patch554: every move that is not a stock-in or a production */
+const ccRsv = (com, skip = null, m = {}) => { for (const o of Object.values(S.c2corder ?? {})) if (ccLive(o) && !ccSent(o) && o.from === com && o.id !== skip) for (const l of o.items ?? []) { const r = (m[withLine(boLn(l.item), () => tunaCanon(l.item))] ??= { g: 0, q: 0 }); if (l.unit === 'kg') r.g += Math.round((+l.qty || 0) * 1000); else r.q += +l.qty || 0; } return m; };   /* patch554: commissary orders not sent yet also reserve the stock of the commissary they come from */
+const boRs@@TRP-END@@
+@@TRP-FIND@@
+ => { const m = {}; for (const o o@@TRP-REPLACE@@
+ => { const m = ccRsv(com, skip); for (const o o@@TRP-END@@
+@@TRP-FIND@@
+out; };
+function@@TRP-REPLACE@@
+out; };
+const rsvAmt = (it, r) => withLine(boLn(it), () => csAmt(r.g, r.q, it));   /* patch554 */
+const rsvTxt = (com, it, g, q) => `${rsvAmt(it, { g, q })} of ${it} at ${com} is reserved for orders not sent yet`;
+/* patch554: Summary and Commissary Stock-in: on hand, reserved (orders not sent yet) and available, per commissary and item of the line shown */
+function csRsvRows(coms) {
+  const lv = tunaStockLv(), out = [];
+  for (const com of coms) for (const [it, r] of Object.entries(boRsv(com, null))) { if (boLn(it) !== stkLine() || !(r.g || r.q)) continue; const h = lv[com]?.[it] ?? { g: 0, q: 0 }, kgO = !r.q, qO = !r.g; out.push({ com, it, on: csAmt(qO ? 0 : h.g, kgO ? 0 : h.q, it), rs: csAmt(r.g, r.q, it), av: csAmt(qO ? 0 : h.g - r.g, kgO ? 0 : h.q - r.q, it), neg: (r.g > 0 && h.g < r.g - 0.5) || (r.q > 0 && h.q < r.q - 1e-9), g: r.g }); }
+  return out.sort((a, b) => coms.indexOf(a.com) - coms.indexOf(b.com) || b.g - a.g || a.it.localeCompare(b.it));
+}
+function csRsvTable(l) {
+  if (!l.length) return ''; const g = l.reduce((t, x) => t + x.g, 0);
+  return `<h3 style="font-size:14px;margin:12px 0 2px">Reserved for orders not sent yet${g ? ' · ' + kg(g) : ''}</h3><div class="tiny" style="margin:0 0 6px">Still on hand above. Approved branch orders and commissary orders keep this stock until Send is pressed. Available = on hand − reserved.</div><div class="scroll"><table class="stk" aria-label="Reserved for orders not sent yet"><thead><tr><th>Commissary</th><th>Item</th><th class="r">On hand</th><th class="r">Reserved</th><th class="r">Available</th></tr></thead><tbody>${l.map((x) => `<tr><td>${esc(x.com)}</td><td>${esc(x.it)}</td><td class="r">${esc(x.on)}</td><td class="r">${esc(x.rs)}</td><td class="r" style="font-weight:600${x.neg ? ';color:var(--alert)' : ''}">${esc(x.av)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function@@TRP-END@@
+@@TRP-FIND@@
+' ? boLv(com) : @@TRP-REPLACE@@
+' ? boFree(com, U.ccEditId || '') : @@TRP-END@@
+@@TRP-FIND@@
+oLv(com);
+    ret@@TRP-REPLACE@@
+oLv(com), lva = { ...lv }; for (const [it, r] of Object.entries(ccRsv(com))) lva[it] = { g: (lv[it]?.g || 0) - r.g, q: (lv[it]?.q || 0) - r.q };   /* patch554: less what commissary orders reserved */
+    ret@@TRP-END@@
+@@TRP-FIND@@
+(0, lv[r.i@@TRP-REPLACE@@
+(0, lva[r.i@@TRP-END@@
+@@TRP-FIND@@
+boAvail(lv, r.it) @@TRP-REPLACE@@
+boAvail(lva, r.it) @@TRP-END@@
+@@TRP-FIND@@
+now − wh@@TRP-REPLACE@@
+now (less what commissary orders reserved) − wh@@TRP-END@@
+@@TRP-FIND@@
+A record only: stock is not changed@@TRP-REPLACE@@
+patch554: an order reserves the stock at From; Send (sentAt) moves it from From to To (ccSentList)@@TRP-END@@
+@@TRP-FIND@@
+ return o && !o.voided && ccCa@@TRP-REPLACE@@
+ return ccLive(o) && !ccSent(o) && ccCa@@TRP-END@@
+@@TRP-FIND@@
+filter(([k]) => k !== 'Status' || o.voided).@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+ k, v])]@@TRP-REPLACE@@
+ k, k === 'Status' && !o.voided ? ccStat(o) + (ccSent(o) ? ' by ' + (o.sentByName || '?') + ' · ' + stampText(o.sentAt) : '') : v])]@@TRP-END@@
+@@TRP-FIND@@
+boStat(ed))}). Save changes keeps its status; the@@TRP-REPLACE@@
+ccStat(ed))}). The@@TRP-END@@
+@@TRP-FIND@@
+hem.</p>@@TRP-REPLACE@@
+hem. The order reserves the stock at From. Press Send when it leaves: the stock goes out of From and into To, so do not record it again in Commissary Stock-in.</p>@@TRP-END@@
+@@TRP-FIND@@
+m ? tunaStockLv()[com] ?? {} : n@@TRP-REPLACE@@
+m ? boFree(com, U.ccEditId || '') : n@@TRP-END@@
+@@TRP-FIND@@
+` · On hand ${b@@TRP-REPLACE@@
+` · Available ${b@@TRP-END@@
+@@TRP-FIND@@
+On hand = stock at ${esc(com)} now@@TRP-REPLACE@@
+Available = stock at ${esc(com)} now, less orders not sent yet@@TRP-END@@
+@@TRP-FIND@@
+Total', 'Notes / by'];   // patch405: no Status@@TRP-REPLACE@@
+Status', 'Total', 'Notes / by'];   /* patch554: Status = Not sent yet / Sent / Cancelled */@@TRP-END@@
+@@TRP-FIND@@
+ext(l)}`), boTot@@TRP-REPLACE@@
+ext(l)}`), ccStat(o) + (ccSent(o) && o.sentDate ? ' ' + o.sentDate : ''), boTot@@TRP-END@@
+@@TRP-FIND@@
+Products</th><th@@TRP-REPLACE@@
+Products</th><th>Status</th><th@@TRP-END@@
+@@TRP-FIND@@
+;opacity:.55' : o.appr === 'NO' ? 'opacity:.65' : ''}${U.c@@TRP-REPLACE@@
+;opacity:.55' : ''}${U.c@@TRP-END@@
+@@TRP-FIND@@
+o))}</div>` : ''}</td>
+      <td@@TRP-REPLACE@@
+o))}</div>` : ''}</td>
+      <td style="min-width:130px"><b style="white-space:nowrap;color:${o.voided ? 'var(--muted)' : ccSent(o) ? 'var(--good)' : 'var(--warn)'}">${ccSent(o) ? '✓ ' : ''}${esc(ccStat(o))}</b>${ccSent(o) ? `<div class="tiny">by ${esc(o.sentByName || '?')} · ${esc(stampText(o.sentAt))}</div>` : o.voided ? '' : `<div class="tiny">stock reserved at ${esc(o.from)}</div>`}</td>
+      <td@@TRP-END@@
+@@TRP-FIND@@
+">${!o.voided && @@TRP-REPLACE@@
+">${ccSent(o) && isHQ() ? `<button class="btn sm" data-act="ccUnsend" data-v="${esc(o.id)}" aria-label="Undo the send of the order of ${esc(o.to)} for ${esc(o.date)}">Undo send</button>` : ''}${!o.voided && !ccSent(o) && ccCanSend(o) ? `<button class="btn sm primary" data-act="ccSend" data-v="${esc(o.id)}" aria-label="Send the order of ${esc(o.to)} for ${esc(o.date)}">Send</button> ` : ''}${!o.voided && !ccSent(o) && @@TRP-END@@
+@@TRP-FIND@@
+ct="ccExpOpen">Ex@@TRP-REPLACE@@
+ct="ccoExpOpen">Ex@@TRP-END@@
+@@TRP-FIND@@
+0)
+function ccExpModal() {
+  const@@TRP-REPLACE@@
+0)
+function ccoExpModal() {
+  const@@TRP-END@@
+@@TRP-FIND@@
+'s'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="ccXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tin@@TRP-REPLACE@@
+'s'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="ccoXlsx"${off}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tin@@TRP-END@@
+@@TRP-FIND@@
+er Total and Not@@TRP-REPLACE@@
+er Total, Status and Not@@TRP-END@@
+@@TRP-FIND@@
+ion ccXlsx() {@@TRP-REPLACE@@
+ion ccoXlsx() {@@TRP-END@@
+@@TRP-FIND@@
+? r[5] : @@TRP-REPLACE@@
+? r[4] : '', i === 0 ? r[6] : @@TRP-END@@
+@@TRP-FIND@@
+al (PHP)', 'Note@@TRP-REPLACE@@
+al (PHP)', 'Status', 'Note@@TRP-END@@
+@@TRP-FIND@@
+, '']] }@@TRP-REPLACE@@
+, '', '']] }@@TRP-END@@
+@@TRP-FIND@@
+lv = tunaStockLv()[from] ?? {}, tot = {}, kgT = {};   // not available at the From commissary (none on hand) or more than it has: not placed
+    for (const l of lines) { if (l.unit === 'kg') kgT[l.item] = (kgT[l.item] ?? 0) + l.qty; else tot[l.item] = (tot[l.item] ?? 0) + l.qty; }
+    for (const [it, k] of Object.entries(kgT)) { const g = Math.max(0, lv[tunaCanon(it)]?.g || 0), need = k * 1000; if (need > g + 0.5) return toast(`${it}: only ${kg(g)} on hand at ${from}; this order needs ${kg(need)}.`, true); }
+    for (const [it, q] of Object.entries(tot)) { const a = boAvail(lv, it); if (a === 0) return toast(boHas(lv, it) ? `No ${boUnitText(it)} of ${it} ready at ${from}. Order it per kilo, or record its production first.` : `${it} is not available at ${from} (none on hand). Remove it to place the order.`, true); if (a != null && q > a) return toast(`${it}: only ${boQtyText(a, it)} available at ${from}; you ordered ${boQtyText(q, it)}.`, true); } }@@TRP-REPLACE@@
+low = boShort(lines, boFree(from, U.ccEditId || '')); if (low.length) return toast(`Not enough at ${from}. ${low.join('; ')}.`, true); }   /* patch554: on hand less what orders not sent yet reserved */@@TRP-END@@
+@@TRP-FIND@@
+ || !ccCanVoid(o0)) { U.ccEditId = null; render(true); return toast(@@TRP-REPLACE@@
+ || ccSent(o0) || !ccCanVoid(o0)) { U.ccEditId = null; U.ccLines = null; U.ccDraft = null; render(true); return toast(o0 && ccSent(o0) ? 'That order was already sent, so it can no longer be edited. Undo the send first.' : @@TRP-END@@
+@@TRP-FIND@@
+true); }
+    con@@TRP-REPLACE@@
+true); }
+    if (U.ccEditVer && U.ccEditVer !== verOf(o0)) { U.ccEditId = null; U.ccLines = null; U.ccDraft = null; render(true); return toast('That order ' + VER_MSG, true); }   /* patch554 */
+    con@@TRP-END@@
+@@TRP-FIND@@
+ext(o)}.`);
+}
+functi@@TRP-REPLACE@@
+ext(o)}. Its stock is reserved at ${from}. Press Send when it leaves.`);
+}
+function sendComOrder(id, on) {   /* patch554: Commissary orders › Send (the stock leaves From and goes into To) / Undo send (Head Office) */
+  const o0 = S.c2corder?.[id]; if (!ccLive(o0)) return;
+  const what = (o0.items ?? []).filter((l) => +l.qty > 0).map((l) => `${boQtyText(l.qty, l.item, boLnUnit(l))} ${l.item}`).join(', '), st = meStamp(), o = clone(o0);
+  if (!on) {
+    if (!needHQ() || !ccSent(o0)) return;
+    for (const k of ['sentAt', 'sentBy', 'sentByName', 'sentDate']) delete o[k]; Object.assign(o, { unsentAt: st.at, unsentBy: st.by, unsentByName: st.name });
+    for (const ln of ['TUNA', 'NT']) { const bad = withLine(ln, () => { const l = stkBelow('c2corder', { [id]: o }); return l.length ? stkBelowTxt(l) : ''; }); if (bad) return toast(`Not undone: this would leave ${bad}. Part of it was already moved or used; correct that first.`, true); }
+    if (!askOk(`Undo the send from ${o0.from} to ${o0.to} (${o0.date})? ${what} goes out of the stock of ${o0.to} and back into ${o0.from}, where it stays reserved.`)) return;
+    save('c2corder', id, o); return toast(`Send undone: ${what} is back at ${o0.from}.`);
+  }
+  if (!ccCanSend(o0)) return toast('Only Head Office, or a person of the From commissary allowed to record stock in, can send this order.', true);
+  if (ccSent(o0)) return toast('This order was already sent.', true);
+  if (![o0.from, o0.to].every((c) => commissaryList().includes(c))) return toast('One of its commissaries is no longer on the list. Edit the order first.', true);
+  const low = boShort(o0.items, boLv(o0.from)); if (low.length) return toast(`Not sent: not enough at ${o0.from}. ${low.join('; ')}. Record the stock or production first, or edit the order.`, true);
+  if (!askOk(`Send this order from ${o0.from} to ${o0.to} (${o0.date})? ${what} goes out of the stock of ${o0.from} and into ${o0.to}. If it was already recorded in Commissary Stock-in, cancel this order instead.`)) return;
+  Object.assign(o, { sentAt: st.at, sentBy: st.by, sentByName: st.name, sentDate: dayKey(st.at) });
+  save('c2corder', id, o); if (U.ccEditId === id) { U.ccEditId = null; U.ccLines = null; U.ccDraft = null; render(true); }
+  toast(`Sent to ${o.to}: ${what}. The stock moved from ${o.from}.`);
+}
+functi@@TRP-END@@
+@@TRP-FIND@@
+der.', true);
+  if (!askOk(`Cancel the c@@TRP-REPLACE@@
+der.', true);
+  if (ccSent(o0)) return toast('This order was already sent. Undo the send first.', true);   /* patch554 */
+  if (!askOk(`Cancel the c@@TRP-END@@
+@@TRP-FIND@@
+  const comF = l@@TRP-REPLACE@@
+  const dir0 = boDirect().filter((o) => (cur ? o.commissary === cur : comOK(o.commissary)) && (!mine || o.branch === mine));   /* patch554 */
+  const comF = l@@TRP-END@@
+@@TRP-FIND@@
+boFDate : '';
+  const comOpts = [...new Set(pool.map((o) => o.commissary).filter(Boolean))].@@TRP-REPLACE@@
+boFDate : '';
+  const comOpts = [...new Set([...pool, ...dir0].map((o) => o.commissary).filter(Boolean))].@@TRP-END@@
+@@TRP-FIND@@
+U.boFCom : '';
+  const brOpts = [...new Set(pool.filter((o) => !fCom || o.commissary === fCo@@TRP-REPLACE@@
+U.boFCom : '';
+  const brOpts = [...new Set([...pool, ...dir0].filter((o) => !fCom || o.commissary === fCo@@TRP-END@@
+@@TRP-FIND@@
+Branch : '';
+  const sho@@TRP-REPLACE@@
+Branch : '';
+  const inF = (o) => (!fCom || o.commissary === fCom) && (!fBr || o.branch === fBr) && (!fDate || o.date === fDate);
+  const sho@@TRP-END@@
+@@TRP-FIND@@
+</div>`}
+    ${O@@TRP-REPLACE@@
+</div>`}${boDirBox(dir0.filter(inF), shown.filter(boSent))}
+    ${O@@TRP-END@@
+@@TRP-FIND@@
+ + name); });
+}
+function saveBra@@TRP-REPLACE@@
+ + name); });
+}
+/* patch554: Cold Storage › Deliveries › Commissary → Branch, recorded without a branch order: shown in Branch Order/Stock out too, so its
+   stock out is the same as in Summary. One entry per delivery (Tuna and Non-Tuna together, like the orders). */
+function boDirect() {
+  const m = {}; for (const ln of ['TUNA', 'NT']) withLine(ln, () => { for (const e of dlvList()) if (e.kind === 'COM2BR') (m[e.group ?? e.id] ??= { date: e.date || '', branch: e.to, commissary: e.from, by: dlvBy(e), items: [] }).items.push({ item: e.item, g: e.grams || 0, q: e.qty || 0, txt: dlvAmt(e) }); });
+  return Object.values(m).sort((a, b) => b.date.localeCompare(a.date));
+}
+function boDirBox(dir, sent) {
+  const u = (l) => { const c = new Map(); let g = 0; for (const x of l) { g += x.g; if (x.q) { const k = boUnitText(x.item); c.set(k, (c.get(k) ?? 0) + x.q); } } return [g ? kg(g) : '', ...[...c].map(([k, q]) => cnum(q) + ' ' + k)].filter(Boolean).join(' + ') || '0'; };
+  const a = sent.flatMap((o) => (o.items ?? []).map((l) => ({ item: l.item, g: l.unit === 'kg' ? Math.round((+l.qty || 0) * 1000) : 0, q: l.unit === 'kg' ? 0 : +l.qty || 0 }))), b = dir.flatMap((o) => o.items);
+  if (!a.length && !b.length) return '';
+  const sum = `<div class="tiny" style="margin:0 0 14px"><b>Stock out to branches: ${esc(u([...a, ...b]))}</b> = sent orders ${esc(u(a))}, direct deliveries ${esc(u(b))}. All products, for the filters above.</div>`;
+  if (!dir.length) return sum;
+  return `<h3 style="font-size:15px;margin:0 0 2px">Direct deliveries to branches</h3><div class="tiny" style="margin-bottom:6px">Recorded in Cold Storage › Deliveries without a branch order. Not counted as ordered; their stock is already out.</div>
+    <div class="scroll" style="margin-bottom:8px"><table aria-label="Direct deliveries to branches"><thead><tr><th>Date</th><th>Branch</th><th>Commissary</th><th>Products</th><th>Ref. · by</th></tr></thead><tbody>${dir.slice(0, 40).map((o) => `<tr><td style="white-space:nowrap">${esc(o.date)}</td><td><b>${esc(branchName(o.branch))}</b></td><td>${esc(o.commissary)}</td><td>${o.items.map((x) => `<div>${esc(x.item)} <b>${esc(x.txt)}</b></div>`).join('')}</td><td class="tiny">${esc(o.by || '-')}</td></tr>`).join('')}</tbody></table></div>${dir.length > 40 ? `<div class="tiny" style="margin-bottom:8px">The latest 40 of ${dir.length}. Cold Storage › Deliveries lists all.</div>` : ''}${sum}`;
+}
+function saveBra@@TRP-END@@
+@@TRP-FIND@@
+=> !CS_CARD_HIDE.includes(s))@@TRP-REPLACE@@
+=> !csHid(s))@@TRP-END@@
+@@TRP-FIND@@
+ approved branch@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+it.`, true);
+  if (!askO@@TRP-REPLACE@@
+it.`, true);
+  if (Object.values(S.c2corder ?? {}).some((o) => ccLive(o) && !ccSent(o) && o.to === name)) return toast(`${name} still has commissary orders on the way to it. Send or cancel them first, then remove it.`, true);   /* patch554 */
+  if (!askO@@TRP-END@@
+@@TRP-FIND@@
+ }, 1); }   /* p@@TRP-REPLACE@@
+ }, 1); if (prDynS(e)) put(e.commissary, { ...e, item: 'Dynamite', grams: prDynS(e), boxes: null, qty: null }, 1); }   /* p@@TRP-END@@
+@@TRP-FIND@@
+[...dlvList(), ...boSentList()]) { if (e.kind === 'CS2COM') put(e.to, e, 1); if (e.kind === 'COM2BR' || e.kind === 'COM2CS'@@TRP-REPLACE@@
+stkMoves()) { if (e.kind === 'CS2COM' || e.kind === 'COM2COM') put(e.to, e, 1); if (dlvFromCom(e.kind)@@TRP-END@@
+@@TRP-FIND@@
+const csCardShow = (s) => !CS_CARD_HIDE.includes@@TRP-REPLACE@@
+const csHid = (s) => CS_CARD_HIDE.includes(s) && !Object.keys(csStockLv()[s] ?? {}).length;   /* patch554: left out only while it has no stock records, so the tables always add up to the Grand Total */
+const csCardShow = (s) => !csHid@@TRP-END@@
+@@TRP-FIND@@
+ot)), ti@@TRP-REPLACE@@
+ot)), rsv: w === 'com' ? csRsvRows(cols.map(([c]) => c)) : [], ti@@TRP-END@@
+@@TRP-FIND@@
+)}</tbody></table></div></div>`;
+}
+function ccEx@@TRP-REPLACE@@
+)}</tbody></table></div>${csRsvTable(d.rsv)}</div>`;
+}
+function ccEx@@TRP-END@@
+@@TRP-FIND@@
+4])]] : @@TRP-REPLACE@@
+4])], []] : []),
+    ...(d.rsv.length ? [[{ b: 'Reserved for orders not sent yet (still on hand above)' }], ['Commissary', 'Item', 'On hand', 'Reserved', 'Available'].map((h) => ({ b: h })), ...d.rsv.map((x) => [x.com, x.it, x.on, x.rs, x.av])] : @@TRP-END@@
+@@TRP-FIND@@
+, startY: 72, theme: 'gr@@TRP-REPLACE@@
+, startY: 72, theme: 'grid', margin: { left: M, right: M }, styles: { fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] }, headStyles: { fillColor: [245, 160, 74], textColor: 20, fontStyle: 'bold' } });
+  if (d.rsv.length) doc.autoTable({ head: [['Reserved for orders not sent yet', 'Item', 'On hand', 'Reserved', 'Available']], body: d.rsv.map((x) => [x.com, x.it, x.on, x.rs, x.av].map(clean)), startY: doc.lastAutoTable.finalY + 16, theme: 'gr@@TRP-END@@
+@@TRP-FIND@@
+2CS';   /@@TRP-REPLACE@@
+2CS' || k === 'COM2COM';   /* patch554: COM2COM = a sent commissary order (not a choice in New delivery) */   /@@TRP-END@@
+@@TRP-FIND@@
+wn)
+cons@@TRP-REPLACE@@
+wn)
+const DLV_ALL = [...DLV_KINDS, ['COM2COM', 'Commissary → Commissary']];   /* patch554: the list, its filter and exports */
+cons@@TRP-END@@
+@@TRP-FIND@@
+ && kind === 'CS2COM') ? @@TRP-REPLACE@@
+ && (kind === 'CS2COM' || kind === 'COM2COM')) ? @@TRP-END@@
+@@TRP-FIND@@
+tunaStockLv()[from]?.[tunaCanon(it)];@@TRP-REPLACE@@
+boFree(from, null)[tunaCanon(it)];   /* patch554: less what orders reserved */@@TRP-END@@
+@@TRP-FIND@@
+) ? tunaStockLv() : c@@TRP-REPLACE@@
+) ? { [place]: boFree(place, null) } : c@@TRP-END@@
+@@TRP-FIND@@
+han on hand.'; @@TRP-REPLACE@@
+han available.'; @@TRP-END@@
+@@TRP-FIND@@
+s : [{}];
+  cons@@TRP-REPLACE@@
+s : [{}], rs = dlvFromCom(kind) && f ? boRsv(f, null) : {};
+  cons@@TRP-END@@
+@@TRP-FIND@@
+'Now at'@@TRP-REPLACE@@
+'Now at' : dlvFromCom(kind) ? 'Available at'@@TRP-END@@
+@@TRP-FIND@@
+m))}</b> <span d@@TRP-REPLACE@@
+m))}</b>${rs[tunaCanon(l.item)] ? ` · ${esc(rsvAmt(l.item, rs[tunaCanon(l.item)]))} reserved for orders not sent yet` : ''} <span d@@TRP-END@@
+@@TRP-FIND@@
+ing on hand at @@TRP-REPLACE@@
+ing ${dlvFromCom(kind) ? 'available' : 'on hand'} at @@TRP-END@@
+@@TRP-FIND@@
+|| 0;
+  }
+  cons@@TRP-REPLACE@@
+|| 0;
+  }
+  if (dlvFromCom(kind)) { const rs = boRsv(d.from, null); for (const x of Object.values(need)) { const k = tunaCanon(x.it), r = rs[k]; if (!r) continue; const [g, q] = dlvOnHand(kind, d.from, x.it), [bg, bq] = dlvBack(kind, d.from, x.it);   /* patch554: stock reserved for orders stays for them */
+    if ((r.g && x.g > g + 0.5 && x.g > bg) || (r.q && x.q > q + 1e-9 && x.q > bq)) return toast(`Not saved: ${rsvTxt(d.from, k, r.g, r.q)}, so only ${dlvHandTxt(Math.max(0, g), Math.max(0, q), x.it)} is available. If this delivery is one of those orders, press Send on the order instead.`, true); } }
+  cons@@TRP-END@@
+@@TRP-FIND@@
+[...dlvList(), ...boSentList()]@@TRP-REPLACE@@
+stkMoves()@@TRP-END@@
+@@TRP-FIND@@
+ies(DLV_KINDS), p@@TRP-REPLACE@@
+ies(DLV_ALL), p@@TRP-END@@
+@@TRP-FIND@@
+ies(DLV_KINDS), s@@TRP-REPLACE@@
+ies(DLV_ALL), s@@TRP-END@@
+@@TRP-FIND@@
+'<td class="tiny">Sent in Branch Order/Stock out</td>'@@TRP-REPLACE@@
+`<td class="tiny">Sent in ${e.kind === 'COM2COM' ? 'Commissary Orders' : 'Branch Order/Stock out'}</td>`@@TRP-END@@
+@@TRP-FIND@@
+ies(DLV_KINDS), i@@TRP-REPLACE@@
+ies(DLV_ALL), i@@TRP-END@@
+@@TRP-FIND@@
+y', DLV_KINDS.map@@TRP-REPLACE@@
+y', DLV_ALL.map@@TRP-END@@
+@@TRP-FIND@@
+ies(DLV_KINDS), n@@TRP-REPLACE@@
+ies(DLV_ALL), n@@TRP-END@@
+@@TRP-FIND@@
+ies(DLV_KINDS), l@@TRP-REPLACE@@
+ies(DLV_ALL), l@@TRP-END@@
+@@TRP-FIND@@
+m.kind === 'ccExp') html = ccExpModal();   // patch4@@TRP-REPLACE@@
+m.kind === 'ccoExp') html = ccoExpModal();   /* patch554: own name; it opened the consolidated stock Export */   // patch4@@TRP-END@@
+@@TRP-FIND@@
+se 'ccExpOpen': return openModal({ kind: 'ccExp' })@@TRP-REPLACE@@
+se 'ccoExpOpen': return openModal({ kind: 'ccoExp' })@@TRP-END@@
+@@TRP-FIND@@
+ccXlsx': if (U.modal?.kind === 'ccExp@@TRP-REPLACE@@
+ccoXlsx': if (U.modal?.kind === 'ccoExp@@TRP-END@@
+@@TRP-FIND@@
+urn ccXlsx();
+@@TRP-REPLACE@@
+urn ccoXlsx();
+@@TRP-END@@
+@@TRP-FIND@@
+df': if (U.modal?.kind === 'ccExp') { U.modal = null; renderM@@TRP-REPLACE@@
+df': if (U.modal?.kind === 'ccoExp') { U.modal = null; renderM@@TRP-END@@
+@@TRP-FIND@@
+saveComOrder();
+    case 'ccVoid': return voidComOrder(v)@@TRP-REPLACE@@
+stkNow(saveComOrder);
+    case 'ccVoid': return stkNow(() => voidComOrder(v));
+    case 'ccSend': return stkNow(() => sendComOrder(v, true));   /* patch554 */
+    case 'ccUnsend': return stkNow(() => sendComOrder(v, false))@@TRP-END@@
+@@TRP-FIND@@
+U.ccEditId = v@@TRP-REPLACE@@
+if (ccSent(o)) return toast('This order was already sent. Undo the send first.', true);
+      U.ccEditId = v; U.ccEditVer = verOf(o)@@TRP-END@@
