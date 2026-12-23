@@ -1,0 +1,60 @@
+@@TRP-FIND@@
+r)}
+@med@@TRP-REPLACE@@
+r)}
+/* patch558: Sales Report window: three columns fit a phone */
+@media(max-width:640px){.srwin table{font-size:13px}.srwin th,.srwin td{padding-left:4px;padding-right:4px}.srwin th{font-size:11px;letter-spacing:0}.srwin td:first-child{white-space:normal}}
+@med@@TRP-END@@
+@@TRP-FIND@@
+nly ? '' : `<button clas@@TRP-REPLACE@@
+nly ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap">${kind === 'SALES' ? `<button class="btn sm" data-act="srOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print Sales Report</button>` : ''}<button clas@@TRP-END@@
+@@TRP-FIND@@
+ort</button>`}</div>
+   @@TRP-REPLACE@@
+ort</button></div>`}</div>
+   @@TRP-END@@
+@@TRP-FIND@@
+iv>`;
+}
+const re@@TRP-REPLACE@@
+iv>`;
+}
+/* patch558: Reports > Sales summary > Print Sales Report: branch name, gross sales and average sales per day for the dates, branch and orders chosen on screen, in a window over the page. Average = gross sales / calendar days, the same rule as the Monthly Sales pop-up. */
+function srData() {
+  const { from, to } = reportRange(), br = reportBranch(), orders = chOrders(allOrders(), repCh()), a = aggregatePeriod(orders, from, to, br), days = previousRange(from, to).days, avg = (c) => divRound(c, days);
+  const rows = Object.keys(a.byBranch).map((b) => [b, aggregatePeriod(orders, from, to, b).grossCents]).sort((x, y) => y[1] - x[1]).map(([b, c]) => ({ b, c, avg: avg(c) }));
+  return { rows, days, total: a.grossCents, avg: avg(a.grossCents), none: branchesIn(br).filter((b) => !(b in a.byBranch)), scope: `${daySpan(from, to)} · ${br ? branchName(br) : 'All branches'}${repCh() === 'ALL' ? '' : ' · ' + CH_LABEL[repCh()]}` };
+}
+function srTable(d, stick) {   /* stick: on screen the headings and the Total stay in view while the branches scroll */
+  const s = 'white-space:nowrap', th = stick ? 'position:sticky;top:0;background:var(--surface)' : '', t0 = stick ? 'position:sticky;bottom:0;background:var(--surface)' : '', tf = s + ';' + t0;
+  return `<table><thead><tr><th style="${th}">Branch Name</th><th class="r" style="${th}">Gross Sales</th><th class="r" style="${th}">Ave. Sales/day</th></tr></thead><tbody>${d.rows.map((x) => `<tr><td>${esc(branchName(x.b))}</td><td class="r" style="${s}">${peso(x.c)}</td><td class="r" style="${s}">${peso(x.avg)}</td></tr>`).join('')}</tbody>${d.rows.length > 1 ? `<tfoot style="display:table-row-group"><tr><td style="${t0}"><b>Total · ${d.rows.length} branches</b></td><td class="r" style="${tf}"><b>${peso(d.total)}</b></td><td class="r" style="${tf}"><b>${peso(d.avg)}</b></td></tr></tfoot>` : ''}</table>`;
+}
+const srNote = (d) => `${d.none.length ? `<div class="tiny" style="margin-top:8px"><b>No sales in this period:</b> ${d.none.map((b) => esc(branchName(b))).join(', ')}</div>` : ''}<div class="tiny" style="margin-top:8px">Gross sales are menu prices before discounts, from paid orders. Ave. Sales/day = gross sales ÷ ${d.days} day${d.days === 1 ? '' : 's'}.</div>`;
+function srModal() {
+  const d = srData(), n = d.rows.length;
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-modal="true" aria-label="Sales Report"><div><h2 style="font-size:18px">Sales Report</h2><div class="tiny">${esc(d.scope)}</div></div>
+    ${n ? `<div class="scroll srwin" style="overflow:auto;min-height:160px" tabindex="0" role="region" aria-label="Sales per branch">${srTable(d, true)}</div><div>${srNote(d)}</div>` : '<div class="empty">No sales in this period.</div>'}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button>${n ? '<button class="btn primary grow" data-act="srPrint">Print</button>' : ''}</div></div></div>`;
+}
+function srPrint() {
+  const d = srData(), doc = globalThis.document; if (!doc?.body) return;
+  if (!d.rows.length) return toast('No sales in this period to print.', true);
+  doc.getElementById('printone')?.remove();
+  const box = doc.createElement('div'); box.id = 'printone';
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Sales Report</b><div class="tiny" style="margin-bottom:10px">${esc(d.scope)} · printed ${esc(dayStamp(Date.now()))}</div>${srTable(d).replace('<table>', '<table style="font-size:11.5px;line-height:1.15">')}${srNote(d)}`;
+  doc.body.appendChild(box);
+  const clear = () => box.remove(); globalThis.addEventListener?.('afterprint', clear, { once: true }); setTimeout(clear, 60000);
+  printNow('one');
+}
+const re@@TRP-END@@
+@@TRP-FIND@@
+nd === 'dashExp'@@TRP-REPLACE@@
+nd === 'salesRep') html = srModal();
+    else if (m.kind === 'dashExp'@@TRP-END@@
+@@TRP-FIND@@
+xport' });
+    c@@TRP-REPLACE@@
+xport' });
+    case 'srOpen': return openModal({ kind: 'salesRep' });
+    case 'srPrint': if (U.modal?.kind !== 'salesRep') return; return srPrint();
+    c@@TRP-END@@
