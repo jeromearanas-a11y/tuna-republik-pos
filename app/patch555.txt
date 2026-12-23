@@ -1,0 +1,80 @@
+@@TRP-FIND@@
+g || n.q > q + 1e-9) low.push(`${it} (${csAmt(g, q, it)} there)`); }
+    if (low.length && !askOk(`${extra.storage} has less on hand than this stock in of ${low.join(', ')}, so its stock goes below zero. Record it anyway?`)) return;@@TRP-REPLACE@@
+Math.max(0, g) + 0.5 || n.q > Math.max(0, q) + 1e-9) low.push(`${it}: ${csAmt(n.g, n.q, it)} needed, ${csAmt(Math.max(0, g), Math.max(0, q), it)} there`); }
+    if (low.length) return toast(`Not saved: ${extra.storage} does not have enough. ${low.join('; ')}. Record what came into it first (Cold Storage › Deliveries › Supplier → Cold Storage).`, true);   /* patch555: on hand is never less than zero */@@TRP-END@@
+@@TRP-FIND@@
+e too
+  return o@@TRP-REPLACE@@
+e too
+  if (CS_SZ) for (const s of Object.keys(out)) csSzFix(s, out[s]);   /* patch555 */
+  return o@@TRP-END@@
+@@TRP-FIND@@
+z : ''); };
+function csS@@TRP-REPLACE@@
+z : ''); };
+/* patch555: On hand per box size is never less than zero. What was taken out without a box size (or more than that size had) comes off what is there:
+   loose stock first, then the box size received first at that place. The rows of a place always add up to its total; only a total below zero stays below zero. */
+let CS_SZ_AT = null;
+function csSzFix(place, m) {
+  const by = {}; for (const k of Object.keys(m)) { const i = k.indexOf(CS_SEP); if (i >= 0) (by[k.slice(0, i)] ??= []).push([k.slice(i + CS_SEP.length), m[k]]); }
+  for (const [it, l] of Object.entries(by)) {
+    const at = (z) => (z ? CS_SZ_AT?.get(place + '|' + it + '|' + z) ?? '~' : ''); l.sort(([a], [b]) => at(a).localeCompare(at(b)) || +a - +b);
+    for (const [i, o] of [['ig', 'og'], ['iq', 'oq']]) {
+      let d = 0; for (const [, r] of l) { const x = (r[o] || 0) - (r[i] || 0); if (x > 0) { d += x; r[o] = r[i] || 0; } }
+      for (const [, r] of l) { if (!(d > 0)) break; const x = Math.min(d, (r[i] || 0) - (r[o] || 0)); if (x > 0) { r[o] = (r[o] || 0) + x; d -= x; } }
+      if (d > 0) { const r = (m[it + CS_SEP] ??= { ig: 0, iq: 0, og: 0, oq: 0, ib: 0 }); r[o] += d; }
+    }
+    for (const [, r] of l) { r.ob = 0; r.obg = 0; }
+  }
+}
+function csS@@TRP-END@@
+@@TRP-FIND@@
+S_SZ, m @@TRP-REPLACE@@
+S_SZ, keepAt = CS_SZ_AT, dt = new Map(), m @@TRP-END@@
+@@TRP-FIND@@
+z); };
+ @@TRP-REPLACE@@
+z); const p = (e.kind ? e.to : e.source === 'CSIN' ? e.storage : e.commissary) + '|' + k + '|' + z, d = String(e.date ?? '') + '#' + String(e.createdAt || 0); if (!dt.has(p) || d < dt.get(p)) dt.set(p, d); };
+ @@TRP-END@@
+@@TRP-FIND@@
+ = m; tr@@TRP-REPLACE@@
+ = m; CS_SZ_AT = dt; tr@@TRP-END@@
+@@TRP-FIND@@
+_SZ = keep; }
+}
+const cs@@TRP-REPLACE@@
+_SZ = keep; CS_SZ_AT = keepAt; }
+}
+const cs@@TRP-END@@
+@@TRP-FIND@@
+eries
+  return o@@TRP-REPLACE@@
+eries
+  if (CS_SZ) for (const c of Object.keys(out)) csSzFix(c, out[c]);   /* patch555 */
+  return o@@TRP-END@@
+@@TRP-FIND@@
+/box' : 'box siz@@TRP-REPLACE@@
+/box' : !r.ig && !r.og ? 'ready ' + csBoxWord(it) : 'box siz@@TRP-END@@
+@@TRP-FIND@@
+'ADJUST' && (nam@@TRP-REPLACE@@
+'ADJUST' && !(e.grams < 0) && (nam@@TRP-END@@
+@@TRP-FIND@@
+ && (ib @@TRP-REPLACE@@
+ && ib && r.ig > 0) {   /* patch555: a box size row: whole boxes + the kilos of an opened one, worked out from the kilos */
+    const s = r.ig / ib, bt = (g, q) => { const n = Math.floor(g / s + 1e-6), k = g - n * s; return [n || k < 0.5 ? cnum(n) + ' ' + (n === 1 ? 'box' : 'boxes') : '', k >= 0.5 ? kgN(k) + ' kg' : '', q ? bx(q) : ''].filter(Boolean).join(' + '); };
+    return [inB, kgN(r.ig), bt(r.og, r.oq), kgN(r.og), bt(r.ig - r.og, r.iq - r.oq), kgN(r.ig - r.og)];
+  }
+  if (sz && (ib @@TRP-END@@
+@@TRP-FIND@@
+rd; a stock out with no matching size shows under "box size not recorded". Bo@@TRP-REPLACE@@
+rd; kilos taken out without a box size come off the box size received first. Bo@@TRP-END@@
+@@TRP-FIND@@
+a stock out with no matching size shows under "box size not recorded"@@TRP-REPLACE@@
+kilos taken out without a box size come off the box size received first@@TRP-END@@
+@@TRP-FIND@@
+; return x.g > g || x.q > q + 1e-9@@TRP-REPLACE@@
+, [bg, bq] = dlvBack(kind, d.from, x.it); return (x.g > g + 0.5 && x.g > bg) || (x.q > q + 1e-9 && x.q > bq)@@TRP-END@@
+@@TRP-FIND@@
+ && !askOk(`${d.from} has less on hand than this delivery of ${short.join(', ')}, so its stock goes below zero. Save the delivery anyway?`)) return;@@TRP-REPLACE@@
+) return toast(`Not saved: ${d.from} does not have enough. ${short.map((it) => { const x = need[tunaCanon(it)], [g, q] = dlvOnHand(kind, d.from, it); return `${it}: ${dlvHandTxt(x.g, x.q, it)} to deliver, ${dlvHandTxt(Math.max(0, g), Math.max(0, q), it)} there`; }).join('; ')}. Record what came into it first, or correct the amount.`, true);   /* patch555: on hand is never less than zero */@@TRP-END@@
