@@ -1,0 +1,15 @@
+@@TRP-FIND@@
+ or This month (U.repSpan@@TRP-REPLACE@@
+, This month or Last month (U.repSpan; patch561@@TRP-END@@
+@@TRP-FIND@@
+rep') return { from: U.r@@TRP-REPLACE@@
+rep') return U.repSpan === 'last' ? monthRange(t, -1) : { from: U.r@@TRP-END@@
+@@TRP-FIND@@
+th']].ma@@TRP-REPLACE@@
+th'], ...(pay ? [] : [['last', 'Last month']])].ma@@TRP-END@@
+@@TRP-FIND@@
+=== 'month') === (k === 'month')@@TRP-REPLACE@@
+?? 'today') === k@@TRP-END@@
+@@TRP-FIND@@
+th' ? 'month' : '@@TRP-REPLACE@@
+th' || v === 'last' ? v : '@@TRP-END@@
