@@ -1,0 +1,97 @@
+@@TRP-FIND@@
+fr)}
+/* patch558@@TRP-REPLACE@@
+fr)}
+/* patch562: X-reading, Z-reading, Cash drawer and Voids and refunds are one box */
+.msgrp.repgrp{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;margin-top:10px;padding:0;overflow:hidden}.repgrp button{flex:1 1 auto;min-height:44px;padding:0 18px;border:0;border-left:1px solid var(--ring);background:none;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}.repgrp button:first-child{border-left:0}.repgrp button[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand-text)}.repgrp button:focus-visible{outline-offset:-3px}
+@media(max-width:640px){.msgrp.repgrp{display:grid;grid-template-columns:1fr 1fr;width:100%}.repgrp button{padding:0 6px}.repgrp button:nth-child(odd){border-left:0}.repgrp button:nth-child(n+3){border-top:1px solid var(--ring)}}
+/* patch558@@TRP-END@@
+@@TRP-FIND@@
+seg" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px@@TRP-REPLACE@@
+msgrp repgrp" role="group" aria-label="Reports@@TRP-END@@
+@@TRP-FIND@@
+ Reports > Sales summary >@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+ for the dates, branch and orders chosen on screen@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+up. */
+func@@TRP-REPLACE@@
+up. patch562: it opens on the Monthly Sales period (the 1st of the month to today; Last month if that is chosen on Reports), can be switched to Today or Last month in the window, and lists every branch, also those without sales. Branch and orders follow the Reports screen. */
+const srSpan = () => U.modal?.sp ?? (U.repSpan === 'last' ? 'last' : 'month');
+function srRange() { const t = dayKey(Date.now()), k = srSpan(); return k === 'last' ? monthRange(t, -1) : { from: k === 'month' ? monthRange(t).from : t, to: t }; }
+func@@TRP-END@@
+@@TRP-FIND@@
+Data() {
+  const { from, to } = reportRange(), br = reportBranch(), orders @@TRP-REPLACE@@
+Data() {
+  const { from, to } = srRange(), br = reportBranch(), orders @@TRP-END@@
+@@TRP-FIND@@
+ys);
+  const rows = Object.keys(a.byBranch).map((b) => [b, aggr@@TRP-REPLACE@@
+ys);
+  const rows = [...new Set([...Object.keys(a.byBranch), ...branchesIn(br)])].map((b) => [b, aggr@@TRP-END@@
+@@TRP-FIND@@
+none: branchesIn(br).filter((b) => !(b in a.byBranch)@@TRP-REPLACE@@
+from, to, br, zero: rows.some((x) => !x.c@@TRP-END@@
+@@TRP-FIND@@
+srNote = (d) => `${d.none.length ? `<div class="tiny" style="margin-top:8px"><b>No sales in this period:</b> ${d.none.map((b) => esc(branchName(b))).join(', ')}</div>` : ''}<div class="tiny" style="margin-top:8px">@@TRP-REPLACE@@
+srNoteText = (d) => `@@TRP-END@@
+@@TRP-FIND@@
+s'}.</div>`;
+func@@TRP-REPLACE@@
+s'}.${d.zero ? ' ₱0.00 = no sales in this period.' : ''}`;
+const srNote = (d) => `<div class="tiny" style="margin-top:8px">${srNoteText(d)}</div>`;
+function srExpTable() {   /* the same rows as the window, for Excel and View PDF */
+  const d = srData(), slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return { file: `sales-report-${d.from}${d.to === d.from ? '' : '-to-' + d.to}-${d.br ? slug(branchName(d.br)) : 'all-branches'}${repCh() === 'ALL' ? '' : '-' + slug(CH_LABEL[repCh()])}`, title: 'Sales Report', scope: d.scope, fs: d.rows.length > 32 ? 7.5 : 9, num: [1, 2], head: ['Branch Name', 'Gross Sales', 'Ave. Sales/day'],
+    rows: d.rows.map((x) => [branchName(x.b), money(x.c), money(x.avg)]), foot: d.rows.length > 1 ? [`Total · ${d.rows.length} branches`, money(d.total), money(d.avg)] : null, note: srNoteText(d) };
+}
+function srExpModal() {
+  const t = srExpTable(), n = t.rows.length;
+  return `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Export Sales Report"><h2 style="font-size:18px">Export · Sales Report</h2><div class="tiny">${esc(t.scope)} · ${n} branch${n === 1 ? '' : 'es'}. Nothing is changed in the POS.</div>
+    <button class="expopt" data-act="srXlsx"${DOWNLOADS ? '' : ' disabled'}>${exportTile('xlsx')}<span><b>Excel workbook (.xlsx)</b><span class="tiny">One row per branch. Money is saved as numbers you can add up, with centavos.</span></span></button>
+    <button class="expopt" data-act="srPdfView">${exportTile('pdf')}<span><b>View PDF</b><span class="tiny">The same table as a PDF, shown here first. Save it or open it in a new tab from there.</span></span></button>
+    ${DOWNLOADS ? '' : '<div class="tiny">Saving Excel files is not available in this view.</div>'}
+    <button class="btn" data-act="srExpBack">‹ Back</button></div></div>`;
+}
+func@@TRP-END@@
+@@TRP-FIND@@
+n = d.rows.length@@TRP-REPLACE@@
+sp = srSpan()@@TRP-END@@
+@@TRP-FIND@@
+    ${n ? `<div@@TRP-REPLACE@@
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Period">${[['today', 'Today'], ['month', 'This month'], ['last', 'Last month']].map(([k, l]) => `<button data-act="srSpan" data-v="${k}" aria-pressed="${sp === k}">${l}</button>`).join('')}</div>
+    <div@@TRP-END@@
+@@TRP-FIND@@
+` : '<div class="empty">No sales in this period.</div>'}@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+ton>${n ? '<but@@TRP-REPLACE@@
+ton><button class="btn grow" data-act="srExpOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center;justify-content:center">${exportTile('export', 'sm')}Export</button><but@@TRP-END@@
+@@TRP-FIND@@
+int</button>' : ''}</div></div>@@TRP-REPLACE@@
+int</button></div></div>@@TRP-END@@
+@@TRP-FIND@@
+  if (!d.rows.length) return toast('No sales in this period to print.', true);
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+'<table style="font-size:11.5px;line-height:1.15">'@@TRP-REPLACE@@
+`<table style="font-size:${d.rows.length > 32 ? 10.5 : 11.5}px;line-height:1.15">`@@TRP-END@@
+@@TRP-FIND@@
+l = srMo@@TRP-REPLACE@@
+l = m.x ? `<div inert>${srModal()}</div>${srExpModal()}` : srMo@@TRP-END@@
+@@TRP-FIND@@
+n srPrint();
+    case 'r@@TRP-REPLACE@@
+n srPrint();
+    case 'srSpan': if (U.modal?.kind !== 'salesRep') return; U.modal.sp = v; return renderModal(true);
+    case 'srExpOpen': return U.modal?.kind === 'salesRep' ? openModal({ ...U.modal, x: 1 }) : undefined;
+    case 'srExpBack': case 'srXlsx': case 'srPdfView': {
+      if (U.modal?.kind !== 'salesRep') return;
+      const t = name === 'srExpBack' ? null : srExpTable(), { x, ...back } = U.modal; openModal(back);
+      return !t ? undefined : name === 'srXlsx' ? tablesXlsx([t], t.file + '.xlsx') : tablesPdf([t], t.title, t.file + '.pdf', true);
+    }
+    case 'r@@TRP-END@@
