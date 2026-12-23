@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+cogs: 'f@@TRP-REPLACE@@
+cogs: 'finance', payrep: 'f@@TRP-END@@
+@@TRP-FIND@@
+' : (U.repKind ?? 'SALES');
+ @@TRP-REPLACE@@
+' : repK();
+ @@TRP-END@@
+@@TRP-FIND@@
+: 'COGS' };
+
+con@@TRP-REPLACE@@
+: 'COGS', payrep: 'Payments' };
+
+con@@TRP-END@@
+@@TRP-FIND@@
+nce'].in@@TRP-REPLACE@@
+nce', 'payrep'].in@@TRP-END@@
+@@TRP-FIND@@
+cogs'], @@TRP-REPLACE@@
+cogs', 'payrep'], @@TRP-END@@
+@@TRP-FIND@@
+'], ['PAYMENTS', 'Payments@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+ew'];
+co@@TRP-REPLACE@@
+ew'];
+/* patch559: the Payments report moved from Reports to Finance > Payments (tab 'payrep'); repK = the report on screen */
+const repK = () => (U.tab === 'payrep' ? 'PAYMENTS' : U.repKind === 'PAYMENTS' ? 'SALES' : (U.repKind ?? 'SALES'));
+const repName = () => (repK() === 'PAYMENTS' ? 'Payments' : reportList().find(([k]) => k === repK())?.[1]);
+co@@TRP-END@@
+@@TRP-FIND@@
+d = U.repKind ?? 'SALES') =>@@TRP-REPLACE@@
+d = repK()) =>@@TRP-END@@
+@@TRP-FIND@@
+d = U.repKind ?? 'SALES', gr@@TRP-REPLACE@@
+d = repK(), gr@@TRP-END@@
+@@TRP-FIND@@
+' : (U.repKind ?? 'SALES'), t@@TRP-REPLACE@@
+' : repK(), t@@TRP-END@@
+@@TRP-FIND@@
+px">Reports</h2@@TRP-REPLACE@@
+px">${kind === 'PAYMENTS' ? 'Payments' : 'Reports'}</h2@@TRP-END@@
+@@TRP-FIND@@
+'}${only ? '' : @@TRP-REPLACE@@
+'}${only || kind === 'PAYMENTS' ? '' : @@TRP-END@@
+@@TRP-FIND@@
+e = reportList().find(([k]) => k === (U.repKind ?? 'SALES'))?.[1] ?? @@TRP-REPLACE@@
+e = repName() ?? @@TRP-END@@
+@@TRP-FIND@@
+ POS.</div>
+    <div class="seg"@@TRP-REPLACE@@
+ POS.</div>
+    ${repK() === 'PAYMENTS' ? '' : `<div class="seg"@@TRP-END@@
+@@TRP-FIND@@
+n></div>
+    <bu@@TRP-REPLACE@@
+n></div>`}
+    <bu@@TRP-END@@
+@@TRP-FIND@@
+reportList().find(([k]) => k === (U.repKind ?? 'SALES'))?.[1]@@TRP-REPLACE@@
+repName()@@TRP-END@@
+@@TRP-FIND@@
+) : (U.repKind ?? 'SALES').to@@TRP-REPLACE@@
+) : repK().to@@TRP-END@@
+@@TRP-FIND@@
+ing'] },@@TRP-REPLACE@@
+ing', 'payrep'] },@@TRP-END@@
+@@TRP-FIND@@
+OGS' };
+@@TRP-REPLACE@@
+OGS', payrep: 'Payments' };
+@@TRP-END@@
+@@TRP-FIND@@
+screens">${row1.@@TRP-REPLACE@@
+screens"${m.key === 'finance' ? ' style="flex-wrap:wrap"' : ''}>${row1.@@TRP-END@@
+@@TRP-FIND@@
+ance
+  i@@TRP-REPLACE@@
+ance
+  if (t.includes('finance') && !t.includes('payrep')) t.splice(t.indexOf('finance') + 1, 0, 'payrep');   /* patch559: Payments follows Finance */
+  i@@TRP-END@@
+@@TRP-FIND@@
+ce, cogs@@TRP-REPLACE@@
+ce, payrep: viewReports, cogs@@TRP-END@@

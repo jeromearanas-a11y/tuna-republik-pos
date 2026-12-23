@@ -545,3 +545,4 @@ patch555 (2026-12-23): On hand is never less than zero: Item details takes kilos
 patch556 (2026-12-23): The Cold Storage module is named Cold Storage & Commissary (menu, page title and the directions in help texts); its Cold Storage tab keeps its name.
 patch557 (2026-12-23): Cold Storage & Commissary > Summary > Clear all data per cold storage and per commissary (Administrator + password; hidden, not deleted; restore; moves stay on record at the other place).
 patch558 (2026-12-23): Reports > Sales summary > Print Sales Report (branch name, gross sales, average sales per day in a window, with Print).
+patch559 (2026-12-23): the Payments report moved from Reports to Finance > Payments (4th screen); Reports keeps the other six reports.
