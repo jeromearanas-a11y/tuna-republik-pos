@@ -1,0 +1,112 @@
+@@TRP-FIND@@
+e */
+@me@@TRP-REPLACE@@
+e */
+.srwin table{border-collapse:separate;border-spacing:0}.srwin tfoot td{box-shadow:0 8px 0 var(--surface)}.srpick{border:1px solid var(--ring);border-radius:10px;overflow:hidden}.srpick label{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;font-size:14px;cursor:pointer}.srpick input{width:20px;height:20px;min-height:0;flex:none;margin:0}.srall{border-bottom:1px solid var(--ring);background:var(--page)}.srall .tiny{margin-left:auto}.srlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-height:min(230px,30vh);overflow:auto}.srask .seg button:disabled{opacity:.5}
+@me@@TRP-END@@
+@@TRP-FIND@@
+patch562: it opens on the Monthly Sales period (the 1st of the month to today; Last month if that is chosen on Reports), can be switched to Today or Last month in the window, and lists every branch, also those without sales. Branch and orders follow the Reports screen. */
+const srSpan = () => U.modal?.sp ?? (U.repSpan === 'last' ? 'last' : 'month');
+function srRange() { const t = dayKey(Date.now()), k = srSpan(); return k === 'last' ? monthRange(t, -1) : { from: k === 'month' ? monthRange(t).from : t, to: t }; }
+@@TRP-REPLACE@@
+patch564: the window first asks for Company Owned, Franchise or All branches (then shows those branches, all ticked), and for a month or a period; Generate report shows the report. Branches without sales are listed too. The sales type (walk-in, online) follows the Reports screen. */
+const SR_OWN = { COMPANY: 'Company Owned', FRANCHISE: 'Franchise', ALL: 'All branches' };
+function srList(own) {   /* All branches also has Head Office, the commissaries and any branch with sales that is no longer in Settings */
+  const more = own === 'ALL' && allBranches() ? [...new Set(allOrders().map((o) => o.branch))].filter((b) => b && !BRANCHES.includes(b) && comBrOK(b)) : [];
+  return [...branchesIn(allBranches() ? null : ctx.branch), ...more].filter((b) => own === 'ALL' || (!brIsHO(b) && brKind(branchInfo(b).own) === own)).sort((a, b) => branchName(a).localeCompare(branchName(b)));
+}
+function srOpt() {   /* what is chosen in the window, with the starting choices */
+  const m = U.modal ?? {}, t = dayKey(Date.now()), n = { COMPANY: srList('COMPANY').length, FRANCHISE: srList('FRANCHISE').length, ALL: srList('ALL').length };
+  const kinds = Object.keys(SR_OWN).filter((k) => k !== 'ALL' || n.ALL > Math.max(n.COMPANY, n.FRANCHISE)), can = kinds.filter((k) => n[k]), own = can.includes(m.own) ? m.own : can.length === 1 ? can[0] : null;
+  const list = own ? srList(own) : [], off = m.off ?? [];
+  return { t, n, kinds, own, list, on: list.filter((b) => !off.includes(b)), per: m.per === 'PERIOD' ? 'PERIOD' : 'MONTH', mo: m.mo ?? (U.repSpan === 'last' ? monthRange(t, -1).from : t).slice(0, 7), from: m.from ?? monthRange(t).from, to: m.to ?? t };
+}
+function srRange(o = srOpt()) {
+  let { from, to } = o.per === 'MONTH' ? monthRange(o.mo + '-01') : o; if (from > to) [from, to] = [to, from];
+  return { from, to: to > o.t ? o.t : to };
+}
+@@TRP-END@@
+@@TRP-FIND@@
+ { from, to } = srRange(), br = reportBranch(), orders = chOrders(allOrders(), repCh()), a = aggregatePeriod(orders, from, to, br@@TRP-REPLACE@@
+ o = srOpt(), { from, to } = srRange(o), orders = chOrders(allOrders(), repCh()@@TRP-END@@
+@@TRP-FIND@@
+;
+  const rows = [...new Set([...Object.keys(a.byBranch), ...branchesIn(br)])].map((b) => [b,@@TRP-REPLACE@@
+, one = o.on.length === 1, part = o.on.length < o.list.length;
+  const rows = o.on.map((b) => ({ b, c:@@TRP-END@@
+@@TRP-FIND@@
+]).sort((x, y) => y[1] - x[1]).map(([b, c]) => ({ b, c, avg: avg(c) }));
+  return { rows, days, total: a.grossCents, avg: avg(a.grossCents), from, to, br, zero: rows.some((x) => !x.c), scope: `${daySpan(from, to)} · ${br ? branchName(br) : 'All branches'@@TRP-REPLACE@@
+ })).sort((x, y) => y.c - x.c).map((x) => ({ ...x, avg: avg(x.c) })), total = rows.reduce((s, x) => s + x.c, 0);
+  const who = one ? branchName(o.on[0]) : `${SR_OWN[o.own]} · ${part ? o.on.length + ' of ' + o.list.length : o.on.length} branches`;
+  return { rows, days, total, avg: avg(total), from, to, zero: rows.some((x) => !x.c), file: one ? branchName(o.on[0]) : SR_OWN[o.own] + (part ? ' ' + o.on.length + ' branches' : ''),
+    scope: `${o.per === 'MONTH' ? monthWords(from) + ', ' : ''}${daySpan(from, to)} · ${who@@TRP-END@@
+@@TRP-FIND@@
+d.br ? slug(branchName(d.br)) : 'all-branches'@@TRP-REPLACE@@
+slug(d.file)@@TRP-END@@
+@@TRP-FIND@@
+le(), n = t.rows.length;
+  @@TRP-REPLACE@@
+le();
+  @@TRP-END@@
+@@TRP-FIND@@
+ · ${n} branch${n === 1 ? '' : 'es'}@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+() {
+  const d = srData(), sp = srSpan@@TRP-REPLACE@@
+() { return U.modal?.go ? srRepModal() : srAskModal(); }
+const srCount = (o) => `${o.on.length} of ${o.list.length} chosen`;
+function srAskModal() {
+  const o = srOpt(), step = (n, t, x = '') => `<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:14px">${n}. ${t}</b>${x}</div>`;
+  const months = [...new Set([...Array.from({ length: 12 }, (_, i) => monthRange(o.t, -i).from.slice(0, 7)), o.mo])];
+  return `<div class="scrim"><div class="modal srask" role="dialog" aria-modal="true" aria-label="Print Sales Report"><div><h2 style="font-size:18px">Print Sales Report</h2>${repCh() === 'ALL' ? '' : `<div class="tiny">Sales: ${esc(CH_LABEL[repCh()])}, as chosen on the Reports screen.</div>`}</div>
+    ${step(1, 'Branches')}
+    <div class="seg" style="grid-template-columns:repeat(${o.kinds.length},1fr)" role="group" aria-label="Branches">${o.kinds.map((k) => `<button data-act="srOwn" data-v="${k}" aria-pressed="${o.own === k}"${o.n[k] ? '' : ' disabled'}>${SR_OWN[k]} (${o.n[k]})</button>`).join('')}</div>
+    ${o.own ? `<div class="srpick"><label class="srall"><input type="checkbox" data-chg="srAll" ${o.on.length === o.list.length ? 'checked' : ''}><b>Select all</b><span class="tiny" id="sr-cnt" aria-live="polite">${srCount(o)}</span></label>
+      <div class="srlist" tabindex="0" role="group" aria-label="${SR_OWN[o.own]} list">${o.list.map((b) => `<label><input type="checkbox" data-chg="srPick" data-v="${esc(b)}" ${o.on.includes(b) ? 'checked' : ''}><span>${esc(branchName(b))}</span></label>`).join('')}</div></div>` : '<div class="tiny">Choose one to see its branches.</div>'}
+    ${step(2, 'Month or period')}
+    <div class="seg" style="grid-template-columns:1fr 1fr" role="group" aria-label="Month or period">${[['MONTH', 'Month'], ['PERIOD', 'Period']].map(([k, l]) => `<button data-act="srPer" data-v="${k}" aria-pressed="${o.per === k}">${l}</button>`).join('')}</div>
+    ${o.per === 'MONTH' ? `<div class="field"><label for="sr-mo">Month</label><select id="sr-mo" data-in="srMo">${months.map((k) => `<option value="${k}" ${k === o.mo ? 'selected' : ''}>${esc(monthWords(k))}${k === o.t.slice(0, 7) ? ' (to today)' : ''}</option>`).join('')}</select></div>`
+      : `<div class="grid2" style="gap:8px"><div class="field"><label for="sr-from">From</label><input id="sr-from" type="date" data-in="srFrom" value="${o.from}" max="${o.t}"></div><div class="field"><label for="sr-to">To</label><input id="sr-to" type="date" data-in="srTo" value="${o.to}" max="${o.t}"></div></div>`}
+    <div class="row"><button class="btn grow" data-act="closeModal">Close</button><button class="btn primary grow" data-act="srGo">Generate report</button></div></div></div>`;
+}
+function srGo() {
+  const o = srOpt(), bad = !o.own ? 'Choose Company Owned or Franchise first.' : !o.on.length ? 'Tick at least one branch.' : o.per === 'PERIOD' && !(o.from >= '2000-01-01' && o.to >= '2000-01-01') ? 'Choose the From and To dates.' : o.per === 'PERIOD' && (o.from < o.to ? o.from : o.to) > o.t ? 'The period has not started yet. Choose earlier dates.' : '';
+  return bad ? toast(bad, true) : openModal({ ...U.modal, go: 1 });
+}
+function srTick(t) {   /* the list stays where it is scrolled: only the count and the ticks change */
+  if (U.modal?.kind !== 'salesRep') return;
+  const o = srOpt(), all = t.dataset.chg === 'srAll', v = t.dataset.v, off = o.list.filter((b) => !o.on.includes(b));
+  U.modal.off = all ? (t.checked ? [] : o.list) : t.checked ? off.filter((b) => b !== v) : [...off, v];
+  const p = srOpt(); if (all) document.querySelectorAll('#modal input[data-chg="srPick"]').forEach((x) => { x.checked = t.checked; }); else document.querySelector('#modal input[data-chg="srAll"]').checked = p.on.length === p.list.length;
+  $('sr-cnt').textContent = srCount(p); srKept();
+}
+const srKept = () => { lastModalKey = JSON.stringify(U.modal); };   /* already on screen: no redraw */
+function srRepModal() {
+  const d = srData@@TRP-END@@
+@@TRP-FIND@@
+="Sales Report"><div><h2 style="font-siz@@TRP-REPLACE@@
+="Sales Report"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:nowrap"><div style="min-width:0"><h2 style="font-siz@@TRP-END@@
+@@TRP-FIND@@
+
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Period">${[['today', 'Today'], ['month', 'This month'], ['last', 'Last month']].map(([k, l]) => `<button data-act="srSpan" data-v="${k}" aria-pressed="${sp === k}">${l}</button>`).join('')}@@TRP-REPLACE@@
+<button class="btn sm" data-act="srChange" style="flex:none">‹ Change</button>@@TRP-END@@
+@@TRP-FIND@@
+srSpan@@TRP-REPLACE@@
+srOwn': case 'srPer@@TRP-END@@
+@@TRP-FIND@@
+U.modal.sp = v; return renderModal(true);@@TRP-REPLACE@@
+if (name === 'srPer') U.modal.per = v; else if (U.modal.own !== v) { U.modal.own = v; U.modal.off = []; } return renderModal(true);
+    case 'srGo': return U.modal?.kind === 'salesRep' ? srGo() : undefined;
+    case 'srChange': { if (U.modal?.kind !== 'salesRep') return; const { go, x, ...m } = U.modal; return openModal(m); }@@TRP-END@@
+@@TRP-FIND@@
+== 'repF@@TRP-REPLACE@@
+== 'srMo' || key === 'srFrom' || key === 'srTo') { if (U.modal?.kind === 'salesRep') { U.modal[{ srMo: 'mo', srFrom: 'from', srTo: 'to' }[key]] = val; srKept(); } return; }   /* patch564 */
+  if (key === 'repF@@TRP-END@@
+@@TRP-FIND@@
+get;
+   @@TRP-REPLACE@@
+get;
+    if (t.dataset?.chg === 'srAll' || t.dataset?.chg === 'srPick') return srTick(t);   /* patch564 */
+   @@TRP-END@@
