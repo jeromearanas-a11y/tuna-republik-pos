@@ -1,0 +1,111 @@
+@@TRP-FIND@@
+.cssumtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:14px}.cssumtop>.card{flex:4 1 560px;min-width:0;margin-bottom:0!important}.cssumtop>.msgrp.mnotes{flex:1 1 230px;margin-right:0;box-sizing:border-box}
+/* patch547: New branch order: Commissary production below the Commissary box */
+@@TRP-REPLACE@@
+.cssumtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:14px}.cssumtop>.card{flex:4 1 560px;min-width:0;margin-bottom:0!important}.cssumtop>.msgrp.mnotes{flex:1 1 230px;margin-right:0;box-sizing:border-box}
+.bvbox h3{font-size:14px;margin:4px 0 -4px}.bvbox table{width:100%;table-layout:fixed}.bvbox td{overflow-wrap:anywhere}.bvbox thead th{white-space:nowrap}.bvbox tbody th{text-align:left;font-weight:600;color:inherit;font-size:inherit;text-transform:none;letter-spacing:0;background:none}.bvbox td,.bvbox tbody th{vertical-align:top}.bvbox tbody .pill{margin-top:3px;white-space:nowrap}   /* patch551 */
+@media(max-width:640px){.bvbox .row>.field{flex:1 1 100%}.bvbox thead{display:none}.bvbox table,.bvbox tbody{display:block}.bvbox tbody tr{display:block;padding:8px 0;border-bottom:1px solid var(--grid)}.bvbox tbody th,.bvbox tbody td{display:block;border:0;padding:2px 0}.bvbox tbody th{display:flex;justify-content:space-between;align-items:center;gap:8px}.bvbox tbody td::before{content:attr(data-l);float:left;color:var(--muted);font-weight:400}.bvbox tbody td .tiny{clear:none}}
+/* patch547: New branch order: Commissary production below the Commissary box */
+@@TRP-END@@
+@@TRP-FIND@@
+function boOrdered(com, date) {
+  const out = {};
+@@TRP-REPLACE@@
+/* patch551: Branch Order/Stock out: box "Commissary productions vs Branch order stock out" (people who see every branch). Per commissary and
+   product: what Commissary Productions made and what the branches ordered (Date needed), for a day or a period. Orders per pc / pax are
+   compared with the pcs / pax made, kilo orders with the kilos used; with both, the pcs turn into kilos at that production's own average. */
+const BV_ALL = '*';
+function bvData(coms) {
+  const month = dayKey(Date.now()).slice(0, 8) + '01', today = dayKey(Date.now()), day = U.bvMode === 'DAY', dt = (v, d) => (mfOkDate(v) ? v : d);
+  let from = day ? dt(U.bvDate, today) : dt(U.bvFrom, month), to = day ? from : dt(U.bvTo, today);
+  if (from > to) [from, to] = [to, from];
+  const pick = coms.includes(U.bvCom) ? U.bvCom : coms.length > 1 ? BV_ALL : coms[0] ?? '', set = pick === BV_ALL ? coms : [pick];
+  const inR = (d) => typeof d === 'string' && d >= from && d <= to, by = {}, row = (com, it, ln) => ((by[com] ??= {})[it] ??= { it, ln, pq: 0, pg: 0, oq: 0, okg: 0, br: {} });
+  for (const ln of ['TUNA', 'NT']) withLine(ln, () => {
+    for (const e of tunaEntries()) {
+      if (e.source !== 'PRODUCTION' || !set.includes(e.commissary) || !inR(e.date)) continue;
+      const used = e.grams < 0, q = used ? (e.pax ?? e.pcs ?? 0) : (e.qty ?? 0); if (!q) continue;
+      const r = row(e.commissary, tunaCanon(e.item), ln); r.pq += q; if (used) r.pg += -e.grams;
+    }
+  });
+@@TRP-END@@
+@@TRP-FIND@@
+    if (!boLive(o) || o.cleared || o.commissary !== com || o.date !== date) continue;
+    for (const l of o.items ?? []) { const it = tunaCanon(l.item), r = (out[it] ??= { q: 0, by: {} }); if (l.unit === 'kg') { r.kg = (r.kg ?? 0) + (l.qty || 0); continue; } r.q += l.qty || 0; r.by[o.branch] = (r.by[o.branch] ?? 0) + (l.qty || 0); }
+  }
+  return out;
+@@TRP-REPLACE@@
+    if (!boLive(o) || o.cleared || !set.includes(o.commissary) || !inR(o.date)) continue;
+    for (const l of o.items ?? []) {
+      const ln = boLn(l.item), q = +l.qty || 0; if (!q) continue;
+      const r = row(o.commissary, withLine(ln, () => tunaCanon(l.item)), ln), b = (r.br[o.branch] ??= { q: 0, kg: 0 });
+      if (l.unit === 'kg') { r.okg += q; b.kg += q; } else { r.oq += q; b.q += q; }
+    }
+  }
+  const order = [...boTunaItems(), ...boNTItems()], at = (it) => { const i = order.indexOf(it); return i < 0 ? 999 : i; }, r3 = (n) => +n.toFixed(3), sg = (n, s) => (n > 0 ? '+' : n < 0 ? '−' : '') + s;
+  const groups = set.filter((c) => by[c]).map((com) => {
+    const lv = boLv(com);
+    return { com, rows: Object.values(by[com]).sort((a, b) => at(a.it) - at(b.it) || a.it.localeCompare(b.it)).map((r) => {
+      const both = (q, kg) => [q ? boQtyText(q, r.it) : '', kg ? boQtyText(r3(kg), r.it, 'kg') : ''].filter(Boolean).join(' + '), ordered = r.oq > 0 || r.okg > 0, made = r.pq > 0;
+      const x = { ...r, ordTxt: both(r.oq, r.okg), madeTxt: made ? boQtyText(r.pq, r.it) : '', by: Object.entries(r.br).map(([b, v]) => `${branchName(b)} ${both(v.q, v.kg)}`), hand: '' };
+      if (!made) return { ...x, st: 'No production', cls: 'warn', left: '−' + x.ordTxt, neg: true, hand: boOnHand(lv, r.it) };
+      if (!ordered) return { ...x, st: 'Not ordered', cls: '', left: '+' + x.madeTxt, neg: false };
+      let d, txt;
+      if (r.okg && r.pg && !r.oq) { d = r3(r.pg / 1000 - r.okg); txt = boQtyText(Math.abs(d), r.it, 'kg'); }
+      else if (r.okg && r.pg) { d = +(r.pg / 1000 - (r.oq * r.pg) / r.pq / 1000 - r.okg).toFixed(1); txt = boQtyText(Math.abs(d), r.it, 'kg') + ' (about)'; }
+      else { d = r3(r.pq - r.oq); txt = boQtyText(Math.abs(d), r.it); }
+      return { ...x, st: d < 0 ? 'Short' : d > 0 ? 'Enough' : 'Matched', cls: d < 0 ? 'bad' : 'good', left: sg(d, txt), neg: d < 0, hand: d < 0 ? boOnHand(lv, r.it) : '' };
+    }) };
+  });
+  const all = groups.flatMap((g) => g.rows), n = (s) => all.filter((x) => x.st === s).length;
+  return { pick, day, from, to, groups, n: all.length, short: n('Short'), none: n('No production'), idle: n('Not ordered') };
+@@TRP-END@@
+@@TRP-FIND@@
+  const own = allBranches() ? null : branchInfo(ctx.branch).cluster, com = coms.includes(U.bvCom) ? U.bvCom : (comCluster() ?? (coms.includes(own) ? own : myCom(coms))), date = /^\d{4}-\d{2}-\d{2}$/.test(U.bvDate ?? '') ? U.bvDate : dayKey(Date.now());
+  const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  const ord = boOrdered(com, date), act = boActual(com, date), names = [...new Set([...boItems().map(tunaCanon), ...Object.keys(ord), ...Object.keys(act)])].filter((it) => ord[it] || act[it]);
+  const rows = names.map((it) => {
+    const o = ord[it]?.q ?? 0, a = act[it] ?? 0, d = +(a - o).toFixed(2), [st, cls] = !o ? ['Not ordered', ''] : d < 0 ? ['Short', 'bad'] : d > 0 ? ['Over', 'warn'] : ['Matched', 'good'];
+    const by = Object.entries(ord[it]?.by ?? {}).map(([b, q]) => `${esc(branchName(b))} ${cnum(q)}`).join(' · ');
+    return `<tr><td><b>${esc(it)}</b></td><td>${esc(boUnitText(it))}</td><td class="r">${o ? cnum(o) : '–'}${by ? `<div class="tiny">${by}</div>` : ''}</td><td class="r">${a ? cnum(a) : '–'}</td><td class="r" style="font-weight:600">${d > 0 ? '+' : ''}${cnum(d)}</td><td><span class="pill ${cls}">${st}</span></td></tr>`;
+  }).join('');
+  return `<div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Actual Production vs Branch order</h2>
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label for="bv-com">Commissary</label><select id="bv-com" data-chg="bvCom">${coms.map((c) => opt(c, c, c === com)).join('')}</select></div>
+      <div class="field"><label for="bv-date">Date</label><input type="date" id="bv-date" data-chg="bvDate" value="${esc(date)}"></div></div>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Product</th><th>Unit</th><th class="r">Branch order</th><th class="r">Actual production</th><th class="r">Difference</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tiny">Branch order = what the branches of ${esc(com)} ordered for ${esc(date)}. Actual production = what Cold Storage › Commissary Productions recorded at ${esc(com)} on that date. Difference = actual − ordered.</div>`
+      : `<div class="tiny">No branch orders or production at ${esc(com)} on ${esc(date)}.</div>`}</div>`;
+@@TRP-REPLACE@@
+  if (!coms.length) return '';
+  const D = bvData(coms), opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`, when = D.from === D.to ? `on ${D.from}` : `from ${D.from} to ${D.to}`;
+  const sum = [`${D.n} product${D.n === 1 ? '' : 's'}`, D.short ? `<b style="color:var(--alert)">${D.short} short</b>` : '', D.none ? `<b style="color:var(--warn)">${D.none} with no production</b>` : '', D.idle ? `${D.idle} not ordered` : ''].filter(Boolean).join(' · ');
+  const line = (x) => `<tr><th scope="row">${esc(x.it)}<div><span class="pill ${x.cls}">${x.st}</span></div></th><td class="r" data-l="Produced">${x.madeTxt ? esc(x.madeTxt) + (x.pg ? `<div class="tiny">${kg(x.pg)} used</div>` : '') : '–'}</td><td class="r" data-l="Ordered">${x.ordTxt ? esc(x.ordTxt) + `<div class="tiny">${x.by.map(esc).join('<br>')}</div>` : '–'}</td><td class="r" data-l="Left"${x.neg ? ' style="color:var(--alert)"' : ''}><b>${esc(x.left)}</b>${x.hand ? `<div class="tiny">On hand now: ${esc(x.hand)}</div>` : ''}</td></tr>`;
+  return `<section class="card list bvbox" style="margin-bottom:14px" aria-label="Commissary productions vs Branch order stock out"><h2 style="font-size:16px">Commissary productions vs Branch order stock out</h2>
+    <div class="row noprint" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+      ${coms.length > 1 ? `<div class="field" style="margin:0;min-width:170px"><label for="bv-com">Commissary</label><select id="bv-com" data-chg="bvCom">${opt(BV_ALL, 'All commissaries', D.pick === BV_ALL)}${coms.map((c) => opt(c, c, c === D.pick)).join('')}</select></div>` : ''}
+      <div class="field" style="margin:0;min-width:110px"><label for="bv-mode">Date</label><select id="bv-mode" data-chg="bvMode">${opt('PERIOD', 'Period', !D.day)}${opt('DAY', 'Day', D.day)}</select></div>
+      ${D.day ? `<div class="field" style="margin:0;min-width:150px"><label for="bv-date">Day</label><input type="date" id="bv-date" data-chg="bvDate" value="${esc(D.from)}"></div>`
+        : `<div class="field" style="margin:0;min-width:150px"><label for="bv-from">From</label><input type="date" id="bv-from" data-chg="bvFrom" value="${esc(D.from)}"></div><div class="field" style="margin:0;min-width:150px"><label for="bv-to">To</label><input type="date" id="bv-to" data-chg="bvTo" value="${esc(D.to)}"></div>`}</div>
+    ${D.n ? `<div class="tiny">${sum}</div>${D.groups.map((g) => `<h3>${esc(g.com)}</h3><div class="scroll"><table><thead><tr><th scope="col">Product</th><th scope="col" class="r">Produced</th><th scope="col" class="r">Ordered</th><th scope="col" class="r">Left</th></tr></thead><tbody>${g.rows.map(line).join('')}</tbody></table></div>`).join('')}
+      <div class="tiny">Produced = Commissary Productions. Ordered = branch orders by Date needed; cancelled, disapproved and cleared orders are not counted. Left = produced − ordered; orders per kilo are compared with the kilos used. (about) = ordered both per pc or pax and per kilo, worked out in kilos.</div>`
+      : `<div class="tiny">No productions or branch orders ${esc(when)}.</div>`}</section>`;
+@@TRP-END@@
+@@TRP-FIND@@
+      <p class="muted" style="margin:0">Order any Tuna or Non-Tuna product from the branch's commissary. Only products with stock on hand there are listed.</p>`}${form}</div>
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${filters}${summary}${table}</div>${scopeResetCard('brorder')}</div>`;
+@@TRP-REPLACE@@
+      <p class="muted" style="margin:0">Order any Tuna or Non-Tuna product from the branch's commissary. Only products with stock on hand there are listed.</p>`}${form}</div>
+    ${listAll ? boCompare(cur ? [cur] : stkComs().filter(comOK)) : ''}
+    <div class="card list" style="margin-bottom:14px"><h2 style="font-size:16px">Branch orders</h2>${filters}${summary}${table}</div>${scopeResetCard('brorder')}</div>`;
+@@TRP-END@@
+@@TRP-FIND@@
+  brorder: { title: 'Branch Order/Stock out', what: 'branch orders (placed and cancelled)', coll: 'brorder', noLine: true, match: () => true, warn: ' Actual Production vs Branch order and the order summary show nothing ordered until you restore. Stock is not changed.' },   // branch orders are not split Tuna / Non-Tuna
+@@TRP-REPLACE@@
+  brorder: { title: 'Branch Order/Stock out', what: 'branch orders (placed and cancelled)', coll: 'brorder', noLine: true, match: () => true, warn: ' Commissary productions vs Branch order stock out and the order summary show nothing ordered until you restore. Stock is not changed.' },   // branch orders are not split Tuna / Non-Tuna
+@@TRP-END@@
+@@TRP-FIND@@
+    if (t.dataset?.chg === 'bvCom' || t.dataset?.chg === 'bvDate') { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Actual Production vs Branch order: commissary / date
+@@TRP-REPLACE@@
+    if (['bvCom', 'bvMode', 'bvDate', 'bvFrom', 'bvTo'].includes(t.dataset?.chg)) { boKeep(); U[t.dataset.chg] = t.value; render(true); return; }   // Commissary productions vs Branch order stock out: commissary / date (patch551)
+@@TRP-END@@
