@@ -548,3 +548,4 @@ patch558 (2026-12-23): Reports > Sales summary > Print Sales Report (branch name
 patch559 (2026-12-23): the Payments report moved from Reports to Finance > Payments (4th screen); Reports keeps the other six reports.
 patch560 (2026-12-23): Reports: Sales summary (with Items sold and Sales by period), Income statement and the From / To boxes removed; Today / This month and Print Sales Report stay; Finance > Payments keeps its own From / To.
 patch561 (2026-12-23): Reports: Last month button next to Today and This month.
+loader (2026-12-23): index.html keeps the finished app on the device (browser cache trp-app), checked by SHA-256, and fetches only new patches; full load is the fallback. App stays at patch561.

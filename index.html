@@ -13,29 +13,53 @@ const STAGES = [
   { patches: upto(558), want: '1897b53d9709ded01ff59739d3759f981951b85a59a2ea7045bc8857090c2b16' },
 ];
 const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });
-function apply(html, text) {
-  const re = /@@TRP-FIND@@\n([\s\S]*?)@@TRP-REPLACE@@\n([\s\S]*?)@@TRP-END@@\n/g; let out = html, m, n = 0;
-  while ((m = re.exec(text))) {
+const RE = /@@TRP-FIND@@\n([\s\S]*?)@@TRP-REPLACE@@\n([\s\S]*?)@@TRP-END@@\n/g;
+function apply(html, text) {   // strict: one change at a time, each must fit exactly once
+  let out = html, n = 0;
+  for (const m of text.matchAll(RE)) {
     const i = out.indexOf(m[1]);
     if (i < 0 || out.indexOf(m[1], i + 1) >= 0) throw new Error('change ' + (n + 1) + ' does not fit');
     out = out.slice(0, i) + m[2] + out.slice(i + m[1].length); n++;
   }
   return out;
 }
+function quick(html, text) {   // same result in one pass; the SHA-256 check decides, and strict is used if it does not match
+  const at = [];
+  for (const m of text.matchAll(RE)) { const i = html.indexOf(m[1]); if (i < 0) return apply(html, text); at.push([i, i + m[1].length, m[2]]); }
+  at.sort((x, y) => x[0] - y[0]);
+  const out = []; let end = 0;
+  for (const [i, j, t] of at) { if (i < end) return apply(html, text); out.push(html.slice(end, i), t); end = j; }
+  out.push(html.slice(end)); return out.join('');
+}
 const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const names = [...new Set(STAGES.flatMap((s) => s.patches))];
-Promise.all([...parts.map(get), ...names.map((p) => get(p).catch(() => null))])
-  .then(async (t) => {
-    const base = t.slice(0, N).join(''), texts = Object.fromEntries(names.map((p, i) => [p, t[N + i]]));
-    let html = base;
-    for (const s of STAGES) {
-      try {
-        if (s.patches.some((p) => texts[p] == null)) continue;
-        const out = s.patches.reduce((h, p) => apply(h, texts[p]), base);
-        if ((await sha256(out)) === s.want) { html = out; break; }
-        console.warn('Tuna Republik update stage did not check out:', s.patches.join(' + '));
-      } catch (e) { console.warn('Tuna Republik update stage skipped:', s.patches.join(' + '), e); }
-    }
+// This device keeps the finished app (browser cache "trp-app"; no POS data in it), so opening it again needs no rebuild and an
+// update needs only the new patches. What is kept is used only when its SHA-256 matches; anything else means the full load.
+const KEPT = '/app/built', soon = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(r, 2000, null))]);
+const kept = () => soon((async () => { const r = await (await caches.open('trp-app')).match(KEPT); return r ? { n: Number(r.headers.get('x-level')), html: await r.text() } : null; })());
+const keep = (n, html) => soon((async () => { await (await caches.open('trp-app')).put(KEPT, new Response(html, { headers: { 'content-type': 'text/plain; charset=utf-8', 'x-level': String(n) } })); })());
+async function fromKept() {
+  const k = await kept(), { patches, want } = STAGES[0], n = patches.length; if (!k || !(k.n > 0) || k.n > n) return null;
+  const out = (await Promise.all(patches.slice(k.n).map(get))).reduce(quick, k.html);
+  if ((await sha256(out)) !== want) return null;
+  if (k.n < n) await keep(n, out);
+  return out;
+}
+async function fullLoad() {
+  const names = [...new Set(STAGES.flatMap((s) => s.patches))];
+  const t = await Promise.all([...parts.map(get), ...names.map((p) => get(p).catch(() => null))]);
+  const base = t.slice(0, N).join(''), texts = Object.fromEntries(names.map((p, i) => [p, t[N + i]]));
+  for (const s of STAGES) for (const how of [quick, apply]) {
+    try {
+      if (s.patches.some((p) => texts[p] == null)) continue;
+      const out = s.patches.reduce((h, p) => how(h, texts[p]), base);
+      if ((await sha256(out)) === s.want) { await keep(s.patches.length, out); return out; }
+      console.warn('Tuna Republik update stage did not check out:', s.patches.length, how.name);
+    } catch (e) { console.warn('Tuna Republik update stage skipped:', s.patches.length, how.name, e); }
+  }
+  return base;
+}
+fromKept().catch(() => null).then((html) => html ?? fullLoad())
+  .then((html) => {
     // Website only: the Supabase library and cloud4.js ("Share this device", live sync) load before the app.
     const tag = (src) => '<scr' + 'ipt src="' + src + '"></scr' + 'ipt>';
     document.open(); document.write(tag('app/supabase.js') + tag('app/cloud4.js') + html); document.close();
