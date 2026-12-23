@@ -1,0 +1,74 @@
+@@TRP-FIND@@
+ge(o), orders = chOrders(allOrders(), repCh()), d@@TRP-REPLACE@@
+ge(o), d@@TRP-END@@
+@@TRP-FIND@@
+rows = o.on.map((b) => ({ b, c: aggregatePeriod(orders, from, to, b).grossCents@@TRP-REPLACE@@
+by = Object.fromEntries(o.on.map((b) => [b, {}])), all = {};   /* patch565: gross sales of each branch per month, paid orders by payment date like every other report */
+  for (const x of chOrders(allOrders(), repCh())) { if (x.status !== 'PAID' || !x.paidAt || !Object.hasOwn(by, x.branch)) continue; const k = dayKey(x.paidAt), m = k.slice(0, 7), c = x.pricing.grossCents; if (k < from || k > to) continue; by[x.branch][m] = (by[x.branch][m] ?? 0) + c; all[m] = (all[m] ?? 0) + c; }
+  const last = to.slice(0, 7), first = Object.keys(all).sort()[0] ?? last, months = []; for (let k = first; k <= last; k = monthRange(k + '-01', 1).from.slice(0, 7)) months.push(k);   /* months before the first sale get no column */
+  const rows = o.on.map((b) => ({ b, m: months.map((k) => by[b][k] ?? 0) })).map((x) => ({ ...x, c: x.m.reduce((s, v) => s + v, 0)@@TRP-END@@
+@@TRP-FIND@@
+rows, da@@TRP-REPLACE@@
+rows, months, sums: months.map((k) => all[k] ?? 0), late: first > from.slice(0, 7), da@@TRP-END@@
+@@TRP-FIND@@
+!x.c), f@@TRP-REPLACE@@
+!x.c || x.m.includes(0)), f@@TRP-END@@
+@@TRP-FIND@@
+r(--surface)' : '', t0 =@@TRP-REPLACE@@
+r(--surface);z-index:2' : '', t0 =@@TRP-END@@
+@@TRP-FIND@@
+' : '', tf = s + ';' + t0@@TRP-REPLACE@@
+;z-index:2' : '', tf = s + ';' + t0, left = stick ? ';left:0;z-index:3' : '', mc = (v, b) => v.map((c) => `<td class="r" style="${b ? tf : s}">${b ? `<b>${peso(c)}</b>` : peso(c)}</td>`).join('')@@TRP-END@@
+@@TRP-FIND@@
+">Branch Name</th>@@TRP-REPLACE@@
+${left}">Branch Name</th>${srMonHead(d).map((h) => `<th class="r" style="${th}">${h}</th>`).join('')}@@TRP-END@@
+@@TRP-FIND@@
+>${esc(branchName(x.b))}</td>@@TRP-REPLACE@@
+${stick ? ' style="position:sticky;left:0;background:var(--surface);z-index:1"' : ''}>${esc(branchName(x.b))}</td>${mc(x.m)}@@TRP-END@@
+@@TRP-FIND@@
+{t0}"><b@@TRP-REPLACE@@
+{t0}${left}"><b@@TRP-END@@
+@@TRP-FIND@@
+ranches</b></td><td class="r" st@@TRP-REPLACE@@
+ranches</b></td>${mc(d.sums, 1)}<td class="r" st@@TRP-END@@
+@@TRP-FIND@@
+}
+const srNoteTe@@TRP-REPLACE@@
+}
+const srMon = (k) => new Date(k + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const srMonHead = (d) => d.months.map((k) => (d.months.length > 3 ? '' : 'Monthly Sales ') + srMon(k));   /* patch565: one column per month */
+const srNoteTe@@TRP-END@@
+@@TRP-FIND@@
+ers. Ave@@TRP-REPLACE@@
+ers. ${d.months.length > 1 ? 'Each month column is the gross sales of that month, within the chosen dates; together they make Gross Sales.' : 'Monthly Sales is the gross sales of that month, within the chosen dates.'} Ave@@TRP-END@@
+@@TRP-FIND@@
+zero ? ' ₱0.00 = no sales in this period@@TRP-REPLACE@@
+late ? ` No sales before ${srMon(d.months[0])}.` : ''}${d.zero ? ' ₱0.00 = no sales@@TRP-END@@
+@@TRP-FIND@@
+rows.length > 32 ? 7.5 : 9, num: [1, 2], head: ['Branch Name'@@TRP-REPLACE@@
+months.length > 8 ? 6.5 : d.rows.length > 32 || d.months.length > 5 ? 7.5 : 9, num: Array.from({ length: d.months.length + 2 }, (_, i) => i + 1), head: ['Branch Name', ...srMonHead(d)@@TRP-END@@
+@@TRP-FIND@@
+(x.b), m@@TRP-REPLACE@@
+(x.b), ...x.m.map(money), m@@TRP-END@@
+@@TRP-FIND@@
+nches`, money(d.@@TRP-REPLACE@@
+nches`, ...d.sums.map(money), money(d.@@TRP-END@@
+@@TRP-FIND@@
+tes.' : '';
+  re@@TRP-REPLACE@@
+tes.' : srData().months.length > 12 ? 'Choose dates within 12 months, one column is shown per month.' : '';
+  re@@TRP-END@@
+@@TRP-FIND@@
+"><div class="modal wide" role="dialog" aria-mod@@TRP-REPLACE@@
+"><div class="modal wide" style="width:min(100%,${Math.min(1180, 500 + 110 * d.months.length)}px)" role="dialog" aria-mod@@TRP-END@@
+@@TRP-FIND@@
+srData(), doc = @@TRP-REPLACE@@
+srData(), n = d.months.length, doc = @@TRP-END@@
+@@TRP-FIND@@
+'); box.id = 'printone';
+  box.innerHTML = `<b style="font-size:18px">Tuna Republik · Sa@@TRP-REPLACE@@
+'); box.id = 'printone';
+  box.innerHTML = `${n > 3 ? `<style>@page{size:A4 landscape}${n > 8 ? 'body[data-print="one"] #printone table :is(th,td){padding:3px 2px!important}' : ''}</style>` : ''}<b style="font-size:18px">Tuna Republik · Sa@@TRP-END@@
+@@TRP-FIND@@
+d.rows.length > 32 ? 10.5 : 11.5@@TRP-REPLACE@@
+n > 8 ? 8 : n > 5 || (n > 2 && d.rows.length > 32) ? 9 : d.rows.length > 32 || n > 2 ? 10 : 11@@TRP-END@@

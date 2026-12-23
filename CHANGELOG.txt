@@ -552,3 +552,4 @@ loader (2026-12-23): index.html keeps the finished app on the device (browser ca
 patch562 (2026-12-23): Print Sales Report: opens on the Monthly Sales period with a Today / This month / Last month switch, lists every branch, Export box (Excel, View PDF) beside Print; the four reports are one box.
 patch563 (2026-12-24): Reports: Print Sales Report moved to the right of the X-reading, Z-reading, Cash drawer, Voids and refunds box.
 patch564 (2026-12-24): Print Sales Report asks first: Company Owned, Franchise or All branches (with a tick list of the branches), then Month or Period, then Generate report; Change goes back to the choices.
+patch565 (2026-12-24): Sales Report: Monthly Sales per branch, one column per month of the chosen dates (up to 12), before Gross Sales; also in Print, Excel and PDF.
