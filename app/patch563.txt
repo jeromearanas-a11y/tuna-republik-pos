@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+.msgrp.repgrp{display:flex@@TRP-REPLACE@@
+.reprow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin-top:10px}.reprow>.btn{justify-content:center;min-height:46px}.msgrp.repgrp{display:flex;flex:0 1 auto@@TRP-END@@
+@@TRP-FIND@@
+x;margin-top:10px;padding@@TRP-REPLACE@@
+x;margin:0;padding@@TRP-END@@
+@@TRP-FIND@@
+640px){.msgrp.re@@TRP-REPLACE@@
+640px){.reprow>.btn{width:100%}.msgrp.re@@TRP-END@@
+@@TRP-FIND@@
+${!pay ? `<button class="btn sm" data-act="srOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print Sales Report</button>` : ''}@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+YMENTS' ? '' : `<div class="msgr@@TRP-REPLACE@@
+YMENTS' ? '' : `<div class="reprow"><div class="msgr@@TRP-END@@
+@@TRP-FIND@@
+n('')}</div>`}</div>
+   @@TRP-REPLACE@@
+n('')}</div><button class="btn sm" data-act="srOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print Sales Report</button></div>`}</div>
+   @@TRP-END@@

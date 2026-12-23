@@ -550,3 +550,4 @@ patch560 (2026-12-23): Reports: Sales summary (with Items sold and Sales by peri
 patch561 (2026-12-23): Reports: Last month button next to Today and This month.
 loader (2026-12-23): index.html keeps the finished app on the device (browser cache trp-app), checked by SHA-256, and fetches only new patches; full load is the fallback. App stays at patch561.
 patch562 (2026-12-23): Print Sales Report: opens on the Monthly Sales period with a Today / This month / Last month switch, lists every branch, Export box (Excel, View PDF) beside Print; the four reports are one box.
+patch563 (2026-12-24): Reports: Print Sales Report moved to the right of the X-reading, Z-reading, Cash drawer, Voids and refunds box.
