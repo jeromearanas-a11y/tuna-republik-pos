@@ -1,0 +1,14 @@
+@@TRP-FIND@@
+ */
+tr.m@@TRP-REPLACE@@
+ */
+.mgrp-row{display:flex;gap:8px;align-items:stretch}.mgrp-row .mgrp{flex:0 1 466px;min-width:0}.mgrp-row .mgrp .loanbox{padding:7px 8px}.mgrp-row .btn.sm[data-act]{flex:none;margin-bottom:10px;padding:0 10px;font-size:14px;line-height:1.2;width:min-content;min-width:62px;white-space:normal}@media (max-width:620px){.mgrp-row,.mgrp-row .mgrp{gap:4px}.mgrp-row .mgrp .loanbox{padding:6px 4px}.mgrp-row .mgrp .loanbox .lb-t{font-size:12px}.mgrp-row .mgrp .loanbox .tiny{font-size:11px;white-space:normal}.mgrp-row .btn.sm[data-act]{padding:0 4px;font-size:12px;min-width:54px}}   /* patch572: Arrange menu beside the boxes */
+tr.m@@TRP-END@@
+@@TRP-FIND@@
+${isMgr() ? `<div class="row" style="justify-content:space-between;margin-bottom:8px">${U.arrange ? '<span class="tiny@@TRP-REPLACE@@
+<div class="mgrp-row">${menuBoxes(MENU.filter(sellable), 'ordGrp', ordGrp())}${isMgr() ? `<button class="btn sm ${U.arrange ? 'primary' : ''}" data-act="arrangeToggle">${U.arrange ? 'Done' : 'Arrange menu'}</button>` : ''}</div>
+      ${U.arrange && isMgr() ? '<div class="tiny" style="margin:-2px 0 10px@@TRP-END@@
+@@TRP-FIND@@
+span><button class="btn sm primary" data-act="arrangeToggle">Done</button>' : '<span></span><button class="btn sm" data-act="arrangeToggle">Arrange menu</button>'}</div>` : ''}
+      ${menuBoxes(MENU.filter(sellable), 'ordGrp', ordGrp())}@@TRP-REPLACE@@
+div>' : ''}@@TRP-END@@
