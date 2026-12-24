@@ -1,0 +1,86 @@
+@@TRP-FIND@@
+xes' : '');
+function men@@TRP-REPLACE@@
+xes' : '');
+/* patch571: Online Order boxes. Staff see all three; customers (kiosk, QR page) see only the boxes that have dishes */
+function webGrp(items, v, cust) {
+  const has = (k) => items.some((x) => menuGrpOf(x) === k), k0 = MENU_GRPS.some(([k]) => k === v) ? v : 'MAIN';
+  return !cust || has(k0) ? k0 : MENU_GRPS.find(([k]) => has(k))?.[0] ?? 'MAIN';
+}
+const webShown = (items, q, g) => { const s = String(q ?? '').trim().toLowerCase(); return items.filter((x) => (s ? x.name.toLowerCase().includes(s) : menuGrpOf(x) === g)); };
+const webAllNote = (id, q) => `<div class="tiny" id="${id}" style="margin:-4px 0 6px;display:${String(q ?? '').trim() ? '' : 'none'}">Searching all dishes</div>`;
+function men@@TRP-END@@
+@@TRP-FIND@@
+rp()) {
+@@TRP-REPLACE@@
+rp(), cust = false) {
+@@TRP-END@@
+@@TRP-FIND@@
+GRPS.map@@TRP-REPLACE@@
+GRPS.filter(([k]) => !cust || items.some((x) => menuGrpOf(x) === k)).map@@TRP-END@@
+@@TRP-FIND@@
+ldOut);
+function@@TRP-REPLACE@@
+ldOut);
+const qrGrp = () => webGrp(qrItems(), Q.cat, true);   /* patch571 */
+function@@TRP-END@@
+@@TRP-FIND@@
+ q = Q.q.trim().toLowerCase(), list = qrItems().filter((x) => (Q.cat === 'ALL' || x.category === Q.cat) && (!q || x.name.toLowerCase().includes(q)@@TRP-REPLACE@@
+ list = webShown(qrItems(), Q.q, qrGrp(@@TRP-END@@
+@@TRP-FIND@@
+function sfCats() { const seen = []; for (const x of olItems()) if (sellable(x) && !seen.includes(x.category)) seen.push(x.category); return seen; @@TRP-REPLACE@@
+const olGrp = () => webGrp(olItems().filter(sellable), U.ol.cat, kioskMode());   /* patch571: the chosen box */
+function olEmpty() {
+  const g = olGrp(), w = g === 'MAIN' ? 'main menu items' : MENU_GRPS.find(([k]) => k === g)[1].toLowerCase(), at = 'Settings › Menu' + (usesOlMenu() ? ' › Online menu' : '');
+  if (U.ol.q.trim()) return 'No dishes match.';
+  if (kioskMode()) return 'No dishes are available right now. Please order at the counter.';
+  return olItems().some((x) => menuGrpOf(x) === g) ? `No ${w} available now.` : `No ${w} yet. ${isMgr() ? 'Add them in' : 'A manager can add them in'} ${at}.`;
+@@TRP-END@@
+@@TRP-FIND@@
+q = o.q.trim().toLowerCase();
+  const list = olItems().filter(sellable).filter((x) => (o.cat === 'ALL' || x.category === o.cat) && (!q || x.name.toLowerCase().includes(q)));
+  if (!list.length) return '<div class="empty" style="grid-column:1/-1">No dishes match.</div>'@@TRP-REPLACE@@
+list = webShown(olItems().filter(sellable), o.q, olGrp());
+  if (!list.length) return `<div class="empty" style="grid-column:1/-1">${olEmpty()}</div>`@@TRP-END@@
+@@TRP-FIND@@
+  const cats = sfCats();
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+<div class="chips">${['ALL', ...cats].map((c) => `<button class="chip" data-act="olCat" data-v="${esc(c)}" aria-pressed="${o.cat === c}">${c === 'ALL' ? 'All dishes' : esc(c)}</button>`).join('')}</div>@@TRP-REPLACE@@
+${menuBoxes(olItems().filter(sellable), 'olCat', olGrp(), kiosk)}@@TRP-END@@
+@@TRP-FIND@@
+arch dishes"></div>
+        <div class="sf-grid" id="sf-@@TRP-REPLACE@@
+arch dishes"></div>
+        ${webAllNote('sf-all', o.q)}
+        <div class="sf-grid" id="sf-@@TRP-END@@
+@@TRP-FIND@@
+  const cats = []; for (const x of qrItems()) if (!cats.includes(x.category)) cats.push(x.category);
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+<div class="chips">${['ALL', ...cats].map((c) => `<button class="chip" data-act="qrCat" data-v="${esc(c)}" aria-pressed="${Q.cat === c}">${c === 'ALL' ? 'All dishes' : esc(c)}</button>`).join('')}</div>@@TRP-REPLACE@@
+${menuBoxes(qrItems(), 'qrCat', qrGrp(), true)}@@TRP-END@@
+@@TRP-FIND@@
+></div>
+        <div class="sf-g@@TRP-REPLACE@@
+></div>
+        ${webAllNote('qr-all', Q.q)}
+        <div class="sf-g@@TRP-END@@
+@@TRP-FIND@@
+ol.cat = v; break;
+    c@@TRP-REPLACE@@
+ol.cat = v; U.ol.q = ''; break;
+    c@@TRP-END@@
+@@TRP-FIND@@
+at = v; break;
+ @@TRP-REPLACE@@
+at = v; Q.q = ''; break;
+ @@TRP-END@@
+@@TRP-FIND@@
+id'); if (g) g.innerHTML = qrGrid(); retu@@TRP-REPLACE@@
+id'), a = $('qr-all'); if (g) g.innerHTML = qrGrid(); if (a) a.style.display = val.trim() ? '' : 'none'; retu@@TRP-END@@
+@@TRP-FIND@@
+; if (g) g.innerHTML = sfGrid(); @@TRP-REPLACE@@
+, a = $('sf-all'); if (g) g.innerHTML = sfGrid(); if (a) a.style.display = val.trim() ? '' : 'none'; @@TRP-END@@

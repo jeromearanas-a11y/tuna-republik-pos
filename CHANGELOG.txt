@@ -558,3 +558,4 @@ patch567 (2026-12-24): Reports: the Today, This month and Last month buttons and
 patch568 (2026-12-24): Reports: the report window (and Print Sales Report) has cluster buttons above the branch list. With every branch ticked, a tap keeps only that cluster; more taps add or take out clusters. The report names the chosen clusters.
 patch569 (2026-12-24): Print Sales Report without the Gross Sales column and first in the Reports row; Settings - Menu has Main Menu, Drinks and Desserts boxes (local and online)
 patch570 (2026-12-24): Local Order shows the menu in the Settings - Menu boxes (Main Menu, Drinks, Desserts); search looks in all boxes; Arrange menu works inside the chosen box
+patch571 (2026-12-24): Online Order (take an order, kiosk mode, customer QR page) shows the menu in the boxes Main Menu, Drinks, Desserts; customers see only boxes that have dishes
