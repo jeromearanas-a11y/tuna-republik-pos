@@ -7,10 +7,10 @@
 const N = 12, parts = Array.from({ length: N }, (_, i) => 'app/p' + String(i + 1).padStart(2, '0') + '.txt');
 const upto = (n) => ['app/patch.txt', ...Array.from({ length: n - 1 }, (_, i) => 'app/patch' + (i + 2) + '.txt')];   // app/patch.txt, patch2 … patchN
 const STAGES = [
+  { patches: upto(569), want: '4e94dbc7320cb143774ee9e79e3fcfcc1663a84a3e08196d2bac7cb960e6b532' },
   { patches: upto(568), want: 'fcda02183097996108d9305afc7e3a2d969c4f0842f602d4251886cbe3c42a0f' },
   { patches: upto(567), want: 'f9387fc89d8a2e0b485a1fe302a2ac93460d9e7d34d9d7160ce66b4521dabf0f' },
   { patches: upto(566), want: 'f94b17f47bba7a31d6387775722203a18753bd7d1606c0f0f6f407560849f601' },
-  { patches: upto(565), want: 'f0729869d26b07d83f71f6e9c8b2dab080928018bf1c8ab29703c94405d3433e' },
 ];
 const get = (p) => fetch(p, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });
 const RE = /@@TRP-FIND@@\n([\s\S]*?)@@TRP-REPLACE@@\n([\s\S]*?)@@TRP-END@@\n/g;

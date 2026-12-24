@@ -1,0 +1,198 @@
+@@TRP-FIND@@
+one}
+tr.@@TRP-REPLACE@@
+one}
+.mgrp{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:8px;margin-bottom:10px}.mgrp .loanbox{min-width:0!important;min-height:54px;padding:7px 10px;margin:0}@media (max-width:620px){.mgrp{gap:6px}.mgrp .loanbox{padding:7px 6px}}.mgrp .loanbox .lb-t{font-size:14px}.mgrp .loanbox .tiny{font-size:12px}@media (max-width:620px){.mgrp .loanbox .lb-t{font-size:13px;letter-spacing:-.2px;white-space:normal}}   /* patch569 */
+tr.@@TRP-END@@
+@@TRP-FIND@@
+Drinks', 'Rice'];
+@@TRP-REPLACE@@
+Rice', 'Drinks', 'Desserts'];
+/* patch569: the three boxes of Settings › Menu. Drinks and Desserts are their own category; everything else is Main Menu. */
+const MENU_GRPS = [['MAIN', 'Main Menu', 'item'], ['DRINKS', 'Drinks', 'drink'], ['DESSERTS', 'Desserts', 'dessert']];
+const catGrp = (c) => (c === 'Drinks' ? 'DRINKS' : c === 'Desserts' ? 'DESSERTS' : 'MAIN'), menuGrpOf = (x) => catGrp(currentCategory(x));
+const menuGrp = () => (MENU_GRPS.some(([k]) => k === U.menuGrp) ? U.menuGrp : 'MAIN'), menuGrpName = () => MENU_GRPS.find(([k]) => k === menuGrp())[1];
+const menuGrpCat = () => CATEGORIES.find((c) => catGrp(c) === menuGrp());   /* the category a new item starts with */
+const catOptions = (sel) => { const o = (c) => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`; return `<optgroup label="Main Menu">${CATEGORIES.filter((c) => catGrp(c) === 'MAIN').map(o).join('')}</optgroup>${CATEGORIES.filter((c) => catGrp(c) !== 'MAIN').map(o).join('')}`; };
+@@TRP-END@@
+@@TRP-FIND@@
+' : 's'}`);
+function men@@TRP-REPLACE@@
+' : 's'}`);
+/* patch569: without a search the list shows the items of the chosen box; a search looks in all three boxes */
+const menuShown = (name, cents, grp, words = menuQWords()) => (words.length ? menuHit(name, cents, words) : grp === menuGrp());
+const menuNText = (shown, total, words) => menuQText(shown, words.length ? total : shown, words) + (words.length ? ' · all boxes' : '');
+function menuBoxes(items) {
+  return `<div class="mgrp" role="group" aria-label="Menu boxes">${MENU_GRPS.map(([k, l, one]) => { const n = items.filter((x) => menuGrpOf(x) === k).length; return `<button class="card tile loanbox lb-dash" data-act="menuGrp" data-v="${k}" aria-pressed="${menuGrp() === k}"><span class="lb-t">${l}</span><span class="tiny">${n} ${one}${n === 1 ? '' : 's'}</span></button>`; }).join('')}</div>`;
+}
+function menuEmptyBox(items, canAdd, btn) {   /* the chosen box has no items yet */
+  const words = menuQWords(), g = menuGrp(), none = !words.length && !items.some((x) => menuGrpOf(x) === g);
+  return `<div class="empty" id="menu-g-none" style="display:${none ? '' : 'none'}">No ${g === 'MAIN' ? 'main menu items' : menuGrpName().toLowerCase()} yet.${canAdd ? ` Press <b>${btn}</b> to add one, or press Edit on an item and change its category to move it here.` : ''}</div>`;
+}
+function men@@TRP-END@@
+@@TRP-FIND@@
+ => menuHit(x.name, x.priceCents, wo@@TRP-REPLACE@@
+ => menuShown(x.name, x.priceCents, menuGrpOf(x), wo@@TRP-END@@
+@@TRP-FIND@@
+tom:10px">${menuQText(shown, item@@TRP-REPLACE@@
+tom:10px">${menuNText(shown, item@@TRP-END@@
+@@TRP-FIND@@
+=> { const ok = menuHit(r.dataset.mn, r.dataset.mp, words); r.clas@@TRP-REPLACE@@
+=> { const ok = menuShown(r.dataset.mn, r.dataset.mp, r.dataset.mg, words); r.clas@@TRP-END@@
+@@TRP-FIND@@
+menuQText(shown, rows.length, words);@@TRP-REPLACE@@
+menuNText(shown, rows.length, words);
+  const g = $('menu-g-none'); if (g) g.style.display = !words.length && !shown ? '' : 'none';@@TRP-END@@
+@@TRP-FIND@@
+turn seg + (U.me@@TRP-REPLACE@@
+turn seg + menuBoxes(U.menuView === 'online' ? olMenuList() : MENU) + (U.me@@TRP-END@@
+@@TRP-FIND@@
+const rows = list.map((x, i) => {
+    const ph = olPhotoUrl(x.id)@@TRP-REPLACE@@
+const grpIds = (x) => list.filter((y) => menuGrpOf(y) === menuGrpOf(x)).map((y) => y.id);
+  const rows = list.map((x) => {
+    const ph = olPhotoUrl(x.id), gi = grpIds(x), i = gi.indexOf(x.id)@@TRP-END@@
+@@TRP-FIND@@
+;
+    return `<div class="mrow${menuHit(x.name, x.priceCents) ? '' : ' mq-off'}" data-mn="${@@TRP-REPLACE@@
+;
+    return `<div class="mrow${menuShown(x.name, x.priceCents, menuGrpOf(x)) ? '' : ' mq-off'}" data-mn="${@@TRP-END@@
+@@TRP-FIND@@
+)) ? '' : ' mq-off'}" data-mn="${esc(String(x.name).toLowerCase())}" data-mp="${x.priceCents}">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div@@TRP-REPLACE@@
+)) ? '' : ' mq-off'}" data-mn="${esc(String(x.name).toLowerCase())}" data-mp="${x.priceCents}" data-mg="${menuGrpOf(x)}">${ph ? `<img class="thumb" src="${esc(ph)}" alt="${esc(x.name)}" loading="lazy">` : `<div@@TRP-END@@
+@@TRP-FIND@@
+${i === list.length @@TRP-REPLACE@@
+${i === gi.length @@TRP-END@@
+@@TRP-FIND@@
+menu</h2@@TRP-REPLACE@@
+menu · ${menuGrpName()}</h2@@TRP-END@@
+@@TRP-FIND@@
+Box(list) : ''}$@@TRP-REPLACE@@
+Box(list) + menuEmptyBox(list, can, '+ Add online item') : ''}$@@TRP-END@@
+@@TRP-FIND@@
+name: '', category: CATEGORIES[0], priceCents: 0, ask@@TRP-REPLACE@@
+name: '', category: menuGrpCat(), priceCents: 0, ask@@TRP-END@@
+@@TRP-FIND@@
+="om-cat">${CATEGORIES.map((c) => `<option ${c === x.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><@@TRP-REPLACE@@
+="om-cat">${catOptions(currentCategory(x))}</select><@@TRP-END@@
+@@TRP-FIND@@
+dAt: Date.now(), byRole: ctx.role });
+  U.modal = null; render(true); toast(id ?@@TRP-REPLACE@@
+dAt: Date.now(), byRole: ctx.role });
+  U.menuGrp = catGrp(cat); U.modal = null; render(true); toast(id ?@@TRP-END@@
+@@TRP-FIND@@
+j = i + Number(d);@@TRP-REPLACE@@
+step = Number(d); let j = i + step;
+  while (i >= 0 && list[j] && menuGrpOf(list[j]) !== menuGrpOf(list[i])) j += step;   /* patch569: next to the nearest item of the same box */@@TRP-END@@
+@@TRP-FIND@@
+, no category headings@@TRP-REPLACE@@
+; the box on top decides which items show (patch569)@@TRP-END@@
+@@TRP-FIND@@
+;
+      return `<div class="mrow${menuHit(x.name, x.priceCents@@TRP-REPLACE@@
+, gi = MENU.filter((y) => menuGrpOf(y) === menuGrpOf(x)), g0 = gi[0] === x, g1 = gi[gi.length - 1] === x;
+      return `<div class="mrow${menuShown(x.name, x.priceCents, menuGrpOf(x)@@TRP-END@@
+@@TRP-FIND@@
+ents}">$@@TRP-REPLACE@@
+ents}" data-mg="${menuGrpOf(x)}">$@@TRP-END@@
+@@TRP-FIND@@
+aria-label="Move ${esc(x.name)} up" ${MENU[0] === x@@TRP-REPLACE@@
+data-grp="1" aria-label="Move ${esc(x.name)} up" ${g0@@TRP-END@@
+@@TRP-FIND@@
+aria-label="Move ${esc(x.name)} down" ${MENU[MENU.length - 1] === x@@TRP-REPLACE@@
+data-grp="1" aria-label="Move ${esc(x.name)} down" ${g1@@TRP-END@@
+@@TRP-FIND@@
+menuMove" data-v="${x.id}" data-d="top" aria-label="Move ${esc(x.name)} to the t@@TRP-REPLACE@@
+menuMove" data-v="${x.id}" data-d="top" data-grp="1" aria-label="Move ${esc(x.name)} to the t@@TRP-END@@
+@@TRP-FIND@@
+MENU[0] === x@@TRP-REPLACE@@
+g0@@TRP-END@@
+@@TRP-FIND@@
+px">Menu</h2@@TRP-REPLACE@@
+px">${menuGrpName()}</h2@@TRP-END@@
+@@TRP-FIND@@
+)}${rows@@TRP-REPLACE@@
+)}${menuEmptyBox(MENU, isMgr(), '+ Add item')}${rows@@TRP-END@@
+@@TRP-FIND@@
+: U.cat,@@TRP-REPLACE@@
+: U.tab === 'menu' ? menuGrpCat() : U.cat,@@TRP-END@@
+@@TRP-FIND@@
+CATEGORIES.map((c) => `<option ${c === x.category ? 'selected' : ''}>${esc(c)}</option>`).join(''@@TRP-REPLACE@@
+catOptions(x.category@@TRP-END@@
+@@TRP-FIND@@
+ id = U.modal.prodId,@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+cat')?.value;
+  const pri@@TRP-REPLACE@@
+cat')?.value, sameName = (x) => x.name.toLowerCase() === name.toLowerCase();
+  const back = !U.modal.prodId && !MENU.some(sameName) ? MENU_ARCHIVED.find(sameName) : null, id = U.modal.prodId ?? back?.id;   /* patch569: adding a name that was taken off the menu brings that item back with the new details */
+  const pri@@TRP-END@@
+@@TRP-FIND@@
+id, ...(id ? {} @@TRP-REPLACE@@
+id, ...(back ? { archived: false, sort: MENU.length } : id ? {} @@TRP-END@@
+@@TRP-FIND@@
+});
+  toast(id ? name + @@TRP-REPLACE@@
+});
+  toast(back ? name + ' is back on the menu, in ' + cat + ', with these details.' : id ? name + @@TRP-END@@
+@@TRP-FIND@@
+ + '.');
+  U.mod@@TRP-REPLACE@@
+ + '.');
+  if (U.tab === 'menu') U.menuGrp = catGrp(cat);
+  U.mod@@TRP-END@@
+@@TRP-FIND@@
+ = false) {
+  if@@TRP-REPLACE@@
+ = false, inGrp = false) {
+  if@@TRP-END@@
+@@TRP-FIND@@
+if (visi@@TRP-REPLACE@@
+if (inGrp) {   /* patch569: Settings › Menu shows one box at a time, so an item moves past the nearest item of its own box */
+    const at = (k) => menuGrpOf(MENU.find((x) => x.id === order[k])), mine = at(i), step = Number(d);
+    if (d === 'top') j = order.findIndex((_, k) => at(k) === mine); else while (j >= 0 && j < order.length && at(j) !== mine) j += step;
+  }
+  if (visi@@TRP-END@@
+@@TRP-FIND@@
+"reprow"><div cl@@TRP-REPLACE@@
+"reprow"><button class="btn sm" data-act="srOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print Sales Report</button><div cl@@TRP-END@@
+@@TRP-FIND@@
+iv><button class="btn sm" data-act="srOpen" aria-haspopup="dialog" style="display:inline-flex;gap:8px;align-items:center">${exportTile('print', 'sm')}Print Sales Report</button></div@@TRP-REPLACE@@
+iv></div@@TRP-END@@
+@@TRP-FIND@@
+<th class="r" style="${th}">Gross Sales</th>@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+<td class="r" style="${s}">${peso(x.c)}</td>@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+total)}</b></td><td class="r" style="${tf}"><b>${peso(d.@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+; together they make Gross Sales@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+h + 2 }, @@TRP-REPLACE@@
+h + 1 }, @@TRP-END@@
+@@TRP-FIND@@
+d(d), 'Gross Sales', 'A@@TRP-REPLACE@@
+d(d), 'A@@TRP-END@@
+@@TRP-FIND@@
+oney), money(x.c), m@@TRP-REPLACE@@
+oney), m@@TRP-END@@
+@@TRP-FIND@@
+total), money(d.@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+80, 500 + 1@@TRP-REPLACE@@
+80, 390 + 1@@TRP-END@@
+@@TRP-FIND@@
+skAdd();
+    cas@@TRP-REPLACE@@
+skAdd();
+    case 'menuGrp': U.menuGrp = v; U.menuQ = ''; U.itemAsk = null; U.photoAsk = null; U.olmAsk = null; break;   /* patch569 */
+    cas@@TRP-END@@
+@@TRP-FIND@@
+.vis); b@@TRP-REPLACE@@
+.vis, !!el?.dataset?.grp); b@@TRP-END@@
