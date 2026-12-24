@@ -1,0 +1,56 @@
+@@TRP-FIND@@
+to}.srli@@TRP-REPLACE@@
+to}.srclu{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--ring)}.srclu .tiny{width:100%}.srclu button{min-height:34px;padding:0 10px;border:1px solid var(--ring);border-radius:17px;background:var(--surface);color:var(--ink);font-size:13px;cursor:pointer}.srclu button[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text);font-weight:600}.srli@@TRP-END@@
+@@TRP-FIND@@
+SR_OWN[o.own] + ' · ' + (full ? on.length : on.length + ' of ' + o.list.length) + ' branches'@@TRP-REPLACE@@
+srWho(o).label@@TRP-END@@
+@@TRP-FIND@@
+part = o.on.length < o.list.length@@TRP-REPLACE@@
+w = srWho(o)@@TRP-END@@
+@@TRP-FIND@@
+`${SR_OWN[o.own]} · ${part ? o.on.length + ' of ' + o.list.length : o.on.length} branches`@@TRP-REPLACE@@
+w.label@@TRP-END@@
+@@TRP-FIND@@
+SR_OWN[o.own] + (part ? ' ' + o.on.length + ' branches' : '')@@TRP-REPLACE@@
+w.file@@TRP-END@@
+@@TRP-FIND@@
+n`;
+func@@TRP-REPLACE@@
+n`;
+/* patch568: the clusters of the listed branches (the commissary group each branch is under, as in the Branch boxes) as buttons. With every branch ticked, a tap keeps only that cluster; after that a tap adds or takes out a cluster. */
+function srClus(o) { const l = branchClusters().map((c) => [c, o.list.filter((b) => branchInfo(b).cluster === c)]).filter(([, bs]) => bs.length); return l.length > 1 || (l.length && l[0][1].length < o.list.length) ? l : []; }
+const srCluOn = (o, bs) => o.on.length < o.list.length && bs.every((b) => o.on.includes(b));
+function srCluster(c) {
+  if (U.modal?.kind !== 'salesRep') return;
+  const o = srOpt(), bs = srClus(o).find(([k]) => k === c)?.[1]; if (!bs) return;
+  const on = o.on.length === o.list.length ? bs : srCluOn(o, bs) ? o.on.filter((b) => !bs.includes(b)) : [...o.on, ...bs];
+  U.modal.off = o.list.filter((b) => !on.includes(b)); srSync();
+}
+function srWho(o) {   /* the chosen branches in words; whole clusters are named, up to three */
+  const part = o.on.length < o.list.length, cl = part ? srClus(o).filter(([, bs]) => srCluOn(o, bs)) : [], n = o.on.length, own = SR_OWN[o.own];
+  if (cl.length && cl.length < 4 && cl.reduce((s, [, bs]) => s + bs.length, 0) === n) { const w = cl.map(([c]) => c).join(' + ') + ' cluster' + (cl.length === 1 ? '' : 's'); return { file: w, label: (o.own === 'ALL' ? '' : own + ' · ') + w + ' · ' + n + ' branch' + (n === 1 ? '' : 'es') }; }
+  return { file: own + (part ? ' ' + n + ' branches' : ''), label: own + ' · ' + (part ? n + ' of ' + o.list.length : n) + ' branches' };
+}
+function srSync() {   /* the list stays where it is scrolled: only the ticks, the count and the cluster buttons change */
+  const o = srOpt(), cl = srClus(o); document.querySelectorAll('#modal input[data-chg="srPick"]').forEach((x) => { x.checked = o.on.includes(x.dataset.v); });
+  document.querySelector('#modal input[data-chg="srAll"]').checked = o.on.length === o.list.length;
+  document.querySelectorAll('#modal [data-act="srClu"]').forEach((x) => x.setAttribute('aria-pressed', srCluOn(o, cl.find(([c]) => c === x.dataset.v)?.[1] ?? [])));
+  $('sr-cnt').textContent = srCount(o); srKept();
+}
+func@@TRP-END@@
+@@TRP-FIND@@
+t(o)}</span></label>
+      <div class="s@@TRP-REPLACE@@
+t(o)}</span></label>${srClus(o).length ? `<div class="srclu" role="group" aria-label="Clusters"><span class="tiny">Clusters: tap one or more</span>${srClus(o).map(([c, bs]) => `<button type="button" data-act="srClu" data-v="${esc(c)}" aria-pressed="${srCluOn(o, bs)}">${esc(c)} (${bs.length})</button>`).join('')}</div>` : ''}
+      <div class="s@@TRP-END@@
+@@TRP-FIND@@
+   /* the list stays where it is scrolled: only the count and the ticks change */@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+const p = srOpt(); if (all) document.querySelectorAll('#modal input[data-chg="srPick"]').forEach((x) => { x.checked = t.checked; }); else document.querySelector('#modal input[data-chg="srAll"]').checked = p.on.length === p.list.length;
+  $('sr-cnt').textContent = srCount(p); srKept@@TRP-REPLACE@@
+srSync@@TRP-END@@
+@@TRP-FIND@@
+se 'srGo@@TRP-REPLACE@@
+se 'srClu': return srCluster(v);   /* patch568 */
+    case 'srGo@@TRP-END@@
