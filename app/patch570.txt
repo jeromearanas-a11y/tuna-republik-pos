@@ -1,0 +1,66 @@
+@@TRP-FIND@@
+1];
+cons@@TRP-REPLACE@@
+1];
+/* patch570: Local Order shows the same three boxes; it keeps its own chosen box, so Settings › Menu does not move it */
+const ordGrp = () => (MENU_GRPS.some(([k]) => k === U.ordGrp) ? U.ordGrp : 'MAIN');
+cons@@TRP-END@@
+@@TRP-FIND@@
+U.q);
+  @@TRP-REPLACE@@
+U.q), words = !(U.arrange && isMgr()) && !!U.q.trim();
+  @@TRP-END@@
+@@TRP-FIND@@
+  ${U.ar@@TRP-REPLACE@@
+  ${menuBoxes(MENU.filter(sellable), 'ordGrp', ordGrp())}
+      ${U.ar@@TRP-END@@
+@@TRP-FIND@@
+ class="products@@TRP-REPLACE@@
+ class="tiny" id="ord-allbox" style="margin:-4px 0 6px;display:${words ? '' : 'none'}">Searching all three boxes</div>
+      <div class="products@@TRP-END@@
+@@TRP-FIND@@
+every available item in one list; search narrows it.
+function visibleMenu(q) { return MENU.filter(sellable).filter((x) => !q || x.name.toLowerCase().includes(q.toLowerCase())); }
+@@TRP-REPLACE@@
+the available items of the chosen box (Main Menu, Drinks, Desserts), in the order of Settings › Menu; a search looks in all boxes.
+function visibleMenu(q) { const s = String(q ?? '').trim().toLowerCase(), g = ordGrp(); return MENU.filter(sellable).filter((x) => (s ? x.name.toLowerCase().includes(s) : menuGrpOf(x) === g)); }
+function ordEmpty() {   /* patch570: nothing to show in the grid */
+  if (String(U.q ?? '').trim() && !(U.arrange && isMgr())) return 'No menu items match your search.';
+  const g = ordGrp(), w = g === 'MAIN' ? 'main menu items' : MENU_GRPS.find(([k]) => k === g)[1].toLowerCase();
+  return MENU.some((x) => menuGrpOf(x) === g) ? `No ${w} available now.` : `No ${w} yet. ${isMgr() ? 'Add them in Settings › Menu.' : 'A manager can add them in Settings › Menu.'}`;
+}
+@@TRP-END@@
+@@TRP-FIND@@
+'<div class="empty" style="grid-column:1/-1">No menu items match your search.</div>'@@TRP-REPLACE@@
+`<div class="empty" style="grid-column:1/-1">${ordEmpty()}</div>`@@TRP-END@@
+@@TRP-FIND@@
+op" aria@@TRP-REPLACE@@
+op" data-vis="1" aria@@TRP-END@@
+@@TRP-FIND@@
+es(items) {
+  re@@TRP-REPLACE@@
+es(items, act = 'menuGrp', cur = menuGrp()) {
+  re@@TRP-END@@
+@@TRP-FIND@@
+menuGrp" data-v="${k}" aria-pressed="${menuGrp()@@TRP-REPLACE@@
+${act}" data-v="${k}" aria-pressed="${cur@@TRP-END@@
+@@TRP-FIND@@
+(visibleOnly ? order.findIndex((pid) => sellable(MENU.find((x) => x.id === pid))) : 0)@@TRP-REPLACE@@
+0@@TRP-END@@
+@@TRP-FIND@@
+ && d !== 'top') {   // the Order screen hides unavailable items, so step over them to the next visible neighbour
+    const step = Number(d); j = i + step;
+    while (j >= 0 && j < order.length && !sellable(MENU.find((x) => x.id === order[j]))) j += step;@@TRP-REPLACE@@
+) {   /* patch570: the Order screen shows the available items of one box, so step over everything else */
+    const it = (k) => MENU.find((x) => x.id === order[k]), mine = menuGrpOf(it(i)), ok = (k) => sellable(it(k)) && menuGrpOf(it(k)) === mine, step = Number(d);
+    if (d === 'top') j = order.findIndex((_, k) => ok(k)); else { j = i + step; while (j >= 0 && j < order.length && !ok(j)) j += step; }@@TRP-END@@
+@@TRP-FIND@@
+  case 'addProd'@@TRP-REPLACE@@
+  case 'ordGrp': U.ordGrp = v; U.q = ''; break;   /* patch570 */
+    case 'addProd'@@TRP-END@@
+@@TRP-FIND@@
+oducts'); if (g)@@TRP-REPLACE@@
+oducts'), a = $('ord-allbox'); if (g)@@TRP-END@@
+@@TRP-FIND@@
+(val)); return; @@TRP-REPLACE@@
+(val)); if (a) a.style.display = val.trim() ? '' : 'none'; return; @@TRP-END@@
