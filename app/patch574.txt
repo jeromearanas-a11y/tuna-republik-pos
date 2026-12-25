@@ -1,0 +1,27 @@
+@@TRP-FIND@@
+DRINKS' ? '+ Add Drinks' : '+ Add item');   /* patch573@@TRP-REPLACE@@
+MAIN' ? '+ Add item' : '+ Add ' + menuGrpName());   /* patch573, 574: Add Drinks, Add Desserts@@TRP-END@@
+@@TRP-FIND@@
+: Add Drinks has@@TRP-REPLACE@@
+, 574: Add Drinks and Add Desserts have@@TRP-END@@
+@@TRP-FIND@@
+the drink" st@@TRP-REPLACE@@
+the new item" st@@TRP-END@@
+@@TRP-FIND@@
+the drink"></@@TRP-REPLACE@@
+the new item"></@@TRP-END@@
+@@TRP-FIND@@
+ !m.drinks || @@TRP-REPLACE@@
+ !m.box || @@TRP-END@@
+@@TRP-FIND@@
+em' : m.drinks ? 'Add Drinks' : 'Add @@TRP-REPLACE@@
+em' : m.box ? 'Add ' + m.box : 'Add @@TRP-END@@
+@@TRP-FIND@@
+drinks ? 'Add Drinks'@@TRP-REPLACE@@
+box ? 'Add ' + m.box@@TRP-END@@
+@@TRP-FIND@@
+${m.drinks && @@TRP-REPLACE@@
+${m.box && @@TRP-END@@
+@@TRP-FIND@@
+drinks: U.tab === 'menu' && menuGrp() === 'DRINKS@@TRP-REPLACE@@
+box: U.tab === 'menu' && menuGrp() !== 'MAIN' ? menuGrpName() : '@@TRP-END@@
