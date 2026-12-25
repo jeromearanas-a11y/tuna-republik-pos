@@ -1,0 +1,95 @@
+@@TRP-FIND@@
+];
+// On@@TRP-REPLACE@@
+];
+/* patch580: nobody below Head Office gives out a screen they do not have; the counter screens and Settings (everyone has it) stay free to give */
+const GIVE_BASE = ['order', 'online', 'kitchen', 'cashier', 'settings', 'branch'];
+const canGiveSub = (x) => isHQ() || GIVE_BASE.includes(x) || allowedTabs().includes(x);
+const canGive = (t) => (t === 'loans' ? isHQ() || LOAN_TABS.some((x) => allowedTabs().includes(x)) : canGiveSub(t));
+/* FB Loan follows Finance (TAB_PARENT), so taking it away from one person is kept as all of its screens hidden */
+const loanOff = (u) => !!ROLES[u.role]?.custom && ROLES[u.role].tabs.includes('loans') && uSubs(u.role, 'loans').every((x) => uHidden(u).includes(x));
+const userTabs = (u) => effectiveTabs(ROLES[u.role]?.tabs ?? [], u.tabs).filter((t) => t !== 'loans' || !loanOff(u));
+/* what this editor may leave ticked for one person: their own screens, plus what that person already has in the same role (FB Loan does nothing in a built-in role) */
+const userGive = (role, rec) => {
+  const has = rec?.id && rec.role === role ? [...userTabs(rec), ...(finExtra(rec) ? ['finance'] : [])] : [], idle = (t) => t === 'loans' && !ROLES[role].custom;
+  return { tab: (t) => idle(t) || canGive(t) || has.includes(t), sub: (t, x) => idle(t) || canGiveSub(x) || (has.includes(t) && !uHidden(rec).includes(x)) };
+};
+// On@@TRP-END@@
+@@TRP-FIND@@
+effectiveTabs(rt, u.tabs@@TRP-REPLACE@@
+userTabs(u@@TRP-END@@
+@@TRP-FIND@@
+isMgr() || ctx.can.tabs.includes@@TRP-REPLACE@@
+canGive@@TRP-END@@
+@@TRP-FIND@@
+rder'] };
+  retu@@TRP-REPLACE@@
+rder'] };
+  const kept = id ? r.tabs.filter((t) => !roleScreensFor().includes(t)) : [], subsOf = (t) => (ROLE_SUBS[t] ?? []).filter(canGiveSub);
+  retu@@TRP-END@@
+@@TRP-FIND@@
+l>${ROLE_SUBS[t] ? `@@TRP-REPLACE@@
+l>${subsOf(t).length ? `@@TRP-END@@
+@@TRP-FIND@@
+">${ROLE_SUBS[t].map@@TRP-REPLACE@@
+">${subsOf(t).map@@TRP-END@@
+@@TRP-FIND@@
+n('')}</div></div>
+    $@@TRP-REPLACE@@
+n('')}</div>${isHQ() ? '' : `<div class="tiny" style="margin-top:6px">You can give only the screens you have yourself, and the counter screens.${kept.length ? ' This role also opens ' + esc(kept.map(roleScreenLabel).join(', ')) + ': only Head Office can change that.' : ''}</div>`}</div>
+    $@@TRP-END@@
+@@TRP-FIND@@
+((x) => $('r-h-'@@TRP-REPLACE@@
+((x) => (canGiveSub(x) ? $('r-h-'@@TRP-END@@
+@@TRP-FIND@@
+cked) : @@TRP-REPLACE@@
+cked : !(id && ROLES[id]?.tabs.includes(pt) && !(ROLES[id].hide ?? []).includes(x)))) : @@TRP-END@@
+@@TRP-FIND@@
+effectiveTabs(roleTabs, rec.tabs@@TRP-REPLACE@@
+userTabs(rec@@TRP-END@@
+@@TRP-FIND@@
+[])], sh@@TRP-REPLACE@@
+[])], gv = userGive(u.role, rec), sh@@TRP-END@@
+@@TRP-FIND@@
+nce'] : [])];
+  const ha@@TRP-REPLACE@@
+nce'] : [])].filter(gv.tab), held = roleTabs.filter((t) => !gv.tab(t)), subsOf = (t) => uSubs(u.role, t).filter((x) => gv.sub(t, x));
+  const ha@@TRP-END@@
+@@TRP-FIND@@
+length > roleTabs.length@@TRP-REPLACE@@
+includes('finance') && !roleTabs.includes('finance')@@TRP-END@@
+@@TRP-FIND@@
+l>${uSubs(u.role, t).l@@TRP-REPLACE@@
+l>${subsOf(t).l@@TRP-END@@
+@@TRP-FIND@@
+">${uSubs(u.role, t).m@@TRP-REPLACE@@
+">${subsOf(t).m@@TRP-END@@
+@@TRP-FIND@@
+en(u).includes(x) ? '' : 'checke@@TRP-REPLACE@@
+en(u).includes(x) && !(t === 'loans' && loanOff(u)) ? '' : 'checke@@TRP-END@@
+@@TRP-FIND@@
+n('')}</div></div>`}
+   @@TRP-REPLACE@@
+n('')}</div>${isHQ() ? '' : `<div class="tiny" style="margin-top:6px">You can give only the screens you have yourself, and the counter screens.${held.length ? ' Not given with this role: ' + esc(held.map((t) => TAB_LABEL[t]).join(', ')) + '. Ask Head Office to add them.' : ''}</div>`}</div>`}
+   @@TRP-END@@
+@@TRP-FIND@@
+finGive = finOffer(role, prev@@TRP-REPLACE@@
+gv = userGive(role, prev), finGive = finOffer(role, prev) && gv.tab('finance'@@TRP-END@@
+@@TRP-FIND@@
+ch575 */
+  if (r@@TRP-REPLACE@@
+ch575 */
+  if (!ownUser(prev) && !roleTabs.some(gv.tab)) return toast('You do not have any of the screens of that role, so only Head Office can give it.', true);
+  if (r@@TRP-END@@
+@@TRP-FIND@@
+bs.filter((t) => $('u-tab-' + t)@@TRP-REPLACE@@
+bs.filter((t) => gv.tab(t) && $('u-tab-' + t)@@TRP-END@@
+@@TRP-FIND@@
+((x) => $('u-s-'@@TRP-REPLACE@@
+((x) => !gv.sub(t, x) || ($('u-s-'@@TRP-END@@
+@@TRP-FIND@@
+ed));
+  if (@@TRP-REPLACE@@
+ed)));
+  if (subUI && ROLES[role].custom && roleTabs.includes('loans') && !(gv.tab('loans') && $('u-tab-loans')?.checked)) subOff.push(...uSubs(role, 'loans'));   /* patch580 */
+  else if (@@TRP-END@@
