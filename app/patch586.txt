@@ -1,0 +1,20 @@
+@@TRP-FIND@@
+settings', 'branch'] };@@TRP-REPLACE@@
+users', 'system', 'settings', 'branch'] };   /* patch586: Users and System can be hidden on their own */@@TRP-END@@
+@@TRP-FIND@@
+x) ? '' : 'checked'}> ${esc(SUBTAB_LABEL[x] ?? TAB_LABEL@@TRP-REPLACE@@
+x) ? '' : 'checked'}> ${esc(x === 'system' ? 'System (needs Manager rights)' : SUBTAB_LABEL[x] ?? TAB_LABEL@@TRP-END@@
+@@TRP-FIND@@
+lude it)@@TRP-REPLACE@@
+lude it, unless you untick Users under it)@@TRP-END@@
+@@TRP-FIND@@
+.includes(x));
+const uHidd@@TRP-REPLACE@@
+.includes(x) && !(x === 'system' && !ROLES[role]?.manage) && !(x === 'users' && role === 'ADMIN'));   /* patch586: System is only for manager rights; an Administrator keeps Users */
+const uHidd@@TRP-END@@
+@@TRP-FIND@@
+and Users hid@@TRP-REPLACE@@
+and Settings (Users) hid@@TRP-END@@
+@@TRP-FIND@@
+> ${TAB_LABEL[t]}</l@@TRP-REPLACE@@
+> ${roleScreenLabel(t)}</l@@TRP-END@@
