@@ -1,0 +1,49 @@
+@@TRP-FIND@@
+ctx.can.tabs.includes('menu')@@TRP-REPLACE@@
+(ctx.can.tabs.includes('menu') || menuExtra(ctx.user))@@TRP-END@@
+@@TRP-FIND@@
+', 'comH@@TRP-REPLACE@@
+', 'menuAdd', 'comH@@TRP-END@@
+@@TRP-FIND@@
+'] : [])] : [], @@TRP-REPLACE@@
+'] : []), ...(menuExtra(rec) ? ['menu'] : [])] : [], @@TRP-END@@
+@@TRP-FIND@@
+))); };
+const ac@@TRP-REPLACE@@
+))); };
+/* patch585: Settings › Menu can be added to one person in the same way (user.menuAdd) */
+const menuExtra = (u) => { const r = ROLES[u?.role]; return !!u?.menuAdd && !!r && !r.fbl && !r.tabs.includes('menu'); };
+const menuOffer = (role, rec) => { const r = ROLES[role]; return !!r && !r.fbl && !r.tabs.includes('menu') && (isHQ() || (isMgr() && allowedTabs().includes('menu')) || (rec?.role === role && menuExtra(rec))); };
+const ac@@TRP-END@@
+@@TRP-FIND@@
+ + (u.co@@TRP-REPLACE@@
+ + (menuExtra(u) ? ' + Menu' : '') + (u.co@@TRP-END@@
+@@TRP-FIND@@
+ [])], g@@TRP-REPLACE@@
+ []), ...(!roleChanged && menuExtra(rec) ? ['menu'] : [])], g@@TRP-END@@
+@@TRP-FIND@@
+ting'] : [])].filter(gv.@@TRP-REPLACE@@
+ting'] : []), ...(menuOffer(u.role, rec) ? ['menu'] : [])].filter(gv.@@TRP-END@@
+@@TRP-FIND@@
+.' : ''}</div>
+ @@TRP-REPLACE@@
+.' : ''}${shown.includes('menu') && !roleTabs.includes('menu') ? ' <b>Menu</b> (Settings › Menu) is not part of this role: tick it to give it to this person only.' : ''}</div>
+ @@TRP-END@@
+@@TRP-FIND@@
+cked; le@@TRP-REPLACE@@
+cked, menuGive = menuOffer(role, prev) && gv.tab('menu') && !!$('u-tab-menu')?.checked; le@@TRP-END@@
+@@TRP-FIND@@
+costGive ? 'Tick@@TRP-REPLACE@@
+costGive || menuGive ? 'Tick@@TRP-END@@
+@@TRP-FIND@@
+' : 'Ingredients & costing.') @@TRP-REPLACE@@
+' : costGive ? 'Ingredients & costing.' : 'Menu.') @@TRP-END@@
+@@TRP-FIND@@
+}   /* patch575, patch584@@TRP-REPLACE@@
+delete doc.menuAdd; if (menuGive) doc.menuAdd = true; }   /* patch575, patch584, patch585@@TRP-END@@
+@@TRP-FIND@@
+ /* patch584 */
+  if (lo@@TRP-REPLACE@@
+ /* patch584 */
+  if (menuExtra(ctx.user) && !t.includes('menu')) t.push('menu');   /* patch585 */
+  if (lo@@TRP-END@@
