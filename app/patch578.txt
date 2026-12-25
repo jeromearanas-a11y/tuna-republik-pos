@@ -1,0 +1,8 @@
+@@TRP-FIND@@
+n:center}
+.cm-it@@TRP-REPLACE@@
+n:center}
+/* patch578: drink and dessert photos are square, so their box is square and the photo fills it */
+.mrow:is([data-mg=DRINKS],[data-mg=DESSERTS]){grid-template-columns:72px minmax(160px,1fr) auto}.mrow:is([data-mg=DRINKS],[data-mg=DESSERTS]) .thumb{width:72px;height:72px;object-fit:cover}
+@media (max-width:560px){.mrow:is([data-mg=DRINKS],[data-mg=DESSERTS]){grid-template-columns:72px minmax(0,1fr)}}
+.cm-it@@TRP-END@@
