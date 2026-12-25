@@ -62,7 +62,12 @@ fromKept().catch(() => null).then((html) => html ?? fullLoad())
   .then((html) => {
     // Website only: the Supabase library and cloud4.js ("Share this device", live sync) load before the app.
     const tag = (src) => '<scr' + 'ipt src="' + src + '"></scr' + 'ipt>';
-    document.open(); document.write(tag('app/supabase.js') + tag('app/cloud4.js') + html); document.close();
+    // Phone app (Android and iPhone): lets staff install the POS on the home screen. Staff page only, never on the customer
+    // pages (/order, /online, /apply), so a customer is not offered the POS. No offline cache: the icon always opens the live version.
+    const staff = /^\/(index\.html)?$/.test(location.pathname) && !/[?&]order\b/.test(location.search) && !/^#(apply|online|commissary)$/.test(location.hash);
+    const phone = staff ? '<link rel="manifest" href="/app/manifest.webmanifest"><link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/apple-touch-icon.png">'
+      + '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TR POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">' : '';
+    document.open(); document.write(phone + tag('app/supabase.js') + tag('app/cloud4.js') + html); document.close();
   })
   .catch((e) => { document.getElementById('msg').textContent = 'Could not load the app: ' + e.message + '. Check the connection and reload.'; });
 </script></body></html>

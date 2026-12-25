@@ -574,3 +574,4 @@ patch583 (2026-12-25): FB Loan Dashboard: Open loans sorted by balance, highest 
 patch584 (2026-12-25): Settings > Users: Income & expenses can be hidden on its own; Ingredients & costing can be given to one person
 patch585 (2026-12-25): Settings > Users: Settings > Menu can be given to one person
 patch586 (2026-12-25): Settings > Users: Users and System can be hidden on their own (per person or role)
+install (2026-12-26): the POS can be installed on Android and iPhone home screens (app/manifest.webmanifest, icons, tags written by index.html on the staff page only)
