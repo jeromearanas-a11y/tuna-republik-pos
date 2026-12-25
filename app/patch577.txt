@@ -1,0 +1,42 @@
+@@TRP-FIND@@
+tunaprod', 'brorder', 'comorder', 'tunarep'], @@TRP-REPLACE@@
+cssum', 'csdlv', 'coldstk', 'tunaprod', 'brorder', 'suppliers', 'comorder', 'comlist'],   /* patch577: every Cold Storage & Commissary screen is listed (Stock-in is the box itself) */
+  @@TRP-END@@
+@@TRP-FIND@@
+ch'] };
+function@@TRP-REPLACE@@
+ch'] };
+/* patch577: List of Cold Storage is part of Cold Storage now; an old tick against it (tunarep) hid List of Commissary */
+const hideNow = (l) => (Array.isArray(l) ? l.map((x) => (x === 'tunarep' ? 'comlist' : x)) : []);
+function@@TRP-END@@
+@@TRP-FIND@@
+ && (r.hide ?? []).in@@TRP-REPLACE@@
+ && hideNow(r.hide).in@@TRP-END@@
+@@TRP-FIND@@
+${r.tabs.includes(t) ? 'grid' : 'none'@@TRP-REPLACE@@
+grid;opacity:${r.tabs.includes(t) ? 1 : 0.55@@TRP-END@@
+@@TRP-FIND@@
+" ${(r.h@@TRP-REPLACE@@
+" ${!r.tabs.includes(t) ? 'disabled' : (r.h@@TRP-END@@
+@@TRP-FIND@@
+Ticking a screen shows its own screens under it;@@TRP-REPLACE@@
+Every option is listed. Tick a screen to switch on the smaller options under it, then@@TRP-END@@
+@@TRP-FIND@@
+[...(u.comHide ?? []), ...(u.subHide ?? [])]@@TRP-REPLACE@@
+hideNow([...(u.comHide ?? []), ...(u.subHide ?? [])])@@TRP-END@@
+@@TRP-FIND@@
+ubHide) if (t.includes(x@@TRP-REPLACE@@
+ubHide) if (x !== 'coldstk' && t.includes(x@@TRP-END@@
+@@TRP-FIND@@
+de) if (t.includ@@TRP-REPLACE@@
+de) if (x !== 'coldstk' && t.includ@@TRP-END@@
+@@TRP-FIND@@
+ople)
+  if (comO@@TRP-REPLACE@@
+ople)
+  const offLate = hideNow([...(Array.isArray(ctx.user?.subHide) ? ctx.user.subHide : []), ...(ctx.can.custom ? ctx.can.hide ?? [] : [])]);   /* patch577: screens added just above can be hidden too; List of Cold Storage goes with Cold Storage */
+  for (const x of ['cssum', 'csdlv', 'coldstk', 'comlist', ...(offLate.includes('coldstk') ? ['tunarep'] : [])]) if ((x === 'tunarep' || offLate.includes(x)) && t.includes(x) && t.length > 1) t.splice(t.indexOf(x), 1);
+  if (comO@@TRP-END@@
+@@TRP-FIND@@
+set.v); if (sb) sb.style.display = t.checked ? 'grid' : 'none'; return; }   // patch330: @@TRP-REPLACE@@
+set.v); if (sb) { sb.style.opacity = t.checked ? 1 : 0.55; for (const x of sb.querySelectorAll('input')) { if (t.checked) x.checked = x.dataset.was !== '0'; else { x.dataset.was = x.checked ? '1' : '0'; x.checked = false; } x.disabled = !t.checked; } } return; }   /* patch577: options stay in view, grey until the screen is ticked */   // patch330: @@TRP-END@@
