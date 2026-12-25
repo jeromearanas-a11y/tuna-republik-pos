@@ -1,0 +1,128 @@
+@@TRP-FIND@@
+ue); }
+}
+const m@@TRP-REPLACE@@
+ue); }
+}
+const miInEdit = (x) => menuGrpOf(x) === 'MAIN';   /* patch575: Main Menu items keep photo and Remove item inside Edit, and have no Stock entry button */
+const m@@TRP-END@@
+@@TRP-FIND@@
+xt = (id) => {
+ @@TRP-REPLACE@@
+xt = (id, plain) => {
+ @@TRP-END@@
+@@TRP-FIND@@
+r() ? ' @@TRP-REPLACE@@
+r() && !plain ? ' @@TRP-END@@
+@@TRP-FIND@@
+rded · use Stock entry)</s@@TRP-REPLACE@@
+rded' + (plain ? '' : ' · use Stock entry') + ')</s@@TRP-END@@
+@@TRP-FIND@@
+== x;
+  @@TRP-REPLACE@@
+== x, inEd = miInEdit(x);
+  @@TRP-END@@
+@@TRP-FIND@@
+ext(x.id)}</div>@@TRP-REPLACE@@
+ext(x.id, inEd)}</div>@@TRP-END@@
+@@TRP-FIND@@
+Top</button><button clas@@TRP-REPLACE@@
+Top</button>${inEd ? '' : `<button clas@@TRP-END@@
+@@TRP-FIND@@
+on>` : ''}${canS@@TRP-REPLACE@@
+on>`}` : ''}${!inEd && canS@@TRP-END@@
+@@TRP-FIND@@
+'}${ph &@@TRP-REPLACE@@
+'}${!inEd && ph &@@TRP-END@@
+@@TRP-FIND@@
+ : ''}${canEditM@@TRP-REPLACE@@
+ : ''}${!inEd && canEditM@@TRP-END@@
+@@TRP-FIND@@
+Remove item takes an item off the menu; past orders keep it@@TRP-REPLACE@@
+' + (menuGrp() === 'MAIN' ? 'Tap <b>Edit</b> to change the photo or remove the item' : 'Remove item takes an item off the menu') + '; past orders keep it.' : canEditMenu() && menuGrp() === 'MAIN' ? 'Tap <b>Edit</b> to change an item’s name, price, category, photo or availability, or to take it off the menu; past orders keep it. Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds and arranges items@@TRP-END@@
+@@TRP-FIND@@
+o of the new item" s@@TRP-REPLACE@@
+o of the item" s@@TRP-END@@
+@@TRP-FIND@@
+ of the new item"></@@TRP-REPLACE@@
+ of the item"></@@TRP-END@@
+@@TRP-FIND@@
+|| !m.box || @@TRP-REPLACE@@
+|| !(m.box || m.pics) || @@TRP-END@@
+@@TRP-FIND@@
+  ${m.box && @@TRP-REPLACE@@
+  ${(m.box || m.pics) && @@TRP-END@@
+@@TRP-FIND@@
+e : null;
+  if (U@@TRP-REPLACE@@
+e : null, noPic = !!U.modal.pics && !!U.modal.hadPhoto && !U.modal.photo, oldPic = noPic ? S.menu[id]?.imageId : null;   /* patch575: noPic = the photo was taken off in Edit */
+  if (U@@TRP-END@@
+@@TRP-FIND@@
+hoto });@@TRP-REPLACE@@
+hoto });
+  if (noPic) Object.assign(fields, { imageId: null, imageData: null });@@TRP-END@@
+@@TRP-FIND@@
+Use Add photo on the item.', true));@@TRP-REPLACE@@
+Add the photo again.', true));
+  if (oldPic) ASSETS?.delete(oldPic).catch(() => {});@@TRP-END@@
+@@TRP-FIND@@
+()}`;
+}
+const ac@@TRP-REPLACE@@
+()}`;
+}
+/* patch575: Finance can be added to one person whose role does not have it (user.finAdd). Given by Head Office, or by a manager who has Finance. */
+const finExtra = (u) => { const r = ROLES[u?.role]; return !!u?.finAdd && !!r && !r.fbl && !r.tabs.includes('finance'); };
+const finOffer = (role, rec) => { const r = ROLES[role]; return !!r && !r.fbl && !r.tabs.includes('finance') && (isHQ() || (isMgr() && allowedTabs().includes('finance')) || (rec?.role === role && finExtra(rec))); };
+const ac@@TRP-END@@
+@@TRP-FIND@@
+ + (u.co@@TRP-REPLACE@@
+ + (finExtra(u) ? ' + Finance' : '') + (u.co@@TRP-END@@
+@@TRP-FIND@@
+e = role@@TRP-REPLACE@@
+e = [...(role@@TRP-END@@
+@@TRP-FIND@@
+ec.tabs);
+  cons@@TRP-REPLACE@@
+ec.tabs)), ...(!roleChanged && finExtra(rec) ? ['finance'] : [])], shown = [...roleTabs, ...(finOffer(u.role, rec) ? ['finance'] : [])];
+  cons@@TRP-END@@
+@@TRP-FIND@@
+es Settings.</div>
+     @@TRP-REPLACE@@
+es Settings.${shown.length > roleTabs.length ? ' <b>Finance</b> is not part of this role: tick it to give it to this person only.' : ''}</div>
+     @@TRP-END@@
+@@TRP-FIND@@
+">${roleTabs.map@@TRP-REPLACE@@
+">${shown.map@@TRP-END@@
+@@TRP-FIND@@
+; let tabs = null;@@TRP-REPLACE@@
+, finGive = finOffer(role, prev) && !!$('u-tab-finance')?.checked; let tabs = null;   /* patch575 */@@TRP-END@@
+@@TRP-FIND@@
+el.length) return toast('Choose at least one mod@@TRP-REPLACE@@
+el.length) return toast(finGive ? 'Tick at least one other module together with Finance.' : 'Choose at least one mod@@TRP-END@@
+@@TRP-FIND@@
+f = roleTabs.fil@@TRP-REPLACE@@
+f = [...roleTabs, ...(finGive ? ['finance'] : [])].fil@@TRP-END@@
+@@TRP-FIND@@
+mmissary
+  if (s@@TRP-REPLACE@@
+mmissary
+  if (subUI) { delete doc.finAdd; if (finGive) doc.finAdd = true; }   /* patch575 */
+  if (s@@TRP-END@@
+@@TRP-FIND@@
+fice
+  i@@TRP-REPLACE@@
+fice
+  if (finExtra(ctx.user) && !t.includes('finance')) t.push('finance');   /* patch575: Finance added for this person */
+  i@@TRP-END@@
+@@TRP-FIND@@
+items.', true); return openModal@@TRP-REPLACE@@
+items.', true); { const x = MENU.find((i) => i.id === v), pics = !!x && miInEdit(x), photo = pics ? photoUrl(v) : null; return openModal@@TRP-END@@
+@@TRP-FIND@@
+rodId: v });
+    cas@@TRP-REPLACE@@
+rodId: v, pics, photo, hadPhoto: !!photo }); }
+    cas@@TRP-END@@
+@@TRP-FIND@@
+odal.prodId; U.@@TRP-REPLACE@@
+odal?.prodId; if (!id || !askOk('Take ' + (MENU.find((i) => i.id === id)?.name ?? 'this item') + ' off the menu? Past orders keep it.')) return; U.@@TRP-END@@

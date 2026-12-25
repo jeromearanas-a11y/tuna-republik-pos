@@ -562,3 +562,4 @@ patch571 (2026-12-24): Online Order (take an order, kiosk mode, customer QR page
 patch572 (2026-12-24): Local Order, New order: the Arrange menu button (Done while arranging) sits to the right of the Desserts box
 patch573 (2026-12-25): Settings, Menu, Drinks: the add button and its window say Add Drinks, and the window takes a photo saved with the drink
 patch574 (2026-12-25): Settings, Menu, Desserts: the add button and its window say Add Desserts, and the window takes a photo saved with the dessert
+patch575 (2026-12-25): Settings, Menu, Main Menu: Stock entry button removed, and Change photo, Remove photo and Remove item are inside Edit. Settings, Users: Finance can be ticked for a person whose role does not have it
