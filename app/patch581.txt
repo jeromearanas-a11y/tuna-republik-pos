@@ -1,0 +1,63 @@
+@@TRP-FIND@@
+y:.4}
+.t@@TRP-REPLACE@@
+y:.4}
+:root{--lc1:#6a4ce2;--lc2:#ec4647;--lc3:#257de0;--lc4:#008a17;--lc5:#ee7fac;--lc6:#f2a600;--lc7:#00b894;--lc8:#f47230}
+:root[data-theme="dark"]{--lc1:#9887ef;--lc2:#eb6263;--lc3:#338ced;--lc4:#0aac23;--lc5:#e24d8b;--lc6:#d28e05;--lc7:#00a888;--lc8:#e76624}
+.loanpie{margin-bottom:12px}.loanpie .piewrap{gap:16px 32px;margin-top:10px}.loanpie .piewrap svg{width:clamp(200px,24vw,260px);height:auto;aspect-ratio:1}
+.loanpie .legend{flex:1 1 260px;max-width:520px}.loanpie .legend li{font-size:14px;border-radius:6px}.loanpie .legend b,.loanpie .legend .pct{white-space:nowrap}
+.loanpie [data-ts]{cursor:pointer;transition:opacity .15s}.loanpie .tsin svg [data-ts]:not(.tson){opacity:.4}.loanpie .piel li.tson{background:var(--brand-soft);box-shadow:0 0 0 4px var(--brand-soft)}
+.t@@TRP-END@@
+@@TRP-FIND@@
+o(tot);
+}
+// 0. @@TRP-REPLACE@@
+o(tot);
+}
+// patch581: Loan per Commissary pie on the FB Loan Dashboard. It uses the same figures as the Per branch and commissary table (approved loans, principal).
+// A commissary keeps its colour whichever branch is chosen: colours follow the list of commissaries that have loans, not the size of the slice.
+function loanPieData(x) {
+  const has = new Set(Object.values(S.loans).filter((l) => !l.voided && !l.archived && loanStatus(l) === 'APPROVED').map((l) => loanCluster(l.branch)));
+  const named = allClusters().filter((c) => has.has(c)), col = (c) => { const i = named.indexOf(c); return i < 0 ? 'var(--muted)' : i < 8 ? `var(--lc${i + 1})` : 'var(--ink2)'; };
+  const { byBr, clusters, order } = loanSummaryRows(x.every, x.br), g = new Map();
+  for (const c of order) {
+    const i = named.indexOf(c), k = i >= 8 ? 'Other commissaries' : c, t = g.get(k) ?? { k, col: col(c), n: 0, lent: 0, paid: 0, bal: 0, brs: [] };
+    for (const b of clusters[c]) { const r = byBr[b]; if (!r.n) continue; t.n += r.n; t.lent += r.lent; t.paid += r.paid; t.bal += r.bal; t.brs.push({ b, ...r }); }
+    if (t.lent > 0) g.set(k, t);
+  }
+  const sl = [...g.values()], pct = pieShares(sl.map((t) => t.lent));
+  return { total: sl.reduce((t, y) => t + y.lent, 0), sl: sl.map((t, i) => ({ ...t, pct: (pct[i] / 10).toFixed(1) + '%', brs: t.brs.sort((a, b) => b.lent - a.lent || branchName(a.b).localeCompare(branchName(b.b))) })) };
+}
+const loanPieN = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+function loanPieCard(x) {
+  const { sl, total } = loanPieData(x); if (!sl.length) return '';
+  const R = 80, C = 90, pt = (t) => (C + R * Math.cos(t)).toFixed(2) + ' ' + (C + R * Math.sin(t)).toFixed(2); let ang = -Math.PI / 2;
+  const slices = sl.length === 1 ? `<circle data-ts="${esc(sl[0].k)}" cx="${C}" cy="${C}" r="${R}" fill="${sl[0].col}"></circle>` : sl.map((t) => {
+    const a0 = ang, a1 = ang + (t.lent / total) * 2 * Math.PI; ang = a1;
+    return `<path data-ts="${esc(t.k)}" d="M${C} ${C} L${pt(a0)} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1)} Z" fill="${t.col}" stroke="var(--surface)" stroke-width="2"></path>`; }).join('');
+  return `<div class="card loanpie"><div class="row" style="justify-content:space-between;align-items:baseline;gap:4px 12px"><h3 style="font-size:15px">Loan per Commissary</h3><b>${peso(total)}</b></div>
+    <div class="tiny">Total loan (approved loans, without interest). Point to or tap a commissary to see its branches.</div>
+    <div class="piewrap"><svg viewBox="0 0 180 180" width="220" height="220" role="img" aria-label="Loan per Commissary: ${esc(sl.map((t) => t.k + ' ' + t.pct).join(', '))}">${slices}</svg>
+      <ul class="legend piel">${sl.map((t) => `<li data-ts="${esc(t.k)}" tabindex="0" aria-describedby="topstip"><span class="sw" style="background:${t.col}"></span><span>${esc(t.k)}</span><b>${peso(t.lent)}</b><span class="pct">${t.pct}</span><span class="tiny" style="grid-column:2/-1;margin-top:-6px">${loanPieN(t.n, 'loan', 'loans')} · ${loanPieN(t.brs.length, 'branch', 'branches')}</span></li>`).join('')}</ul></div></div>`;
+}
+// What shows beside the pointer: one commissary and each of its branches that has a loan, biggest first
+function loanPieTip(k) {
+  const t = loanPieData(loanCtx()).sl.find((y) => y.k === k); if (!t) return '';
+  const row = (l, v) => `<div class="tt-r"><span>${l}</span><b>${v}</b></div>`, show = t.brs.slice(0, 10), more = t.brs.length - show.length;
+  return `<div class="tt-h"><span class="sw" style="background:${t.col}"></span><b>${esc(t.k)}</b></div><div class="tiny">${t.pct} of the total loan · ${loanPieN(t.n, 'loan', 'loans')}</div>
+    ${row('Total loan', peso(t.lent))}${row('Collected', peso(t.paid))}${row('Outstanding', peso(t.bal))}
+    <div class="tt-s">Per branch</div>${show.map((b) => `<div>${row(esc(branchName(b.b)), peso(b.lent))}<div class="tiny">${loanPieN(b.n, 'loan', 'loans')} · ${b.bal > 0 ? peso(b.bal) + ' outstanding' : 'paid off'}</div></div>`).join('')}${more > 0 ? `<div class="tiny">+ ${more} more ${more === 1 ? 'branch' : 'branches'}</div>` : ''}`;
+}
+// 0. @@TRP-END@@
+@@TRP-FIND@@
+ll" id="loanscroll"><div class="card"><d@@TRP-REPLACE@@
+ll" id="loanscroll">${loanPieCard(x)}<div class="card"><d@@TRP-END@@
+@@TRP-FIND@@
+-ts]'); @@TRP-REPLACE@@
+-ts], .loanpie [data-ts]'); @@TRP-END@@
+@@TRP-FIND@@
+vbox').f@@TRP-REPLACE@@
+vbox, .loanpie .piewrap').f@@TRP-END@@
+@@TRP-FIND@@
+ h = das@@TRP-REPLACE@@
+ h = a.closest('.loanpie') ? loanPieTip(k) : das@@TRP-END@@
