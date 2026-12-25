@@ -569,3 +569,4 @@ patch578 (2026-12-25): Settings, Menu: Drinks and Desserts photos fill a square 
 patch579 (2026-12-25): Settings, Users: nobody below Head Office can change their own role or their own module access; Head Office and Administrators still can
 patch580 (2026-12-25): Settings, Users: below Head Office, a person can give a role or an account only the screens they have themselves (counter screens always allowed); taking FB Loan away from one person now works
 patch581 (2026-12-25): FB Loan Dashboard: Loan per Commissary pie graph; pointing to or tapping a commissary shows each of its branches
+patch582 (2026-12-25): FB Loan Dashboard: Loan per Commissary sorted by outstanding balance, highest first (slices, list and branches); outstanding shown on each line

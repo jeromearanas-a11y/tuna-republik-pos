@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+A commissary keeps its colour whichever branch is chosen: colours follow the list of commissaries that have loans, not the size of the slice@@TRP-REPLACE@@
+patch582: sorted by outstanding balance, highest first. Colours follow that order over all branches, so slices side by side never look alike and choosing a branch does not repaint them@@TRP-END@@
+@@TRP-FIND@@
+has = new Set(Object.values(S.loans).filter((l) => @@TRP-REPLACE@@
+due = new Map(); for (const l of Object.values(S.loans)) if (@@TRP-END@@
+@@TRP-FIND@@
+.map((l) => loanCluster(l.branch)));@@TRP-REPLACE@@
+ { const c = loanCluster(l.branch); due.set(c, (due.get(c) ?? 0) + loanBalance(l)); }@@TRP-END@@
+@@TRP-FIND@@
+has.has(c@@TRP-REPLACE@@
+due.has(c)).sort((a, b) => due.get(b) - due.get(a) || a.localeCompare(b@@TRP-END@@
+@@TRP-FIND@@
+s()], pc@@TRP-REPLACE@@
+s()].sort((a, b) => b.bal - a.bal || a.k.localeCompare(b.k)), pc@@TRP-END@@
+@@TRP-FIND@@
+> b.lent@@TRP-REPLACE@@
+> b.bal - a.bal || b.lent@@TRP-END@@
+@@TRP-FIND@@
+est). Po@@TRP-REPLACE@@
+est). Sorted by outstanding balance, highest first. Po@@TRP-END@@
+@@TRP-FIND@@
+p:-6px">${loanPi@@TRP-REPLACE@@
+p:-6px"><strong>${t.bal > 0 ? peso(t.bal) + ' outstanding' : 'Paid off'}</strong> · ${loanPi@@TRP-END@@
+@@TRP-FIND@@
+an, biggest fir@@TRP-REPLACE@@
+an, highest outstanding fir@@TRP-END@@
+@@TRP-FIND@@
+r branch</div>${@@TRP-REPLACE@@
+r branch · highest outstanding first</div>${@@TRP-END@@
+@@TRP-FIND@@
+const sumRows = order@@TRP-REPLACE@@
+const dueOf = (c) => clusters[c].reduce((t, b) => t + byBr[b].bal, 0);   // patch582: highest outstanding first; branches without a commissary stay last (they have no heading row)
+  const sumRows = [...order].sort((a, b) => (a === 'No commissary') - (b === 'No commissary') || dueOf(b) - dueOf(a) || a.localeCompare(b))@@TRP-END@@
+@@TRP-FIND@@
+rs[c].sort((a, b) => branchName(a).local@@TRP-REPLACE@@
+rs[c].sort((a, b) => byBr[b].bal - byBr[a].bal || branchName(a).local@@TRP-END@@
+@@TRP-FIND@@
+op:6px">Loans, P@@TRP-REPLACE@@
+op:6px">Sorted by outstanding balance, highest first. Loans, P@@TRP-END@@
