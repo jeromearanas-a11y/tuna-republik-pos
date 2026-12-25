@@ -1,0 +1,82 @@
+@@TRP-FIND@@
+, true); }
+}
+function vi@@TRP-REPLACE@@
+, true); }
+}
+const menuAddLbl = () => (menuGrp() === 'DRINKS' ? '+ Add Drinks' : '+ Add item');   /* patch573 */
+function vi@@TRP-END@@
+@@TRP-FIND@@
+/h2>${isMgr() ? '<button class="b@@TRP-REPLACE@@
+/h2>${isMgr() ? `<button class="b@@TRP-END@@
+@@TRP-FIND@@
++ Add item</button>'@@TRP-REPLACE@@
+${menuAddLbl()}</button>`@@TRP-END@@
+@@TRP-FIND@@
+(), '+ Add item')}${@@TRP-REPLACE@@
+(), menuAddLbl())}${@@TRP-END@@
+@@TRP-FIND@@
+iting =====
+function men@@TRP-REPLACE@@
+iting =====
+/* patch573: Add Drinks has a photo; the picked one waits in U.modal.photo until Save */
+function miPhotoBox() {
+  const p = U.modal?.photo;
+  return `<div class="row" style="gap:12px;align-items:center;flex-wrap:wrap">${p ? `<img class="tthumb" src="${esc(p)}" alt="Photo of the drink" style="width:72px;height:72px">` : '<span class="tthumb" style="width:72px;height:72px;font-size:12px;font-weight:600">No photo</span>'}
+    <label class="btn sm filebtn">${p ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="miPhoto" aria-label="${p ? 'Change' : 'Add'} photo of the drink"></label>${p ? '<button class="btn sm" data-act="miPhotoDel">Remove photo</button>' : ''}</div>`;
+}
+async function miPhotoPick(file) {
+  const m = U.modal; if (m?.kind !== 'menuItem' || !m.drinks || !photoGate()) return;
+  if (!isImage(file)) return toast('Choose an image file.', true);
+  m.photoBusy = file;
+  try {
+    const blob = await shrinkImage(file, 360);
+    if (blob.size > 300 * 1024) throw new Error('That image is too large. Try a smaller JPEG or PNG.');
+    const url = await blobToDataUrl(blob);
+    if (m.photoBusy !== file) return;   /* another photo was picked meanwhile */
+    m.photo = url; m.photoFile = file;
+  } catch (e) { toast(e?.message || 'Could not read that image.', true); }
+  finally { if (m.photoBusy === file) m.photoBusy = null; }
+  if (U.modal === m) { const b = $('mi-photo-box'); if (b) b.innerHTML = miPhotoBox(); }
+}
+function men@@TRP-END@@
+@@TRP-FIND@@
+item' : 'Add ite@@TRP-REPLACE@@
+item' : m.drinks ? 'Add Drinks' : 'Add ite@@TRP-END@@
+@@TRP-FIND@@
+name) : 'Add men@@TRP-REPLACE@@
+name) : m.drinks ? 'Add Drinks' : 'Add men@@TRP-END@@
+@@TRP-FIND@@
+sc(x.name)}"></div>
+    <div class="field"><labe@@TRP-REPLACE@@
+sc(x.name)}"></div>
+    ${m.drinks && canStorePhoto() ? `<div class="field"><label>Photo (optional)</label><div id="mi-photo-box">${miPhotoBox()}</div></div>` : ''}
+    <div class="field"><labe@@TRP-END@@
+@@TRP-FIND@@
+c;
+    }
+  }
+  const pre@@TRP-REPLACE@@
+c;
+    }
+  }
+  const pic = U.modal.photo ? U.modal.photoFile : null;
+  if (U.modal.photoBusy) return toast('The photo is still being prepared. Press Save again in a moment.', true);
+  if (pic && !ASSETS) Object.assign(fields, { imageId: null, imageData: U.modal.photo });
+  const pre@@TRP-END@@
+@@TRP-FIND@@
+'.');
+  if (U.tab === 'm@@TRP-REPLACE@@
+'.');
+  if (pic && ASSETS) putPhoto(nid, pic).catch(() => toast(name + ' was saved, but its photo was not. Use Add photo on the item.', true));
+  if (U.tab === 'm@@TRP-END@@
+@@TRP-FIND@@
+Id: null });
+    cas@@TRP-REPLACE@@
+Id: null, drinks: U.tab === 'menu' && menuGrp() === 'DRINKS' });
+    case 'miPhotoDel': if (U.modal?.kind === 'menuItem') { U.modal.photo = U.modal.photoFile = U.modal.photoBusy = null; const b = $('mi-photo-box'); if (b) b.innerHTML = miPhotoBox(); } return;
+    cas@@TRP-END@@
+@@TRP-FIND@@
+== 'olph@@TRP-REPLACE@@
+== 'miPhoto') { const f = t.files?.[0]; t.value = ''; if (f) miPhotoPick(f); return; }   /* patch573 */
+    if (t.dataset?.chg === 'olph@@TRP-END@@

@@ -560,3 +560,4 @@ patch569 (2026-12-24): Print Sales Report without the Gross Sales column and fir
 patch570 (2026-12-24): Local Order shows the menu in the Settings - Menu boxes (Main Menu, Drinks, Desserts); search looks in all boxes; Arrange menu works inside the chosen box
 patch571 (2026-12-24): Online Order (take an order, kiosk mode, customer QR page) shows the menu in the boxes Main Menu, Drinks, Desserts; customers see only boxes that have dishes
 patch572 (2026-12-24): Local Order, New order: the Arrange menu button (Done while arranging) sits to the right of the Desserts box
+patch573 (2026-12-25): Settings, Menu, Drinks: the add button and its window say Add Drinks, and the window takes a photo saved with the drink
