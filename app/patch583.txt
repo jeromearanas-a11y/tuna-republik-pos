@@ -1,0 +1,13 @@
+@@TRP-FIND@@
+n = x.approved.filter((l) => loanBalance(l) > 0).sort((a, b) => a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));@@TRP-REPLACE@@
+n = x.approved.filter((l) => loanBalance(l) > 0).sort((a, b) => loanBalance(b) - loanBalance(a) || a.staff.localeCompare(b.staff) || a.date.localeCompare(b.date));@@TRP-END@@
+@@TRP-FIND@@
+re(b.date));
+  const don@@TRP-REPLACE@@
+re(b.date));   // patch583: highest balance first
+  const don@@TRP-END@@
+@@TRP-FIND@@
+ed)</h3>
+      $@@TRP-REPLACE@@
+ed)</h3>${open.length ? '<div class="tiny" style="margin:-4px 0 8px">Sorted by balance, highest first.</div>' : ''}
+      $@@TRP-END@@
