@@ -1,0 +1,45 @@
+@@TRP-FIND@@
+);
+// On@@TRP-REPLACE@@
+);
+/* patch579: nobody below Head Office changes their own role or their own module access */
+const ownRole = (k) => !isHQ() && k === ctx.role;
+const ownUser = (u) => !isHQ() && !!u && u.id === ctx.user?.id;
+const OWN_KEEP = ['role', 'tabs', 'finAdd', 'comHide', 'subHide', 'stkInTuna', 'prodRec'];
+// On@@TRP-END@@
+@@TRP-FIND@@
+e2 = can && (isM@@TRP-REPLACE@@
+e2 = can && !ownRole(k) && (isM@@TRP-END@@
+@@TRP-FIND@@
+lete</button></div>` : ''}</td><td>${r.m@@TRP-REPLACE@@
+lete</button></div>` : can && ownRole(k) ? '<div class="tiny">Your role. Only Head Office or an Administrator can change it.</div>' : ''}</td><td>${r.m@@TRP-END@@
+@@TRP-FIND@@
+ged here.', true@@TRP-REPLACE@@
+ged here.', true);
+  if (id && ownRole(id)) return toast('Only Head Office or an Administrator can change your own role.', true@@TRP-END@@
+@@TRP-FIND@@
+onst roles = ass@@TRP-REPLACE@@
+onst self = !!m.id && ownUser(rec), roles = self ? [rec.role] : ass@@TRP-END@@
+@@TRP-FIND@@
+st.</div></div>
+    <div class="field"><@@TRP-REPLACE@@
+st.</div></div>
+    ${self ? '<div class="field"><label>Module access</label><div class="tiny">This is your own account. Only Head Office or an Administrator can change your role and the screens you open.</div></div>' : `<div class="field"><@@TRP-END@@
+@@TRP-FIND@@
+</div></div>
+    ${isHQ(@@TRP-REPLACE@@
+</div></div>`}
+    ${isHQ(@@TRP-END@@
+@@TRP-FIND@@
+se a rol@@TRP-REPLACE@@
+se a role.', true);
+  if (ownUser(prev) && role !== prev.role) return toast('Only Head Office or an Administrator can change your own rol@@TRP-END@@
+@@TRP-FIND@@
+s
+  if ($('u-loa@@TRP-REPLACE@@
+s
+  if (ownUser(prev)) for (const k of OWN_KEEP) { if (prev[k] === undefined) delete doc[k]; else doc[k] = prev[k]; }   /* patch579 */
+  if ($('u-loa@@TRP-END@@
+@@TRP-FIND@@
+) return; if (RO@@TRP-REPLACE@@
+) return; if (ownRole(v)) return toast('Only Head Office or an Administrator can change your own role.', true); if (RO@@TRP-END@@

@@ -566,3 +566,4 @@ patch575 (2026-12-25): Settings, Menu, Main Menu: Stock entry button removed, an
 patch576 (2026-12-25): Settings, Menu, Drinks and Desserts: same as Main Menu, Stock entry button removed, and photo and Remove item are inside Edit
 patch577 (2026-12-25): Settings, Users, Roles: Add/Edit role shows every option (Summary, Deliveries, Cold Storage, Suppliers and List of Commissary added; options of unticked screens stay in view in grey)
 patch578 (2026-12-25): Settings, Menu: Drinks and Desserts photos fill a square photo box (Main Menu keeps its tall box)
+patch579 (2026-12-25): Settings, Users: nobody below Head Office can change their own role or their own module access; Head Office and Administrators still can
