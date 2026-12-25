@@ -1,0 +1,40 @@
+@@TRP-FIND@@
+const miInEdit = (x) => menuGrpOf(x) === 'MAIN';   /* patch575: Main Menu items keep photo and Remove item inside Edit, and have no Stock entry button */
+@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+, plain) => {@@TRP-REPLACE@@
+) => {   /* patch575, 576: photo and Remove item are inside Edit for every item, and there is no Stock entry button */@@TRP-END@@
+@@TRP-FIND@@
+${isMgr() && !plain ? ' · use Stock entry' : ''}@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+' + (plain ? '' : ' · use Stock entry') + '@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+, inEd = miInEdit(x)@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+, inEd@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+${inEd ? '' : `<button class="btn sm" data-act="invEntry" data-v="${x.id}">Stock entry</button>`}` : ''}${!inEd && canStorePhoto() && canPhoto ? `<label class="btn sm filebtn">${ph ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-chg="photo" data-v="${x.id}" aria-label="${ph ? 'Change' : 'Add'} photo for ${esc(x.name)}"></label>` : ''}${!inEd && ph && canPhoto && canStorePhoto() ? (U.photoAsk === x.id ? `<span class="tiny" style="align-self:center">Remove this photo?</span><button class="btn sm danger" data-act="photoRemove" data-v="${x.id}" aria-label="Yes, remove the photo of ${esc(x.name)}">Yes, remove</button><button class="btn sm" data-act="photoKeep">Keep</button>` : `<button class="btn sm danger" data-act="photoAsk" data-v="${x.id}" aria-label="Remove photo of ${esc(x.name)}">Remove photo</button>`) : ''}${!inEd && canEditMenu() ? (U.itemAsk === x.id ? `<span class="tiny" style="align-self:center">Take ${esc(x.name)} off the menu for good?</span><button class="btn sm danger" data-act="itemRemove" data-v="${x.id}" aria-label="Yes, remove ${esc(x.name)} from the menu">Yes, remove</button><button class="btn sm" data-act="itemKeep">Keep</button>` : `<button class="btn sm danger" data-act="itemAsk" data-v="${x.id}" aria-label="Remove ${esc(x.name)} from the menu">Remove item</button>`)@@TRP-REPLACE@@
+`@@TRP-END@@
+@@TRP-FIND@@
+' + (menuGrp() === 'MAIN' ? '@@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+' : 'Remove item takes an item off the menu') + '; past orders keep it.' : canEditMenu() && menuGrp() === 'MAIN'@@TRP-REPLACE@@
+; past orders keep it.' : canEditMenu()@@TRP-END@@
+@@TRP-FIND@@
+(canEditMenu() ? 'Tap <b>Edit</b> to change an item’s name, price, category or availability, <b>Add photo</b> to give it a picture and <b>Remove photo</b> to take it off. <b>Remove item</b> takes an item off the menu; past orders keep it. Price changes apply to new orders only; past sales keep the price they were sold at. A manager adds and arranges items.' : @@TRP-REPLACE@@
+@@TRP-END@@
+@@TRP-FIND@@
+ms.')}</p@@TRP-REPLACE@@
+ms.'}</p@@TRP-END@@
+@@TRP-FIND@@
+Menu › Stock entry, or units sent from Stock Inventory@@TRP-REPLACE@@
+units sent from Stock Inventory show here@@TRP-END@@
+@@TRP-FIND@@
+ && miInEdit(x)@@TRP-REPLACE@@
+@@TRP-END@@
