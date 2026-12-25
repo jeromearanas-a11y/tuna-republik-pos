@@ -1,0 +1,67 @@
+@@TRP-FIND@@
+g: 'Costing', m@@TRP-REPLACE@@
+g: 'Ingredients & costing', m@@TRP-END@@
+@@TRP-FIND@@
+'cogs', 'payrep'],@@TRP-REPLACE@@
+'finance', 'cogs', 'payrep'], /* patch584: Income & expenses can be hidden on its own */@@TRP-END@@
+@@TRP-FIND@@
+nAdd', '@@TRP-REPLACE@@
+nAdd', 'costAdd', '@@TRP-END@@
+@@TRP-FIND@@
+'] : [])] : [], @@TRP-REPLACE@@
+'] : []), ...(costExtra(rec) ? ['costing'] : [])] : [], @@TRP-END@@
+@@TRP-FIND@@
+))); };
+const ac@@TRP-REPLACE@@
+))); };
+/* patch584: Ingredients & costing can be added to one person in the same way (user.costAdd) */
+const costExtra = (u) => { const r = ROLES[u?.role]; return !!u?.costAdd && !!r && !r.fbl && !r.tabs.includes('costing'); };
+const costOffer = (role, rec) => { const r = ROLES[role]; return !!r && !r.fbl && !r.tabs.includes('costing') && (isHQ() || (isMgr() && allowedTabs().includes('costing')) || (rec?.role === role && costExtra(rec))); };
+const ac@@TRP-END@@
+@@TRP-FIND@@
+ + (u.co@@TRP-REPLACE@@
+ + (costExtra(u) ? ' + Ingredients & costing' : '') + (u.co@@TRP-END@@
+@@TRP-FIND@@
+;
+  if (id && !R@@TRP-REPLACE@@
+;
+  if (tabs.includes('finance') && ROLE_SUBS.finance.every((x) => hide.includes(x))) return toast('Keep at least one Finance screen ticked, or untick Finance.', true);   /* patch584 */
+  if (id && !R@@TRP-END@@
+@@TRP-FIND@@
+ [])], g@@TRP-REPLACE@@
+ []), ...(!roleChanged && costExtra(rec) ? ['costing'] : [])], g@@TRP-END@@
+@@TRP-FIND@@
+rec) ? ['finance'] : [])].filter@@TRP-REPLACE@@
+rec) ? ['finance'] : []), ...(costOffer(u.role, rec) ? ['costing'] : [])].filter@@TRP-END@@
+@@TRP-FIND@@
+.' : ''}</div>
+ @@TRP-REPLACE@@
+.' : ''}${shown.includes('costing') && !roleTabs.includes('costing') ? ' <b>Ingredients & costing</b> is not part of this role: tick it to give it to this person only.' : ''}</div>
+ @@TRP-END@@
+@@TRP-FIND@@
+cked; le@@TRP-REPLACE@@
+cked, costGive = costOffer(role, prev) && gv.tab('costing') && !!$('u-tab-costing')?.checked; le@@TRP-END@@
+@@TRP-FIND@@
+Give ? '@@TRP-REPLACE@@
+Give || costGive ? '@@TRP-END@@
+@@TRP-FIND@@
+ith Finance.' : '@@TRP-REPLACE@@
+ith ' + (finGive ? 'Finance.' : 'Ingredients & costing.') : '@@TRP-END@@
+@@TRP-FIND@@
+rue);
+  // passw@@TRP-REPLACE@@
+rue);
+  if (subUI && $('u-tab-finance')?.checked && uSubs(role, 'finance').every((x) => subOff.includes(x))) return toast('Keep at least one Finance screen ticked, or untick Finance.', true);   /* patch584 */
+  // passw@@TRP-END@@
+@@TRP-FIND@@
+}   /* patch575@@TRP-REPLACE@@
+delete doc.costAdd; if (costGive) doc.costAdd = true; }   /* patch575, patch584@@TRP-END@@
+@@TRP-FIND@@
+icon) : mine[0] @@TRP-REPLACE@@
+icon) : m.key === 'finance' ? m.icon : mine[0] @@TRP-END@@
+@@TRP-FIND@@
+rson */
+@@TRP-REPLACE@@
+rson */
+  if (costExtra(ctx.user) && !t.includes('costing')) t.push('costing');   /* patch584 */
+@@TRP-END@@
