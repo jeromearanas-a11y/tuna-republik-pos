@@ -1,0 +1,88 @@
+@@TRP-FIND@@
+()}</div></div></div></header>`;@@TRP-REPLACE@@
+()}</div></div><div class="ctl">${installBtn()}</div></div></header>`;@@TRP-END@@
+@@TRP-FIND@@
+ain>`;
+}
+
+// ====@@TRP-REPLACE@@
+ain>`;
+}
+
+// ===== patch587: Install app (Android, iPhone, computer) =====
+// Shown only on the staff page of the website: that page alone carries the phone app details (the manifest link).
+const APP_LINK = 'https://tuna-republik-pos-app.vercel.app/#install';
+let installEv = null;   // Chrome's own install offer, when it gives one
+const installHere = () => !!globalThis.document?.querySelector?.('link[rel="manifest"]') && !comOnly() && !onlineOnly() && !applyOnly();
+const installedApp = () => globalThis.navigator?.standalone === true || !!globalThis.matchMedia?.('(display-mode: standalone)')?.matches;
+const installBtn = () => (installHere() && !installedApp() ? '<button class="btn sm" data-act="installApp" title="Put the POS on this phone, or show the QR code">Install app</button>' : '');
+const installCtl = () => (installHere() ? '<button class="btn sm" data-act="installApp">Install app</button>' : '');
+const installDev = () => { const n = globalThis.navigator, ua = n?.userAgent ?? ''; return /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/mac/i.test(n?.platform ?? '') && (n?.maxTouchPoints ?? 0) > 1) ? 'ios' : 'pc'; };
+function installOpen() {
+  U.qrLibErr = false; U.modal = { kind: 'install', dev: installDev() }; renderModal(true);
+}
+function installListen() {
+  globalThis.addEventListener?.('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; if (U.modal?.kind === 'install') renderModal(true); });
+  globalThis.addEventListener?.('appinstalled', () => { installEv = null; if (U.modal?.kind === 'install') { U.modal = null; renderModal(true); } toast('TR POS is installed. Open it from the home screen.'); });
+  if (globalThis.location?.hash !== '#install') return;
+  try { globalThis.history.replaceState(null, '', globalThis.location.pathname + globalThis.location.search); } catch { /* the address keeps #install */ }
+  if (installHere() && !installedApp() && !kioskMode()) U.modal = { kind: 'install', dev: installDev() };
+}
+async function installNow() {
+  const ev = installEv; if (!ev) return; installEv = null;   /* the browser allows each offer once */
+  try { await ev.prompt(); await ev.userChoice; } catch { toast('Use the steps in the box to install the app.', true); }
+  if (U.modal?.kind === 'install') renderModal(true);
+}
+function installModal() {
+  const dv = U.modal.dev, all = dv === 'pc' || U.modal.all, inApp = /FBAN|FBAV|FB_IAB|Instagram/.test(globalThis.navigator?.userAgent ?? '');
+  const steps = (t, l) => `<div class="card" style="box-shadow:none"><b>${t}</b><ol style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${l.map((x) => `<li>${x}</li>`).join('')}</ol></div>`;
+  const and = steps('Android (Chrome)', ['Tap the <b>⋮</b> menu at the top right.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', 'Tap <b>Install</b>.']);
+  const ios = steps('iPhone (Safari)', ['Tap <b>Share</b> (the square with an arrow). On newer iPhones it is in the menu beside the address.', 'Tap <b>Add to Home Screen</b>. If you do not see it, tap <b>View More</b> or scroll down.', 'Keep <b>Open as Web App</b> on, if shown, and tap <b>Add</b>.']);
+  let qr = '';
+  if (all) {
+    if (typeof globalThis.qrcode !== 'function' && !U.qrLibErr) { const again = () => { if (U.modal?.kind === 'install') renderModal(true); }; qrLib().then(again, again); }
+    qr = `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px"><div class="qr-svg">${U.qrLibErr ? '<div class="tiny" style="padding:24px 0">The QR code could not load. Type the address below on the phone.</div>' : qrSvg(APP_LINK)}</div><div><b>Scan with the phone's camera</b><div class="tiny" style="overflow-wrap:anywhere;margin-top:4px">or open tuna-republik-pos-app.vercel.app</div></div></div>`;
+  }
+  const go = installEv && !installedApp() ? `<button class="btn primary" data-act="installNow">${dv === 'pc' ? 'Install on this computer' : 'Install now'}</button>` : '';
+  return `<div class="scrim"><div class="modal wide" role="dialog" aria-label="Install app"><h2 style="font-size:18px">Install app</h2>
+    <div class="muted" style="font-size:14px">Puts the <b>TR POS</b> icon on the home screen. It opens full screen and updates by itself. Staff only.</div>
+    ${inApp ? '<div class="note">This page is open inside another app. Open it in Chrome (Android) or Safari (iPhone) first.</div>' : ''}${qr}${go}
+    ${all ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">${and}${ios}</div>` : dv === 'ios' ? ios : and}
+    <div class="note"><b>First time you open it:</b> if the top says <b>This device only</b>, tap <b>Share this device</b> and sign in. Until then, sales stay on that phone.</div>
+    <div class="row" style="flex-wrap:wrap">${all ? '' : '<button class="btn grow" style="white-space:nowrap" data-act="installAll">QR code</button>'}<button class="btn grow" style="white-space:nowrap" data-act="installCopy">Copy link</button><button class="btn primary grow" data-act="closeModal">Close</button></div></div></div>`;
+}
+
+// ====@@TRP-END@@
+@@TRP-FIND@@
+   </div>
+    <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>This device</b>${shareCtl()}</div><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not sh@@TRP-REPLACE@@
+   </div>
+    <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>This device</b><span class="row" style="gap:6px">${installCtl()}${shareCtl()}</span></div><div class="tiny" style="margin-top:4px">${live ? 'Live sync on: changes are shared with every signed-in device.' : 'Saved on this device only (not sh@@TRP-END@@
+@@TRP-FIND@@
+</b>${shareCtl()}</di@@TRP-REPLACE@@
+</b><span class="row" style="gap:6px">${installCtl()}${shareCtl()}</span></di@@TRP-END@@
+@@TRP-FIND@@
+r) { U.m@@TRP-REPLACE@@
+r) { if (U.modal?.kind !== 'install') U.m@@TRP-END@@
+@@TRP-FIND@@
+S</a>' : ''}</div></div>@@TRP-REPLACE@@
+S</a>' : ''}${installBtn()}</div></div>@@TRP-END@@
+@@TRP-FIND@@
+l();
+  }@@TRP-REPLACE@@
+l();
+    else if (m.kind === 'install') html = installModal();   // patch587
+  }@@TRP-END@@
+@@TRP-FIND@@
+  case 'cloudSto@@TRP-REPLACE@@
+  case 'installApp': installOpen(); return;   // patch587
+    case 'installAll': U.modal = { ...U.modal, all: true }; renderModal(true); return;
+    case 'installNow': installNow(); return;
+    case 'installCopy': return qrCopyText(APP_LINK, 'Link copied.');
+    case 'cloudSto@@TRP-END@@
+@@TRP-FIND@@
+000);
+  render(t@@TRP-REPLACE@@
+000);
+  installListen();   // patch587
+  render(t@@TRP-END@@
