@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><title>Tuna Republik</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#fff;color:#0b0b0b;display:grid;place-items:center;min-height:100vh}:root{color-scheme:light}</style></head><body><p id=msg>Loading Tuna Republik…</p><script>
+<!doctype html><html><head><meta charset=utf-8><title>Tuna Republik</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#fff;color:#0b0b0b;display:grid;place-items:center;min-height:100vh}:root{color-scheme:light}</style></head><body><div style="text-align:center"><img src="/app/logo-512.webp" alt="" width=160 height=160 onerror="this.remove()"><p id=msg style="margin:0 16px">Loading Tuna Republik…</p></div><script>
 // The app ships as 12 text parts (app/p01.txt … p12.txt) that join, byte for byte, into the full single-page app.
 // Updates are exact find/replace patches (app/patch.txt, patch2.txt … in order) applied on top; what each one does is listed
 // in CHANGELOG.txt next to this file in the source folder. app/cloud4.js + app/supabase.js: "Share this device" live sync.
@@ -65,7 +65,7 @@ fromKept().catch(() => null).then((html) => html ?? fullLoad())
     // Phone app (Android and iPhone): lets staff install the POS on the home screen. Staff page only, never on the customer
     // pages (/order, /online, /apply), so a customer is not offered the POS. No offline cache: the icon always opens the live version.
     const staff = /^\/(index\.html)?$/.test(location.pathname) && !/[?&]order\b/.test(location.search) && !/^#(apply|online|commissary)$/.test(location.hash);
-    const phone = staff ? '<link rel="manifest" href="/app/manifest.webmanifest"><link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/apple-touch-icon.png">'
+    const phone = staff ? '<link rel="manifest" href="/app/manifest.webmanifest"><link rel="icon" type="image/webp" href="/app/logo-512.webp"><link rel="apple-touch-icon" href="/app/logo-180.jpg">'
       + '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TR POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">' : '';
     document.open(); document.write(phone + tag('app/supabase.js') + tag('app/cloud4.js') + html); document.close();
   })

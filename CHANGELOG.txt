@@ -576,3 +576,4 @@ patch585 (2026-12-25): Settings > Users: Settings > Menu can be given to one per
 patch586 (2026-12-25): Settings > Users: Users and System can be hidden on their own (per person or role)
 install (2026-12-26): the POS can be installed on Android and iPhone home screens (app/manifest.webmanifest, icons, tags written by index.html on the staff page only)
 patch587 (2026-12-26): Install app box (top bar, sign-in screen, Settings): QR code and steps for Android and iPhone
+logo (2026-12-26): the phone app icon and the loading screen show the Tuna Republik logo (app/logo-*; cut from the menu posters)
